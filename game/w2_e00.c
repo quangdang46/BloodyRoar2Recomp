@@ -55,6 +55,40 @@ extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
 #define fp   cpu->gpr[30]
 #define ra   cpu->gpr[31]
 
+extern int      br2_bail_pending(void);
+extern int      clean_try_dispatch(CPUState *cpu, uint32_t addr);
+extern void     psx_dispatch_call(CPUState *cpu, uint32_t target_addr,
+                                  uint32_t return_addr);
+
+/* ao_jal — faithful guest `jal` from clean C: dispatch the callee
+ * synchronously (clean port when covered, generated body otherwise),
+ * return its v0. br2_clean_call_drive keeps stepping cpu->pc until a
+ * CPS coroutine callee returns to the link — same contract as
+ * recon_8015.c's md_jal / recon_8019.c's ao_jal. */
+static uint32_t ao_jal(uint32_t fn, uint32_t link)
+{
+    CPUState *cpu = clean_cpu_state();
+    uint32_t s_ra, s_pc, s_sp;
+    if (!cpu || fn == 0) return 0;
+    if (br2_bail_pending()) return cpu->gpr[2];
+    s_ra = cpu->gpr[31]; s_pc = cpu->pc; s_sp = cpu->gpr[29];
+    cpu->gpr[31] = link;
+    if (clean_try_dispatch(cpu, fn)) {
+        extern void br2_clean_call_drive(CPUState *, uint32_t);
+        br2_clean_call_drive(cpu, link);
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+    psx_dispatch_call(cpu, fn, link);
+    cpu->gpr[29] = s_sp;
+    {
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+}
+
 /* ======== 0x801800a4 — hitbox_xform_node_commit ========
  * CPS piece-group of hitbox_corners_xform (guest entry 0x8017FE60,
  * game/battle.c). Reached as the fallthrough split-piece after the
@@ -70,17 +104,6 @@ void hitbox_xform_node_commit(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x801800D4u: goto block_801800D4;
-            case 0x80180134u: goto block_80180134;
-            case 0x80180140u: goto block_80180140;
-            case 0x80180184u: goto block_80180184;
-            case 0x80180190u: goto block_80180190;
-            default: break;
-        }
-    }
     /* Address: 0x801800A4, Size: 552 bytes, Blocks: 6 */
 
 block_801800A4:
@@ -98,7 +121,10 @@ block_801800A4:
     /* delay slot (always executes) */
     a1 = a1 + 32;
     psx_check_interrupts_at(cpu, 0x8018D788u);
-    cpu->pc = 0x8018D788u; return;  /* CPS jal -> 0x8018D788 */
+    ao_jal(0x8018D788u, 0x801800D4u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801800D4u);
+    goto block_801800D4;
 
 block_801800D4:
     a3 = (int32_t)(int16_t)cpu->read_half(s3 + 224);
@@ -127,7 +153,10 @@ block_801800D4:
     /* delay slot (always executes) */
     cpu->write_half(s2 + 28, (uint16_t)v0);
     psx_check_interrupts_at(cpu, 0x8018D298u);
-    cpu->pc = 0x8018D298u; return;  /* CPS jal -> 0x8018D298 */
+    ao_jal(0x8018D298u, 0x80180134u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80180134u);
+    goto block_80180134;
 
 block_80180134:
     a0 = s6;
@@ -135,7 +164,10 @@ block_80180134:
     /* delay slot (always executes) */
     s0 = v0;
     psx_check_interrupts_at(cpu, 0x8018D29Cu);
-    cpu->pc = 0x8018D29Cu; return;  /* CPS jal -> 0x8018D29C */
+    ao_jal(0x8018D29Cu, 0x80180140u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80180140u);
+    goto block_80180140;
 
 block_80180140:
     { int64_t result = (int64_t)(int32_t)fp * (int64_t)(int32_t)s0; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
@@ -161,7 +193,10 @@ block_80180140:
     /* delay slot (always executes) */
     cpu->write_half(s4 + 154, (uint16_t)v1);
     psx_check_interrupts_at(cpu, 0x8018D29Cu);
-    cpu->pc = 0x8018D29Cu; return;  /* CPS jal -> 0x8018D29C */
+    ao_jal(0x8018D29Cu, 0x80180184u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80180184u);
+    goto block_80180184;
 
 block_80180184:
     a0 = s6;
@@ -169,7 +204,10 @@ block_80180184:
     /* delay slot (always executes) */
     s0 = v0;
     psx_check_interrupts_at(cpu, 0x8018D298u);
-    cpu->pc = 0x8018D298u; return;  /* CPS jal -> 0x8018D298 */
+    ao_jal(0x8018D298u, 0x80180190u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80180190u);
+    goto block_80180190;
 
 block_80180190:
     { int64_t result = (int64_t)(int32_t)fp * (int64_t)(int32_t)s0; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
@@ -272,29 +310,6 @@ void hitbox_xform_flag_pair(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80180364u: goto block_80180364;
-            case 0x80180370u: goto block_80180370;
-            case 0x801803B4u: goto block_801803B4;
-            case 0x801803C0u: goto block_801803C0;
-            case 0x80180504u: goto block_80180504;
-            case 0x801805DCu: goto block_801805DC;
-            case 0x801805E8u: goto block_801805E8;
-            case 0x8018062Cu: goto block_8018062C;
-            case 0x80180638u: goto block_80180638;
-            case 0x8018077Cu: goto block_8018077C;
-            case 0x801807F8u: goto block_801807F8;
-            case 0x80180804u: goto block_80180804;
-            case 0x80180848u: goto block_80180848;
-            case 0x80180854u: goto block_80180854;
-            case 0x801802E0u: goto block_801802E0;
-            case 0x80180564u: goto block_80180564;
-            case 0x801807F0u: goto block_801807F0;
-            default: break;
-        }
-    }
     /* Address: 0x801802CC, Size: 1728 bytes, Blocks: 18 */
 
 block_801802CC:
@@ -347,7 +362,10 @@ block_801802E0:
     /* delay slot (always executes) */
     cpu->write_half(s3 + 216, (uint16_t)v0);
     psx_check_interrupts_at(cpu, 0x8018D298u);
-    cpu->pc = 0x8018D298u; return;  /* CPS jal -> 0x8018D298 */
+    ao_jal(0x8018D298u, 0x80180364u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80180364u);
+    goto block_80180364;
 
 block_80180364:
     a0 = s6;
@@ -355,7 +373,10 @@ block_80180364:
     /* delay slot (always executes) */
     s0 = v0;
     psx_check_interrupts_at(cpu, 0x8018D29Cu);
-    cpu->pc = 0x8018D29Cu; return;  /* CPS jal -> 0x8018D29C */
+    ao_jal(0x8018D29Cu, 0x80180370u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80180370u);
+    goto block_80180370;
 
 block_80180370:
     { int64_t result = (int64_t)(int32_t)fp * (int64_t)(int32_t)s0; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
@@ -381,7 +402,10 @@ block_80180370:
     /* delay slot (always executes) */
     cpu->write_half(s4 + 154, (uint16_t)v1);
     psx_check_interrupts_at(cpu, 0x8018D29Cu);
-    cpu->pc = 0x8018D29Cu; return;  /* CPS jal -> 0x8018D29C */
+    ao_jal(0x8018D29Cu, 0x801803B4u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801803B4u);
+    goto block_801803B4;
 
 block_801803B4:
     a0 = s6;
@@ -389,7 +413,10 @@ block_801803B4:
     /* delay slot (always executes) */
     s0 = v0;
     psx_check_interrupts_at(cpu, 0x8018D298u);
-    cpu->pc = 0x8018D298u; return;  /* CPS jal -> 0x8018D298 */
+    ao_jal(0x8018D298u, 0x801803C0u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801803C0u);
+    goto block_801803C0;
 
 block_801803C0:
     { int64_t result = (int64_t)(int32_t)fp * (int64_t)(int32_t)s0; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
@@ -479,7 +506,10 @@ block_801803C0:
     /* delay slot (always executes) */
     a1 = a1 + 32;
     psx_check_interrupts_at(cpu, 0x8018D788u);
-    cpu->pc = 0x8018D788u; return;  /* CPS jal -> 0x8018D788 */
+    ao_jal(0x8018D788u, 0x80180504u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80180504u);
+    goto block_80180504;
 
 block_80180504:
     a3 = (int32_t)(int16_t)cpu->read_half(s5 + 224);
@@ -542,7 +572,10 @@ block_80180564:
     /* delay slot (always executes) */
     cpu->write_half(s3 + 216, (uint16_t)v0);
     psx_check_interrupts_at(cpu, 0x8018D298u);
-    cpu->pc = 0x8018D298u; return;  /* CPS jal -> 0x8018D298 */
+    ao_jal(0x8018D298u, 0x801805DCu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801805DCu);
+    goto block_801805DC;
 
 block_801805DC:
     a0 = s6;
@@ -550,7 +583,10 @@ block_801805DC:
     /* delay slot (always executes) */
     s0 = v0;
     psx_check_interrupts_at(cpu, 0x8018D29Cu);
-    cpu->pc = 0x8018D29Cu; return;  /* CPS jal -> 0x8018D29C */
+    ao_jal(0x8018D29Cu, 0x801805E8u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801805E8u);
+    goto block_801805E8;
 
 block_801805E8:
     { int64_t result = (int64_t)(int32_t)fp * (int64_t)(int32_t)s0; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
@@ -576,7 +612,10 @@ block_801805E8:
     /* delay slot (always executes) */
     cpu->write_half(s4 + 154, (uint16_t)v1);
     psx_check_interrupts_at(cpu, 0x8018D29Cu);
-    cpu->pc = 0x8018D29Cu; return;  /* CPS jal -> 0x8018D29C */
+    ao_jal(0x8018D29Cu, 0x8018062Cu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018062Cu);
+    goto block_8018062C;
 
 block_8018062C:
     a0 = s6;
@@ -584,7 +623,10 @@ block_8018062C:
     /* delay slot (always executes) */
     s0 = v0;
     psx_check_interrupts_at(cpu, 0x8018D298u);
-    cpu->pc = 0x8018D298u; return;  /* CPS jal -> 0x8018D298 */
+    ao_jal(0x8018D298u, 0x80180638u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80180638u);
+    goto block_80180638;
 
 block_80180638:
     { int64_t result = (int64_t)(int32_t)fp * (int64_t)(int32_t)s0; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
@@ -674,7 +716,10 @@ block_80180638:
     /* delay slot (always executes) */
     a1 = a1 + 32;
     psx_check_interrupts_at(cpu, 0x8018D788u);
-    cpu->pc = 0x8018D788u; return;  /* CPS jal -> 0x8018D788 */
+    ao_jal(0x8018D788u, 0x8018077Cu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018077Cu);
+    goto block_8018077C;
 
 block_8018077C:
     a3 = (int32_t)(int16_t)cpu->read_half(s5 + 224);
@@ -713,7 +758,10 @@ block_801807F0:
     /* delay slot (always executes) */
     s1 = (int32_t)s1 >> 20;
     psx_check_interrupts_at(cpu, 0x8018D298u);
-    cpu->pc = 0x8018D298u; return;  /* CPS jal -> 0x8018D298 */
+    ao_jal(0x8018D298u, 0x801807F8u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801807F8u);
+    goto block_801807F8;
 
 block_801807F8:
     a0 = s6;
@@ -721,7 +769,10 @@ block_801807F8:
     /* delay slot (always executes) */
     s0 = v0;
     psx_check_interrupts_at(cpu, 0x8018D29Cu);
-    cpu->pc = 0x8018D29Cu; return;  /* CPS jal -> 0x8018D29C */
+    ao_jal(0x8018D29Cu, 0x80180804u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80180804u);
+    goto block_80180804;
 
 block_80180804:
     { int64_t result = (int64_t)(int32_t)fp * (int64_t)(int32_t)s0; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
@@ -747,7 +798,10 @@ block_80180804:
     /* delay slot (always executes) */
     cpu->write_half(s7 + 154, (uint16_t)v1);
     psx_check_interrupts_at(cpu, 0x8018D29Cu);
-    cpu->pc = 0x8018D29Cu; return;  /* CPS jal -> 0x8018D29C */
+    ao_jal(0x8018D29Cu, 0x80180848u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80180848u);
+    goto block_80180848;
 
 block_80180848:
     a0 = s6;
@@ -755,7 +809,10 @@ block_80180848:
     /* delay slot (always executes) */
     s0 = v0;
     psx_check_interrupts_at(cpu, 0x8018D298u);
-    cpu->pc = 0x8018D298u; return;  /* CPS jal -> 0x8018D298 */
+    ao_jal(0x8018D298u, 0x80180854u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80180854u);
+    goto block_80180854;
 
 block_80180854:
     { int64_t result = (int64_t)(int32_t)fp * (int64_t)(int32_t)s0; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
@@ -854,13 +911,6 @@ void hitbox_xform_epilogue(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80180998u: goto block_80180998;
-            default: break;
-        }
-    }
     /* Address: 0x8018098C, Size: 60 bytes, Blocks: 2 */
 
 block_8018098C:
@@ -869,7 +919,10 @@ block_8018098C:
     /* delay slot (always executes) */
     a1 = a1 + 32;
     psx_check_interrupts_at(cpu, 0x8018D788u);
-    cpu->pc = 0x8018D788u; return;  /* CPS jal -> 0x8018D788 */
+    ao_jal(0x8018D788u, 0x80180998u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80180998u);
+    goto block_80180998;
 
 block_80180998:
     ra = cpu->read_word(sp + 60);
@@ -902,16 +955,6 @@ void pair_update_attach_tail(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80181008u: goto block_80181008;
-            case 0x80181018u: goto block_80181018;
-            case 0x80181034u: goto block_80181034;
-            case 0x8018103Cu: goto block_8018103C;
-            default: break;
-        }
-    }
     /* Address: 0x80181000, Size: 108 bytes, Blocks: 5 */
 
 block_80181000:
@@ -919,7 +962,10 @@ block_80181000:
     /* delay slot (always executes) */
     a1 = zero - s7;
     psx_check_interrupts_at(cpu, 0x8018D1BCu);
-    cpu->pc = 0x8018D1BCu; return;  /* CPS jal -> 0x8018D1BC */
+    ao_jal(0x8018D1BCu, 0x80181008u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80181008u);
+    goto block_80181008;
 
 block_80181008:
     fp = v0;
@@ -928,7 +974,10 @@ block_80181008:
     /* delay slot (always executes) */
     a1 = s7;
     psx_check_interrupts_at(cpu, 0x8018D300u);
-    cpu->pc = 0x8018D300u; return;  /* CPS jal -> 0x8018D300 */
+    ao_jal(0x8018D300u, 0x80181018u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80181018u);
+    goto block_80181018;
 
 block_80181018:
     a0 = s4;
@@ -940,14 +989,20 @@ block_80181018:
     /* delay slot (always executes) */
     cpu->write_half(s5 + 112, (uint16_t)s1);
     psx_check_interrupts_at(cpu, 0x80186B2Cu);
-    cpu->pc = 0x80186B2Cu; return;  /* CPS jal -> 0x80186B2C */
+    ao_jal(0x80186B2Cu, 0x80181034u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80181034u);
+    goto block_80181034;
 
 block_80181034:
     ra = 0x8018103Cu;  /* jal link before delay slot */
     /* delay slot (always executes) */
     a0 = s5;
     psx_check_interrupts_at(cpu, 0x80186B2Cu);
-    cpu->pc = 0x80186B2Cu; return;  /* CPS jal -> 0x80186B2C */
+    ao_jal(0x80186B2Cu, 0x8018103Cu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018103Cu);
+    goto block_8018103C;
 
 block_8018103C:
     ra = cpu->read_word(sp + 76);
