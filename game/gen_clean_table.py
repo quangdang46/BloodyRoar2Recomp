@@ -339,18 +339,13 @@ GENERATED_ONLY = {
     0x80192b80,   # gpu_image_transfer_dma
     0x80192e38,   # gpu_command_words_send
     0x8019457c,   # fixed_rsqrt_q12_zero_result
-    0x80194614,   # fixed_point_ret_neg1
     0x8019466c,   # vec3_s32_h_normalize_store_tail
-    0x80194940,   # fixed_recip_neg_exp
-    0x8019a350,   # cd_kobj_mcall_58
-    0x8019a364,   # cd_kobj_mcall_5c
-    0x8019e4c8,   # cd_kobj_b56_commit
-    0x8019e55c,   # cd_kobj_b57_commit
-    0x8019e5cc,   # cd_kobj_param_copy
-    0x8019e600,   # gpu_state_patch_submit_3w
-    0x801a0ddc,   # cd_hw_chan_release_all
-    0x801a2808,   # cd_cmd_rec_arm_extent
-    0x801a2ec8,   # cd_cmd_rec_arm_op
+    # devin-be: the w4_e02/w5_e00/w5_e01 cluster (fixed_point_ret_neg1,
+    # fixed_recip_neg_exp, cd_kobj_*, gpu_state_patch_submit_3w,
+    # cd_hw_chan_release_all, cd_cmd_rec_arm_*) was re-ported as
+    # timing-faithful gen_cps_clean.py --timing bodies in game/fixed_point.c,
+    # game/cd_kobj.c and game/cd_cmd_rec.c and re-registered in
+    # clean_cps.map — GENERATED_ONLY entries removed (proof/devin_be_misc.md).
 }
 
 # Fnmap clean ports that are transliterations of multi-piece CPS clusters

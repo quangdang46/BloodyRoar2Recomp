@@ -7570,3 +7570,62 @@
 8019ea74 cd_job_poll
 8019ea80 cd_job_poll
 8019ea84 cd_job_poll
+
+# devin-be — timing-faithful re-registration of the devin-aj retired
+# w4_e02/w5_e00/w5_e01 cluster (proof/devin_be_misc.md). The clean bodies
+# were non-timing-faithful CPS duplicates; they are now gen_cps_clean.py
+# --timing transliterations (per-insn psx_cyc_step/psx_cyc_load_*/
+# psx_icache_fetch/psx_slice_block preserved) in game/cd_kobj.c,
+# game/cd_cmd_rec.c and game/fixed_point.c — the same contract the
+# devin-aj KEEP set (recon_8019.c/cd.c) carries. Rows = the exact set
+# retired by b413e458 (entry + continuation addrs).
+80194470 gte_screen_init_defer_mfhi
+80194614 fixed_point_ret_neg1
+80194940 fixed_recip_neg_exp
+8019a350 cd_kobj_mcall_58
+8019a364 cd_kobj_mcall_5c
+8019e4c8 cd_kobj_b56_commit
+8019e4d8 cd_kobj_b56_commit
+8019e4e8 cd_kobj_b56_commit
+8019e524 cd_kobj_b56_commit
+8019e53c cd_kobj_b56_commit
+8019e548 cd_kobj_b56_commit
+8019e55c cd_kobj_b57_commit
+8019e56c cd_kobj_b57_commit
+8019e57c cd_kobj_b57_commit
+8019e598 cd_kobj_b57_commit
+8019e5b0 cd_kobj_b57_commit
+8019e5b8 cd_kobj_b57_commit
+8019e5cc cd_kobj_param_copy
+8019e5e0 cd_kobj_param_copy
+8019e5f8 cd_kobj_param_copy
+8019e600 gpu_state_patch_submit_3w
+8019e610 gpu_state_patch_submit_3w
+8019e620 gpu_state_patch_submit_3w
+8019e634 gpu_state_patch_submit_3w
+8019e64c gpu_state_patch_submit_3w
+8019e654 gpu_state_patch_submit_3w
+8019e65c gpu_state_patch_submit_3w
+801a0ddc cd_hw_chan_release_all
+801a0dec cd_hw_chan_release_all
+801a0dfc cd_hw_chan_release_all
+801a0e0c cd_hw_chan_release_all
+801a0e1c cd_hw_chan_release_all
+801a0e2c cd_hw_chan_release_all
+801a0e3c cd_hw_chan_release_all
+801a0e4c cd_hw_chan_release_all
+801a0e5c cd_hw_chan_release_all
+801a0e6c cd_hw_chan_release_all
+801a0e78 cd_hw_chan_release_all
+801a0e80 cd_hw_chan_release_all
+801a2808 cd_cmd_rec_arm_extent
+801a2824 cd_cmd_rec_arm_extent
+801a2834 cd_cmd_rec_arm_extent
+801a2848 cd_cmd_rec_arm_extent
+801a2850 cd_cmd_rec_arm_extent
+801a2858 cd_cmd_rec_arm_extent
+801a28c8 cd_cmd_rec_arm_extent
+801a2ec8 cd_cmd_rec_arm_op
+801a2efc cd_cmd_rec_arm_op
+801a2f04 cd_cmd_rec_arm_op
+801a2f44 cd_cmd_rec_arm_op
