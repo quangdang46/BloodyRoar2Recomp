@@ -7860,19 +7860,12 @@
 
 # printf_cps_*) are left untouched.
 
-8018d150 cpst_8018d150
 
-8018d174 cpst_8018d150
 
-8018d180 cpst_8018d150
 
-8018d188 cpst_8018d150
 
-8018d18c cpst_8018d150
 
-8018d198 cpst_8018d150
 
-8018d1a0 cpst_8018d150
 
 
 
@@ -8822,42 +8815,8 @@
 8019466c vec3_s32_h_normalize_store_tail
 80194678 vec3_s32_h_normalize_store_tail
 80194940 fixed_recip_neg_exp
-801990f0 cpst_801990f0
-8019915c cpst_801990f0
-80199164 cpst_801990f0
-8019a6e0 cpst_8019a6e0
-8019a700 cpst_8019a6e0
 
 # GENERATED_ONLY restoration — bbbd6966 collateral rows
-8019a00c cpst_8019a00c
-8019a038 cpst_8019a00c
-8019a040 cpst_8019a00c
-8019a048 cpst_8019a00c
-8019a050 cpst_8019a00c
-8019a058 cpst_8019a00c
-8019a060 cpst_8019a00c
-8019a074 cpst_8019a00c
-8019a09c cpst_8019a09c
-8019a0c8 cpst_8019a09c
-8019a0d0 cpst_8019a09c
-8019a0d8 cpst_8019a09c
-8019a0e0 cpst_8019a09c
-8019a0e8 cpst_8019a09c
-8019a0f0 cpst_8019a09c
-8019a104 cpst_8019a09c
-8019a378 cpst_8019a378
-8019a388 cpst_8019a378
-8019a398 cpst_8019a378
-8019a3b8 cpst_8019a378
-8019a3cc cpst_8019a378
-8019a3d4 cpst_8019a378
-8019a3f0 cpst_8019a3f0
-8019a400 cpst_8019a3f0
-8019a410 cpst_8019a3f0
-8019a420 cpst_8019a3f0
-8019a434 cpst_8019a3f0
-8019a43c cpst_8019a3f0
-8019a444 cpst_8019a3f0
 
 # GENERATED_ONLY restoration — bbbd6966 collateral rows
 8019d508 cpst_8019d508
@@ -8915,9 +8874,6 @@
 8019aa9c cd_intc_dispatch
 
 # GENERATED_ONLY restoration — bbbd6966 collateral rows
-8019a814 cpst_8019a814
-8019a838 cpst_8019a814
-8019a874 cpst_8019a814
 8019aabc cd_chan_slot_set
 8019ab00 cd_chan_slot_set
 8019ab10 cd_chan_slot_set
@@ -8938,13 +8894,6 @@
 8019abd0 cd_chan_slot_set
 8019abe0 cd_chan_slot_set
 8019abe4 cd_chan_slot_set
-8019b308 cpst_8019b308
-8019b31c cpst_8019b308
-8019b32c cpst_8019b308
-8019b338 cpst_8019b308
-8019b350 cpst_8019b308
-8019b360 cpst_8019b308
-8019b368 cpst_8019b308
 8019b310 cpst_8019b308
 8019d500 cpst_8019d500
 8019d524 cpst_8019d500
@@ -9360,38 +9309,3 @@
 80199a70 cd_mc_state_machine_cps
 80199a88 cd_mc_state_machine_cps
 80199aa4 cd_mc_state_machine_cps
-801a0be0 cpst_801a0be0
-801a0bf0 cpst_801a0be0
-801a0c10 cpst_801a0be0
-801a0c34 cpst_801a0be0
-801a0c58 cpst_801a0be0
-801a1a40 cpst_801a1a40
-801a1a58 cpst_801a1a40
-801a1a6c cpst_801a1a40
-801a1a78 cpst_801a1a40
-801a1aa0 cpst_801a1a40
-801a1aa8 cpst_801a1a40
-801a1ac4 cpst_801a1a40
-801a1ae0 cpst_801a1a40
-801a1b50 cpst_801a1b50
-801a1b98 cpst_801a1b50
-801a1b9c cpst_801a1b50
-801a1ba4 cpst_801a1b50
-801a1bbc cpst_801a1b50
-801a1bc0 cpst_801a1b50
-801a1e84 cpst_801a1e84
-801a1ec0 cpst_801a1e84
-801a1ecc cpst_801a1e84
-801a36f0 cpst_801a36f0
-801a3720 cpst_801a36f0
-801a37ac cpst_801a36f0
-801a37d0 cpst_801a36f0
-801a37f8 cpst_801a36f0
-801a3808 cpst_801a36f0
-801a3824 cpst_801a36f0
-801a382c cpst_801a36f0
-8019e39c cpst_8019e39c
-8019e3ac cpst_8019e39c
-8019e3b4 cpst_8019e39c
-8019e3bc cpst_8019e39c
-8019e3c4 cpst_8019e39c
