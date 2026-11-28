@@ -2126,6 +2126,8 @@
 801afd50 op_hpair_store_0e_36
 801aff20 op_pair_rec_init
 8017cf6c byte2_probe_commit
+8017d55c desc_delta_gate
+8017d9dc desc_subattr_dispatch
 8017db88 desc_cmd_interp
 80188510 prim_poly_emit_6c
 8018866c prim_poly_emit_64

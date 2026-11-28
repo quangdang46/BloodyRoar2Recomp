@@ -12832,6 +12832,33 @@ uint32_t desc_delta_dispatch(uint32_t obj,uint32_t st,
   return desc + 4;
 }
 
+/* desc_delta_gate — mode-gate feeder for desc_delta_dispatch
+ * @0x8017d55c (9 CPS pieces, 0x8017d55c-0x8017d5dc). sx =
+ * sx8(MB16(desc)>>8); mode = (sx>>4)&3; idx = sx&0xF. Gate record is
+ * w32(obj+0x2C) when sx bit6 is SET (same polarity as
+ * button_cond_eval), else obj — and the gate value becomes the `obj`
+ * arg forwarded to desc_delta_dispatch. Mode gates on MB8(gate+5)&1:
+ *   mode 1: run iff bit CLEAR;  mode 2: run iff bit SET;
+ *   modes 0/3 always run. Fail paths return desc+4 (shared tail at
+ *   0x8017D5C0); pass paths set live $v1 = idx and tail-jump
+ *   desc_delta_dispatch. */
+uint32_t desc_delta_gate(uint32_t obj,uint32_t st,
+                         uint32_t desc)
+{
+  int32_t sx = (int32_t)(int8_t)(MB16(desc) >> 8);
+  int32_t mode = (sx >> 4) & 3;
+  uint32_t gate;
+  CPUState *cpu = clean_cpu_state();
+  gate = (sx & 0x40) ? MB32(obj + 0x2c) : obj;
+  if (mode == 1) {
+    if ((MB8(gate + 5) & 1u) != 0) return desc + 4;
+  } else if (mode == 2) {
+    if ((MB8(gate + 5) & 1u) == 0) return desc + 4;
+  }
+  if (cpu) cpu->gpr[3] = (uint32_t)sx & 0xfu;
+  return desc_delta_dispatch(gate, st, desc);
+}
+
 /* desc_fslot_field_dispatch — fighter-slot field update @0x8017e4d4
  * (17 CPS pieces, 0x8017e4d4-0x8017e624). sub = sx8(MB16(desc)>>8):
  *   sub==0: p = s16(desc+2); w16(0x801F4CB2)=0;
@@ -12877,6 +12904,61 @@ uint32_t desc_fslot_field_dispatch(uint32_t obj,uint32_t st,
     return desc + 6;
   }
   return desc + 6;
+}
+
+/* desc_subattr_dispatch — sub-record attribute op @0x8017d9dc (21 CPS
+ * pieces, 0x8017d9dc-0x8017db87, one guest function). sx =
+ * sx8(MB16(desc)>>8); mode = (sx>>4)&3; idx = sx&0xF. The gate record
+ * is w32(obj+0x2C) when sx bit6 is CLEAR (opposite polarity to
+ * button_cond_eval), else obj itself — only consulted by modes 1/2:
+ *   mode 1: run iff (MB8(gate+5)&1)==0;  mode 2: run iff it is set;
+ *   modes 0/3 always run. Sub-dispatch on idx against rec =
+ *   w32(obj+0x40) + MB8(desc+2)*28:
+ *     idx 0: p = w32(rec+24); w16(p) |= h(desc+4)
+ *     idx 1: p = w32(rec+24); w16(p) &= ~h(desc+4)
+ *     idx 2: rec+14 = sx8(desc[3]); rec+16 = u8(desc[4]);
+ *            rec+18 = sx8(desc[5]);
+ *            rec+20 = (((s16(desc[6:8])<<12) * 0xB60B60B7)>>32
+ *                      + (s16(desc[6:8])<<12)) >> 8  + sign fixup
+ *            (guest signed MULT HI + multiplicand, arith >>8, minus
+ *            the multiplicand's sign word — literal transliteration)
+ *     idx>=3: no side effects.
+ * Every path returns desc+8 in $v0 (all exits converge on the shared
+ * jr-$ra tail at 0x8017DB80). */
+uint32_t desc_subattr_dispatch(uint32_t obj,uint32_t st,
+                               uint32_t desc)
+{
+  int32_t sx = (int32_t)(int8_t)(MB16(desc) >> 8);
+  int32_t mode = (sx >> 4) & 3;
+  uint32_t gate, rec, p;
+  uint32_t idx;
+  (void)st;
+  gate = (sx & 0x40) ? obj : MB32(obj + 0x2c);
+  if (mode == 1) {
+    if ((MB8(gate + 5) & 1u) != 0) return desc + 8;
+  } else if (mode == 2) {
+    if ((MB8(gate + 5) & 1u) == 0) return desc + 8;
+  }
+  idx = (uint32_t)sx & 0xfu;
+  rec = MB32(obj + 0x40) + (uint32_t)MB8(desc + 2) * 28u;
+  if (idx == 0u) {
+    p = MB32(rec + 24);
+    MW16(p, (uint16_t)(MB16(p) | MB16(desc + 4)));
+  } else if (idx == 1u) {
+    p = MB32(rec + 24);
+    MW16(p, (uint16_t)(MB16(p) & (uint16_t)~MB16(desc + 4)));
+  } else if (idx == 2u) {
+    int32_t v1s = (int32_t)MBS16(desc + 6) << 12;
+    int64_t prod = (int64_t)v1s * (int64_t)(int32_t)0xB60B60B7u;
+    uint32_t hi = (uint32_t)(prod >> 32);
+    int32_t w = (int32_t)(hi + (uint32_t)v1s) >> 8;
+    w -= (v1s >> 31);
+    MW16(rec + 14, (uint16_t)(int8_t)(MB16(desc + 2) >> 8));
+    MW16(rec + 16, MB8(desc + 4));
+    MW16(rec + 18, (uint16_t)(int8_t)(MB16(desc + 4) >> 8));
+    MW16(rec + 20, (uint16_t)w);
+  }
+  return desc + 8;
 }
 
 /* ======== batch55 ======== */
