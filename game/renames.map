@@ -2291,6 +2291,8 @@
 8017d25c desc_op7_dispatch
 8017caec desc_ret_empty_c
 8017d5c0 desc_ret_a2p4_c
+8017d5e0 desc_delta_dispatch
+8017e4d4 desc_fslot_field_dispatch
 8014cd48 display_flag_100_set
 8014cd68 display_flag_200_set
 8014cd88 display_flag_400_set

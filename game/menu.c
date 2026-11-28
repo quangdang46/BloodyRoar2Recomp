@@ -12782,6 +12782,103 @@ uint32_t desc_op7_dispatch(uint32_t obj,uint32_t st,
   return desc + 4;
 }
 
+/* desc_delta_dispatch — field-delta store @0x8017d5e0 (14 CPS pieces,
+ * 0x8017d5e0-0x8017d6a4). Shared tail jumped to (`j`, not `jal`) by the
+ * 0x8017D55C/0x8017D5DC mode-gate pieces with live $v1 = op&0xF; op<9
+ * indexes table 0x801229C4 (verified against disc/SLES_017.22), op>=9
+ * -> ret desc+4. Each case computes a signed field value, subtracts
+ * s16(desc+2), and stores the 32-bit result to st+0x94; case 7 stores a
+ * raw zero-extended byte with no subtract. All paths return desc+4. */
+uint32_t desc_delta_dispatch(uint32_t obj,uint32_t st,
+                             uint32_t desc)
+{
+  CPUState *cpu = clean_cpu_state();
+  uint32_t op = cpu ? cpu->gpr[3] : 0;
+  int32_t d = (int32_t)MBS16(desc + 2);
+  int32_t v;
+  if (op >= 9u) return desc + 4;
+  switch (op) {
+  case 0:  /* D608: v = w32(w32(obj+0x20)+0x38) - d */
+    v = (int32_t)MB32(MB32(obj + 0x20) + 0x38) - d;
+    break;
+  case 1:  /* D61C: v = s16(obj+0x90) - d */
+    v = (int32_t)MBS16(obj + 0x90) - d;
+    break;
+  case 2:  /* D628: v = s16(w32(obj+0x38)+0x80) - d */
+    v = (int32_t)MBS16(MB32(obj + 0x38) + 0x80) - d;
+    break;
+  case 3:  /* D63C: v = s16(w32(obj+0x38)+0xA2) - d */
+    v = (int32_t)MBS16(MB32(obj + 0x38) + 0xa2) - d;
+    break;
+  case 4:  /* D650: v = s8(0x1F800099) - d */
+    v = (int32_t)(int8_t)MB8(0x1f800099u) - d;
+    break;
+  case 5:  /* D660: v = s8(0x1F800098) - d */
+    v = (int32_t)(int8_t)MB8(0x1f800098u) - d;
+    break;
+  case 6:  /* D670: v = s16(obj+0x98) - d */
+    v = (int32_t)MBS16(obj + 0x98) - d;
+    break;
+  case 7:  /* D67C: v = u8(w32(obj+0x38)+0x100)  (no subtract) */
+    v = (int32_t)MB8(MB32(obj + 0x38) + 0x100);
+    break;
+  case 8:  /* D690: v = s16(obj+0xD2) - d */
+    v = (int32_t)MBS16(obj + 0xd2) - d;
+    break;
+  default:
+    return desc + 4;
+  }
+  MW32(st + 0x94, (uint32_t)v);
+  return desc + 4;
+}
+
+/* desc_fslot_field_dispatch — fighter-slot field update @0x8017e4d4
+ * (17 CPS pieces, 0x8017e4d4-0x8017e624). sub = sx8(MB16(desc)>>8):
+ *   sub==0: p = s16(desc+2); w16(0x801F4CB2)=0;
+ *           w16(0x801F4CB6) = p==1 ? 8 : -4.
+ *   sub==1: slot-update path (below).
+ *   sub==2: slot-update path ONLY when s16(slot[MB8(obj+2)].f6)==0,
+ *           else ret desc+6.
+ *   other: ret desc+6.
+ * slot path: p = s16(desc+4); a = |p|+255; q = p==0 ? -1 : a/p (guest
+ * div-by-zero -> LO=-1 since dividend 255 >= 0). slot =
+ * 0x801F4D70 + MB8(obj+2)*0xBC (the per-fighter slot table, stride
+ * 0xBC — same table as battle.c's DAT_801f4d72 indexing):
+ *   w16(slot+0)=h(desc+2); w16(slot+2)=0; w16(slot+6)=(u16)q.
+ * All paths return desc+6. */
+uint32_t desc_fslot_field_dispatch(uint32_t obj,uint32_t st,
+                                    uint32_t desc)
+{
+  int32_t sub = (int32_t)(int8_t)(MB16(desc) >> 8);
+  int32_t p, a, q;
+  uint32_t idx, e;
+  (void)st;
+  if (sub == 0) {
+    p = (int32_t)MBS16(desc + 2);
+    MW16(0x801f4cb2u, 0);
+    MW16(0x801f4cb6u, p == 1 ? 8u : 0xfffcu);
+    return desc + 6;
+  }
+  if (sub == 1 || sub == 2) {
+    if (sub == 2) {
+      idx = MB8(obj + 2);
+      if (MBS16(0x801f4d70u + idx * 0xbcu + 6) != 0)
+        return desc + 6;
+    }
+    p = (int32_t)MBS16(desc + 4);
+    a = p < 0 ? -p : p;
+    a += 255;
+    q = p != 0 ? a / p : -1;
+    idx = MB8(obj + 2);
+    e = 0x801f4d70u + idx * 0xbcu;
+    MW16(e + 0, MB16(desc + 2));
+    MW16(e + 2, 0);
+    MW16(e + 6, (uint16_t)q);
+    return desc + 6;
+  }
+  return desc + 6;
+}
+
 /* ======== batch55 ======== */
 
 extern void impact_fx_spawn(void *,uint32_t,int32_t,int32_t,uint32_t);
