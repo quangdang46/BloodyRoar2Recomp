@@ -1,8 +1,8 @@
 {
-  "done": 2916,
+  "done": 3006,
   "todo": 22,
-  "total": 2938,
-  "percent": 99.25,
+  "total": 3028,
+  "percent": 99.27,
   "groups": [
     {
       "name": "recon_8019",
@@ -41,6 +41,12 @@
       "todo": 0
     },
     {
+      "name": "cd_irq_probe",
+      "label": "cd_irq_probe",
+      "done": 131,
+      "todo": 0
+    },
+    {
       "name": "game",
       "label": "game",
       "done": 87,
@@ -56,12 +62,6 @@
       "name": "vm",
       "label": "vm",
       "done": 60,
-      "todo": 0
-    },
-    {
-      "name": "cd_irq_probe",
-      "label": "cd_irq_probe",
-      "done": 41,
       "todo": 0
     },
     {
@@ -377,5 +377,5 @@
       "todo": 0
     }
   ],
-  "cps_rows_remaining": 686
+  "cps_rows_remaining": 776
 }
