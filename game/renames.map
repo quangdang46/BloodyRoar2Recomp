@@ -602,6 +602,7 @@
 801ad840 op_ptr_advance4
 801ae674 op_gbase_i16b_store
 801ae4e0 op_g4c_bval_store
+801aeb24 op_row4_tbl_fetch
 801afad0 op_pair_f0f8_store
 801afa30 op_s16_d29c_store
 801afa80 op_s16_d298_store
