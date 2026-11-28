@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-11-28T21:37:22+00:00",
+  "generated_at": "2026-11-28T22:39:23+00:00",
   "coverage": {
-    "done": 2223,
-    "todo": 471,
-    "total": 2694,
-    "percent": 82.52,
-    "cps_rows_remaining": 519
+    "done": 2230,
+    "todo": 405,
+    "total": 2635,
+    "percent": 84.63,
+    "cps_rows_remaining": 612
   },
   "inventory": {
     "game_files": 61,
-    "game_functions": 2279,
-    "renames_entries": 1878,
-    "fnmap_entries": 1901,
-    "clean_table_wrappers": 2340,
+    "game_functions": 2282,
+    "renames_entries": 1882,
+    "fnmap_entries": 1905,
+    "clean_table_wrappers": 2433,
     "generated_dispatch": {
       "br2eu_func_unique": 3876,
       "alias_body_unique": 0,
@@ -20,17 +20,16 @@
     }
   },
   "remaining_cps_rows": {
-    "total": 519,
+    "total": 612,
     "by_band": {
       "0x8012xxxx": 1,
       "0x8015xxxx": 2,
-      "0x8019xxxx": 458,
+      "0x8019xxxx": 551,
       "0x801Axxxx": 58
     },
     "by_file": {
-      "recon_8019.c": 395,
-      "cd_irq_probe.c": 66,
-      "cd.c": 55,
+      "recon_8019.c": 461,
+      "cd.c": 148,
       "game.c": 2,
       "display_modes.c": 1
     },
@@ -67,11 +66,10 @@
         ]
       },
       "0x8019xxxx": {
-        "rows": 458,
+        "rows": 551,
         "files": {
-          "recon_8019.c": 371,
-          "cd.c": 55,
-          "cd_irq_probe.c": 32
+          "recon_8019.c": 403,
+          "cd.c": 148
         },
         "top_symbols": [
           {
@@ -90,6 +88,16 @@
             "file": "recon_8019.c"
           },
           {
+            "symbol": "cd_job_exec",
+            "rows": 50,
+            "file": "cd.c"
+          },
+          {
+            "symbol": "cd_job_poll",
+            "rows": 43,
+            "file": "cd.c"
+          },
+          {
             "symbol": "cd_read_step_cb_cps",
             "rows": 39,
             "file": "recon_8019.c"
@@ -105,9 +113,9 @@
             "file": "recon_8019.c"
           },
           {
-            "symbol": "cpst_80198190",
+            "symbol": "cd_file_rec_lookup",
             "rows": 30,
-            "file": "cd_irq_probe.c"
+            "file": "recon_8019.c"
           },
           {
             "symbol": "cd_init_session",
@@ -123,30 +131,19 @@
             "symbol": "cd_intc_dispatch",
             "rows": 20,
             "file": "cd.c"
-          },
-          {
-            "symbol": "cd_chan_slot_set",
-            "rows": 20,
-            "file": "cd.c"
-          },
-          {
-            "symbol": "cd_read_poll_cps",
-            "rows": 18,
-            "file": "recon_8019.c"
           }
         ]
       },
       "0x801Axxxx": {
         "rows": 58,
         "files": {
-          "cd_irq_probe.c": 34,
-          "recon_8019.c": 24
+          "recon_8019.c": 58
         },
         "top_symbols": [
           {
-            "symbol": "cpst_801a2560",
+            "symbol": "cd_cmd_rx_state_default",
             "rows": 34,
-            "file": "cd_irq_probe.c"
+            "file": "recon_8019.c"
           },
           {
             "symbol": "cd_chan_cmd_pump_cps",
@@ -189,6 +186,20 @@
         "band": "0x8019xxxx"
       },
       {
+        "symbol": "cd_job_exec",
+        "rows": 50,
+        "file": "cd.c",
+        "span": "0x8019EB00-0x8019ED94",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "cd_job_poll",
+        "rows": 43,
+        "file": "cd.c",
+        "span": "0x8019E798-0x8019EA84",
+        "band": "0x8019xxxx"
+      },
+      {
         "symbol": "cd_read_step_cb_cps",
         "rows": 39,
         "file": "recon_8019.c",
@@ -203,9 +214,9 @@
         "band": "0x8019xxxx"
       },
       {
-        "symbol": "cpst_801a2560",
+        "symbol": "cd_cmd_rx_state_default",
         "rows": 34,
-        "file": "cd_irq_probe.c",
+        "file": "recon_8019.c",
         "span": "0x801A2560-0x801A27C0",
         "band": "0x801Axxxx"
       },
@@ -217,9 +228,9 @@
         "band": "0x8019xxxx"
       },
       {
-        "symbol": "cpst_80198190",
+        "symbol": "cd_file_rec_lookup",
         "rows": 30,
-        "file": "cd_irq_probe.c",
+        "file": "recon_8019.c",
         "span": "0x80198190-0x80198404",
         "band": "0x8019xxxx"
       },
@@ -280,6 +291,13 @@
         "band": "0x8015xxxx"
       },
       {
+        "symbol": "cd_ext_init_once_mid",
+        "rows": 1,
+        "file": "recon_8019.c",
+        "span": "0x8019B310-0x8019B310",
+        "band": "0x8019xxxx"
+      },
+      {
         "symbol": "cd_file_read_seq_b",
         "rows": 1,
         "file": "game.c",
@@ -315,24 +333,17 @@
         "band": "0x8019xxxx"
       },
       {
+        "symbol": "cd_seek_step",
+        "rows": 1,
+        "file": "recon_8019.c",
+        "span": "0x8019D508-0x8019D508",
+        "band": "0x8019xxxx"
+      },
+      {
         "symbol": "cd_timer_read_b",
         "rows": 1,
         "file": "cd.c",
         "span": "0x8019A460-0x8019A460",
-        "band": "0x8019xxxx"
-      },
-      {
-        "symbol": "cpst_8019b308",
-        "rows": 1,
-        "file": "cd_irq_probe.c",
-        "span": "0x8019B310-0x8019B310",
-        "band": "0x8019xxxx"
-      },
-      {
-        "symbol": "cpst_8019d508",
-        "rows": 1,
-        "file": "cd_irq_probe.c",
-        "span": "0x8019D508-0x8019D508",
         "band": "0x8019xxxx"
       },
       {
@@ -391,8 +402,8 @@
       },
       {
         "addr": 2149176584,
-        "symbol": "cpst_8019d508",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_seek_step",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
@@ -714,9 +725,309 @@
         "band": "0x8019xxxx"
       },
       {
+        "addr": 2149182208,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182248,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182272,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182328,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182340,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182348,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182372,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182380,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182388,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182396,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182404,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182440,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182452,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182460,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182468,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182476,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182484,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182492,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182500,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182508,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182524,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182536,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182544,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182552,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182560,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182584,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182592,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182600,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182608,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182616,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182624,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182632,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182652,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182656,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182668,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182676,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182684,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182700,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182708,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182716,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182752,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182768,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182792,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182800,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182808,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182816,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182836,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182860,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182864,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182868,
+        "symbol": "cd_job_exec",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
         "addr": 2149167888,
-        "symbol": "cpst_8019b308",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_ext_init_once_mid",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
@@ -3085,386 +3396,386 @@
       },
       {
         "addr": 2149155216,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155268,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155320,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155332,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155352,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155364,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155372,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155396,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155408,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155412,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155424,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155444,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155460,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155492,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155528,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155536,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155544,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155560,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155588,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155600,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155616,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155640,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155708,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155740,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155760,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155780,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155800,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155824,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155840,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149155844,
-        "symbol": "cpst_80198190",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_file_rec_lookup",
+        "file": "recon_8019.c",
         "band": "0x8019xxxx"
       },
       {
         "addr": 2149197152,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197184,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197192,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197200,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197208,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197220,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197228,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197252,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197272,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197292,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197312,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197332,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197340,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197344,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197412,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197420,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197444,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197460,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197492,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197496,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197504,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197524,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197548,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197564,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197620,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197628,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197640,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197660,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197680,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197700,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197716,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197744,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197756,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
         "addr": 2149197760,
-        "symbol": "cpst_801a2560",
-        "file": "cd_irq_probe.c",
+        "symbol": "cd_cmd_rx_state_default",
+        "file": "recon_8019.c",
         "band": "0x801Axxxx"
       },
       {
@@ -3478,17 +3789,275 @@
         "symbol": "op_row4_tbl_fetch",
         "file": "recon_8019.c",
         "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149181336,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181372,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181380,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181388,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181396,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181404,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181412,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181420,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181440,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181488,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181500,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181520,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181528,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181536,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181544,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181568,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181576,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181584,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181592,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181600,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181608,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181652,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181676,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181684,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181696,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181708,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181740,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181748,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181764,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181804,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181840,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181904,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181920,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181956,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181964,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181980,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182004,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182012,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182020,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182028,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182068,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182080,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149182084,
+        "symbol": "cd_job_poll",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
       }
     ]
   },
   "files": [
     {
       "file": "recon_8019.c",
-      "loc": 13892,
-      "functions": 41,
-      "done": 28,
+      "loc": 15537,
+      "functions": 45,
+      "done": 32,
       "todo": 366,
-      "clean_cps_rows": 395,
+      "clean_cps_rows": 461,
       "transliteration_file": false,
       "top_cps_symbols": [
         {
@@ -3512,55 +4081,36 @@
           "rows": 37
         },
         {
+          "symbol": "cd_cmd_rx_state_default",
+          "rows": 34
+        },
+        {
           "symbol": "cd_result_wait_a_cps",
           "rows": 33
         },
         {
-          "symbol": "cd_init_session",
-          "rows": 29
-        },
-        {
-          "symbol": "cd_read_setup_cps",
-          "rows": 25
-        }
-      ]
-    },
-    {
-      "file": "cd_irq_probe.c",
-      "loc": 3974,
-      "functions": 9,
-      "done": 0,
-      "todo": 71,
-      "clean_cps_rows": 66,
-      "transliteration_file": true,
-      "top_cps_symbols": [
-        {
-          "symbol": "cpst_801a2560",
-          "rows": 34
-        },
-        {
-          "symbol": "cpst_80198190",
+          "symbol": "cd_file_rec_lookup",
           "rows": 30
-        },
-        {
-          "symbol": "cpst_8019d508",
-          "rows": 1
-        },
-        {
-          "symbol": "cpst_8019b308",
-          "rows": 1
         }
       ]
     },
     {
       "file": "cd.c",
-      "loc": 9419,
-      "functions": 321,
-      "done": 321,
+      "loc": 11313,
+      "functions": 324,
+      "done": 324,
       "todo": 0,
-      "clean_cps_rows": 55,
+      "clean_cps_rows": 148,
       "transliteration_file": false,
       "top_cps_symbols": [
+        {
+          "symbol": "cd_job_exec",
+          "rows": 50
+        },
+        {
+          "symbol": "cd_job_poll",
+          "rows": 43
+        },
         {
           "symbol": "cd_intc_dispatch",
           "rows": 20
@@ -3584,10 +4134,6 @@
         {
           "symbol": "vsync_wait_n_b",
           "rows": 1
-        },
-        {
-          "symbol": "cd_irq_init_seq",
-          "rows": 1
         }
       ]
     },
@@ -3599,6 +4145,16 @@
       "todo": 9,
       "clean_cps_rows": 0,
       "transliteration_file": false,
+      "top_cps_symbols": []
+    },
+    {
+      "file": "cd_irq_probe.c",
+      "loc": 2348,
+      "functions": 5,
+      "done": 0,
+      "todo": 5,
+      "clean_cps_rows": 0,
+      "transliteration_file": true,
       "top_cps_symbols": []
     },
     {

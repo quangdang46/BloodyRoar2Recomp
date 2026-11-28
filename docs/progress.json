@@ -1,13 +1,13 @@
 {
-  "done": 2227,
-  "todo": 471,
-  "total": 2698,
-  "percent": 82.54,
+  "done": 2230,
+  "todo": 405,
+  "total": 2635,
+  "percent": 84.63,
   "groups": [
     {
       "name": "recon_8019",
       "label": "recon_8019",
-      "done": 28,
+      "done": 32,
       "todo": 366
     },
     {
@@ -19,7 +19,7 @@
     {
       "name": "cd",
       "label": "cd",
-      "done": 325,
+      "done": 324,
       "todo": 0
     },
     {
@@ -51,12 +51,6 @@
       "label": "bind",
       "done": 72,
       "todo": 0
-    },
-    {
-      "name": "cd_irq_probe",
-      "label": "cd_irq_probe",
-      "done": 0,
-      "todo": 71
     },
     {
       "name": "vm",
@@ -237,6 +231,12 @@
       "label": "gfx_emit_p09",
       "done": 6,
       "todo": 0
+    },
+    {
+      "name": "cd_irq_probe",
+      "label": "cd_irq_probe",
+      "done": 0,
+      "todo": 5
     },
     {
       "name": "mc_poll_alt",
