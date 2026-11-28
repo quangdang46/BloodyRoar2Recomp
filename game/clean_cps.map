@@ -5655,81 +5655,44 @@
 
 80163780 mode_name_case_practice
 
-801800a4 hitbox_xform_node_commit
 
-801800d4 hitbox_xform_node_commit
 
-80180134 hitbox_xform_node_commit
 
-80180140 hitbox_xform_node_commit
 
-80180184 hitbox_xform_node_commit
 
-80180190 hitbox_xform_node_commit
 
-801802cc hitbox_xform_flag_pair
 
-801802e0 hitbox_xform_flag_pair
 
-80180364 hitbox_xform_flag_pair
 
-80180370 hitbox_xform_flag_pair
 
-801803b4 hitbox_xform_flag_pair
 
-801803c0 hitbox_xform_flag_pair
 
-80180504 hitbox_xform_flag_pair
 
-80180564 hitbox_xform_flag_pair
 
-801805dc hitbox_xform_flag_pair
 
-801805e8 hitbox_xform_flag_pair
 
-8018062c hitbox_xform_flag_pair
 
-80180638 hitbox_xform_flag_pair
 
-8018077c hitbox_xform_flag_pair
 
-801807f0 hitbox_xform_flag_pair
 
-801807f8 hitbox_xform_flag_pair
 
-80180804 hitbox_xform_flag_pair
 
-80180848 hitbox_xform_flag_pair
 
-80180854 hitbox_xform_flag_pair
 
-8018098c hitbox_xform_epilogue
 
-80180998 hitbox_xform_epilogue
 
-80181000 pair_update_attach_tail
 
-80181008 pair_update_attach_tail
 
-80181018 pair_update_attach_tail
 
-80181034 pair_update_attach_tail
 
-8018103c pair_update_attach_tail
 
-80181ee8 ani_cat_tail_zero
 
-80181ef0 ani_cat_tail_v2
 
-80181f10 ani_cat_tail_nine
 
-80181f18 ani_cat_tail_ret
 
 
 
-80182118 fsm_combat_mode_eval
 
-8018212c fsm_combat_mode_eval
 
 
 
@@ -5737,493 +5700,250 @@
 
 
 
-80182a58 fsm_script_vm_gate
 
-80182a6c fsm_script_vm_gate
 
-80182ac0 fsm_combat_mode_eval
 
-80182ae0 fsm_combat_mode_eval
 
-80182af4 fsm_combat_mode_eval
 
-80182b18 fsm_combat_mode_eval
 
-80182b28 fsm_combat_mode_eval
 
-80182b3c fsm_combat_mode_eval
 
-80182b6c fsm_combat_mode_eval
 
-80182b74 fsm_combat_mode_eval
 
-80182b88 fsm_combat_mode_eval
 
-80182b9c fsm_combat_mode_eval
 
-80182bcc fsm_combat_mode_eval
 
-80182bec fsm_combat_mode_eval
 
-80182bf0 fsm_combat_mode_eval
 
-80182bfc fsm_combat_mode_eval
 
-80182c04 fsm_combat_mode_eval
 
-80182c14 fsm_combat_mode_eval
 
-80182c28 fsm_combat_mode_eval
 
-80182c38 fsm_combat_mode_eval
 
-80182c40 fsm_combat_mode_eval
 
-80182c4c fsm_combat_mode_eval
 
-80182c60 fsm_combat_mode_eval
 
-80182c74 fsm_combat_mode_eval
 
-80182c84 fsm_combat_mode_eval
 
-80182c90 fsm_combat_mode_eval
 
-80182c98 fsm_combat_mode_eval
 
-80182ca4 fsm_combat_mode_eval
 
-80182cac fsm_mode1_eval
 
-80182cbc fsm_mode1_eval
 
-80182cd4 fsm_mode1_eval
 
-80182ce8 fsm_mode1_eval
 
-80182cf8 fsm_mode1_eval
 
-80182d0c fsm_mode1_eval
 
-80182d14 fsm_mode3_flag1000
 
-80182d1c fsm_mode2_flag4000
 
-80182d20 fsm_mode3_flag1000
 
-80182d24 fsm_mode_eval
 
-80182d3c fsm_mode1_eval
 
-80182d50 fsm_mode1_eval
 
-80182d64 fsm_mode1_eval
 
-80182d94 fsm_combat_mode_eval
 
-80182d9c fsm_mode1_eval
 
-80182db4 fsm_mode1_eval
 
-80182dd4 fsm_mode1_eval
 
-80182dd8 fsm_mode1_eval
 
-80182de4 fsm_mode1_eval
 
-80182dec fsm_combat_mode_eval
 
-80182df0 fsm_combat_mode_eval
 
-80182df8 fsm_mode1_eval
 
-80182e08 fsm_mode1_eval
 
-80182e1c fsm_mode1_eval
 
-80182e28 fsm_mode1_eval
 
-80182e3c fsm_mode1_eval
 
-80182e50 fsm_mode1_eval
 
-80182e64 fsm_mode1_eval
 
-80182e70 fsm_mode1_eval
 
-80182e84 fsm_mode1_eval
 
-80182e98 fsm_mode1_eval
 
-80182e9c fsm_combat_mode_eval
 
-80182ea8 fsm_combat_mode_eval
 
-80182eb0 fsm_mode1_eval
 
-80182ec4 fsm_combat_mode_eval
 
-80182ecc fsm_mode1_eval
 
-80182ed4 fsm_mode1_eval
 
-80182ee0 fsm_mode1_eval
 
-80182ee4 fsm_flags_commit
 
-80182ef8 fsm_script_vm_gate
 
-80182efc fsm_script_vm_gate
 
-80182f10 fsm_script_vm_gate
 
-80182f20 fsm_script_vm_gate
 
-80182f80 scriptop_bra_cps
 
-80182f9c scriptop_bra_cps
 
-80182fb8 scriptop_bra_cps
 
-80182fc8 scriptop_bra_cps
 
-80182fd4 scriptop_bra_cps
 
-80182ff0 scriptop_bra_pc_commit
 
-80183018 scriptop_bra_cps
 
-80183024 scriptop_bra_cps
 
-80183034 scriptop_bra_cps
 
-80183044 scriptop_bra_cps
 
-8018305c scriptop_bra_cps
 
-8018307c scriptop_bra_cps
 
-8018309c scriptop_bra_cps
 
-801830bc scriptop_bra_cps
 
-801830dc scriptop_bra_cps
 
-801830fc scriptop_bra_cps
 
-80183124 scriptop_bra_cps
 
-80183128 scriptop_bra_cps
 
-80183148 scriptop_bra_cps
 
-80183188 scriptop_bra_cps
 
-8018318c scriptop_bra_cps
 
-801831a4 scriptop_bra_cps
 
-801831c8 scriptop_bra_cps
 
-801831e0 scriptop_bra_cps
 
-801831f0 scriptop_bra_cps
 
-801831fc scriptop_bra_cps
 
-80183208 scriptop_bra_cps
 
-80183218 scriptop_bra_cps
 
-80183224 scriptop_bra_cps
 
-80183228 scriptop_bra_cps
 
-8018322c scriptop_bra_cps
 
-80183280 scriptop_bsr_cps
 
-8018329c scriptop_bsr_cps
 
-801832b8 scriptop_bsr_cps
 
-801832c8 scriptop_bsr_cps
 
-801832d4 scriptop_bsr_cps
 
-801832f0 scriptop_bsr_cps
 
-80183308 scriptop_bsr_cps
 
-80183338 scriptop_bsr_cps
 
-80183348 scriptop_bsr_cps
 
-80183354 scriptop_bsr_cps
 
-80183364 scriptop_bsr_cps
 
-80183368 scriptop_bsr_cps
 
-80183378 scriptop_bsr_cps
 
-80183390 scriptop_bsr_cps
 
-80183398 scriptop_bsr_cps
 
-801833b8 scriptop_bsr_cps
 
-801833c8 scriptop_bsr_cps
 
-801833d0 scriptop_bsr_cps
 
-801833e0 scriptop_bsr_cps
 
-801833e8 scriptop_bsr_cps
 
-801833f8 scriptop_bsr_cps
 
-80183400 scriptop_bsr_cps
 
-80183410 scriptop_bsr_cps
 
-80183418 scriptop_bsr_cps
 
-80183428 scriptop_bsr_cps
 
-80183430 scriptop_bsr_0x80183430
 
-80183440 scriptop_bsr_cps
 
-80183444 scriptop_bsr_cps
 
-8018344c scriptop_bsr_0x8018344c
 
-80183474 scriptop_bsr_cps
 
-80183478 scriptop_bsr_cps
 
-80183498 scriptop_bsr_cps
 
-801834d8 scriptop_bsr_cps
 
-801834dc scriptop_bsr_cps
 
-801834f4 scriptop_bsr_cps
 
-80183514 scriptop_bsr_0x80183514
 
-80183524 scriptop_bsr_cps
 
-80183530 scriptop_bsr_cps
 
-8018353c scriptop_bsr_cps
 
-80183578 scriptop_ret_pop_0x80183594
 
-80183594 scriptop_ret_pop_0x80183594
 
-801835a4 scriptop_ret_pop_0x80183594
 
-801835d0 scriptop_ret_cond_0x801835d0
 
-801835e0 scriptop_ret_cond_0x801835d0
 
-801835e8 scriptop_ret_cond_0x801835e8
 
-801835f8 scriptop_ret_cond_0x801835d0
 
-80183600 scriptop_ret_cond_0x80183600
 
-80183610 scriptop_ret_cond_0x801835d0
 
-80183618 scriptop_ret_cond_0x80183618
 
-80183628 scriptop_ret_cond_0x801835d0
 
 
-80183640 scriptop_ret_cond_0x801835d0
 
 
-80183658 scriptop_ret_cond_0x801835d0
 
-8018365c scriptop_ret_cond_0x801835d0
 
-80183920 scriptop_wait_atk3_self
 
-80183930 scriptop_wait_atk3_self
 
-80183934 scriptop_wait_atk3_self
 
-80183940 scriptop_wait_atk3_self
 
-80183948 scriptop_wait_atk3_foe
 
-80183958 scriptop_wait_atk3_self
 
-80183964 scriptop_wait_cps_80183964
 
-8018397c scriptop_wait_cps_8018397c
 
-80183988 scriptop_wait_cps_80183988
 
-80183a48 scriptop_wait_cps_80183a48
 
-80183a74 scriptop_wait_cps_80183a74
 
-80183a98 scriptop_wait_atk3_self
 
-80183a9c scriptop_wait_atk3_self
 
-80183aa4 scriptop_wait_cps_80183aa4
 
-80183bb4 scriptop_wait_atk3_self
 
-80183ce4 scriptop_chk_cps_80183ce4
 
-80183cf0 scriptop_chk_cps_80183cf0
 
-80183d0c scriptop_chk_state_bits
 
-80183d24 scriptop_chk_state_bits
 
-80183d3c scriptop_chk_state_bits
 
-80183d48 scriptop_chk_state_bits
 
-80183d50 scriptop_chk_state_bits
 
-80183d64 scriptop_chk_state_bits
 
-80183d80 scriptop_chk_state_bits
 
-80183d9c scriptop_chk_state_bits
 
-80183da8 scriptop_chk_state_bits
 
-80183db0 scriptop_chk_state_bits
 
-80183dbc scriptop_chk_state_bits
 
-80183dc8 chk_atk2_self
 
-80183dd8 chk_atk2_self
 
-80183de4 chk_atk2_self
 
-80183df4 chk_atk2_foe
 
-80183e04 chk_atk2_foe
 
-80183e10 chk_atk2_foe
 
-80183e20 chk_atk1_self
 
-80183e30 chk_atk1_self
 
-80183e40 chk_atk1_self
 
-80183e4c chk_atk1_self
 
-80183e50 chk_atk1_self
 
-80183e5c chk_atk1_foe
 
-80183e6c chk_atk1_foe
 
-80183e7c chk_atk1_foe
 
-80183e88 chk_atk1_foe
 
-80183e8c chk_atk1_foe
 
-80183e98 chk_atk3_self
 
-80183ea8 chk_atk3_self
 
-80183eb4 chk_atk3_self
 
-80183ec4 chk_atk3_foe
 
-80183ed4 chk_atk3_foe
 
-80183ee0 chk_atk3_foe
 
-80183ef0 chk_mode1_self
 
-80183efc chk_mode1_foe
 
-80183fdc chk_mode1_self
 
-80183fe4 scriptop_chk_state_bits
 
-80184018 chk_state20
 
-80184024 chk_state20
 
-8018402c chk_state20
 
-80184040 chk_atk3_free
 
-80184050 chk_atk3_free
 
-80184060 chk_atk3_free
 
-80184068 chk_atk3_free
 
-80184074 chk_atk3_free
 
-80184084 chk_atk3_free
 
-80184094 chk_atk3_free
 
-8018409c chk_atk3_free
 
-80184110 chk_mask_op
 
-80184150 chk_mask_op
 
-80184190 chk_mask_op
 
-80184210 chk_distx
 
-80184228 chk_distx
 
-8018422c chk_distx
 
-80184250 chk_mask_op
 
-80184260 chk_mask_op
 
-80184278 chk_mask_op
 
-80184280 chk_mask_op
 
-8018429c chk_mask_op
 
-801842a4 chk_mask_op
 
-801842b4 chk_mask_op
 
-80184354 chk_atk2_self
 
-80184358 scriptop_chk_state_bits
 
-80183008 scriptop_bra_subops
 
-8018304c scriptop_bra_subops
 
-8018306c scriptop_bra_subops
 
-8018308c scriptop_bra_subops
 
-801830ac scriptop_bra_subops
 
-801830cc scriptop_bra_subops
 
-801830ec scriptop_bra_subops
 
-8018310c scriptop_bra_subops
 
 80156864 ptab_ptr_case_set
 
@@ -6822,71 +6542,38 @@
 
 801871b4 prim_xform3_task_run_b
 
-8018d3b4 dir_rotate_emit
 
-8018d3c0 dir_rotate_emit
 
-8018d3d0 dir_rotate_emit
 
-8018d3dc dir_rotate_emit
 
-8018d3ec dir_rotate_emit
 
-8018d3f8 dir_rotate_emit
 
-8018d474 dir_emit_hpair
 
-8018d47c dir_emit_ret_t5
 
-8018d49c vec2_rot_emit
 
-8018d4ac vec2_rot_emit
 
-8018d668 emit_tail_ra
 
-8018d670 range_circle_test_tail
 
-8018d694 emit_tail_zero
 
-8018da28 rotmat2_build_s16
 
-8018dab4 angle_pair_rotmat_unpack
 
-8018e63c printf_cps_8018e63c
 
-8018e64c printf_cps_8018e64c
 
-8018e654 printf_cps_8018e654
 
-8018e670 printf_cps_8018e670
 
-8018e678 printf_cps_8018e678
 
-8018e680 printf_cps_8018e680
 
-8018e708 printf_cps_8018e708
 
-8018e710 printf_cps_8018e710
 
-8018e76c printf_cps_8018e76c
 
-8018f22c gpu_pkt_cmd_f22c
 
-8018f238 gpu_pkt_cmd_f238
 
-8018f264 gpu_pkt_cmd_f264
 
-8018f2bc gpu_pkt_cmd_f2bc
 
-8018f3dc gpu_pkt_cmd_f3dc
 
-8018f4dc gpu_pkt_cmd_f4dc
 
-8018f4f0 gpu_pkt_cmd_f4f0
 
-8018f4fc gpu_pkt_cmd_f4fc
 
-8018f608 gpu_pkt_cmd_f608
 
 
 8018f910 mdec_parambuf_commit
@@ -7007,37 +6694,21 @@
 
 
 
-80184620 scriptop_move_ext_cases
 
-80184658 scriptop_move_ext_cases
 
-80184668 scriptop_move_ext_cases
 
-80184678 scriptop_move_ext_cases
 
-80184680 scriptop_move_ext_cases
 
-80184694 scriptop_move_ext_cases
 
-801846ac scriptop_move_ext_cases
 
-801846d8 scriptop_move_ext_cases
 
-801846dc scriptop_move_ext_cases
 
-801846e0 scriptop_move_ext_cases
 
-80184758 scriptop_add_src_cases
 
-80184778 scriptop_add_src_cases
 
-80184784 scriptop_add_src_cases
 
-80184790 scriptop_add_src_cases
 
-801847ec scriptop_add_src_cases
 
-801847f0 scriptop_add_src_cases
 
 
 
@@ -8580,8 +8251,6 @@
 801a94f4 prim_emit_xform_b
 801a94f8 prim_emit_xform_b
 801a9528 prim_emit_xform_b
-8018423c cpst_8018423c
-801842bc cpst_801842bc
 
 # Batch 56 (orch/w5/e05) — w3_e06 alias-body _cont resume rows. The
 # confirm_code_entry_cps body carries ~20 CPS continuation cases whose
