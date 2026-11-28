@@ -365,7 +365,7 @@ GENERATED_ONLY = {
 # entry-switch because they only ever dispatch at the function entry.
 CPS_CONTINUATION_PORTS = {
     0x80134648,   # sprite_kind_emit_dispatch      (recon_8013.c)
-    0x80138cec,   # impact_fx_update -> _cps port  (recon_8013.c via battle.c shim)
+    0x80138cec,   # impact_fx_update -> impact_fx_run head entry (w3_e01.c via battle.c shim)
     0x8013b844,   # stage_env_fx_task_xform        (recon_8013.c)
     0x8013bf2c,   # stage_env_fx_task_emit         (recon_8013.c)
     0x8013ce68,   # emit_fx_task_update            (recon_8013.c)
