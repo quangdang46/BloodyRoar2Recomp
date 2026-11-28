@@ -1,26 +1,26 @@
 {
-  "done": 2010,
-  "todo": 708,
-  "total": 2718,
-  "percent": 73.95,
+  "done": 2086,
+  "todo": 603,
+  "total": 2689,
+  "percent": 77.58,
   "groups": [
     {
       "name": "recon_8019",
       "label": "recon_8019",
-      "done": 16,
-      "todo": 387
-    },
-    {
-      "name": "cd",
-      "label": "cd",
-      "done": 314,
-      "todo": 28
+      "done": 17,
+      "todo": 366
     },
     {
       "name": "save",
       "label": "save",
-      "done": 338,
+      "done": 355,
       "todo": 0
+    },
+    {
+      "name": "cd",
+      "label": "cd",
+      "done": 316,
+      "todo": 2
     },
     {
       "name": "menu",
@@ -29,15 +29,15 @@
       "todo": 0
     },
     {
-      "name": "battle",
-      "label": "battle",
-      "done": 280,
+      "name": "gfx",
+      "label": "gfx",
+      "done": 292,
       "todo": 0
     },
     {
-      "name": "gfx",
-      "label": "gfx",
-      "done": 244,
+      "name": "battle",
+      "label": "battle",
+      "done": 280,
       "todo": 0
     },
     {
@@ -57,12 +57,6 @@
       "label": "cd_irq_probe",
       "done": 0,
       "todo": 71
-    },
-    {
-      "name": "cps_clean",
-      "label": "cps_clean",
-      "done": 0,
-      "todo": 66
     },
     {
       "name": "vm",
@@ -107,10 +101,22 @@
       "todo": 0
     },
     {
+      "name": "gfx_emit_p00",
+      "label": "gfx_emit_p00",
+      "done": 13,
+      "todo": 0
+    },
+    {
       "name": "gfx_emit_p04",
       "label": "gfx_emit_p04",
       "done": 12,
       "todo": 0
+    },
+    {
+      "name": "w2_e05",
+      "label": "w2_e05",
+      "done": 0,
+      "todo": 12
     },
     {
       "name": "w3_e07",
@@ -119,14 +125,14 @@
       "todo": 12
     },
     {
-      "name": "gfx_emit_p00",
-      "label": "gfx_emit_p00",
-      "done": 11,
-      "todo": 0
+      "name": "gfx_emit_p05",
+      "label": "gfx_emit_p05",
+      "done": 1,
+      "todo": 10
     },
     {
-      "name": "w2_e05",
-      "label": "w2_e05",
+      "name": "w2_e07",
+      "label": "w2_e07",
       "done": 0,
       "todo": 11
     },
@@ -137,28 +143,16 @@
       "todo": 0
     },
     {
-      "name": "gfx_emit_p05",
-      "label": "gfx_emit_p05",
-      "done": 0,
-      "todo": 10
+      "name": "gfx_emit_p03",
+      "label": "gfx_emit_p03",
+      "done": 10,
+      "todo": 0
     },
     {
       "name": "gfx_emit_p06",
       "label": "gfx_emit_p06",
       "done": 9,
       "todo": 1
-    },
-    {
-      "name": "recon_8013",
-      "label": "recon_8013",
-      "done": 9,
-      "todo": 1
-    },
-    {
-      "name": "w2_e07",
-      "label": "w2_e07",
-      "done": 0,
-      "todo": 10
     },
     {
       "name": "w3_e00",
@@ -179,12 +173,6 @@
       "todo": 0
     },
     {
-      "name": "gfx_emit_p03",
-      "label": "gfx_emit_p03",
-      "done": 9,
-      "todo": 0
-    },
-    {
       "name": "gfx_emit_p07",
       "label": "gfx_emit_p07",
       "done": 0,
@@ -197,20 +185,32 @@
       "todo": 0
     },
     {
+      "name": "recon_8013",
+      "label": "recon_8013",
+      "done": 9,
+      "todo": 0
+    },
+    {
       "name": "w2_e00",
       "label": "w2_e00",
       "done": 0,
-      "todo": 8
+      "todo": 9
     },
     {
       "name": "w2_e02",
       "label": "w2_e02",
       "done": 0,
-      "todo": 8
+      "todo": 9
     },
     {
       "name": "w2_e09",
       "label": "w2_e09",
+      "done": 0,
+      "todo": 8
+    },
+    {
+      "name": "w4_e00",
+      "label": "w4_e00",
       "done": 0,
       "todo": 8
     },
@@ -227,16 +227,22 @@
       "todo": 0
     },
     {
-      "name": "w4_e00",
-      "label": "w4_e00",
-      "done": 0,
-      "todo": 7
-    },
-    {
       "name": "gfx_emit_p09",
       "label": "gfx_emit_p09",
       "done": 6,
       "todo": 0
+    },
+    {
+      "name": "w3_e01",
+      "label": "w3_e01",
+      "done": 0,
+      "todo": 6
+    },
+    {
+      "name": "recon_80137",
+      "label": "recon_80137",
+      "done": 4,
+      "todo": 1
     },
     {
       "name": "w3_e08",
@@ -287,8 +293,8 @@
       "todo": 4
     },
     {
-      "name": "w3_e01",
-      "label": "w3_e01",
+      "name": "w3_e02",
+      "label": "w3_e02",
       "done": 0,
       "todo": 4
     },
@@ -305,8 +311,8 @@
       "todo": 0
     },
     {
-      "name": "w3_e02",
-      "label": "w3_e02",
+      "name": "w2_e04",
+      "label": "w2_e04",
       "done": 0,
       "todo": 3
     },
@@ -335,12 +341,6 @@
       "todo": 0
     },
     {
-      "name": "w2_e04",
-      "label": "w2_e04",
-      "done": 0,
-      "todo": 2
-    },
-    {
       "name": "w3_e03",
       "label": "w3_e03",
       "done": 0,
@@ -359,12 +359,6 @@
       "todo": 2
     },
     {
-      "name": "recon_80137",
-      "label": "recon_80137",
-      "done": 0,
-      "todo": 1
-    },
-    {
       "name": "w2_e03",
       "label": "w2_e03",
       "done": 0,
@@ -377,5 +371,5 @@
       "todo": 1
     }
   ],
-  "cps_rows_remaining": 642
+  "cps_rows_remaining": 518
 }
