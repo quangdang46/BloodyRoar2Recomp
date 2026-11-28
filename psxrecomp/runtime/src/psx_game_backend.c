@@ -97,6 +97,8 @@ static uint64_t g_gen_fb_count;
 static uint32_t g_gen_fb_ring[BR2_FB_RING];
 static uint32_t g_gen_fb_pos;
 
+static void gen_fb_full_note(uint32_t addr);
+
 /* gen fb note: if (addr >= BR2_FB_LO && addr < BR2_FB_HI)  */
 static void gen_fb_note(uint32_t addr) {
     if (addr >= BR2_FB_LO && addr < BR2_FB_HI) {
@@ -104,6 +106,72 @@ static void gen_fb_note(uint32_t addr) {
         g_gen_fb_ring[g_gen_fb_pos] = addr;
         g_gen_fb_pos = (g_gen_fb_pos + 1) & (BR2_FB_RING - 1);
     }
+    gen_fb_full_note(addr);
+}
+
+/* Full-range generated-fallback histogram: EVERY declined dispatch addr,
+ * any guest range, counted per-addr in an open-addressing table. The
+ * 128-entry band ring above answers "what ran recently in the CD band";
+ * this answers "which generated entries are hottest across the whole
+ * image" for generated->0 coverage audits. Read via the
+ * "gen_fallback_full" debug command (count-sorted desc). */
+#define BR2_FB_FULL_BITS 14
+#define BR2_FB_FULL_SIZE (1u << BR2_FB_FULL_BITS)
+#define BR2_FB_FULL_MASK (BR2_FB_FULL_SIZE - 1u)
+static struct { uint32_t addr; uint64_t count; } g_gen_fb_full[BR2_FB_FULL_SIZE];
+static uint64_t g_gen_fb_full_total;
+static uint64_t g_gen_fb_full_dropped;
+
+static void gen_fb_full_note(uint32_t addr) {
+    uint32_t h = (addr * 2654435761u) >> (32 - BR2_FB_FULL_BITS);
+    for (uint32_t i = 0; i < BR2_FB_FULL_SIZE; i++) {
+        uint32_t slot = (h + i) & BR2_FB_FULL_MASK;
+        if (g_gen_fb_full[slot].addr == addr) {
+            g_gen_fb_full[slot].count++;
+            g_gen_fb_full_total++;
+            return;
+        }
+        if (g_gen_fb_full[slot].addr == 0) {
+            g_gen_fb_full[slot].addr = addr;
+            g_gen_fb_full[slot].count = 1;
+            g_gen_fb_full_total++;
+            return;
+        }
+    }
+    g_gen_fb_full_dropped++;
+    g_gen_fb_full_total++;
+}
+
+/* psx gen fallback full dump: copy live entries into caller arrays,
+ * sorted by count desc. Returns distinct count; *total_out gets the
+ * lifetime declined-dispatch total, *dropped_out the table-overflow
+ * count. cap bounds emitted entries. */
+typedef struct { uint32_t addr; uint64_t count; } FbFullEnt;
+static int fb_full_cmp_desc(const void *a, const void *b) {
+    uint64_t ca = ((const FbFullEnt *)a)->count, cb = ((const FbFullEnt *)b)->count;
+    return (ca < cb) - (ca > cb);
+}
+
+uint32_t psx_gen_fallback_full_dump(uint32_t *addrs, uint64_t *counts,
+                                    uint32_t cap, uint64_t *total_out,
+                                    uint64_t *dropped_out) {
+    static FbFullEnt sortbuf[BR2_FB_FULL_SIZE];
+    uint32_t n = 0;
+    for (uint32_t i = 0; i < BR2_FB_FULL_SIZE; i++) {
+        if (!g_gen_fb_full[i].addr) continue;
+        sortbuf[n].addr = g_gen_fb_full[i].addr;
+        sortbuf[n].count = g_gen_fb_full[i].count;
+        n++;
+    }
+    qsort(sortbuf, n, sizeof(sortbuf[0]), fb_full_cmp_desc);
+    uint32_t m = n < cap ? n : cap;
+    for (uint32_t i = 0; i < m; i++) {
+        addrs[i] = sortbuf[i].addr;
+        counts[i] = sortbuf[i].count;
+    }
+    if (total_out) *total_out = g_gen_fb_full_total;
+    if (dropped_out) *dropped_out = g_gen_fb_full_dropped;
+    return n;
 }
 /* psx gen fallback inregion count: return g_gen_fb_count; */
 uint64_t psx_gen_fallback_inregion_count(void) { return g_gen_fb_count; }
