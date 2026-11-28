@@ -7621,3 +7621,47 @@
 8019b0a4 cd_cb7_run
 8019b0cc cd_cb7_run
 8019b0d8 cd_cb7_run
+
+# cpst_8018cfdc / cpst_8018d150 — CD file-load/read coroutine pair
+# (timed --timing transliterations in game/cd_irq_probe.c).
+# cpst_8018cfdc = guest 0x8018CFDC cd_file_load_sm (25 blocks): file-load
+# state machine — jal mc_init_reset/cd_init_session/cd_mode_flag_set/
+# cd_read_poll_cps + two jal cpst_8018d150 sites; suspends on every jal so
+# entry + all 24 _cont block PCs must route clean. cpst_8018d150 = guest
+# 0x8018D150 cd_read_issue (7 blocks): retry-poll loops on
+# cd_mode_flag_set(2,..) and cd_read_setup_cps(..,128); entry + all 6
+# _cont addrs. Replaces the br2_call_clean(0x8018cfdc) /
+# call_guest4(0x8018d150) delegate thunks in game.c/cd.c — those stay as
+# the direct-C-call path and now dispatch into the clean CPS bodies.
+8018cfdc cpst_8018cfdc
+8018d018 cpst_8018cfdc
+8018d020 cpst_8018cfdc
+8018d028 cpst_8018cfdc
+8018d040 cpst_8018cfdc
+8018d054 cpst_8018cfdc
+8018d064 cpst_8018cfdc
+8018d068 cpst_8018cfdc
+8018d074 cpst_8018cfdc
+8018d084 cpst_8018cfdc
+8018d08c cpst_8018cfdc
+8018d09c cpst_8018cfdc
+8018d0a4 cpst_8018cfdc
+8018d0bc cpst_8018cfdc
+8018d0cc cpst_8018cfdc
+8018d0d8 cpst_8018cfdc
+8018d0e4 cpst_8018cfdc
+8018d0ec cpst_8018cfdc
+8018d0f4 cpst_8018cfdc
+8018d104 cpst_8018cfdc
+8018d10c cpst_8018cfdc
+8018d118 cpst_8018cfdc
+8018d120 cpst_8018cfdc
+8018d12c cpst_8018cfdc
+8018d130 cpst_8018cfdc
+8018d150 cpst_8018d150
+8018d174 cpst_8018d150
+8018d180 cpst_8018d150
+8018d188 cpst_8018d150
+8018d18c cpst_8018d150
+8018d198 cpst_8018d150
+8018d1a0 cpst_8018d150
