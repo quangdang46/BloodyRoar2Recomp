@@ -914,6 +914,19 @@ void psx_scheduler_run(CPUState* cpu)
                 g_psx_cyc_bb_defer = 0;
                 g_psx_cyc_batch = 0;
             }
+            /* A dirty-RAM pump boundary (dirty_ram_pump_boundary) arms
+             * g_dirty_safe_resume_pc/g_cosim_dirty_pump_site around its
+             * psx_check_interrupts call and restores them after. Any escape
+             * to the scheduler unwinds past that restore, leaving the resume
+             * PC latched stale — every later compiled check then prefers it
+             * over the real check-site PC, so a deferred thread switch can
+             * save live GPRs under a foreign resume PC (the 0xBFC06684/
+             * wild-jalr wedge). The pump frame is gone; its boundary state
+             * must not survive the escape. */
+            { extern uint32_t g_dirty_safe_resume_pc;
+              g_dirty_safe_resume_pc = 0; }
+            { extern int g_cosim_dirty_pump_site;
+              g_cosim_dirty_pump_site = 0; }
         }
 
         switch (g_sched_escape.reason) {
