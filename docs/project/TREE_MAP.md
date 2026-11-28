@@ -1,6 +1,6 @@
 # Full source / function tree map — br2-recomp
 
-Generated: 2026-11-28T21:26:21+00:00 by `tools/tree_map.py`.
+Generated: 2026-11-28T21:37:22+00:00 by `tools/tree_map.py`.
 
 This is the coverage map for the clean-room reconstruction. `game/*.c` is the deliverable clean source; `generated/` is the read-only recompiler oracle/fallback; `src/clean_table.c` is the regenerated guest-address dispatch table.
 
@@ -8,15 +8,15 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 
 | Metric | Value |
 |---|---|
-| Clean-port units done | 2222 |
+| Clean-port units done | 2223 |
 | Clean-port units todo | 471 |
-| Coverage | 82.51% |
-| Load-bearing clean_cps.map rows | 508 |
+| Coverage | 82.52% |
+| Load-bearing clean_cps.map rows | 519 |
 | game/*.c files | 61 |
-| game/*.c functions | 2278 |
+| game/*.c functions | 2279 |
 | renames.map entries | 1878 |
 | fnmap.c entries | 1901 |
-| clean_table wrappers | 2330 |
+| clean_table wrappers | 2340 |
 | generated br2eu_func_* unique | 3876 |
 | generated alias bodies unique | 0 |
 | generated dispatch case labels | 0 |
@@ -41,7 +41,7 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 |---|---|---|---|
 | 0x8012xxxx | 1 | display_modes.c (1) | ptr_table_80122170 1 |
 | 0x8015xxxx | 2 | game.c (2) | cd_file_read_seq_b 1; cd_chan_attr_issue 1 |
-| 0x8019xxxx | 447 | recon_8019.c (371), cd.c (44), cd_irq_probe.c (32) | cd_response_process_cps 70; cd_mc_state_machine_cps 65; cd_cmd_issue_cps 53; cd_read_step_cb_cps 39; cd_result_wait_b_cps 37 |
+| 0x8019xxxx | 458 | recon_8019.c (371), cd.c (55), cd_irq_probe.c (32) | cd_response_process_cps 70; cd_mc_state_machine_cps 65; cd_cmd_issue_cps 53; cd_read_step_cb_cps 39; cd_result_wait_b_cps 37 |
 | 0x801Axxxx | 58 | cd_irq_probe.c (34), recon_8019.c (24) | cpst_801a2560 34; cd_chan_cmd_pump_cps 22; scene_prim_tag_dispatch 1; op_row4_tbl_fetch 1 |
 
 ## game/*.c file map
@@ -50,7 +50,7 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 |---|---|---|---|---|---|---|
 | recon_8019.c | 13892 | 41 | 28 | 366 | 395 | cd_response_process_cps 70; cd_mc_state_machine_cps 65; cd_cmd_issue_cps 53; cd_read_step_cb_cps 39 |
 | cd_irq_probe.c | 3974 | 9 | 0 | 71 | 66 | cpst_801a2560 34; cpst_80198190 30; cpst_8019d508 1; cpst_8019b308 1 |
-| cd.c | 9201 | 320 | 320 | 0 | 44 | cd_intc_dispatch 20; cd_chan_slot_set 20; cd_response_pump 1; cd_timer_read_b 1 |
+| cd.c | 9419 | 321 | 321 | 0 | 55 | cd_intc_dispatch 20; cd_chan_slot_set 20; cd_dma_chan_reset 11; cd_response_pump 1 |
 | gfx_emit_p07.c | 105 | 9 | 0 | 9 | 0 |  |
 | gfx_emit_p01.c | 214 | 9 | 4 | 5 | 0 |  |
 | w5_e00.c | 341 | 5 | 0 | 5 | 0 |  |
@@ -128,6 +128,7 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | 20 | cd_chan_slot_set | cd.c | 0x8019AABC-0x8019ABE4 |
 | 20 | cd_intc_dispatch | cd.c | 0x8019A8EC-0x8019AA9C |
 | 18 | cd_read_poll_cps | recon_8019.c | 0x80198E2C-0x80198F10 |
+| 11 | cd_dma_chan_reset | cd.c | 0x8019B7E0-0x8019B88C |
 | 1 | cd_chan_attr_issue | game.c | 0x8015607C-0x8015607C |
 | 1 | cd_file_read_seq_b | game.c | 0x801565EC-0x801565EC |
 | 1 | cd_irq_init_seq | cd.c | 0x8019A87C-0x8019A87C |

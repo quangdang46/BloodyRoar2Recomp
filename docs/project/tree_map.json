@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-11-28T21:26:21+00:00",
+  "generated_at": "2026-11-28T21:37:22+00:00",
   "coverage": {
-    "done": 2222,
+    "done": 2223,
     "todo": 471,
-    "total": 2693,
-    "percent": 82.51,
-    "cps_rows_remaining": 508
+    "total": 2694,
+    "percent": 82.52,
+    "cps_rows_remaining": 519
   },
   "inventory": {
     "game_files": 61,
-    "game_functions": 2278,
+    "game_functions": 2279,
     "renames_entries": 1878,
     "fnmap_entries": 1901,
-    "clean_table_wrappers": 2330,
+    "clean_table_wrappers": 2340,
     "generated_dispatch": {
       "br2eu_func_unique": 3876,
       "alias_body_unique": 0,
@@ -20,17 +20,17 @@
     }
   },
   "remaining_cps_rows": {
-    "total": 508,
+    "total": 519,
     "by_band": {
       "0x8012xxxx": 1,
       "0x8015xxxx": 2,
-      "0x8019xxxx": 447,
+      "0x8019xxxx": 458,
       "0x801Axxxx": 58
     },
     "by_file": {
       "recon_8019.c": 395,
       "cd_irq_probe.c": 66,
-      "cd.c": 44,
+      "cd.c": 55,
       "game.c": 2,
       "display_modes.c": 1
     },
@@ -67,10 +67,10 @@
         ]
       },
       "0x8019xxxx": {
-        "rows": 447,
+        "rows": 458,
         "files": {
           "recon_8019.c": 371,
-          "cd.c": 44,
+          "cd.c": 55,
           "cd_irq_probe.c": 32
         },
         "top_symbols": [
@@ -263,6 +263,13 @@
         "rows": 18,
         "file": "recon_8019.c",
         "span": "0x80198E2C-0x80198F10",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "cd_dma_chan_reset",
+        "rows": 11,
+        "file": "cd.c",
+        "span": "0x8019B7E0-0x8019B88C",
         "band": "0x8019xxxx"
       },
       {
@@ -637,6 +644,72 @@
       {
         "addr": 2149166052,
         "symbol": "cd_chan_slot_set",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149169120,
+        "symbol": "cd_dma_chan_reset",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149169140,
+        "symbol": "cd_dma_chan_reset",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149169148,
+        "symbol": "cd_dma_chan_reset",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149169196,
+        "symbol": "cd_dma_chan_reset",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149169200,
+        "symbol": "cd_dma_chan_reset",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149169212,
+        "symbol": "cd_dma_chan_reset",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149169232,
+        "symbol": "cd_dma_chan_reset",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149169252,
+        "symbol": "cd_dma_chan_reset",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149169272,
+        "symbol": "cd_dma_chan_reset",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149169280,
+        "symbol": "cd_dma_chan_reset",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149169292,
+        "symbol": "cd_dma_chan_reset",
         "file": "cd.c",
         "band": "0x8019xxxx"
       },
@@ -3481,11 +3554,11 @@
     },
     {
       "file": "cd.c",
-      "loc": 9201,
-      "functions": 320,
-      "done": 320,
+      "loc": 9419,
+      "functions": 321,
+      "done": 321,
       "todo": 0,
-      "clean_cps_rows": 44,
+      "clean_cps_rows": 55,
       "transliteration_file": false,
       "top_cps_symbols": [
         {
@@ -3495,6 +3568,10 @@
         {
           "symbol": "cd_chan_slot_set",
           "rows": 20
+        },
+        {
+          "symbol": "cd_dma_chan_reset",
+          "rows": 11
         },
         {
           "symbol": "cd_response_pump",

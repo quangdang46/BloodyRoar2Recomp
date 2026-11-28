@@ -1029,7 +1029,7 @@
 
 80191670 cd_gpu_call_2c
 
-8019b7e8 cd_dma_chan_reset
+8019b7e0 cd_dma_chan_reset
 
 801915a8 cd_prim_list_b
 

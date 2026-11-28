@@ -6985,6 +6985,17 @@
 8019abd0 cd_chan_slot_set
 8019abe0 cd_chan_slot_set
 8019abe4 cd_chan_slot_set
+8019b7e0 cd_dma_chan_reset
+8019b7f4 cd_dma_chan_reset
+8019b7fc cd_dma_chan_reset
+8019b82c cd_dma_chan_reset
+8019b830 cd_dma_chan_reset
+8019b83c cd_dma_chan_reset
+8019b850 cd_dma_chan_reset
+8019b864 cd_dma_chan_reset
+8019b878 cd_dma_chan_reset
+8019b880 cd_dma_chan_reset
+8019b88c cd_dma_chan_reset
 8019b310 cpst_8019b308
 8019d500 cd_seek_complete_poll_cps
 8019e330 cd_mode_apply_seq_cps

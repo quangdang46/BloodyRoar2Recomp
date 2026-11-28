@@ -3423,7 +3423,7 @@ const Br2FnEnt fn_table[] = {
   { 0x8019b390, (void *)bios_tramp_b00c },
   { 0x8019b3a0, (void *)cd_chan_reg_init },
   { 0x8019b620, (void *)cd_reg_stream_push },
-  { 0x8019b7e8, (void *)cd_dma_chan_reset },
+  { 0x8019b7e0, (void *)cd_dma_chan_reset },
   { 0x8019b89c, (void *)cd_dma_xfer_start },
   { 0x8019b8a4, (void *)cd_dma_xfer_start_b },
   { 0x8019b944, (void *)cd_reg_window_op },
