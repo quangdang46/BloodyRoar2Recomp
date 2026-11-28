@@ -1,19 +1,19 @@
 {
-  "done": 2913,
+  "done": 2912,
   "todo": 22,
-  "total": 2935,
+  "total": 2934,
   "percent": 99.25,
   "groups": [
     {
-      "name": "cd",
-      "label": "cd",
-      "done": 480,
+      "name": "recon_8019",
+      "label": "recon_8019",
+      "done": 488,
       "todo": 0
     },
     {
-      "name": "recon_8019",
-      "label": "recon_8019",
-      "done": 422,
+      "name": "cd",
+      "label": "cd",
+      "done": 479,
       "todo": 0
     },
     {
@@ -41,12 +41,6 @@
       "todo": 0
     },
     {
-      "name": "cd_irq_probe",
-      "label": "cd_irq_probe",
-      "done": 103,
-      "todo": 0
-    },
-    {
       "name": "game",
       "label": "game",
       "done": 87,
@@ -68,6 +62,12 @@
       "name": "resolve",
       "label": "resolve",
       "done": 41,
+      "todo": 0
+    },
+    {
+      "name": "cd_irq_probe",
+      "label": "cd_irq_probe",
+      "done": 37,
       "todo": 0
     },
     {
