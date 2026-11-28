@@ -14,7 +14,7 @@
 
 # Entry + its 7 CPS continuation/branch-target blocks all re-enter the same
 
-# clean body; 0x8019A8DC is the NEXT function (stays generated).
+# clean body; 0x8019A8DC is the NEXT function (cpst_8019a8dc, see bottom).
 
 
 
@@ -7448,7 +7448,7 @@
 # Re-wired after bbbd6966 band retirement: the hand port in game/cd.c was
 # collateral (its cpst_ siblings caused the wedge; this body is clean C).
 # Entry + 7 CPS continuation/branch-target blocks re-enter the same body;
-# 0x8019A8DC is the NEXT function (stays generated).
+# 0x8019A8DC is the NEXT function (cpst_8019a8dc, see bottom).
 8019a87c cd_irq_init_seq
 
 # cpst_80198190 (guest 0x80198190) — CD file-table lookup helper, 30 blocks.
@@ -7665,3 +7665,19 @@
 8018d18c cpst_8018d150
 8018d198 cpst_8018d150
 8018d1a0 cpst_8018d150
+
+# cpst_8019a814 / cpst_8019a8dc — CD channel full-init + shared epilogue.
+# cpst_8019a814 = guest 0x8019A814 cd_chan_full_init (3 blocks): reads CD
+# status halfword, on nonzero tail-branches to 0x8019A8DC epilogue; else
+# writes INTC regs and jal cd_guest_zero32_a(0x8019AD1C) / cd_ctx_save
+# (0x8019AD90), resuming at A874 then chaining into cd_irq_init_seq
+# (0x8019A87C). cpst_8019a8dc = guest 0x8019A8DC shared epilogue piece
+# (1 block): restores ra@sp+20 / s0@sp+16, sp+=24, jr ra — reached from
+# cd_chan_full_init's A830 branch AND cd_irq_init_seq's b8D8 fallthrough
+# (game/cd.c sets cpu->pc=0x8019A8DC). Both are timed --timing
+# transliterations in game/cd_irq_probe.c, block-exact vs the generated
+# twins.
+8019a814 cpst_8019a814
+8019a838 cpst_8019a814
+8019a874 cpst_8019a814
+8019a8dc cpst_8019a8dc
