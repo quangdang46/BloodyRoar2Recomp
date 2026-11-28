@@ -1417,14 +1417,22 @@ extern void prim_nclip_emit_98(void);
 extern void prim_nclip_emit_a8(void);
 extern void prim_packet_init(void);
 extern void prim_packet_init_tex(void);
+extern void prim_persp_cull_emit_40(void);
 extern void prim_persp_cull_emit_48(void);
+extern void prim_persp_cull_emit_50(void);
 extern void prim_persp_cull_emit_58(void);
+extern void prim_persp_cull_emit_68(void);
 extern void prim_persp_emit_78(void);
 extern void prim_persp_ot_emit(void);
 extern void prim_persp_ot_emit_112(void);
 extern void prim_persp_ot_emit_50(void);
 extern void prim_persp_ot_emit_58(void);
 extern void prim_persp_ot_emit_var(void);
+extern void prim_persp_rtps_cull_emit_50(void);
+extern void prim_persp_rtps_cull_emit_58(void);
+extern void prim_persp_rtps_cull_emit_68(void);
+extern void prim_persp_rtps_cull_emit_70(void);
+extern void prim_persp_rtps_cull_emit_88(void);
 extern void prim_point_emit_48(void);
 extern void prim_poly_emit_3c(void);
 extern void prim_poly_emit_50(void);
@@ -2859,7 +2867,15 @@ const Br2FnEnt fn_table[] = {
   { 0x8018a424, (void *)prim_vert3_ot_emit_40 },
   { 0x8018a4f8, (void *)prim_task_run },
   { 0x8018a59c, (void *)prim_persp_cull_emit_48 },
-  { 0x8018a6d4, (void *)prim_persp_cull_emit_58 },
+  { 0x8018a5ac, (void *)prim_persp_cull_emit_40 },
+  { 0x8018a5bc, (void *)prim_persp_cull_emit_50 },
+  { 0x8018a5cc, (void *)prim_persp_cull_emit_58 },
+  { 0x8018a5dc, (void *)prim_persp_cull_emit_68 },
+  { 0x8018a6d4, (void *)prim_persp_rtps_cull_emit_58 },
+  { 0x8018a6e4, (void *)prim_persp_rtps_cull_emit_50 },
+  { 0x8018a6f4, (void *)prim_persp_rtps_cull_emit_68 },
+  { 0x8018a704, (void *)prim_persp_rtps_cull_emit_70 },
+  { 0x8018a714, (void *)prim_persp_rtps_cull_emit_88 },
   { 0x8018a844, (void *)prim_depth_shade_emit_40 },
   { 0x8018a9c8, (void *)prim_depth_shade_emit_50 },
   { 0x8018a9e8, (void *)prim_depth_shade_emit },
