@@ -1,8 +1,8 @@
 {
-  "done": 2010,
-  "todo": 708,
-  "total": 2718,
-  "percent": 73.95,
+  "done": 2013,
+  "todo": 701,
+  "total": 2714,
+  "percent": 74.17,
   "groups": [
     {
       "name": "recon_8019",
@@ -37,7 +37,7 @@
     {
       "name": "gfx",
       "label": "gfx",
-      "done": 243,
+      "done": 244,
       "todo": 0
     },
     {
@@ -119,10 +119,10 @@
       "todo": 0
     },
     {
-      "name": "recon_80138",
-      "label": "recon_80138",
-      "done": 6,
-      "todo": 6
+      "name": "gfx_emit_p00",
+      "label": "gfx_emit_p00",
+      "done": 11,
+      "todo": 0
     },
     {
       "name": "w2_e05",
@@ -141,12 +141,6 @@
       "label": "cd_irq_probe",
       "done": 0,
       "todo": 10
-    },
-    {
-      "name": "gfx_emit_p00",
-      "label": "gfx_emit_p00",
-      "done": 10,
-      "todo": 0
     },
     {
       "name": "gfx_emit_p05",
@@ -227,10 +221,22 @@
       "todo": 8
     },
     {
+      "name": "recon_80138",
+      "label": "recon_80138",
+      "done": 6,
+      "todo": 1
+    },
+    {
       "name": "w4_e00",
       "label": "w4_e00",
       "done": 0,
       "todo": 7
+    },
+    {
+      "name": "gfx_emit_p09",
+      "label": "gfx_emit_p09",
+      "done": 6,
+      "todo": 0
     },
     {
       "name": "task_packet_transform",
@@ -247,12 +253,6 @@
     {
       "name": "action_table",
       "label": "action_table",
-      "done": 5,
-      "todo": 0
-    },
-    {
-      "name": "gfx_emit_p09",
-      "label": "gfx_emit_p09",
       "done": 5,
       "todo": 0
     },
@@ -297,12 +297,6 @@
       "label": "w5_e01",
       "done": 0,
       "todo": 4
-    },
-    {
-      "name": "recon_80137",
-      "label": "recon_80137",
-      "done": 0,
-      "todo": 3
     },
     {
       "name": "recon_8017b",
@@ -359,6 +353,12 @@
       "todo": 0
     },
     {
+      "name": "recon_80137",
+      "label": "recon_80137",
+      "done": 0,
+      "todo": 1
+    },
+    {
       "name": "recon_8016",
       "label": "recon_8016",
       "done": 1,
@@ -383,5 +383,5 @@
       "todo": 1
     }
   ],
-  "cps_rows_remaining": 879
+  "cps_rows_remaining": 836
 }
