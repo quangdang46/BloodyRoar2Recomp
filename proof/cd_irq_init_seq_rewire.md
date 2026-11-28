@@ -73,3 +73,20 @@ RelWithDebInfo build of the branch):
 - `clean_fallback_stats`: zero `0x8019A87C` in the ring (previously ~100%
   of ~4.3M hits). Remaining ring entries are scattered low-count retired
   `cpst_` addrs (0x8018CFDC etc.).
+
+Follow-up verification on the final branch build (all sweeps included,
+second instance `--debug-port 19914`): frame 17,051+, `0x8019A87C` clean
+hits 51,544, fallback ring still zero `0x8019A87C`. First instance
+(`:19913`) passed frame 147,000.
+
+## Follow-on sweeps (same branch)
+
+- `1d128b5b` — stripped 1,288 orphaned transliteration comment stubs
+  (~5.7k lines) left behind by earlier body sweeps in `cps_clean.c` /
+  `cd_irq_probe.c`.
+- `67a59d2c` — dead-body round 4: `cps_8017bad4`, `cpst_8018bc78`,
+  `cpst_8018e8d0`, `confirm_code_entry_cps`, `memcard_dialog_cps` (rows
+  retired by atomic-port merges); `game/w3_e06.c` deleted as a
+  preamble-only shell.
+- `0650afe4` — `gen_cps_clean.py --file` warns on dead-on-arrival
+  transliterations (no clean_cps.map RHS rows and no C callers).
