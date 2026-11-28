@@ -2481,6 +2481,10 @@ irq_deliver_eval:
     }
     int do_restore =
         (g_exc_escape_reason == PSX_EXC_ESCAPE_LEGACY_SENTINEL || same_thread_resume);
+    /* Capture the escape reason before it is cleared below: the scheduler
+     * honor gate near the end of this epilogue still needs it to recognize a
+     * guest-committed cross-thread RFE/SYSCALL return. */
+    const int exit_escape_reason = (int)g_exc_escape_reason;
     /* Ring exit-half: every delivery records which escape path it took and
      * whether the interrupted GPRs were restored (Tomba menu wedge evidence). */
     {
@@ -2524,12 +2528,6 @@ irq_deliver_eval:
         cpu->hi = saved_hi;
         cpu->lo = saved_lo;
     }
-    /* Capture the escape reason before the reset below: the cross-thread
-     * honor gate further down still needs to know whether the guest already
-     * committed an RFE/SYSCALL_RETURN context switch. */
-    int exit_was_rfe_or_syscall =
-        (g_exc_escape_reason == PSX_EXC_ESCAPE_RFE_RETURN ||
-         g_exc_escape_reason == PSX_EXC_ESCAPE_SYSCALL_RETURN);
     g_rfe_escape_pending = 0;
     g_exc_escape_reason  = PSX_EXC_ESCAPE_NONE;
 
@@ -2597,24 +2595,37 @@ irq_deliver_eval:
      * thread into ITS own TCB before the switch). Gated to the OUTERMOST exception
      * (prev_in_exception==0 → no live outer exception_jmpbuf frame to skip) and to
      * the HLE scheduler (the legacy fiber bridge has no g_scheduler_jmpbuf and
-     * switches threads by fiber). */
-    if (prev_in_exception == 0 && psx_hle_scheduler_enabled() &&
+     * switches threads by fiber).
+     *
+     * Guest-committed cross-thread restore: an in-exception RFE /
+     * ReturnFromException (or the in-exception syscall-3 path) already saved
+     * the outgoing thread's context into its own TCB and loaded the incoming
+     * thread's GPRs + EPC — the switch is architecturally DONE. Hardware RFE
+     * does not gate on the new thread's TCB status word, so neither may we:
+     * declining the honor returns into the interrupted frame still carrying
+     * the NEW thread's register file, and the next indirect dispatch latches
+     * a stale target (the CD wedge: SwitchThread jalr'ing t2=0x1F800028 saved
+     * in the incoming thread's ctx). The outgoing context is already cleanly
+     * committed by the guest, so unwind immediately — the defer path (which
+     * restores the OUTGOING thread's regs to resume it transparently) would
+     * un-commit the guest's RFE.
+     *
+     * prev_in_exception==0 stays required for NON-committed switches (the
+     * defer machinery needs the outer frame's resume-PC latch). A committed
+     * switch is different: the guest already performed it, so it must be
+     * honored even when THIS delivery was itself nested inside an outer
+     * exception — declining would return into the outer handler carrying the
+     * new thread's register file (the same corruption, one level down). The
+     * BIOS ExceptionHandler saves the interrupted context into PCB[0]'s TCB
+     * unconditionally, so on hardware the outer handler simply resumes inside
+     * itself later via that TCB — abandoning the host frame here mirrors that. */
+    int guest_committed =
+        (exit_escape_reason == PSX_EXC_ESCAPE_RFE_RETURN ||
+         exit_escape_reason == PSX_EXC_ESCAPE_SYSCALL_RETURN);
+    if ((prev_in_exception == 0 || guest_committed) && psx_hle_scheduler_enabled() &&
         entry_tcb != 0u && exit_tcb != 0u && entry_tcb != exit_tcb) {
         extern uint32_t psx_read_word(uint32_t addr);   /* memory.c (plain RAM read) */
         uint32_t new_state = psx_read_word(exit_tcb & 0x1FFFFFFFu);
-        /* Guest-committed cross-thread restore: an in-exception RFE /
-         * ReturnFromException already saved the outgoing thread's context
-         * into its own TCB and loaded the incoming thread's GPRs + EPC —
-         * the switch is architecturally DONE. Hardware RFE does not gate on
-         * the new thread's TCB status word, so neither may we: dropping the
-         * honor here returns into the interrupted frame still carrying the
-         * NEW thread's register file, and the next indirect dispatch latches
-         * a stale target (the CD wedge: SwitchThread jalr'ing t2=0x1F800028
-         * saved in the incoming thread's ctx). The outgoing context is
-         * already cleanly committed by the guest, so unwind immediately —
-         * the defer path (which restores the OUTGOING thread's regs to
-         * resume it transparently) would un-commit the guest's RFE. */
-        int guest_committed = exit_was_rfe_or_syscall;
         if (new_state == 0x4000u || guest_committed) {   /* runnable, or guest already committed */
             /* A native-only shadow pass must never commit the handler's TCB/RAM
              * changes or escape past the authoritative restore. Bail before
@@ -2656,8 +2667,11 @@ irq_deliver_eval:
             if (guest_committed || !can_defer) {
                 /* Outermost / no clean deferral: honor immediately — the guest
                  * handler's save of the outgoing thread is consistent here (or this
-                 * is the pre-existing baseline path). */
-                debug_server_log_thread_event(30, cpu, entry_tcb, exit_tcb, cpu->pc);
+                 * is the pre-existing baseline path). Kind 34 marks the nested
+                 * committed-switch honor (prev_in_exception != 0): the unwind
+                 * below abandons the still-live OUTER exception frame, a case
+                 * that never reached this gate before. */
+                debug_server_log_thread_event(prev_in_exception ? 34u : 30u, cpu, entry_tcb, exit_tcb, cpu->pc);
                 /* The longjmp skips psx_check_interrupts_at's restore of the compiled
                  * resume-PC latch; clear it so the next thread's block-leader delivery
                  * recomputes real_pc cleanly rather than inheriting a stale value. */
@@ -2669,6 +2683,27 @@ irq_deliver_eval:
                  * dispatch here, so it MUST be 0 (dirty_ram_interp.c ~205-210 contract;
                  * no-op from compiled code where the flag was already 0). */
                 g_dirty_interp_active = 0;
+                if (prev_in_exception != 0) {
+                    /* Nested committed switch: this unwind abandons the OUTER
+                     * psx_check_interrupts frame, whose setjmp context was
+                     * restored into exception_jmpbuf by THIS delivery's
+                     * epilogue (the saved_* locals above). On hardware the
+                     * outer handler simply never completes on this activation —
+                     * the BIOS ExceptionHandler already saved the interrupted
+                     * (handler) context into PCB[0]'s TCB, so the outgoing
+                     * thread resumes inside that handler when next scheduled.
+                     * Mirror that here: mark the abandoned jmpbuf frame dead so
+                     * no later RFE/escape can longjmp into it, drop the owner
+                     * pointer (a stale owner would make deferred_exception_
+                     * longjmp SwitchToFiber back into the dead frame), and
+                     * clear the nesting bookkeeping this frame would have
+                     * restored on a normal exit. */
+                    s_exc_jmpbuf_live = 0;
+                    s_exc_jmpbuf_tag  = 0;
+                    g_exception_owner_fiber = NULL;
+                    in_exception = 0;
+                    exception_nest_depth = 0;
+                }
                 g_sched_escape.target_tcb = exit_tcb;
                 g_sched_escape.resume_pc  = 0;
                 g_sched_escape.reason     = PSX_RUN_YIELD_TO_TCB;
