@@ -1100,8 +1100,10 @@ int psx_syscall(CPUState* cpu, uint32_t code) {
                      * Layout: offset 0 = $zero (skip), 4 = $at, ... 124 = $ra,
                      *         128 = EPC, 132 = HI, 136 = LO, 140 = SR. */
                     for (int i = 1; i < 32; i++) {
+                        if (i == 26) continue; /* k0 is the BIOS restore jump register. */
                         cpu->gpr[i] = cpu->read_word(save_area + i * 4);
                     }
+                    cpu->gpr[26] = saved_epc; /* guest RFE: k0 = reg[R_EPC]. */
                     cpu->hi = cpu->read_word(save_area + 132);
                     cpu->lo = cpu->read_word(save_area + 136);
                     /* RFE pop on saved SR (clears bits [5:0], shifts [5:2]→[3:0]). */
