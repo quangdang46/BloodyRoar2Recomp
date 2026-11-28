@@ -7570,3 +7570,34 @@
 8019ea74 cd_job_poll
 8019ea80 cd_job_poll
 8019ea84 cd_job_poll
+
+# cd_mc_state_machine tail pieces (guest 0x80199B10-0x80199D58) — the
+# split-piece continuations the parent CPS (cd_mc_state_machine_cps,
+# recon_8019.c) yields to at 0x80199B10 / 0x80199D4C plus every internal
+# branch/jal/jump CPS boundary in the tail. Entry + non-entry block addrs
+# route to the matching cpst_<entry> body in game/cd_cps_tail.c (timed
+# --timing transliterations of the generated twins). 0x80199D5C
+# (cd_copy_u32) and 0x80199D88 (cd_chan_cmd_submit) stay fnmap clean ports;
+# 0x801990F0 (cd_dir_entry_finalize) likewise.
+80199b10 cpst_80199b10
+80199b30 cpst_80199b30
+80199b74 cpst_80199b74
+80199b9c cpst_80199b9c
+80199bb8 cpst_80199bb8
+80199bc8 cpst_80199bc8
+80199bd8 cpst_80199bc8
+80199bf0 cpst_80199bc8
+80199c0c cpst_80199c0c
+80199c14 cpst_80199c0c
+80199c30 cpst_80199c30
+80199c50 cpst_80199c50
+80199c54 cpst_80199c54
+80199c78 cpst_80199c78
+80199c8c cpst_80199c78
+80199c94 cpst_80199c94
+80199cb0 cpst_80199c94
+80199ccc cpst_80199ccc
+80199cf0 cpst_80199cf0
+80199d30 cpst_80199cf0
+80199d44 cpst_80199cf0
+80199d4c cpst_80199d4c
