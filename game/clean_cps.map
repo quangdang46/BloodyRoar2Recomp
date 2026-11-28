@@ -505,18 +505,14 @@
 
 
 
-8017bd8c desc_ret_a2p2_b
 
 
 
 
 
 
-8017a990 desc_f88_sel
 
-8017a9a8 desc_f88_sel
 
-8017a9b0 desc_f88_sel
 
 
 
@@ -545,7 +541,6 @@
 
 
 
-80179a60 part_field4c_clear
 
 
 
@@ -555,7 +550,6 @@
 
 
 
-8017ac44 desc_ret_a2p4
 
 
 
@@ -598,47 +592,28 @@
 
 
 
-8017e6b0 desc_flagcond_store
 
-8017e6b8 desc_flagcond_store
 
-8017e6c0 desc_flagcond_store
 
-8017e6c8 desc_flagcond_store
 
-8017e6d0 desc_flagcond_store
 
-8017e6d8 desc_flagcond_store
 
-8017e6e0 desc_flagcond_store
 
-8017e6e8 desc_flagcond_store
 
-8017e6f8 desc_flagcond_store
 
-8017e704 desc_flagcond_store
 
-8017e714 desc_flagcond_store
 
-8017e724 desc_flagcond_store
 
-8017e730 desc_flagcond_store
 
-8017e740 desc_flagcond_store
 
-8017e74c desc_flagcond_store
 
-8017e760 desc_flagcond_store
 
-8017e76c desc_flagcond_store
 
-8017e774 desc_flagcond_store
 
 
 
 
 
-8017ae00 desc_h2_f30_sum
 
 
 
@@ -665,7 +640,6 @@
 
 
 
-8017ab5c desc_f84_f90_commit
 
 
 
@@ -676,7 +650,6 @@
 
 
 
-8017b8b4 desc_ret_a2p6
 
 
 
@@ -690,7 +663,6 @@
 
 
 
-8017a9c4 desc_f88_set_a2p2
 
 
 
@@ -789,7 +761,6 @@
 
 
 
-8017aa04 desc_ret_zero
 
 
 
@@ -830,7 +801,6 @@
 
 
 
-8017a9b8 desc_f88_get
 
 
 
@@ -881,7 +851,6 @@
 
 
 
-8017baac desc_ret_a2p6_b
 
 
 
@@ -898,7 +867,6 @@
 
 
 
-8017caec desc_ret_empty_c
 
 
 
@@ -950,12 +918,10 @@
 
 
 
-8017b648 desc_ret_a2p4_b
 
 
 
 
-8017ae10 desc_ret_empty_b
 
 
 
@@ -980,51 +946,29 @@
 
 
 
-8017d5c0 desc_ret_a2p4_c
 
 
-8017b8d4 desc_u16pair_dispatch
 
-8017b8e0 desc_u16pair_dispatch
 
-8017b8fc desc_u16pair_dispatch
 
-8017b914 desc_u16pair_dispatch
 
-8017b92c desc_u16pair_dispatch
 
-8017b944 desc_u16pair_dispatch
 
-8017b950 desc_u16pair_dispatch
 
-8017b970 desc_u16pair_dispatch
 
-8017b974 desc_u16pair_dispatch
 
-8017b98c desc_u16pair_dispatch
 
-8017b9b4 desc_u16pair_dispatch
 
-8017b9c0 desc_u16pair_dispatch
 
-8017b9cc desc_u16pair_dispatch
 
-8017b9dc desc_u16pair_dispatch
 
-8017ba04 desc_u16pair_dispatch
 
-8017ba10 desc_u16pair_dispatch
 
-8017ba18 desc_u16pair_dispatch
 
-8017ba30 desc_u16pair_dispatch
 
-8017ba34 desc_u16pair_dispatch
 
 
-8017a6e0 desc_ret_empty_a
 
-8017a9fc desc_ret_a2p2
 
 
 
@@ -1285,109 +1229,57 @@
 
 80166a60 battle_slot_draw
 
-80166abc battle_slot_draw
 
-80166acc battle_slot_draw
 
-80166ae8 battle_slot_draw
 
-80166b00 battle_slot_draw
 
-80166b08 battle_slot_draw
 
-80166b14 battle_slot_draw
 
-80166b28 battle_slot_draw
 
-80166b3c battle_slot_draw
 
-80166b6c battle_slot_draw
 
-80166b7c battle_slot_draw
 
-80166b94 battle_slot_draw
 
-80166b9c battle_slot_draw
 
-80166bc0 battle_slot_draw
 
-80166bc8 battle_slot_draw
 
-80166bec battle_slot_draw
 
-80166bf4 battle_slot_draw
 
-80166bf8 battle_slot_draw
 
-80166c04 battle_slot_draw
 
-80166c14 battle_slot_draw
 
-80166c58 battle_slot_draw
 
-80166c5c battle_slot_draw
 
-80166c68 battle_slot_draw
 
-80166c7c battle_slot_draw
 
-80166c90 battle_slot_draw
 
-80166cc0 battle_slot_draw
 
-80166cd0 battle_slot_draw
 
-80166ce8 battle_slot_draw
 
-80166cf0 battle_slot_draw
 
-80166d14 battle_slot_draw
 
-80166d1c battle_slot_draw
 
-80166d40 battle_slot_draw
 
-80166d48 battle_slot_draw
 
-80166d4c battle_slot_draw
 
-80166d58 battle_slot_draw
 
-80166d68 battle_slot_draw
 
-80166dac battle_slot_draw
 
-80166db0 battle_slot_draw
 
-80166dbc battle_slot_draw
 
-80166dc4 battle_slot_draw
 
-80166dd4 battle_slot_draw
 
-80166de4 battle_slot_draw
 
-80166df8 battle_slot_draw
 
-80166e0c battle_slot_draw
 
-80166e18 battle_slot_draw
 
-80166e20 battle_slot_draw
 
-80166e2c battle_slot_draw
 
-80166e38 battle_slot_draw
 
-80166e48 battle_slot_draw
 
-80166e58 battle_slot_draw
 
-80166e68 battle_slot_draw
 
-80166e74 battle_slot_draw
 
-80166e88 battle_slot_draw
 
 
 
@@ -5196,45 +5088,26 @@
 
 
 
-801428f4 ev24_fx_spawn_alias
 
-80142908 ev24_fx_spawn_alias
 
-80142910 ev24_fx_spawn_alias
 
-80142918 ev24_fx_spawn_alias
 
-80142920 ev24_fx_spawn_alias
 
-80142928 ev24_fx_spawn_alias
 
-80142930 ev24_fx_spawn_alias
 
-80142944 ev24_fx_spawn_alias
 
-8014294c ev24_fx_spawn_alias
 
 80142954 ev24_fx_spawn_alias
 
-80142960 ev24_fx_spawn_alias
 
-80142968 ev24_fx_spawn_alias
 
-80142970 ev24_fx_spawn_alias
 
-80142988 ev24_fx_spawn_alias
 
-80142990 ev24_fx_spawn_alias
 
-80142998 ev24_fx_spawn_alias
 
-801429c4 ev24_fx_spawn_alias
 
-801429ec ev24_fx_spawn_alias
 
-80142a00 ev24_fx_spawn_alias
 
-80142a3c ev24_fx_spawn_alias
 
 
 
@@ -5577,83 +5450,47 @@
 
 
 
-80150f30 ko_count_announce_cps_e03
 
-80150f5c ko_count_announce_cps
 
-80150f80 ko_count_announce_cps
 
-80150f84 ko_count_announce_cps
 
-80150fa0 ko_count_announce_cps
 
-80150fbc ko_count_announce_cps
 
-80150fe4 ko_count_announce_cps
 
-80150fe8 ko_count_announce_cps
 
-80151004 ko_count_announce_cps
 
 80151014 ko_count_announce_alt_1014
 
-80151030 ko_count_announce_cps
 
-80151054 ko_count_announce_cps
 
-80151058 ko_count_announce_cps
 
 80151074 ko_count_announce_cps
 
-80151084 ko_count_announce_cps
 
-801510ac ko_count_announce_cps
 
-801510b0 ko_count_announce_cps
 
-801510cc ko_count_announce_cps
 
-801510d8 ko_count_announce_cps
 
-801510e0 ko_count_announce_cps
 
-80151100 ko_count_announce_cps
 
-80151104 ko_count_announce_cps
 
-80151120 ko_count_announce_cps
 
-80151128 ko_count_announce_cps
 
-80152248 battle_state_gate_tail
 
-80152258 battle_state_gate_tail
 
-80152698 mc_slot_action_case0
 
-80153730 battle_config_eval_b0
 
-80155678 post_battle_dispatch_sel
 
 80155708 post_battle_dispatch_sel
 
-80156784 page_table_ptr_set_sel
 
-80156800 page_table_ptr_set_sel
 
-80156818 page_table_ptr_set_sel
 
-80156824 page_table_ptr_set_sel
 
-80156830 page_table_ptr_set_sel
 
-80157948 confirm_code_entry_cps
 
-80157950 confirm_code_entry_cps
 
-80157958 confirm_code_entry_cps
 
-80157960 confirm_code_entry_cps
 
 
 
@@ -6254,39 +6091,22 @@
 
 8018310c scriptop_bra_subops
 
-80156864 ptab_ptr_case_set
 
-80156870 ptab_ptr_case_set
 
-80156888 ptab_ptr_case_set
 
-80156894 ptab_ptr_case_set
 
-801568e4 ptab_ptr_case_set
 
-801568ec ptab_ptr_case_set
 
-80157910 confirm_code_tail_set
 
-80157918 confirm_code_tail_set
 
-80157920 confirm_code_tail_set
 
-80157928 confirm_code_tail_set
 
-80157930 confirm_code_tail_set
 
-80157938 confirm_code_tail_set
 
-80157940 confirm_code_tail_set
 
-80157964 confirm_code_tail_set
 
-801579e0 confirm_code_tail_set
 
-801579e4 confirm_code_tail_set
 
-801579f0 confirm_code_tail_set
 
 
 
@@ -6506,33 +6326,20 @@
 
 
 
-80168448 mc_op_result_poll_alt
 
-80168450 mc_op_result_poll_alt
 
-80168458 mc_op_result_poll_alt
 
-80168464 mc_op_result_poll_alt
 
-8016846c mc_op_result_poll_alt
 
-80168480 mc_op_result_poll_alt
 
 80168494 mc_op_result_poll_alt
 
-801684a4 mc_op_result_poll_alt
 
-801684ac mc_op_result_poll_alt
 
-801684b0 mc_op_result_poll_alt
 
-801685e8 mc_file_cmd_stable_poll_alt
 
-801685f8 mc_file_cmd_stable_poll_alt
 
-80168608 mc_file_cmd_stable_poll_alt
 
-8016861c mc_file_cmd_stable_poll_alt
 
 80168624 mc_file_cmd_stable_poll_alt
 
@@ -6758,7 +6565,6 @@
 
 
 
-80175964 reset_guest_cps
 80192714 gpu_prim_pkt_emit_cps
 
 8019287c gpu_prim_pkt_emit_cps
@@ -6941,43 +6747,24 @@
 
 # confirm_bookkeeping_cps — CPS twin of confirm_bookkeeping (0x8015113C)
 
-80151170 confirm_bookkeeping_cps
 
-80151180 confirm_bookkeeping_cps
 
-80151194 confirm_bookkeeping_cps
 
-8015119c confirm_bookkeeping_cps
 
-801511a4 confirm_bookkeeping_cps
 
-801511ac confirm_bookkeeping_cps
 
-801511d4 confirm_bookkeeping_cps
 
-801511dc confirm_bookkeeping_cps
 
-80151200 confirm_bookkeeping_cps
 
-80151220 confirm_bookkeeping_cps
 
-80151258 confirm_bookkeeping_cps
 
-80151268 confirm_bookkeeping_cps
 
-80151270 confirm_bookkeeping_cps
 
-8015127c confirm_bookkeeping_cps
 
-80151298 confirm_bookkeeping_cps
 
-801512ac confirm_bookkeeping_cps
 
-801512bc confirm_bookkeeping_cps
 
-801512d0 confirm_bookkeeping_cps
 
-801512e4 confirm_bookkeeping_cps
 
 80151300 confirm_bookkeeping_cps
 
@@ -8681,16 +8468,6 @@
 # re-enters at the matching _cont case (same multi-addr-per-symbol
 # pattern as the cpst_ rows above). (memcard_dialog_cps rows retired
 # with the atomic memcard_dialog_* port in recon_8015.c.)
-8015799c confirm_code_entry_cps
-801579a4 confirm_code_entry_cps
-801579ac confirm_code_entry_cps
-801579b4 confirm_code_entry_cps
-801579bc confirm_code_entry_cps
-801579c4 confirm_code_entry_cps
-801579cc confirm_code_entry_cps
-801579d4 confirm_code_entry_cps
-801579dc confirm_code_entry_cps
-801579e8 confirm_code_entry_cps
 
 
 # Batch 59 (orch/w5/e05) — untimed-band _cont/entry resume rows.
@@ -8701,20 +8478,6 @@
 8013738c battle_intro_fsm_alias
 801373b0 battle_intro_fsm_alias
 80139de8 impact_fx_type_alias
-801428d4 ev24_fx_spawn_alias
-801429f4 ev24_fx_spawn_alias
-80150f50 ko_count_announce_cps_e03
-801510c8 ko_count_announce_cps_e03
-8015130c confirm_bookkeeping_cps
-80175944 reset_guest_cps
-8017597c reset_guest_cps
-80175980 reset_guest_cps
-80175990 reset_guest_cps
-801759a0 reset_guest_cps
-801759b0 reset_guest_cps
-801759c4 reset_guest_cps
-801759d0 reset_guest_cps
-80175a10 reset_guest_cps
 
 # devin-g — restore cd_kobj_param_copy (guest 0x8019E5CC, game/w5_e00.c):
 # faithful CPS transliteration (entry + copy-loop yield + jr-RA exit).
