@@ -151,3 +151,78 @@ overwritten by the interp probe before post-mortem. Options:
   still open per `battle_bringup_fatal_halt.md`. This document is the
   deliverable; commits contain only this proof + the AGENTS.md session
   note.
+
+---
+
+## Session 2 forensics (devin-at, continued) — mechanism narrowed further
+
+New repro on port 19931 (frame 2076) with an added `kstack` ram_peek
+(`crash_trace.c`: dumps `0x801FFC00–0x80200000` at fail-fast) plus new
+debug commands `wtrace_trans_clear` / `wtrace_trans_range` (arm the
+value-change ring on arbitrary phys ranges; previously hardcoded to
+Tomba-era addrs only).
+
+### What the kstack dump + live ctx read established
+
+- Crash GPRs: `s0=0x8D98` (= entry `a0`, set by `or s0,a0` in the
+  `beq` delay slot — so ctx **was** `0x8D98`), `a0=0x28`, `a1=0x801D07F4`
+  (post-shuffle `a0←a1`, `a1←a2`), `t2(gpr10)=4`, `t0(gpr8)=0x1F800028`
+  = the bad dispatch addr. `ra=0xBFC06694` = return into
+  `func_1FC06634` from its `jalr $t2` at `0xBFC0668C`.
+- Live `mem_words` on halted 19931 at `0x8D98`: ctx+0 = `0x80126178`
+  (**valid** game fn), ctx+4=0, ctx+8=`0x8011E800`, ctx+36=`0x801FFDA8`,
+  ctx+40=`0x801FFF00`, ctx+48=`0xBFC07140`, ctx+52=`0x8D98` — a normal
+  call-context record.
+- `wtrace_trans` armed on `0x8D80–0x8DC0` + `0xAE60–0xAEC0` from ~frame
+  <170 through the crash at frame ~2076 (instance 19933): **only 10
+  value-change entries total, all frames 170–363** (BIOS
+  `func_1FC066B0` ctx-link init + unrelated low-RAM). **No write of
+  `0x1F800028` — or anything — to ctx `0x8D98` during the entire run.**
+
+### Consequence — the "corrupted ctx slot" theory is falsified
+
+`func_1FC06634` loads `t2 = lw 0(a0)` once at `0xBFC06670` and jalr's it
+at `0xBFC0668C`. Since `*(0x8D98)` was never bad, the bad target did
+**not** come from ctx memory. Remaining consistent explanations:
+
+1. **IRQ-resume continuation re-entry**: `psx_check_interrupts_at` fires
+   at every branch inside the function; an IRQ taken between
+   `0xBFC06670` (lw t2) and `0xBFC0668C` (jalr) resumes at
+   `0xBFC06674`, re-entering via the `_cont` switch — which **skips the
+   prologue** (`or s0,a0`) and does **not** reload `t2`. The jalr then
+   uses whatever `gpr[10]` the exception-return path restored. If that
+   restore sources t-regs from a frame that itself held guest data
+   (e.g. the BIOS exception save on the same `0x801FFC00` kernel stack
+   that shows nested `0xBFC06694` frames), `t2` can materialize as
+   `0x1F800028` — matching `t0` also holding it (both regs restored
+   from the same poisoned frame). This is the same
+   nested-IRQ/kernel-stack collision family as
+   `battle_bringup_fatal_halt.md`, now with the victim being the
+   *restored register file*, not a spilled stack slot.
+2. Entry via `_cont=0xBFC06684` would jalr an incoming `t2` directly —
+   same register-restore dependency.
+
+### A/B exonerations (all still crash, byte-identical signature)
+
+| Config | Result |
+|---|---|
+| default (HLE sched + defer switch) | crash f2076/2128/2100 |
+| `PSX_DEFER_SWITCH=0` | crash f1846, identical FAIL-FAST |
+| `PSX_HLE_SCHEDULER=0` (LLE fibers) | crash f1791, identical FAIL-FAST |
+
+Byte-identical `addr/a0/a1/ra` across 5 instances ⇒ deterministic guest
+state; the corrupting value `0x1F800028` is a fixed scratchpad
+(fight-state) word, and the crash lands in the versus CD-load/IRQ
+window every time.
+
+### Faithful-fix status
+
+Still the open IRQ-delivery/exception-restore timing problem. New
+evidence says the corruption vector is the **exception-return register
+restore** (or IRQ-resume continuation) inside `func_1FC06634`'s
+`lw t2 → jalr t2` window — NOT guest memory, NOT the deferred switch,
+NOT the HLE scheduler. Next step (unchanged, now better targeted):
+`find_first_divergence` vs Beetle oracle around frame ~2000 to compare
+IRQ delivery + register-restore timing; or arm `wtrace_trans` on the
+BIOS exception-save stack area (`0x801FFC00–0x80200000` writes are too
+hot for the ring — needs a value-filtered watch on `0x1F800028`).
