@@ -140,21 +140,10 @@ static uint32_t wb_jal(uint32_t fn, uint32_t link)
  * epilogue: restore ra/s0, sp += 32, jr ra.
  * s0/ra/sp frame is owned by the caller-side prologue outside this cluster;
  * only the epilogue ops shown here are guest-faithful. */
-uint32_t popup_field_update_cps(void)
+uint32_t popup_field_update(void)
 {
     CPUState *cpu = clean_cpu_state();
     if (!cpu) return 0;
-    uint32_t pc = cpu->pc;
-    if (pc != 0u && pc != 0x8013ab40u) {
-        switch (pc) {
-        case 0x8013ab48u: goto b48;
-        case 0x8013ab50u: goto b50;
-        case 0x8013ab64u: goto b64;
-        case 0x8013ab68u: goto b68;
-        case 0x8013ab7cu: goto b7c;
-        default: break;
-        }
-    }
 
     /* block_8013AB40 — cond = (v0 == 0); delay: sh v1, 0x14(s0) */
     {

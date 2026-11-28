@@ -246,17 +246,7 @@
 
 
 
-801565ec cd_file_read_seq_cps
-
-80156614 cd_file_read_seq_cps
-
-8015661c cd_file_read_seq_cps
-
-80156628 cd_file_read_seq_cps
-
-80156630 cd_file_read_seq_cps
-
-80156638 cd_file_read_seq_cps
+801565ec cd_file_read_seq_b
 
 
 
@@ -1107,17 +1097,7 @@
 
 
 
-8015607c cd_chan_attr_issue_cps
-
-801560a8 cd_chan_attr_issue_cps
-
-801560ac cd_chan_attr_issue_cps
-
-801560bc cd_chan_attr_issue_cps
-
-801560c0 cd_chan_attr_issue_cps
-
-801560e8 cd_chan_attr_issue_cps
+8015607c cd_chan_attr_issue
 
 
 
@@ -6959,8 +6939,8 @@
 8019d508 cpst_8019d508
 
 # GENERATED_ONLY restoration — bbbd6966 collateral rows
-8019a460 cd_timer_read_cps
-8019a5d8 vsync_wait_n_cps
+8019a460 cd_timer_read_b
+8019a5d8 vsync_wait_n_b
 
 # GENERATED_ONLY restoration — bbbd6966 collateral rows
 8019a8ec cd_intc_dispatch
