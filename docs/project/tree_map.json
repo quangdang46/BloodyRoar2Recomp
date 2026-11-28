@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T22:06:13+00:00",
+  "generated_at": "2026-11-28T22:31:18+00:00",
   "coverage": {
     "done": 2227,
     "todo": 471,
@@ -4056,7 +4056,7 @@
   "files": [
     {
       "file": "recon_8019.c",
-      "loc": 13892,
+      "loc": 14483,
       "functions": 41,
       "done": 28,
       "todo": 366,
