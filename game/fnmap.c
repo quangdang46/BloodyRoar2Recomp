@@ -1174,6 +1174,8 @@ extern void op_call_38040(void);
 extern void op_call_a984c(void);
 extern void op_call_a99e0(void);
 extern void op_call_ad38c(void);
+extern void op_call_rtps3_a(void);
+extern void op_call_rtps3_b(void);
 extern void op_cb1_store_ctx8(void);
 extern void op_cb2_store_ctx8(void);
 extern void op_cb4_store_ctx8(void);
@@ -1203,6 +1205,11 @@ extern void op_dword_shl_field(void);
 extern void op_field_store_idx(void);
 extern void op_flag_fn_check(void);
 extern void op_frame_advance(void);
+extern void op_g4c_bval_store(void);
+extern void op_g4c_cnt_gate_store(void);
+extern void op_gbase_i16_store(void);
+extern void op_gbase_i16b_store(void);
+extern void op_gbase_pair_init(void);
 extern void op_globals_reset_shift(void);
 extern void op_gp_cond_add(void);
 extern void op_gp_cond_store(void);
@@ -1217,6 +1224,7 @@ extern void op_gpf14_anim_alloc(void);
 extern void op_gpf14_anim_alloc_b(void);
 extern void op_guarded_call(void);
 extern void op_hmask_and_store(void);
+extern void op_hpair_accum(void);
 extern void op_hpair_store_0e_36(void);
 extern void op_hpair_store_16_3e(void);
 extern void op_hword_clear(void);
@@ -1236,6 +1244,7 @@ extern void op_pair_f0f8_store(void);
 extern void op_pair_rec_init(void);
 extern void op_pair_store(void);
 extern void op_pick_a74xx(void);
+extern void op_ptr_advance4(void);
 extern void op_rand_i8(void);
 extern void op_s16_d298_store(void);
 extern void op_s16_d29c_store(void);
@@ -1253,6 +1262,13 @@ extern void op_tag_dispatch(void);
 extern void op_tbl_elem_copy(void);
 extern void op_trace_print_a(void);
 extern void op_trace_print_b(void);
+extern void op_u16_idx_copy(void);
+extern void op_u16_idx_set(void);
+extern void op_u16_off2_copy(void);
+extern void op_u32_idx_copy_n(void);
+extern void op_u32_idx_zero(void);
+extern void op_u32_idx_zero_n(void);
+extern void op_u32_off2_copy(void);
 extern void op_verts_a558(void);
 extern void op_verts_a618(void);
 extern void op_verts_a7e8(void);
@@ -3601,12 +3617,18 @@ const Br2FnEnt fn_table[] = {
   { 0x801ad4ac, (void *)op_job_submit_init },
   { 0x801ad59c, (void *)aux_tbl_store_a },
   { 0x801ad5d0, (void *)op_walk_dispatch_f },
+  { 0x801ad650, (void *)op_gbase_i16_store },
   { 0x801ad668, (void *)op_gp_cond_store },
   { 0x801ad698, (void *)op_dword_add4 },
   { 0x801ad6ac, (void *)op_gp_cond_add },
   { 0x801ad6dc, (void *)op_dword_add4_entry },
   { 0x801ad6f0, (void *)op_ctx_fc_set },
+  { 0x801ad810, (void *)op_g4c_cnt_gate_store },
+  { 0x801ad840, (void *)op_ptr_advance4 },
+  { 0x801ad908, (void *)op_hpair_accum },
   { 0x801ad920, (void *)op_dword_add_field2 },
+  { 0x801ad944, (void *)op_u16_off2_copy },
+  { 0x801ad950, (void *)op_u32_off2_copy },
   { 0x801ad964, (void *)op_hword_clear },
   { 0x801ad96c, (void *)op_dword_clear },
   { 0x801ad984, (void *)op_s16_store14 },
@@ -3619,11 +3641,18 @@ const Br2FnEnt fn_table[] = {
   { 0x801adc60, (void *)op_rand_i8 },
   { 0x801adca4, (void *)rand_lo16_store },
   { 0x801adccc, (void *)rand_word_store },
+  { 0x801add14, (void *)op_u16_idx_copy },
   { 0x801add38, (void *)op_tbl_elem_copy },
   { 0x801add84, (void *)op_hword_pair_add },
   { 0x801addb4, (void *)op_dword_add_idx2 },
+  { 0x801ae0b4, (void *)op_u32_idx_copy_n },
+  { 0x801ae268, (void *)op_u16_idx_set },
+  { 0x801ae478, (void *)op_u32_idx_zero },
   { 0x801ae490, (void *)op_gp_indexed_byte_store },
+  { 0x801ae4e0, (void *)op_g4c_bval_store },
+  { 0x801ae618, (void *)op_u32_idx_zero_n },
   { 0x801ae65c, (void *)op_gp_deref18_add_s16 },
+  { 0x801ae674, (void *)op_gbase_i16b_store },
   { 0x801ae68c, (void *)op_gp_deref8_s16_add },
   { 0x801ae85c, (void *)op_cached_node_alloc },
   { 0x801ae8a8, (void *)op_call_ad38c },
@@ -3678,12 +3707,15 @@ const Br2FnEnt fn_table[] = {
   { 0x801af8c0, (void *)op_wrap_8de6c_b },
   { 0x801af8e4, (void *)op_wrap_8e028_b },
   { 0x801af908, (void *)op_wrap_8dac0_b },
+  { 0x801af938, (void *)op_call_rtps3_a },
+  { 0x801af93c, (void *)op_call_rtps3_b },
   { 0x801afa30, (void *)op_s16_d29c_store },
   { 0x801afa80, (void *)op_s16_d298_store },
   { 0x801afad0, (void *)op_pair_f0f8_store },
   { 0x801afb28, (void *)scene_prim_tag_dispatch },
   { 0x801afd38, (void *)op_hpair_store_16_3e },
   { 0x801afd50, (void *)op_hpair_store_0e_36 },
+  { 0x801afed0, (void *)op_gbase_pair_init },
   { 0x801aff20, (void *)op_pair_rec_init },
   { 0x801b0228, (void *)scene_emit_setup },
   { 0x801b0240, (void *)scene_emit_xform },

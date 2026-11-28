@@ -8499,6 +8499,229 @@ void op_call_38040(int16_t *a0,uint32_t a1)
   return;
 }
 
+/* 0x801ad908 — lhu v0,0(a1); lhu v1,2(a0); v0+=v1; sh v0,0(a1) (jr delay).
+ * Returns the untruncated 32-bit sum in v0. */
+uint32_t op_hpair_accum(uint32_t a0, uint32_t a1)
+{
+  uint16_t *d = (uint16_t *)guest_at(a1);
+  const uint16_t *s = (const uint16_t *)guest_at(a0);
+  uint32_t r = (uint32_t)d[0] + s[1];
+  d[0] = (uint16_t)r;
+  return r;
+}
+
+/* 0x801add14 — lh v1,2(a0); lh v0,6(a0); both <<1; v0+=a2; v0=lhu(v0);
+ * v1+=a1; sh v0,0(v1) (jr delay). Copies one u16 between byte-indexed
+ * tables: ((u16*)a1)[lh(a0+2)] = lhu(a2 + lh(a0+6)*2). v0 = the u16. */
+uint32_t op_u16_idx_copy(uint32_t a0, uint32_t a1, uint32_t a2)
+{
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  uint32_t di = a1 + (uint32_t)p[1] * 2u;
+  uint32_t si = a2 + (uint32_t)p[3] * 2u;
+  uint32_t v = *(uint16_t *)guest_at(si);
+  *(uint16_t *)guest_at(di) = (uint16_t)v;
+  return v;
+}
+
+/* 0x801ae0b4 — if lh(a0+8) <= 0 return it (v0); else a3=0 (delay slot,
+ * always) and copy lh(a0+8) u32 words:
+ *   *(u32*)(a1 + (lh(a0+2)+i)*4) = *(u32*)(a2 + (lh(a0+6)+i)*4).
+ * lh(a0+2)/+6/+8 reload every iteration (they sit inside the loop). */
+uint32_t op_u32_idx_copy_n(uint32_t a0, uint32_t a1, uint32_t a2)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  int32_t i = 0;
+  int32_t cnt = p[4];
+  cpu->gpr[7] = 0;   /* delay-slot `move a3,zero` executes on both paths */
+  if (cnt <= 0) return (uint32_t)cnt;
+  do {
+    uint32_t di = a1 + (uint32_t)(p[1] + i) * 4u;
+    uint32_t si = a2 + (uint32_t)(p[3] + i) * 4u;
+    *(uint32_t *)guest_at(di) = *(uint32_t *)guest_at(si);
+    i++;
+    cnt = p[4];
+  } while (i < cnt);
+  return 0;   /* v0 = slt(i,cnt) = 0 at loop exit */
+}
+
+/* Shared tail of 0x801af938/0x801af93c: base = *(v0in+8); then
+ * gte_rtps_xform3(a1, *(base+lh(a0+2)), *(base+lh(a0+4))).
+ * Guest v0 after the jal = a2 = the out pointer (0x80194A60 move v0,a2). */
+static uint32_t op_rtps3_go(uint32_t a0, uint32_t a1, uint32_t v0in)
+{
+  extern uint32_t * gte_rtps_xform3(uint32_t *rt,uint16_t *in,uint32_t *out);
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  uint32_t base = *(uint32_t *)guest_at(v0in + 8);
+  uint32_t in_a  = *(uint32_t *)guest_at(base + (uint32_t)p[1]);
+  uint32_t out_a = *(uint32_t *)guest_at(base + (uint32_t)p[2]);
+  gte_rtps_xform3((uint32_t *)guest_at(a1),(uint16_t *)guest_at(in_a),(uint32_t *)guest_at(out_a));
+  return out_a;
+}
+
+/* 0x801af938 — `lw v0,0x4c(gp)` then falls into the 0x801af93c body. */
+uint32_t op_call_rtps3_a(uint32_t a0, uint32_t a1)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  uint32_t v0in = *(uint32_t *)guest_at(cpu->gpr[28] + 0x4c);
+  return op_rtps3_go(a0, a1, v0in);
+}
+
+/* 0x801af93c — same body with caller-live v0 as the table pointer. */
+uint32_t op_call_rtps3_b(uint32_t a0, uint32_t a1)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  return op_rtps3_go(a0, a1, cpu->gpr[2]);
+}
+
+/* 0x801ae268 — lh v0,2(a0); lhu v1,4(a0); sll v0,1; addu v0,v0,a1;
+ * sh v1,0(v0) (jr delay). u16 indexed store; v0 = target addr. */
+uint32_t op_u16_idx_set(uint32_t a0, uint32_t a1)
+{
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  uint32_t di = a1 + (uint32_t)p[1] * 2u;
+  *(uint16_t *)guest_at(di) = *(const uint16_t *)guest_at(a0 + 4);
+  return di;
+}
+
+/* 0x801ad944 — lhu v0,2(a0); sh v0,0(a1) (jr delay). u16 field copy. */
+uint32_t op_u16_off2_copy(uint32_t a0, uint32_t a1)
+{
+  uint32_t v = *(const uint16_t *)guest_at(a0 + 2);
+  *(uint16_t *)guest_at(a1) = (uint16_t)v;
+  return v;
+}
+
+/* 0x801ad950 — lw v0,2(a0); sw v0,0(a1) (jr delay). u32 field copy. */
+uint32_t op_u32_off2_copy(uint32_t a0, uint32_t a1)
+{
+  uint32_t v = *(const uint32_t *)guest_at(a0 + 2);
+  *(uint32_t *)guest_at(a1) = v;
+  return v;
+}
+
+/* 0x801ae478 — lh v0,2(a0); sll v0,2; addu v0,v0,a1; sw zero,0(v0)
+ * (jr delay). Single u32 indexed clear; v0 = target addr. */
+uint32_t op_u32_idx_zero(uint32_t a0, uint32_t a1)
+{
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  uint32_t di = a1 + (uint32_t)p[1] * 4u;
+  *(uint32_t *)guest_at(di) = 0;
+  return di;
+}
+
+/* 0x801ae618 — if lh(a0+4) <= 0 return it (v0); else i=0 and
+ * *(u32*)(a1 + (lh(a0+2)+i)*4) = 0, reloading lh(a0+2)/+4 each
+ * iteration (they can alias the store table). v0 = 0 at loop exit. */
+uint32_t op_u32_idx_zero_n(uint32_t a0, uint32_t a1)
+{
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  int32_t i = 0;
+  int32_t cnt = p[2];
+  if (cnt <= 0) return (uint32_t)cnt;
+  do {
+    uint32_t di = a1 + (uint32_t)(p[1] + i) * 4u;
+    *(uint32_t *)guest_at(di) = 0;
+    i++;
+    cnt = p[2];
+  } while (i < cnt);
+  return 0;
+}
+
+/* 0x801ad650 — lh v0,0(a0); lw v1,0x50(gp); addu v0,v0,v1;
+ * sw v0,0(a1) (jr delay). v0 = sign-extended lh(a0) + gp base. */
+uint32_t op_gbase_i16_store(uint32_t a0, uint32_t a1)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  uint32_t base = *(const uint32_t *)guest_at(cpu->gpr[28] + 0x50);
+  uint32_t v0 = base + (uint32_t)*(const int16_t *)guest_at(a0);
+  *(uint32_t *)guest_at(a1) = v0;
+  return v0;
+}
+
+/* 0x801afed0 — base = lw 0x50(gp); a1[84] = base + lh(a0+2);
+ * a1[96]=a1[98]=0 (u16); a1[92] = base + lh(a0+4); a1[88] = that - 4
+ * (jr delay slot). v0 = sign-extended lh(a0+4). */
+uint32_t op_gbase_pair_init(uint32_t a0, uint32_t a1)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  uint32_t base = *(const uint32_t *)guest_at(cpu->gpr[28] + 0x50);
+  uint32_t v0 = base + (uint32_t)p[1];
+  *(uint32_t *)guest_at(a1 + 84) = v0;
+  v0 = (uint32_t)p[2];
+  *(uint16_t *)guest_at(a1 + 96) = 0;
+  *(uint16_t *)guest_at(a1 + 98) = 0;
+  uint32_t v1 = base + v0;
+  *(uint32_t *)guest_at(a1 + 92) = v1;
+  v1 -= 4;
+  *(uint32_t *)guest_at(a1 + 88) = v1;
+  return v0;
+}
+
+/* 0x801ad840 — lw v0,0(a1); addiu v0,v0,4; sw v0,0(a1) (jr delay).
+ * u32 field += 4; v0 = new value. a0 unused. */
+uint32_t op_ptr_advance4(uint32_t a0, uint32_t a1)
+{
+  (void)a0;
+  uint32_t v = *(uint32_t *)guest_at(a1) + 4u;
+  *(uint32_t *)guest_at(a1) = v;
+  return v;
+}
+
+/* 0x801ae674 — lh v1,2(a0); lw v0,0x50(gp); addu v0,v0,v1;
+ * sw v0,0(a1) (jr delay). Same gp-base pattern as op_gbase_i16_store
+ * but the halfword is at a0+2. */
+uint32_t op_gbase_i16b_store(uint32_t a0, uint32_t a1)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  uint32_t base = *(const uint32_t *)guest_at(cpu->gpr[28] + 0x50);
+  uint32_t v0 = base + (uint32_t)*(const int16_t *)guest_at(a0 + 2);
+  *(uint32_t *)guest_at(a1) = v0;
+  return v0;
+}
+
+/* 0x801ae4e0 — lh v0,2(a0); lh v1,4(a0); a1 += v0; lbu v0,0(a1);
+ * a0 = lw 0x4c(gp); v0 -= v1; sw v0,20(a0) (jr delay).
+ * *(u32*)(gp[0x4c]+20) = lbu(a1+lh(a0+2)) - lh(a0+4). */
+uint32_t op_g4c_bval_store(uint32_t a0, uint32_t a1)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  uint32_t idx = a1 + (uint32_t)p[1];
+  cpu->gpr[5] = idx;   /* addu a1,a1,v0 clobbers guest a1 */
+  uint32_t v0 = *(const uint8_t *)guest_at(idx);
+  uint32_t dst = *(const uint32_t *)guest_at(cpu->gpr[28] + 0x4c);
+  cpu->gpr[4] = dst;   /* lw a0,0x4c(gp) clobbers guest a0 */
+  v0 = v0 - (uint32_t)p[2];
+  *(uint32_t *)guest_at(dst + 20) = v0;
+  return v0;
+}
+
+/* 0x801ad810 — if *(i32*)(gp[0x4c]+20) > 0 tail-branch into
+ * 0x801ad840 (op_ptr_advance4); else fall through to the same body as
+ * op_gbase_i16_store (lh a0 + gp[0x50] -> *a1). */
+uint32_t op_g4c_cnt_gate_store(uint32_t a0, uint32_t a1)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  uint32_t t = *(const uint32_t *)guest_at(
+      *(const uint32_t *)guest_at(cpu->gpr[28] + 0x4c) + 20);
+  if ((int32_t)t > 0)
+    return op_ptr_advance4(a0, a1);
+  uint32_t base = *(const uint32_t *)guest_at(cpu->gpr[28] + 0x50);
+  uint32_t v0 = base + (uint32_t)*(const int16_t *)guest_at(a0);
+  *(uint32_t *)guest_at(a1) = v0;
+  return v0;
+}
+
 /* 0x801afad0 — ctx8[a0[1]]->[a0[2]] pair -> angle_from_xy(f0,f8); store ctx8[a0[0]]. */
 void op_pair_f0f8_store(int16_t *a0)
 {
