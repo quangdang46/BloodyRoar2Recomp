@@ -2152,3 +2152,37 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   3681 → 3599 wrappers.
 - **Residual**: memcard-specific dev_cmd paths not exercised by the mash;
   cpst_* bodies remain as dead code except cpst_8019b308.
+
+### Session update 49 (wave ah–ak + ad merged — 50.27% clean-port, 879 CPS rows left; wave al/am/an spawned)
+
+- **Merged 5 branches**: devin-ah `3f45b06b` (331 dead rows retired in
+  0x8018, 79 addrs added to CPS_CONTINUATION_PORTS, 35 live coroutines
+  kept), devin-ad `a1937a37` (desc-band stragglers: desc_condbit_eval,
+  desc_pair_s16_commit/_b, desc_op7_gate/dispatch, desc_delta_gate/
+  dispatch, desc_subattr_dispatch, desc_ret_a2p6_c ports), devin-ai
+  `4b36cba7` (375 rows retired in 0x8013, 146 kept — impact_fx coroutine
+  clusters + live clean-port continuation rows), devin-ak `ca8c9749`
+  (2 ATOMIC ports — desc_flagcond_store + desc_u16pair_dispatch with a
+  real inverted-branch fix at 0x8017B9DC — plus 237 rows retired,
+  31 kept), devin-aj `b413e458` (144 rows/24 syms, 655 timing-faithful
+  rows kept).
+- **Merge mechanics**: `src/clean_table.c` + `game/fnmap.c` conflicts
+  resolved by regenerating (`game/gen_fnmap.py` then
+  `game/gen_clean_table.py` from repo root) — never hand-edit.
+  `game/clean_cps.map` resolved per-addr 3-way: keep ours for
+  already-ported CPS continuations, take theirs for new ports'
+  continuation rows (e.g. 0x8017CAD0/CAD8 -> desc_ret_a2p6_c).
+- **Coverage**: 43.62% -> **50.27% clean-port**; CPS rows 1964 -> **879**
+  (cps_clean.c 803 todo units, cd_irq_probe 563, recon_8019 417).
+  clean_table.c wrappers 3599 -> 2609.
+- **Verify**: master arcade_fight_mash port 19902 — FIGHT frame 3297,
+  LEFT FIGHT cycling sustained to frame 52803+ at t=159s, zero
+  stall/crash. The earlier frame-3885 FAIL-FAST did not reproduce.
+- **Wave 2 spawned**: devin-al (0x8019, 506 rows), devin-am (0x801A,
+  149 rows), devin-an (re-audit keep-set 0x8012-0x8018, 232 rows —
+  prefer ATOMIC ports per ak pattern). Debug ports 19903/19904/19905.
+- **Residual risk**: remaining rows are mostly documented KEEP sets
+  (CD coroutine polls, impact_fx, 0x8018 coroutines); wave-2 agents are
+  instructed to re-audit for stragglers and convert keeps to atomic
+  ports where safe. cps_clean.c/cd_irq_probe.c transliteration bodies
+  remain as dead code until their rows fully retire.
