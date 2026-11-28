@@ -87,3 +87,6 @@ proof/*.jsonl
 
 # extracted game disc (local test asset, not source)
 disc_extracted/
+disc
+generated
+psxrecomp/generated

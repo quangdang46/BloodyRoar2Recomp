@@ -2033,6 +2033,7 @@
 8017c9d4 ev20_timer_dispatch
 8017caf4 fighter_motion_step
 8017bad4 desc_flagbit_dispatch
+8017ba3c desc_flagbit_mode_gate
 8017e840 ev_cam_param_dispatch
 8017e87c ev_cam_op00
 8017e88c ev_cam_op01
@@ -2129,6 +2130,12 @@
 801afd50 op_hpair_store_0e_36
 801aff20 op_pair_rec_init
 8017cf6c byte2_probe_commit
+8017c898 desc_pair_s16_commit_b
+8017c7b0 desc_pair_s16_commit
+8017e628 desc_condbit_eval
+8017d1d0 desc_op7_gate
+8017d55c desc_delta_gate
+8017d9dc desc_subattr_dispatch
 8017db88 desc_cmd_interp
 80188510 prim_poly_emit_6c
 8018866c prim_poly_emit_64
@@ -2288,6 +2295,7 @@
 8017b8b4 desc_ret_a2p6
 8017baac desc_ret_a2p6_b
 8017bd8c desc_ret_a2p2_b
+8017ca84 desc_ret_a2p6_c
 801587c0 hud_gauge_frame_emit
 8017c61c desc_s12_cond_store
 8017c850 desc_flagword_b27_clear
@@ -2295,6 +2303,8 @@
 8017d25c desc_op7_dispatch
 8017caec desc_ret_empty_c
 8017d5c0 desc_ret_a2p4_c
+8017d5e0 desc_delta_dispatch
+8017e4d4 desc_fslot_field_dispatch
 8014cd48 display_flag_100_set
 8014cd68 display_flag_200_set
 8014cd88 display_flag_400_set
