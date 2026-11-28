@@ -586,6 +586,11 @@
 801af6d0 op_node_attach_store
 801af710 op_mat3_build_opt
 801af758 op_call_38040
+801ad908 op_hpair_accum
+801add14 op_u16_idx_copy
+801ae0b4 op_u32_idx_copy_n
+801af938 op_call_rtps3_a
+801af93c op_call_rtps3_b
 801afad0 op_pair_f0f8_store
 801afa30 op_s16_d29c_store
 801afa80 op_s16_d298_store

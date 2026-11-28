@@ -1174,6 +1174,8 @@ extern void op_call_38040(void);
 extern void op_call_a984c(void);
 extern void op_call_a99e0(void);
 extern void op_call_ad38c(void);
+extern void op_call_rtps3_a(void);
+extern void op_call_rtps3_b(void);
 extern void op_cb1_store_ctx8(void);
 extern void op_cb2_store_ctx8(void);
 extern void op_cb4_store_ctx8(void);
@@ -1217,6 +1219,7 @@ extern void op_gpf14_anim_alloc(void);
 extern void op_gpf14_anim_alloc_b(void);
 extern void op_guarded_call(void);
 extern void op_hmask_and_store(void);
+extern void op_hpair_accum(void);
 extern void op_hpair_store_0e_36(void);
 extern void op_hpair_store_16_3e(void);
 extern void op_hword_clear(void);
@@ -1253,6 +1256,8 @@ extern void op_tag_dispatch(void);
 extern void op_tbl_elem_copy(void);
 extern void op_trace_print_a(void);
 extern void op_trace_print_b(void);
+extern void op_u16_idx_copy(void);
+extern void op_u32_idx_copy_n(void);
 extern void op_verts_a558(void);
 extern void op_verts_a618(void);
 extern void op_verts_a7e8(void);
@@ -3606,6 +3611,7 @@ const Br2FnEnt fn_table[] = {
   { 0x801ad6ac, (void *)op_gp_cond_add },
   { 0x801ad6dc, (void *)op_dword_add4_entry },
   { 0x801ad6f0, (void *)op_ctx_fc_set },
+  { 0x801ad908, (void *)op_hpair_accum },
   { 0x801ad920, (void *)op_dword_add_field2 },
   { 0x801ad964, (void *)op_hword_clear },
   { 0x801ad96c, (void *)op_dword_clear },
@@ -3619,9 +3625,11 @@ const Br2FnEnt fn_table[] = {
   { 0x801adc60, (void *)op_rand_i8 },
   { 0x801adca4, (void *)rand_lo16_store },
   { 0x801adccc, (void *)rand_word_store },
+  { 0x801add14, (void *)op_u16_idx_copy },
   { 0x801add38, (void *)op_tbl_elem_copy },
   { 0x801add84, (void *)op_hword_pair_add },
   { 0x801addb4, (void *)op_dword_add_idx2 },
+  { 0x801ae0b4, (void *)op_u32_idx_copy_n },
   { 0x801ae490, (void *)op_gp_indexed_byte_store },
   { 0x801ae65c, (void *)op_gp_deref18_add_s16 },
   { 0x801ae68c, (void *)op_gp_deref8_s16_add },
@@ -3678,6 +3686,8 @@ const Br2FnEnt fn_table[] = {
   { 0x801af8c0, (void *)op_wrap_8de6c_b },
   { 0x801af8e4, (void *)op_wrap_8e028_b },
   { 0x801af908, (void *)op_wrap_8dac0_b },
+  { 0x801af938, (void *)op_call_rtps3_a },
+  { 0x801af93c, (void *)op_call_rtps3_b },
   { 0x801afa30, (void *)op_s16_d29c_store },
   { 0x801afa80, (void *)op_s16_d298_store },
   { 0x801afad0, (void *)op_pair_f0f8_store },
