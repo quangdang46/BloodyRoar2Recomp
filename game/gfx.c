@@ -136,11 +136,6 @@ static uint32_t gpu_call(uint32_t off, uint32_t a0, uint32_t a1,
  * port has no guest stack, so stage the 8-int8_t rect in the arg-build
  * area below the guest stack pointer (o32 sp-0x10..sp-1) — scratchpad
  * is only 0x400 bytes, so no fixed 0x1f8xxxx stand-in is valid. */
-uint32_t gpu_rect(const void *p)
-{
-    memcpy(guest_at((uint32_t)(guest_sp() - 0x10)), p, 8);
-    return (uint32_t)(guest_sp() - 0x10);
-}
 /* gpu_dbg — debug/trace sink. PTR_FUN_801b831c points at the guest debug
  * printf; the port intentionally drops the output (no guest-side effect),
  * so GPU_DBG(...) calls compile to nothing observable. */

@@ -49,11 +49,6 @@ uint16_t ani_stream_off(const uint8_t *blob, uint32_t action)
     return rd16(s0 + action * 2);
 }
 
-const uint8_t *ani_stream(const uint8_t *blob, uint32_t action)
-{
-    uint16_t off = ani_stream_off(blob, action);
-    return off ? blob + off : NULL;
-}
 
 /* S2: walk channel index records until the 16B zero terminator.
  * cb(param_a, param_b, chan_id, tag, duration, key_ptr) per record;
@@ -63,60 +58,15 @@ typedef void (*chan_cb)(void *ud,
     int16_t pa, int16_t pb, uint16_t chan, uint16_t tag,
     uint16_t dur, const AniKey *keys);
 
-uint32_t ani_channels(const uint8_t *blob, chan_cb cb, void *ud)
-{
-    const uint8_t *s2 = ani_sec(blob, ANI_SEC_CHANNELS);
-    if (!s2) return 0;
-    uint32_t n = 0;
-    for (;;) {
-        const AniChanIndex *ix = (const AniChanIndex *)(s2 + n * sizeof(*ix));
-        /* Terminator: all u16 fields zero (the 14B zero pad before
-         * the keyframe stream reads as one such record; data_ptr is
-         * ignored — it overlaps stream bytes). Verified: no real
-         * index record has all-zero u16 fields. */
-        int is_end = (ix->param_a == 0 && ix->param_b == 0 &&
-                      ix->chan_id == 0 && ix->tag == 0 &&
-                      ix->duration == 0);
-        if (is_end) break;
-        const AniKey *keys = (const AniKey *)(blob + ix->data_ptr);
-        cb(ud, ix->param_a, ix->param_b, ix->chan_id, ix->tag,
-           ix->duration, keys);
-        n++;
-        if (n > 0x400) break;   /* corrupt-guard */
-    }
-    return n;
-}
 
 /* S3: group table. Returns record ptr (file-relative resolved) for
  * group index, or NULL. Records are variable-length u16 fields;
  * caller parses. */
-const uint8_t *ani_group(const uint8_t *blob, uint32_t group)
-{
-    const uint8_t *s3 = ani_sec(blob, ANI_SEC_GROUPS);
-    if (!s3) return NULL;
-    uint32_t off = rd32(s3 + group * 4);
-    /* S3 offsets are file-absolute (already include section base). */
-    if (off == 0 || off >= rd32(blob)) return NULL;
-    return blob + off;
-}
 
 /* S4: category table — 10 u32 entries at section start.
  * Entries 0-4 are absolute after the loader fixup; entries 5-9 are
  * file-relative. runtime_base = guest address the blob is loaded
  * at (0 when parsing a file image). Resolves both forms. */
-const uint8_t *ani_cat(const uint8_t *blob, int idx, uint32_t runtime_base)
-{
-    const uint8_t *s4 = ani_sec(blob, ANI_SEC_SCRIPT);
-    if (!s4 || idx < 0 || idx > 9) return NULL;
-    uint32_t v = rd32(s4 + idx * 4);
-    if (v == 0) return NULL;
-    uint32_t size = rd32(blob);
-    if (v < size) return blob + v;                    /* file offset */
-    if (runtime_base && v >= runtime_base &&
-        v - runtime_base < size)                      /* relocated abs */
-        return blob + (v - runtime_base);
-    return NULL;
-}
 
 /* =====================================================================
  * Guest-function ports — animation / skeleton transform math.

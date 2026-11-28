@@ -18177,7 +18177,6 @@ extern int32_t mdec_stat_wait_a(void);
 extern int32_t mdec_stat_wait_b(void);
 extern uint32_t mdec_status_read(void);
 extern void gpu_load_image_cmd(uint32_t rect,uint32_t src);
-extern uint32_t gpu_rect(const void *p);
 
 /* guest file_op_dispatch @0x8018fac8 — file-op dispatch wrapper: cd_dispatch_tbl4(0,arg). */
 int file_op_dispatch(int op)

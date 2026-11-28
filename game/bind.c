@@ -1099,20 +1099,6 @@ int32_t FUN_80194660(const void *in, void *out)
     ov[2] = (uint16_t)c->gpr[10];
     return (int32_t)mag2;
 }
-#if defined(__GNUC__) || defined(__clang__)
-__attribute__((weak))
-#endif
-int32_t FUN_80194690(void)
-{
-    /* guest 0x80194690: GTE vec3 normalize core on the live
-     * $t0-$t2 (gpr[8..10]); $v0 = MAC1+MAC2+MAC3 magnitude-squared. */
-    CPUState *c = clean_cpu_state();
-    uint32_t mag2;
-    if (!c) return 0;
-    mag2 = bind_gte_vec3_mag2(c);
-    gte_vec3_normalize();
-    return (int32_t)mag2;
-}
 
 #if defined(__GNUC__) || defined(__clang__)
 __attribute__((constructor))

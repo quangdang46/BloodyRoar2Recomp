@@ -65,19 +65,6 @@ block_80152258:
  * save.c). Writes 0x100 to the slot's +0xb4 halfword then joins the shared
  * tail at 0x801526F0 (generated continuation — not clean-registered).
  * Disasm generated/SLES_017.22_full_17.c br2eu_psx_alias_body_8015260C. */
-void mc_slot_action_case0(void)
-{
-  CPUState *cpu = clean_cpu_state();
-  if (!cpu) return;
-  if (cpu->pc != 0x80152698u) return;
-
-  cpu->gpr[2] = cpu->gpr[16] << 1;             /* sll v0,s0,1 */
-  cpu->gpr[2] = cpu->gpr[4] + cpu->gpr[2];     /* addu v0,a0,v0 */
-  cpu->gpr[3] = 0x100;                        /* addiu v1,zero,0x100 */
-  br2_st16(cpu->gpr[2] + 0xb4, (uint16_t)cpu->gpr[3]); /* sh v1,0xb4(v0) — j delay */
-  psx_check_interrupts_at(cpu, 0x801526F0u);
-  cpu->pc = 0x801526F0u;                      /* j 0x801526F0 — shared tail */
-}
 
 /* ======== battle_config_eval (guest 0x80153544) state-0 case ========
  * JT case 0 of the phase-0x300/state sub-dispatch (table 0x801209f8,
@@ -85,26 +72,6 @@ void mc_slot_action_case0(void)
  * 0xf00, and branches: ==0x200 -> 0x80153774, else slti(v1,0x201) result
  * decides 0x80153748. Both targets stay in the generated parent body.
  * Disasm generated/SLES_017.22_full_18.c br2eu_psx_alias_body_80153544. */
-void battle_config_eval_b0(void)
-{
-  CPUState *cpu = clean_cpu_state();
-  if (!cpu) return;
-  if (cpu->pc != 0x80153730u) return;
-
-  cpu->gpr[2] = br2_ld16(cpu->gpr[17] + 0x92); /* lhu v0,0x92(s1) */
-  /* nop @0x80153734 */
-  cpu->gpr[3] = cpu->gpr[2] & 0x0f00;          /* andi v1,v0,0xf00 */
-  cpu->gpr[2] = 0x200;                        /* addiu v0,zero,0x200 */
-  { int cond_v1_eq_v0 = (cpu->gpr[3] == cpu->gpr[2]);    /* beq v1,v0 — cond before delay */
-    cpu->gpr[2] = ((int32_t)cpu->gpr[3] < 513) ? 1u : 0u; /* delay: slti v0,v1,0x201 */
-    if (cond_v1_eq_v0) {
-      psx_check_interrupts_at(cpu, 0x80153774u);
-      cpu->pc = 0x80153774u; return;
-    } else {
-      psx_check_interrupts_at(cpu, 0x80153748u);
-      cpu->pc = 0x80153748u; return;
-    } }
-}
 
 /* ======== post_battle_dispatch (guest 0x80154930) select pieces ========
  * Two jump-table case entries of post_battle_dispatch (clean port:
@@ -158,54 +125,3 @@ block_80155708:
  * a0<0x14 first) and joins the shared store tail at 0x801568E4, which
  * stays in the generated parent body. Disasm
  * generated/SLES_017.22_full_19.c br2eu_psx_alias_body_801566D4. */
-void page_table_ptr_set_sel(void)
-{
-  CPUState *cpu = clean_cpu_state();
-  uint32_t pc;
-  if (!cpu) return;
-  pc = cpu->pc;
-  if (pc != 0x80156784u && pc != 0x80156800u && pc != 0x80156818u &&
-      pc != 0x80156824u && pc != 0x80156830u) return;
-
-  if (pc == 0x80156784u) goto block_80156784;
-  if (pc == 0x80156800u) goto block_80156800;
-  if (pc == 0x80156818u) goto block_80156818;
-  if (pc == 0x80156824u) goto block_80156824;
-  goto block_80156830;
-
-block_80156784:
-  cpu->gpr[2] = (cpu->gpr[4] < 20u) ? 1u : 0u;  /* sltiu v0,a0,0x14 */
-  { int cond_v0_eq_zero = (cpu->gpr[2] == cpu->gpr[0]);    /* beqz v0 — cond before delay */
-    cpu->gpr[2] = 0x80120000u;                 /* delay: lui v0,0x8012 */
-    if (cond_v0_eq_zero) {
-      psx_check_interrupts_at(cpu, 0x801568E4u);
-      cpu->pc = 0x801568E4u; return;
-    } else {
-      psx_check_interrupts_at(cpu, 0x80156790u);
-      cpu->pc = 0x80156790u; return;
-    } }
-
-block_80156800:
-  cpu->gpr[2] = 0x801B0000u;                   /* lui v0,0x801b */
-  cpu->gpr[6] = cpu->gpr[2] + 0x38ac;          /* delay: addiu a2,v0,0x38ac */
-  psx_check_interrupts_at(cpu, 0x801568E4u);
-  cpu->pc = 0x801568E4u; return;               /* j 0x801568E4 */
-
-block_80156818:
-  cpu->gpr[2] = 0x801B0000u;                   /* lui v0,0x801b */
-  cpu->gpr[6] = cpu->gpr[2] + 0x35cc;          /* delay: addiu a2,v0,0x35cc */
-  psx_check_interrupts_at(cpu, 0x801568E4u);
-  cpu->pc = 0x801568E4u; return;               /* j 0x801568E4 */
-
-block_80156824:
-  cpu->gpr[2] = 0x801B0000u;                   /* lui v0,0x801b */
-  cpu->gpr[6] = cpu->gpr[2] + 0x3758;          /* delay: addiu a2,v0,0x3758 */
-  psx_check_interrupts_at(cpu, 0x801568E4u);
-  cpu->pc = 0x801568E4u; return;               /* j 0x801568E4 */
-
-block_80156830:
-  cpu->gpr[2] = 0x801B0000u;                   /* lui v0,0x801b */
-  cpu->gpr[6] = cpu->gpr[2] + 0x377c;          /* delay: addiu a2,v0,0x377c */
-  psx_check_interrupts_at(cpu, 0x801568E4u);
-  cpu->pc = 0x801568E4u; return;               /* j 0x801568E4 */
-}

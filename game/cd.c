@@ -5625,11 +5625,6 @@ void cd_chan_reset_fwd(void)
 /* ======== 0x8019e300 ======== */
 
 /* cd_reset_chain_a — ret_zero_f() then return 0 (CPS chain tail). */
-int32_t cd_reset_chain_a(void)
-{
-  ret_zero_f();
-  return 0;
-}
 
 /* ======== 0x80192ef0 ======== */
 

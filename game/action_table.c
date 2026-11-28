@@ -42,34 +42,17 @@ static const uint8_t *sec_ptr(const uint8_t *blob, int sec,
     return NULL;
 }
 
-const uint8_t *act_sec(const uint8_t *blob, int sec, uint32_t runtime_base)
-{
-    return sec_ptr(blob, sec, runtime_base);
-}
 
 /* Dominant record stride observed across sections: 0x7a.
  * Large sections (typically sec0) use 0x82/0x86 or variable records;
  * the authoritative stride is defined by the runtime consumer.
  * Returns the common stride; callers needing exact sizing must
  * consult the consumer semantics. */
-uint32_t act_stride(int sec)
-{
-    (void)sec;
-    return 0x7a;
-}
 
 /* Indexed-section layout helpers. sec = section base ptr.
  * count at +0, index entries at +4, records blob at +4+count*4. */
-uint32_t act_count(const uint8_t *sec)
-{
-    return sec ? rd32(sec) : 0;
-}
 
 /* act_index — index-entry array base (sec+4); NULL if !sec. */
-const ActIndexEnt *act_index(const uint8_t *sec)
-{
-    return sec ? (const ActIndexEnt *)(sec + 4) : NULL;
-}
 
 const uint8_t *act_records(const uint8_t *sec)
 {
@@ -78,21 +61,5 @@ const uint8_t *act_records(const uint8_t *sec)
 
 /* Resolve index entry i -> record ptr, or NULL.
  * rec_off is relative to the records blob. */
-const uint8_t *act_record(const uint8_t *sec, uint32_t i)
-{
-    if (!sec) return NULL;
-    uint32_t count = rd32(sec);
-    if (i >= count) return NULL;
-    const ActIndexEnt *ix = (const ActIndexEnt *)(sec + 4 + i * 4);
-    if (ix->rec_off == 0) return NULL;
-    return act_records(sec) + ix->rec_off;
-}
 
 /* act_tag — u16 tag of index entry i (bounds-checked, 0 on miss). */
-uint16_t act_tag(const uint8_t *sec, uint32_t i)
-{
-    if (!sec) return 0;
-    uint32_t count = rd32(sec);
-    if (i >= count) return 0;
-    return rd16(sec + 4 + i * 4 + 2);
-}

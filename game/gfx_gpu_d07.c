@@ -15,16 +15,6 @@ uint32_t fixed_rsqrt_q12_zero_result(void)
   return cpu->gpr[2];
 }
 
-uint32_t fixed_rsqrt_q12_ex_failure(void)
-{
-  CPUState *cpu = clean_cpu_state();
-  uint32_t resume_pc = cpu->gpr[31];
-
-  cpu->gpr[2] = UINT32_MAX;
-  psx_check_interrupts_at(cpu, resume_pc);
-  cpu->pc = resume_pc;
-  return cpu->gpr[2];
-}
 
 uint32_t vec3_s32_h_normalize_store_tail(void)
 {
@@ -56,15 +46,3 @@ block_80194678:
   return cpu->gpr[2];
 }
 
-uint32_t fixed_recip_negative_shift_tail(void)
-{
-  CPUState *cpu = clean_cpu_state();
-  uint32_t resume_pc;
-
-  cpu->gpr[9] = cpu->gpr[0] - cpu->gpr[9];
-  resume_pc = cpu->gpr[31];
-  cpu->gpr[2] = cpu->gpr[13] >> (cpu->gpr[9] & 0x1Fu);
-  psx_check_interrupts_at(cpu, resume_pc);
-  cpu->pc = resume_pc;
-  return cpu->gpr[2];
-}

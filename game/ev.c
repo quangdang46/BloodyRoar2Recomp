@@ -186,46 +186,6 @@ extern void fighter_anim_advance(int,int);
 
 /* Returns next stream ptr, or NULL to end. Mirrors ev_stream_dispatch:
  * countdown gate first, then type-uint8_t dispatch. */
-uint8_t *ev_step(uint8_t *ctrl, uint8_t *motion, uint8_t *pc)
-{
-    int type;
-    if (!pc) return NULL;
-    /* countdown: while motion+0x90 > 0 subtract step and wait */
-    if (GS16(motion, 0x90) > 0) {
-        GS16(motion, 0x90) -= GS16(motion, 0xce);
-        return pc;                     /* same ptr = still waiting */
-    }
-    type = GU8(pc, 0);
-    if (type > 23) return NULL;
-    /* handlers below; each returns next ptr (pc+N / branch / NULL) */
-    switch (type) {
-    case 0:  return ev0_branch(ctrl, motion, pc);
-    case 1:  return ev1_altstream(motion, pc);
-    case 2:  return ev2_hitstun_gate(ctrl, motion, pc);
-    case 3:  return ev3_wait(ctrl, motion, pc);
-    case 4:  return ev4_branch(ctrl, motion, pc);
-    case 5:  return ev5_action(ctrl, motion, pc);
-    case 6:  return ev6_guard_sync(ctrl, motion, pc);
-    case 7:  return ev7_position(ctrl, motion, pc);
-    case 8:  return ev8_motion_param(ctrl, motion, pc);
-    case 9:  return ev9_physics(ctrl, motion, pc);
-    case 10: return ev10_flags(ctrl, motion, pc);
-    case 11: return pc + 2;                       /* nop */
-    case 12: return ev12_damage(ctrl, motion, pc);
-    case 13: return ev13_hit_slots(ctrl, motion, pc);
-    case 14: return ev14_chip(ctrl, motion, pc);
-    case 15: return ev15_hitstun_set(ctrl, motion, pc);
-    case 16: return ev16_atkwin_init(ctrl, motion, pc);
-    case 17: return ev17_approach(ctrl, motion, pc);
-    case 18: return ev18_beast(ctrl, motion, pc);
-    case 19: return ev19_flag27(ctrl, motion, pc);
-    case 20: return ev20_timers(ctrl, motion, pc);
-    case 21: return ev21_skip(ctrl, motion, pc);
-    case 22: case 23:
-        return NULL;                    /* battle-flow helpers, not per-fighter */
-    }
-    return NULL;
-}
 
 /* ================================================================== */
 /* EV0 — conditional skip on motion+0x94 (9-way tbl 0x801226e4)        */

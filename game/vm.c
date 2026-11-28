@@ -533,18 +533,6 @@ int vm_step(uint8_t *ctx, uint8_t *ctrl, uint8_t *a3obj)
  * stops early when an insn handler returns 0 (End / Ret-underflow).
  * ctx+0x6e trace flag gates per-op logging (host hook trace_op). */
 void trace_op(uint8_t *ctx);
-int vm_run(uint8_t *ctx, uint8_t *ctrl, uint8_t *a3obj)
-{
-    int n = 0;
-    for (;;) {
-        if (GU16(ctx, VX_DBG))
-            trace_op(ctx);              /* optional host hook */
-        if (!vm_step(ctx, ctrl, a3obj))
-            return 0;
-        if (++n >= 0x32)
-            return 1;
-    }
-}
 
 /* ================================================================== */
 /* ScriptVM opcode handlers — faithful ports of the guest functions     */
