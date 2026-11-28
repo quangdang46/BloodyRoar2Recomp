@@ -2189,7 +2189,15 @@
 8018a340 prim_persp_ot_emit_50
 8018a424 prim_vert3_ot_emit_40
 8018a59c prim_persp_cull_emit_48
-8018a6d4 prim_persp_cull_emit_58
+8018a5ac prim_persp_cull_emit_40
+8018a5bc prim_persp_cull_emit_50
+8018a5cc prim_persp_cull_emit_58
+8018a5dc prim_persp_cull_emit_68
+8018a6d4 prim_persp_rtps_cull_emit_58
+8018a6e4 prim_persp_rtps_cull_emit_50
+8018a6f4 prim_persp_rtps_cull_emit_68
+8018a704 prim_persp_rtps_cull_emit_70
+8018a714 prim_persp_rtps_cull_emit_88
 8018a844 prim_depth_shade_emit_40
 8018a9c8 prim_depth_shade_emit_50
 8018ad80 prim_depth_shade_emit_70

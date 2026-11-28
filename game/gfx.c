@@ -10900,9 +10900,11 @@ uint32_t prim_vert3_ot_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a
 /* ======== 0x8018a59c ======== */
 
 /* prim_persp_cull_emit_48 — RTPT/NCLIP emitter with screen-edge cull and
- * OT link, input record stride 72 (0x48). MULTI-ENTRY guest fn: only
- * entry 0x8018a59c is ported (t6=24, t7=72, t8=4); sibling entries
- * 0x8018a5ac/A5BC/A5CC/A5DC remain generated-authoritative.
+ * OT link, input record stride t7. MULTI-ENTRY guest fn: five entry
+ * stubs (0x8018a59c/a5ac/a5bc/a5cc/a5dc) each set (t6,t7,t8) then j
+ * into the shared body; all five are ported via
+ * prim_persp_cull_emit_entry. Mid-body continuation pcs remain
+ * generated-authoritative for IRQ resume.
  * a0 = record cursor (advances by t7, returned in v0), a1 = OT base,
  * a2 = out-delta select (0 -> t4=24, else t4=24+t6=48), a3 = count.
  *
@@ -10917,15 +10919,9 @@ uint32_t prim_vert3_ot_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a
  * the second beq delay slot; then SXY1/SXY2 at out+t8/+2*t8; base
  * recomputed; OT swl pair swl(a1+2, base<<8)/swl(base+2, old<<8).
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018A59C. */
-uint32_t prim_persp_cull_emit_48(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+static uint32_t prim_persp_cull_emit_core(void)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
-
-  /* entry 0x8018a59c: t6=24, t7=72, t8=4 */
-  cpu->gpr[14] = 24;
-  cpu->gpr[15] = 72;
-  cpu->gpr[24] = 4;
 
   if ((int32_t)cpu->gpr[7] <= 0) {                 /* blez a3 */
     cpu->gpr[2] = cpu->gpr[4];
@@ -10988,18 +10984,60 @@ uint32_t prim_persp_cull_emit_48(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t
         }
       }
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 (72) */
+    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 */
   } while ((int32_t)cpu->gpr[7] > 0);
   cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
   return cpu->gpr[2];
 }
 
+/* Shared entry: stub sets t6/t7/t8 then j's into the body. */
+static uint32_t prim_persp_cull_emit_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+{
+  CPUState *cpu = clean_cpu_state();
+  cpu->gpr[14] = t6;
+  cpu->gpr[15] = t7;
+  cpu->gpr[24] = t8;
+  return prim_persp_cull_emit_core();
+}
+
+uint32_t prim_persp_cull_emit_48(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_cull_emit_entry(24, 72, 4);        /* 0x8018a59c */
+}
+
+uint32_t prim_persp_cull_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_cull_emit_entry(20, 64, 4);        /* 0x8018a5ac */
+}
+
+uint32_t prim_persp_cull_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_cull_emit_entry(28, 80, 8);        /* 0x8018a5bc */
+}
+
+uint32_t prim_persp_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_cull_emit_entry(32, 88, 8);        /* 0x8018a5cc */
+}
+
+uint32_t prim_persp_cull_emit_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_cull_emit_entry(40, 104, 12);      /* 0x8018a5dc */
+}
+
 /* ======== 0x8018a6d4 ======== */
 
-/* prim_persp_cull_emit_58 — perspective screen-cull OT emitter with a
- * secondary RTPS'd vertex, input record stride 88 (0x58). MULTI-ENTRY
- * guest fn: only entry 0x8018a6d4 is ported (t6=28, t7=88, t8=4);
- * sibling entries 0x8018a6e4/A6F4/A704/A714 remain generated.
+/* prim_persp_rtps_cull_emit_58 — perspective screen-cull OT emitter with a
+ * secondary RTPS'd vertex, input record stride t7. MULTI-ENTRY
+ * guest fn: five entry stubs (0x8018a6d4/a6e4/a6f4/a704/a714) each set
+ * (t6,t7,t8) then j into the shared body; all five are ported via
+ * prim_persp_rtps_cull_emit_entry. Mid-body continuation pcs remain
+ * generated-authoritative for IRQ resume.
  * a0 = record cursor, a1 = OT base, a2 = out-delta select
  * (0 -> t4=32, else t4=32+t6=60), a3 = count.
  *
@@ -11015,15 +11053,9 @@ uint32_t prim_persp_cull_emit_48(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t
  * accumulators get a 4th term from that reloaded word. Both
  * accumulators must be nonzero; base recomputed; OT swl pair.
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018A6D4. */
-uint32_t prim_persp_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+static uint32_t prim_persp_rtps_cull_emit_core(void)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
-
-  /* entry 0x8018a6d4: t6=28, t7=88, t8=4 */
-  cpu->gpr[14] = 28;
-  cpu->gpr[15] = 88;
-  cpu->gpr[24] = 4;
 
   if ((int32_t)cpu->gpr[7] <= 0) {                 /* blez a3 */
     cpu->gpr[2] = cpu->gpr[4];
@@ -11101,10 +11133,50 @@ uint32_t prim_persp_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t
         }
       }
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 (88) */
+    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 */
   } while ((int32_t)cpu->gpr[7] > 0);
   cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
   return cpu->gpr[2];
+}
+
+/* Shared entry: stub sets t6/t7/t8 then j's into the body. */
+static uint32_t prim_persp_rtps_cull_emit_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+{
+  CPUState *cpu = clean_cpu_state();
+  cpu->gpr[14] = t6;
+  cpu->gpr[15] = t7;
+  cpu->gpr[24] = t8;
+  return prim_persp_rtps_cull_emit_core();
+}
+
+uint32_t prim_persp_rtps_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_rtps_cull_emit_entry(28, 88, 4);   /* 0x8018a6d4 */
+}
+
+uint32_t prim_persp_rtps_cull_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_rtps_cull_emit_entry(24, 80, 4);   /* 0x8018a6e4 */
+}
+
+uint32_t prim_persp_rtps_cull_emit_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_rtps_cull_emit_entry(36, 104, 8);  /* 0x8018a6f4 */
+}
+
+uint32_t prim_persp_rtps_cull_emit_70(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_rtps_cull_emit_entry(40, 112, 8);  /* 0x8018a704 */
+}
+
+uint32_t prim_persp_rtps_cull_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_rtps_cull_emit_entry(52, 136, 12); /* 0x8018a714 */
 }
 
 /* ======== 0x8018a844 ======== */
@@ -11308,7 +11380,7 @@ uint32_t prim_depth_shade_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_
         cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24]; /* out += t8 */
         br2_st32(cpu->gpr[11], cpu->gpr[10]);       /* sw SXY2 */
         gte_execute(cpu, 0x0180001);               /* RTPS: V0 -> SXY0 */
-        /* sx/sy cull — same interleaved order as prim_persp_cull_emit_58 */
+        /* sx/sy cull — same interleaved order as prim_persp_rtps_cull_emit_58 */
         cpu->gpr[25] = cpu->gpr[8] & 0xffffu;
         cpu->gpr[25] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[25], 512u);
         cpu->gpr[8]  = (int32_t)cpu->gpr[8] >> 16;
