@@ -1,8 +1,8 @@
 {
   "done": 2018,
-  "todo": 2718,
-  "total": 4736,
-  "percent": 42.61,
+  "todo": 2646,
+  "total": 4664,
+  "percent": 43.27,
   "groups": [
     {
       "name": "cps_clean",
@@ -14,7 +14,7 @@
       "name": "cd_irq_probe",
       "label": "cd_irq_probe",
       "done": 0,
-      "todo": 635
+      "todo": 563
     },
     {
       "name": "recon_8019",
@@ -401,5 +401,5 @@
       "todo": 1
     }
   ],
-  "cps_rows_remaining": 2050
+  "cps_rows_remaining": 1964
 }
