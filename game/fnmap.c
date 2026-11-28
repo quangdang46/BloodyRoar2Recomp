@@ -921,6 +921,7 @@ extern void guest_memcpy(void);
 extern void guest_memset(void);
 extern void guest_memset_b(void);
 extern void guest_noop(void);
+extern void guest_start(void);
 extern void heap_ptr_fixup(void);
 extern void heap_record_emit(void);
 extern void heap_serialize(void);
@@ -1900,6 +1901,7 @@ typedef struct { uint32_t addr; void *fn; } Br2FnEnt;
 const Br2FnEnt fn_table[] = {
   { 0x80120948, (void *)battle_state_gate_tail },
   { 0x80126170, (void *)empty_leaf_e },
+  { 0x80126178, (void *)guest_start },
   { 0x80126234, (void *)guest_main },
   { 0x80126720, (void *)versus_state_init },
   { 0x801267dc, (void *)cd_channel_init_seq },

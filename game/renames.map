@@ -40,6 +40,7 @@
 80136f78 empty_leaf_b
 80136f80 empty_leaf_c
 80126170 empty_leaf_e
+80126178 guest_start
 8012c0b4 intro_movie_state
 8012cc6c print_dispatch_guest
 8012cf64 print_dispatch_selfdesc_guest
