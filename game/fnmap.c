@@ -1246,6 +1246,7 @@ extern void op_pair_store(void);
 extern void op_pick_a74xx(void);
 extern void op_ptr_advance4(void);
 extern void op_rand_i8(void);
+extern void op_row4_tbl_fetch(void);
 extern void op_s16_d298_store(void);
 extern void op_s16_d29c_store(void);
 extern void op_s16_store14(void);
@@ -3660,6 +3661,7 @@ const Br2FnEnt fn_table[] = {
   { 0x801ae91c, (void *)op_ad38c_ctx_store },
   { 0x801aea20, (void *)op_pair_store },
   { 0x801aea94, (void *)op_ctx_chain3 },
+  { 0x801aeb24, (void *)op_row4_tbl_fetch },
   { 0x801aebd0, (void *)op_field_store_idx },
   { 0x801aec10, (void *)op_guarded_call },
   { 0x801aec40, (void *)op_ctx8_lazy_fill },
