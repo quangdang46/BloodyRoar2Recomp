@@ -1,8 +1,8 @@
 {
-  "done": 2086,
+  "done": 2088,
   "todo": 603,
-  "total": 2689,
-  "percent": 77.58,
+  "total": 2691,
+  "percent": 77.59,
   "groups": [
     {
       "name": "recon_8019",
@@ -19,7 +19,7 @@
     {
       "name": "cd",
       "label": "cd",
-      "done": 316,
+      "done": 318,
       "todo": 2
     },
     {
