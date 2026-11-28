@@ -7463,6 +7463,961 @@ void cd_dma_chan_reset(void)
   }
 }
 
+/* ======== 0x8019eb00 ======== */
+
+/* cd_job_exec — clean CPS port of guest 0x8019EB00 (48 blocks / 680B in
+ * br2eu_func_8019EB00, plus the two embedded alias entries 0x8019EB78 and
+ * 0x8019EC24 that exist only in br2eu_psx_alias_body_8019EB00). This is the
+ * CD channel-job coroutine registered by cd_job_slot_alloc(0x8019eb00, arg)
+ * (game/cd.c cd_chan_job_submit / teardown paths, game/save.c).
+ *
+ * Guest semantics (block-exact):
+ *   s0 = a0 (job descriptor ptr); sp -= 32; save s0@16, s1@20, ra@24
+ *   v1 = *s0 (job opcode); if (v1 >= 51) -> ED90 (return 0)
+ *   else v0 = v1<<2; at = 0x80120000 + v0; jr *0x80125D18[idx]  — 51-entry
+ *   handler table. Handlers drive the CD queues and report a status code
+ *   back through *s0:
+ *     EB40/EB78 : clear job cells 0x801BEBB8/C0/C4/C8/BC, *s0++, then
+ *                 jal cd_job_slot_alloc(0x8019E798) [ra=EB84] -> v0=10
+ *     EB8C      : *0x801BEBE4 state dispatch (==1 -> ECCC ret 1; ==3 ->
+ *                 EBC4: *0x801BEBC8=1, *0x801BEBE8 |= 1<<*0x801BEBE0,
+ *                 jal cd_pending_args_pump [ra=EBE8], then
+ *                 jal cd_svc_dual(*0x801BEBE0) [ra=EBF4] -> v0=21;
+ *                 v1==0 -> EBFC v0=30; else ret 1)
+ *     EC04/EC24 : jal cd_queue_b_read [ra=EC0C]; v0==0 -> ret 0;
+ *                 else jal cd_queue_b_status [ra=EC1C], *s0=30,
+ *                 jal cd_pending_args_pump [ra=EC2C],
+ *                 jal bios_tramp_a0ac(*0x801BEBF0) [ra=EC3C] -> *s0++ ret 0
+ *     EC48/ED48 : jal cd_queue_a_read [ra=EC50/ED50]; v0==0 -> ret 0;
+ *                 else jal cd_queue_a_status [ra=EC60/ED60],
+ *                 *0x801BEBC4 = status; ==1 -> ECFC (*0x801BEBBC++ <9 ->
+ *                 ED20 jal cd_status_map(*0x801BEBC4) [ra=ED30] ->
+ *                 *0x801BEBE4 = mapped, ret 1; >=9 -> v0=30);
+ *                 ==2 -> *0x801BEBE4=4, ret 1; ==4 -> jal
+ *                 cd_pending_args_pump + bios_tramp_a0ab(*0x801BEBF0)
+ *                 -> v0=50; else -> ED20 status-map path
+ *     ED60 path : status==0 -> v0=1 ret 1; else *0x801BEBE4=4, v0=1 ret 1
+ *   Status report tail: ED8C sw v0,0(s0); ED90 v0=0; ED94 epilogue
+ *   (restore s0/s1/ra, sp+=32, jr ra).
+ *
+ * All jal targets are guest functions tail-dispatched via cpu->pc exactly
+ * like the generated CPS twin; the two alias entries (EB78, EC24) are
+ * mid-function re-entry points that skip the preceding block's work and
+ * share the same jal tails. clean_cps.map routes entry + all 48
+ * continuation addrs + both alias entries here. */
+enum cd_job_exec_state {
+  CD_JOB_EXEC_ENTRY = 0,   /* 0x8019EB00 — fresh dispatch entry */
+  CD_JOB_EXEC_DISPATCH,    /* 0x8019EB28 — jr handler table 0x80125D18 */
+  CD_JOB_EXEC_AL40,        /* 0x8019EB40 — cell clear + slot alloc (ret EB84) */
+  CD_JOB_EXEC_AL78,        /* 0x8019EB78 — alias entry: slot alloc only */
+  CD_JOB_EXEC_V10,         /* 0x8019EB84 — v0=10 -> ED8C */
+  CD_JOB_EXEC_ST1,         /* 0x8019EB8C — *0x801BEBE4 state dispatch */
+  CD_JOB_EXEC_CMP30A,      /* 0x8019EBA4 — v0==0 -> EBBC (v0=3 delay) */
+  CD_JOB_EXEC_CMPZ,        /* 0x8019EBAC — v1==0 -> EBFC (v0=1 delay) */
+  CD_JOB_EXEC_RET1,        /* 0x8019EBB4 — j ED94 (ret 1) */
+  CD_JOB_EXEC_CMPV3,       /* 0x8019EBBC — v1!=v0 -> ECCC */
+  CD_JOB_EXEC_PUMP1,       /* 0x8019EBC4 — mask set + jal pump (ret EBE8) */
+  CD_JOB_EXEC_SVC,         /* 0x8019EBE8 — jal cd_svc_dual (ret EBF4) */
+  CD_JOB_EXEC_V21,         /* 0x8019EBF4 — v0=21 -> ED8C */
+  CD_JOB_EXEC_V30A,        /* 0x8019EBFC — v0=30 -> ED8C */
+  CD_JOB_EXEC_QBREAD,      /* 0x8019EC04 — jal cd_queue_b_read (ret EC0C) */
+  CD_JOB_EXEC_QBSTAT,      /* 0x8019EC0C — v0==0 -> ED90 */
+  CD_JOB_EXEC_QBSTAT2,     /* 0x8019EC14 — jal cd_queue_b_status (ret EC1C) */
+  CD_JOB_EXEC_QBSET,       /* 0x8019EC1C — *s0=30 + jal pump (ret EC2C) */
+  CD_JOB_EXEC_QPALIAS,     /* 0x8019EC24 — alias entry: jal pump only */
+  CD_JOB_EXEC_QBTRAMP,     /* 0x8019EC2C — jal bios_tramp_a0ac (ret EC3C) */
+  CD_JOB_EXEC_QBINC,       /* 0x8019EC3C — *s0++ -> ED8C */
+  CD_JOB_EXEC_QAREAD,      /* 0x8019EC48 — jal cd_queue_a_read (ret EC50) */
+  CD_JOB_EXEC_QAZ,         /* 0x8019EC50 — v0==0 -> ED94 (v0=0 delay) */
+  CD_JOB_EXEC_QASTAT,      /* 0x8019EC58 — jal cd_queue_a_status (ret EC60) */
+  CD_JOB_EXEC_QAST1,       /* 0x8019EC60 — *0x801BEBC4=v0, ==1 -> ECFC */
+  CD_JOB_EXEC_QACMP2,      /* 0x8019EC78 — v0==0 -> EC90 (v0=2 delay) */
+  CD_JOB_EXEC_QAZ2,        /* 0x8019EC80 — v1==0 -> ECA8 */
+  CD_JOB_EXEC_QA20,        /* 0x8019EC88 — j ED20 */
+  CD_JOB_EXEC_QACMP4,      /* 0x8019EC90 — v1==v0(2) -> ECF4 (v0=4 delay) */
+  CD_JOB_EXEC_QACMP8,      /* 0x8019EC98 — v1==v0(4) -> ECD4 */
+  CD_JOB_EXEC_QA20B,       /* 0x8019ECA0 — j ED20 */
+  CD_JOB_EXEC_QABCM,       /* 0x8019ECA8 — *0x801BEBC8==0 -> ECC0 (v1=0) */
+  CD_JOB_EXEC_QAV3,        /* 0x8019ECBC — v1=3 -> ECC0 */
+  CD_JOB_EXEC_QAST4,       /* 0x8019ECC0 — *0x801BEBE4=v1 -> ECCC */
+  CD_JOB_EXEC_QARET1,      /* 0x8019ECCC — v0=1 -> ED94 */
+  CD_JOB_EXEC_QAPUMP,      /* 0x8019ECD4 — jal pump (ret ECDC) */
+  CD_JOB_EXEC_QATRAMP,     /* 0x8019ECDC — jal bios_tramp_a0ab (ret ECEC) */
+  CD_JOB_EXEC_V50,         /* 0x8019ECEC — v0=50 -> ED8C */
+  CD_JOB_EXEC_QASTATE,     /* 0x8019ECF4 — *s0=a0 -> ED90 (delay store) */
+  CD_JOB_EXEC_QAbump,      /* 0x8019ECFC — *0x801BEBBC++ <9 ? */
+  CD_JOB_EXEC_QAMAP,       /* 0x8019ED20 — jal cd_status_map (ret ED30) */
+  CD_JOB_EXEC_QAMAP2,      /* 0x8019ED30 — *0x801BEBE4=a0, ret 1 */
+  CD_JOB_EXEC_QAREAD2,     /* 0x8019ED48 — jal cd_queue_a_read (ret ED50) */
+  CD_JOB_EXEC_QAZ3,        /* 0x8019ED50 — v0==0 -> ED94 (v0=0 delay) */
+  CD_JOB_EXEC_QASTAT2,     /* 0x8019ED58 — jal cd_queue_a_status (ret ED60) */
+  CD_JOB_EXEC_QAST2,       /* 0x8019ED60 — *0x801BEBC4=v0, v1!=0 -> ED8C */
+  CD_JOB_EXEC_QAST4B,      /* 0x8019ED74 — *0x801BEBE4=4, ret 1 */
+  CD_JOB_EXEC_STORE,       /* 0x8019ED8C — *s0 = v0 -> ED90 */
+  CD_JOB_EXEC_ZERO,        /* 0x8019ED90 — v0=0 -> ED94 */
+  CD_JOB_EXEC_EPILOGUE,    /* 0x8019ED94 — restore, jr ra */
+};
+
+static enum cd_job_exec_state cd_job_exec_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x8019EB28u: return CD_JOB_EXEC_DISPATCH;
+  case 0x8019EB40u: return CD_JOB_EXEC_AL40;
+  case 0x8019EB78u: return CD_JOB_EXEC_AL78;
+  case 0x8019EB84u: return CD_JOB_EXEC_V10;
+  case 0x8019EB8Cu: return CD_JOB_EXEC_ST1;
+  case 0x8019EBA4u: return CD_JOB_EXEC_CMP30A;
+  case 0x8019EBACu: return CD_JOB_EXEC_CMPZ;
+  case 0x8019EBB4u: return CD_JOB_EXEC_RET1;
+  case 0x8019EBBCu: return CD_JOB_EXEC_CMPV3;
+  case 0x8019EBC4u: return CD_JOB_EXEC_PUMP1;
+  case 0x8019EBE8u: return CD_JOB_EXEC_SVC;
+  case 0x8019EBF4u: return CD_JOB_EXEC_V21;
+  case 0x8019EBFCu: return CD_JOB_EXEC_V30A;
+  case 0x8019EC04u: return CD_JOB_EXEC_QBREAD;
+  case 0x8019EC0Cu: return CD_JOB_EXEC_QBSTAT;
+  case 0x8019EC14u: return CD_JOB_EXEC_QBSTAT2;
+  case 0x8019EC1Cu: return CD_JOB_EXEC_QBSET;
+  case 0x8019EC24u: return CD_JOB_EXEC_QPALIAS;
+  case 0x8019EC2Cu: return CD_JOB_EXEC_QBTRAMP;
+  case 0x8019EC3Cu: return CD_JOB_EXEC_QBINC;
+  case 0x8019EC48u: return CD_JOB_EXEC_QAREAD;
+  case 0x8019EC50u: return CD_JOB_EXEC_QAZ;
+  case 0x8019EC58u: return CD_JOB_EXEC_QASTAT;
+  case 0x8019EC60u: return CD_JOB_EXEC_QAST1;
+  case 0x8019EC78u: return CD_JOB_EXEC_QACMP2;
+  case 0x8019EC80u: return CD_JOB_EXEC_QAZ2;
+  case 0x8019EC88u: return CD_JOB_EXEC_QA20;
+  case 0x8019EC90u: return CD_JOB_EXEC_QACMP4;
+  case 0x8019EC98u: return CD_JOB_EXEC_QACMP8;
+  case 0x8019ECA0u: return CD_JOB_EXEC_QA20B;
+  case 0x8019ECA8u: return CD_JOB_EXEC_QABCM;
+  case 0x8019ECBCu: return CD_JOB_EXEC_QAV3;
+  case 0x8019ECC0u: return CD_JOB_EXEC_QAST4;
+  case 0x8019ECCCu: return CD_JOB_EXEC_QARET1;
+  case 0x8019ECD4u: return CD_JOB_EXEC_QAPUMP;
+  case 0x8019ECDCu: return CD_JOB_EXEC_QATRAMP;
+  case 0x8019ECECu: return CD_JOB_EXEC_V50;
+  case 0x8019ECF4u: return CD_JOB_EXEC_QASTATE;
+  case 0x8019ECFCu: return CD_JOB_EXEC_QAbump;
+  case 0x8019ED20u: return CD_JOB_EXEC_QAMAP;
+  case 0x8019ED30u: return CD_JOB_EXEC_QAMAP2;
+  case 0x8019ED48u: return CD_JOB_EXEC_QAREAD2;
+  case 0x8019ED50u: return CD_JOB_EXEC_QAZ3;
+  case 0x8019ED58u: return CD_JOB_EXEC_QASTAT2;
+  case 0x8019ED60u: return CD_JOB_EXEC_QAST2;
+  case 0x8019ED74u: return CD_JOB_EXEC_QAST4B;
+  case 0x8019ED8Cu: return CD_JOB_EXEC_STORE;
+  case 0x8019ED90u: return CD_JOB_EXEC_ZERO;
+  case 0x8019ED94u: return CD_JOB_EXEC_EPILOGUE;
+  default: return CD_JOB_EXEC_ENTRY;
+  }
+}
+
+void cd_job_exec(void)
+{
+  extern void psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
+  CPUState *c = clean_cpu_state();
+  enum cd_job_exec_state st;
+  if (!c) return;
+  st = cd_job_exec_state_of(c->pc);
+  c->pc = 0;
+  for (;;) {
+    switch (st) {
+
+    case CD_JOB_EXEC_ENTRY:
+      /* block_8019EB00 — s0=a0; frame; v1=*s0; v1<51 -> table dispatch */
+      if (psx_slice_block(c, 0x8019EB00u, 10u, 0)) return;
+      psx_icache_fetch(c, 0x8019EB00u);
+      psx_cyc_step(c, 0x20000000u);
+      { uint32_t _sp0 = c->gpr[29]; c->gpr[29] = _sp0 - 32; /* addiu sp,-32 */
+        (void)_sp0;
+        psx_cyc_step(c, 0x20010000u);
+        psx_store_cycle_barrier();
+        c->write_word(c->gpr[29] + 16, c->gpr[16]);   /* sw s0,16(sp) */
+        psx_cyc_step(c, 0x10011u);
+        c->gpr[16] = c->gpr[4];                       /* s0 = a0 job ptr */
+        psx_cyc_step(c, 0xA0000000u);
+        psx_store_cycle_barrier();
+        c->write_word(c->gpr[29] + 24, c->gpr[31]);  /* sw ra,24(sp) */
+        psx_icache_fetch(c, 0x8019EB10u);
+        psx_cyc_step(c, 0x20020000u);
+        psx_store_cycle_barrier();
+        c->write_word(c->gpr[29] + 20, c->gpr[17]);  /* sw s1,20(sp) */
+        c->gpr[3] = psx_cyc_load_word(c, c->gpr[16], 3, 0x10000u); /* lw v1,0(s0) */
+        psx_cyc_step(c, 0x1u);
+        /* nop (EB18) */
+        psx_cyc_step(c, 0xCu);
+        c->gpr[2] = (c->gpr[3] < (uint32_t)51) ? 1u : 0u; /* sltiu v0,v1,51 */
+        psx_icache_fetch(c, 0x8019EB20u);
+        psx_cyc_step(c, 0x5u);
+        { int _bc = (c->gpr[2] == c->gpr[0]);        /* beq v0,zero -> ED90 */
+          psx_cyc_step(c, 0xCu);
+          c->gpr[2] = c->gpr[3] << 2;                /* sll v0,v1,2 — delay slot */
+          if (_bc) { psx_check_interrupts_at(c, 0x8019ED90u); st = CD_JOB_EXEC_ZERO; break; }
+          psx_check_interrupts_at(c, 0x8019EB28u); } }
+      st = CD_JOB_EXEC_DISPATCH;
+      break;
+
+    case CD_JOB_EXEC_DISPATCH:
+      /* block_8019EB28 — at=0x80120000+v0; v0=lw 0x5D18(at); jr v0 */
+      if (psx_slice_block(c, 0x8019EB28u, 6u, 0)) return;
+      psx_icache_fetch(c, 0x8019EB28u);
+      psx_cyc_step(c, 0x2u);
+      c->gpr[1] = 0x80120000u;                       /* lui at,0x8012 */
+      psx_cyc_step(c, 0x6u);
+      c->gpr[1] = c->gpr[1] + c->gpr[2];             /* addu at,at,v0 */
+      psx_icache_fetch(c, 0x8019EB30u);
+      c->gpr[2] = psx_cyc_load_word(c, c->gpr[1] + 23832, 2, 0x2u); /* lw v0,0x5D18(at) = tbl[0x80125D18] */
+      psx_cyc_step(c, 0x1u);
+      /* nop (EB34) */
+      psx_cyc_step(c, 0x5u);
+      { uint32_t _jt = c->gpr[2];                    /* jr v0 target (latched before delay slot) */
+        psx_cyc_step(c, 0x1u);
+        /* nop (EB3C, delay slot) */
+        psx_check_interrupts_at(c, _jt);
+        c->pc = _jt; return; }                      /* CPS: jr v0 */
+
+    case CD_JOB_EXEC_AL40:
+      /* block_8019EB40 — clear job cells; *s0++; jal cd_job_slot_alloc (ra=EB84) */
+      if (psx_slice_block(c, 0x8019EB40u, 17u, 0)) return;
+      psx_icache_fetch(c, 0x8019EB40u);
+      psx_cyc_step(c, 0x2u);
+      c->gpr[1] = 0x80200000u;                       /* lui at,0x8020 */
+      psx_cyc_step(c, 0x3u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[1] + -5188, c->gpr[0]);   /* sw zero,-0x1444(at) = *0x801BEBBC */
+      psx_cyc_step(c, 0x2u);
+      c->gpr[1] = 0x80200000u;
+      psx_cyc_step(c, 0x3u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[1] + -5184, c->gpr[0]);   /* sw zero,*0x801BEBC0 */
+      psx_icache_fetch(c, 0x8019EB50u);
+      psx_cyc_step(c, 0x2u);
+      c->gpr[1] = 0x80200000u;
+      psx_cyc_step(c, 0x3u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[1] + -5192, c->gpr[0]);   /* sw zero,*0x801BEBB8 */
+      psx_cyc_step(c, 0x2u);
+      c->gpr[1] = 0x80200000u;
+      psx_cyc_step(c, 0x3u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[1] + -5176, c->gpr[0]);   /* sw zero,*0x801BEBC8 */
+      psx_icache_fetch(c, 0x8019EB60u);
+      psx_cyc_step(c, 0x2u);
+      c->gpr[1] = 0x80200000u;
+      psx_cyc_step(c, 0x3u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[1] + -5180, c->gpr[0]);   /* sw zero,*0x801BEBC4 */
+      c->gpr[2] = psx_cyc_load_word(c, c->gpr[16], 2, 0x10000u); /* lw v0,0(s0) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (EB6C) */
+      psx_icache_fetch(c, 0x8019EB70u);
+      psx_cyc_step(c, 0x4u);
+      c->gpr[2] = c->gpr[2] + 1;                     /* addiu v0,v0,1 */
+      psx_cyc_step(c, 0x10004u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[16], c->gpr[2]);          /* sw v0,0(s0) */
+      psx_cyc_step(c, 0x10u);
+      c->gpr[4] = 0x801A0000u;                       /* lui a0,0x801A */
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019EB84u;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_icache_fetch(c, 0x8019EB80u);
+      psx_cyc_step(c, 0x10u);
+      c->gpr[4] = c->gpr[4] + -6248;                 /* addiu a0,a0,-6248 = 0x8019E798 */
+      psx_check_interrupts_at(c, 0x801A0A10u);
+      c->pc = 0x801A0A10u; return;                   /* jal cd_job_slot_alloc */
+
+    case CD_JOB_EXEC_AL78:
+      /* block_8019EB78 — alias entry: lui a0; jal cd_job_slot_alloc (ra=EB84) */
+      if (psx_slice_block(c, 0x8019EB78u, 3u, 0)) return;
+      psx_icache_fetch(c, 0x8019EB78u);
+      psx_cyc_step(c, 0x10u);
+      c->gpr[4] = 0x801A0000u;                       /* lui a0,0x801A */
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019EB84u;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_icache_fetch(c, 0x8019EB80u);
+      psx_cyc_step(c, 0x10u);
+      c->gpr[4] = c->gpr[4] + -6248;                 /* addiu a0,a0,-6248 */
+      psx_check_interrupts_at(c, 0x801A0A10u);
+      c->pc = 0x801A0A10u; return;                   /* jal cd_job_slot_alloc */
+
+    case CD_JOB_EXEC_V10:
+      /* block_8019EB84 — j ED8C; delay li v0,10 */
+      if (psx_slice_block(c, 0x8019EB84u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EB84u);
+      psx_cyc_step(c, 0x0u);
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x5u);
+      c->gpr[2] = 10;                                /* li v0,10 (EB88) */
+      psx_check_interrupts_at(c, 0x8019ED8Cu);
+      st = CD_JOB_EXEC_STORE; break;
+
+    case CD_JOB_EXEC_ST1:
+      /* block_8019EB8C — s1=0x801BEBE4; v1=*s1; a1=1; beq v1==1 -> ECCC;
+       * delay slti v0,v1,2 */
+      if (psx_slice_block(c, 0x8019EB8Cu, 6u, 0)) return;
+      psx_icache_fetch(c, 0x8019EB8Cu);
+      psx_cyc_step(c, 0x20000u);
+      c->gpr[17] = 0x80200000u;                      /* lui s1,0x8020 */
+      psx_icache_fetch(c, 0x8019EB90u);
+      psx_cyc_step(c, 0x20000u);
+      c->gpr[17] = c->gpr[17] + -5148;               /* addiu s1,-5148 = 0x801BEBE4 */
+      c->gpr[3] = psx_cyc_load_word(c, c->gpr[17], 3, 0x20000u); /* lw v1,0(s1) */
+      psx_cyc_step(c, 0x21u);
+      c->gpr[5] = 1;                                 /* li a1,1 */
+      psx_cyc_step(c, 0x28u);
+      { int _bc = (c->gpr[3] == c->gpr[5]);          /* beq v1,a1 -> ECCC */
+        psx_icache_fetch(c, 0x8019EBA0u);
+        psx_cyc_step(c, 0xCu);
+        c->gpr[2] = ((int32_t)c->gpr[3] < 2) ? 1u : 0u; /* slti v0,v1,2 — delay slot */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019ECCCu); st = CD_JOB_EXEC_QARET1; break; }
+        psx_check_interrupts_at(c, 0x8019EBA4u); }
+      st = CD_JOB_EXEC_CMP30A;
+      break;
+
+    case CD_JOB_EXEC_CMP30A:
+      /* block_8019EBA4 — beq v0,zero -> EBBC; delay li v0,3 */
+      if (psx_slice_block(c, 0x8019EBA4u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EBA4u);
+      psx_cyc_step(c, 0x5u);
+      { int _bc = (c->gpr[2] == c->gpr[0]);          /* beq v0,zero -> EBBC */
+        psx_cyc_step(c, 0x5u);
+        c->gpr[2] = 3;                               /* li v0,3 — delay slot */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019EBBCu); st = CD_JOB_EXEC_CMPV3; break; }
+        psx_check_interrupts_at(c, 0x8019EBACu); }
+      st = CD_JOB_EXEC_CMPZ;
+      break;
+
+    case CD_JOB_EXEC_CMPZ:
+      /* block_8019EBAC — beq v1,zero -> EBFC; delay li v0,1 */
+      if (psx_slice_block(c, 0x8019EBACu, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EBACu);
+      psx_cyc_step(c, 0x9u);
+      { int _bc = (c->gpr[3] == c->gpr[0]);          /* beq v1,zero -> EBFC */
+        psx_icache_fetch(c, 0x8019EBB0u);
+        psx_cyc_step(c, 0x5u);
+        c->gpr[2] = 1;                               /* li v0,1 — delay slot */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019EBFCu); st = CD_JOB_EXEC_V30A; break; }
+        psx_check_interrupts_at(c, 0x8019EBB4u); }
+      st = CD_JOB_EXEC_RET1;
+      break;
+
+    case CD_JOB_EXEC_RET1:
+      /* block_8019EBB4 — j ED94; delay nop (v0=1 already set) */
+      if (psx_slice_block(c, 0x8019EBB4u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EBB4u);
+      psx_cyc_step(c, 0x0u);
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (EBB8) */
+      psx_check_interrupts_at(c, 0x8019ED94u);
+      st = CD_JOB_EXEC_EPILOGUE; break;
+
+    case CD_JOB_EXEC_CMPV3:
+      /* block_8019EBBC — bne v1,v0 -> ECCC; delay nop */
+      if (psx_slice_block(c, 0x8019EBBCu, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EBBCu);
+      psx_cyc_step(c, 0xCu);
+      { int _bc = (c->gpr[3] != c->gpr[2]);          /* bne v1,v0 -> ECCC */
+        psx_icache_fetch(c, 0x8019EBC0u);
+        psx_cyc_step(c, 0x1u);
+        /* nop (EBC0, delay slot) */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019ECCCu); st = CD_JOB_EXEC_QARET1; break; }
+        psx_check_interrupts_at(c, 0x8019EBC4u); }
+      st = CD_JOB_EXEC_PUMP1;
+      break;
+
+    case CD_JOB_EXEC_PUMP1:
+      /* block_8019EBC4 — v0=lw 0xC(s1), v1=lw 8(s1), a0=s1-4;
+       * *0x801BEBC8=a1; v1 |= a1<<v0; jal cd_pending_args_pump (ra=EBE8);
+       * delay sw v1,0xC(a0) = *(s1+8) */
+      if (psx_slice_block(c, 0x8019EBC4u, 9u, 0)) return;
+      psx_icache_fetch(c, 0x8019EBC4u);
+      c->gpr[2] = psx_cyc_load_word(c, c->gpr[17] + 12, 2, 0x20000u); /* lw v0,0xC(s1) */
+      c->gpr[3] = psx_cyc_load_word(c, c->gpr[17] + 8, 3, 0x20000u);  /* lw v1,8(s1) */
+      psx_cyc_step(c, 0x20010u);
+      c->gpr[4] = c->gpr[17] + -4;                   /* addiu a0,s1,-4 */
+      psx_icache_fetch(c, 0x8019EBD0u);
+      psx_cyc_step(c, 0x2u);
+      c->gpr[1] = 0x80200000u;                       /* lui at,0x8020 */
+      psx_cyc_step(c, 0x22u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[1] + -5176, c->gpr[5]);   /* sw a1,-0x1438(at) = *0x801BEBC8 */
+      psx_cyc_step(c, 0x24u);
+      c->gpr[2] = c->gpr[5] << (c->gpr[2] & 0x1Fu);  /* sllv v0,a1,v0 */
+      psx_cyc_step(c, 0xCu);
+      c->gpr[3] = c->gpr[3] | c->gpr[2];             /* or v1,v1,v0 */
+      psx_icache_fetch(c, 0x8019EBE0u);
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019EBE8u;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x18u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[4] + 12, c->gpr[3]);      /* sw v1,0xC(a0) */
+      psx_check_interrupts_at(c, 0x801A0E90u);
+      c->pc = 0x801A0E90u; return;                   /* jal cd_pending_args_pump */
+
+    case CD_JOB_EXEC_SVC:
+      /* block_8019EBE8 — a0=lw 0xC(s1); jal cd_svc_dual (ra=EBF4) */
+      if (psx_slice_block(c, 0x8019EBE8u, 3u, 0)) return;
+      psx_icache_fetch(c, 0x8019EBE8u);
+      c->gpr[4] = psx_cyc_load_word(c, c->gpr[17] + 12, 4, 0x20000u); /* lw a0,0xC(s1) */
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019EBF4u;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_icache_fetch(c, 0x8019EBF0u);
+      psx_cyc_step(c, 0x1u);
+      /* nop (EBF0) */
+      psx_check_interrupts_at(c, 0x801A0620u);
+      c->pc = 0x801A0620u; return;                   /* jal cd_svc_dual */
+
+    case CD_JOB_EXEC_V21:
+      /* block_8019EBF4 — j ED8C; delay li v0,21 */
+      if (psx_slice_block(c, 0x8019EBF4u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EBF4u);
+      psx_cyc_step(c, 0x0u);
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x5u);
+      c->gpr[2] = 21;                                /* li v0,21 (EBF8) */
+      psx_check_interrupts_at(c, 0x8019ED8Cu);
+      st = CD_JOB_EXEC_STORE; break;
+
+    case CD_JOB_EXEC_V30A:
+      /* block_8019EBFC — j ED8C; delay li v0,30 */
+      if (psx_slice_block(c, 0x8019EBFCu, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EBFCu);
+      psx_cyc_step(c, 0x0u);
+      /* delay slot (always executes) */
+      psx_icache_fetch(c, 0x8019EC00u);
+      psx_cyc_step(c, 0x5u);
+      c->gpr[2] = 30;                                /* li v0,30 (EC00) */
+      psx_check_interrupts_at(c, 0x8019ED8Cu);
+      st = CD_JOB_EXEC_STORE; break;
+
+    case CD_JOB_EXEC_QBREAD:
+      /* block_8019EC04 — jal cd_queue_b_read (ra=EC0C); delay nop */
+      if (psx_slice_block(c, 0x8019EC04u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC04u);
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019EC0Cu;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (EC08) */
+      psx_check_interrupts_at(c, 0x801A1184u);
+      c->pc = 0x801A1184u; return;                   /* jal cd_queue_b_read */
+
+    case CD_JOB_EXEC_QBSTAT:
+      /* block_8019EC0C — beq v0,zero -> ED90; delay nop */
+      if (psx_slice_block(c, 0x8019EC0Cu, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC0Cu);
+      psx_cyc_step(c, 0x5u);
+      { int _bc = (c->gpr[2] == c->gpr[0]);          /* beq v0,zero -> ED90 */
+        psx_icache_fetch(c, 0x8019EC10u);
+        psx_cyc_step(c, 0x1u);
+        /* nop (EC10, delay slot) */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019ED90u); st = CD_JOB_EXEC_ZERO; break; }
+        psx_check_interrupts_at(c, 0x8019EC14u); }
+      st = CD_JOB_EXEC_QBSTAT2;
+      break;
+
+    case CD_JOB_EXEC_QBSTAT2:
+      /* block_8019EC14 — jal cd_queue_b_status (ra=EC1C); delay nop */
+      if (psx_slice_block(c, 0x8019EC14u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC14u);
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019EC1Cu;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (EC18) */
+      psx_check_interrupts_at(c, 0x801A1070u);
+      c->pc = 0x801A1070u; return;                   /* jal cd_queue_b_status */
+
+    case CD_JOB_EXEC_QBSET:
+      /* block_8019EC1C — v0=30; *s0=30; jal cd_pending_args_pump (ra=EC2C) */
+      if (psx_slice_block(c, 0x8019EC1Cu, 4u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC1Cu);
+      psx_cyc_step(c, 0x5u);
+      c->gpr[2] = 30;                                /* li v0,30 */
+      psx_icache_fetch(c, 0x8019EC20u);
+      psx_cyc_step(c, 0x10004u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[16], c->gpr[2]);          /* sw v0,0(s0) */
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019EC2Cu;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (EC28) */
+      psx_check_interrupts_at(c, 0x801A0E90u);
+      c->pc = 0x801A0E90u; return;                   /* jal cd_pending_args_pump */
+
+    case CD_JOB_EXEC_QPALIAS:
+      /* block_8019EC24 — alias entry: jal cd_pending_args_pump (ra=EC2C) */
+      if (psx_slice_block(c, 0x8019EC24u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC24u);
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019EC2Cu;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (EC28) */
+      psx_check_interrupts_at(c, 0x801A0E90u);
+      c->pc = 0x801A0E90u; return;                   /* jal cd_pending_args_pump */
+
+    case CD_JOB_EXEC_QBTRAMP:
+      /* block_8019EC2C — a0=lw *0x801BEBF0; jal bios_tramp_a0ac (ra=EC3C) */
+      if (psx_slice_block(c, 0x8019EC2Cu, 4u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC2Cu);
+      psx_cyc_step(c, 0x10u);
+      c->gpr[4] = 0x80200000u;                       /* lui a0,0x8020 */
+      psx_icache_fetch(c, 0x8019EC30u);
+      c->gpr[4] = psx_cyc_load_word(c, c->gpr[4] + -5136, 4, 0x10u); /* lw a0,-0x1410(a0) = *0x801BEBF0 */
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019EC3Cu;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (EC38) */
+      psx_check_interrupts_at(c, 0x801A05F0u);
+      c->pc = 0x801A05F0u; return;                   /* jal bios_tramp_a0ac */
+
+    case CD_JOB_EXEC_QBINC:
+      /* block_8019EC3C — v0=lw 0(s0); j ED8C; delay v0++ */
+      if (psx_slice_block(c, 0x8019EC3Cu, 3u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC3Cu);
+      c->gpr[2] = psx_cyc_load_word(c, c->gpr[16], 2, 0x10000u); /* lw v0,0(s0) */
+      psx_icache_fetch(c, 0x8019EC40u);
+      psx_cyc_step(c, 0x0u);
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x4u);
+      c->gpr[2] = c->gpr[2] + 1;                     /* addiu v0,v0,1 */
+      psx_check_interrupts_at(c, 0x8019ED8Cu);
+      st = CD_JOB_EXEC_STORE; break;
+
+    case CD_JOB_EXEC_QAREAD:
+      /* block_8019EC48 — jal cd_queue_a_read (ra=EC50); delay nop */
+      if (psx_slice_block(c, 0x8019EC48u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC48u);
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019EC50u;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (EC4C) */
+      psx_check_interrupts_at(c, 0x801A1148u);
+      c->pc = 0x801A1148u; return;                   /* jal cd_queue_a_read */
+
+    case CD_JOB_EXEC_QAZ:
+      /* block_8019EC50 — beq v0,zero -> ED94; delay v0=0 */
+      if (psx_slice_block(c, 0x8019EC50u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC50u);
+      psx_cyc_step(c, 0x5u);
+      { int _bc = (c->gpr[2] == c->gpr[0]);          /* beq v0,zero -> ED94 */
+        psx_cyc_step(c, 0x5u);
+        c->gpr[2] = c->gpr[0];                       /* move v0,zero — delay slot */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019ED94u); st = CD_JOB_EXEC_EPILOGUE; break; }
+        psx_check_interrupts_at(c, 0x8019EC58u); }
+      st = CD_JOB_EXEC_QASTAT;
+      break;
+
+    case CD_JOB_EXEC_QASTAT:
+      /* block_8019EC58 — jal cd_queue_a_status (ra=EC60); delay nop */
+      if (psx_slice_block(c, 0x8019EC58u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC58u);
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019EC60u;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (EC5C) */
+      psx_check_interrupts_at(c, 0x801A0F98u);
+      c->pc = 0x801A0F98u; return;                   /* jal cd_queue_a_status */
+
+    case CD_JOB_EXEC_QAST1:
+      /* block_8019EC60 — v1=v0; *0x801BEBC4=v0; a0=1;
+       * beq v1==1 -> ECFC; delay slti v0,v1,2 */
+      if (psx_slice_block(c, 0x8019EC60u, 6u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC60u);
+      psx_cyc_step(c, 0xDu);
+      c->gpr[3] = c->gpr[2];                         /* move v1,v0 */
+      psx_cyc_step(c, 0x2u);
+      c->gpr[1] = 0x80200000u;                       /* lui at,0x8020 */
+      psx_cyc_step(c, 0x6u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[1] + -5180, c->gpr[2]);   /* sw v0,-0x143C(at) = *0x801BEBC4 */
+      psx_cyc_step(c, 0x11u);
+      c->gpr[4] = 1;                                 /* li a0,1 */
+      psx_icache_fetch(c, 0x8019EC70u);
+      psx_cyc_step(c, 0x18u);
+      { int _bc = (c->gpr[3] == c->gpr[4]);          /* beq v1,a0 -> ECFC */
+        psx_cyc_step(c, 0xCu);
+        c->gpr[2] = ((int32_t)c->gpr[3] < 2) ? 1u : 0u; /* slti v0,v1,2 — delay slot */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019ECFCu); st = CD_JOB_EXEC_QAbump; break; }
+        psx_check_interrupts_at(c, 0x8019EC78u); }
+      st = CD_JOB_EXEC_QACMP2;
+      break;
+
+    case CD_JOB_EXEC_QACMP2:
+      /* block_8019EC78 — beq v0,zero -> EC90; delay li v0,2 */
+      if (psx_slice_block(c, 0x8019EC78u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC78u);
+      psx_cyc_step(c, 0x5u);
+      { int _bc = (c->gpr[2] == c->gpr[0]);          /* beq v0,zero -> EC90 */
+        psx_cyc_step(c, 0x5u);
+        c->gpr[2] = 2;                               /* li v0,2 — delay slot */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019EC90u); st = CD_JOB_EXEC_QACMP4; break; }
+        psx_check_interrupts_at(c, 0x8019EC80u); }
+      st = CD_JOB_EXEC_QAZ2;
+      break;
+
+    case CD_JOB_EXEC_QAZ2:
+      /* block_8019EC80 — beq v1,zero -> ECA8; delay nop */
+      if (psx_slice_block(c, 0x8019EC80u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC80u);
+      psx_cyc_step(c, 0x9u);
+      { int _bc = (c->gpr[3] == c->gpr[0]);          /* beq v1,zero -> ECA8 */
+        psx_cyc_step(c, 0x1u);
+        /* nop (EC84, delay slot) */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019ECA8u); st = CD_JOB_EXEC_QABCM; break; }
+        psx_check_interrupts_at(c, 0x8019EC88u); }
+      st = CD_JOB_EXEC_QA20;
+      break;
+
+    case CD_JOB_EXEC_QA20:
+      /* block_8019EC88 — j ED20; delay nop */
+      if (psx_slice_block(c, 0x8019EC88u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC88u);
+      psx_cyc_step(c, 0x0u);
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (EC8C) */
+      psx_check_interrupts_at(c, 0x8019ED20u);
+      st = CD_JOB_EXEC_QAMAP; break;
+
+    case CD_JOB_EXEC_QACMP4:
+      /* block_8019EC90 — beq v1,v0 -> ECF4; delay li v0,4 */
+      if (psx_slice_block(c, 0x8019EC90u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC90u);
+      psx_cyc_step(c, 0xCu);
+      { int _bc = (c->gpr[3] == c->gpr[2]);          /* beq v1,v0 -> ECF4 */
+        psx_cyc_step(c, 0x5u);
+        c->gpr[2] = 4;                               /* li v0,4 — delay slot */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019ECF4u); st = CD_JOB_EXEC_QASTATE; break; }
+        psx_check_interrupts_at(c, 0x8019EC98u); }
+      st = CD_JOB_EXEC_QACMP8;
+      break;
+
+    case CD_JOB_EXEC_QACMP8:
+      /* block_8019EC98 — beq v1,v0 -> ECD4; delay nop */
+      if (psx_slice_block(c, 0x8019EC98u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019EC98u);
+      psx_cyc_step(c, 0xCu);
+      { int _bc = (c->gpr[3] == c->gpr[2]);          /* beq v1,v0 -> ECD4 */
+        psx_icache_fetch(c, 0x8019EC9Cu);
+        psx_cyc_step(c, 0x1u);
+        /* nop (EC9C, delay slot) */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019ECD4u); st = CD_JOB_EXEC_QAPUMP; break; }
+        psx_check_interrupts_at(c, 0x8019ECA0u); }
+      st = CD_JOB_EXEC_QA20B;
+      break;
+
+    case CD_JOB_EXEC_QA20B:
+      /* block_8019ECA0 — j ED20; delay nop */
+      if (psx_slice_block(c, 0x8019ECA0u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019ECA0u);
+      psx_cyc_step(c, 0x0u);
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (ECA4) */
+      psx_check_interrupts_at(c, 0x8019ED20u);
+      st = CD_JOB_EXEC_QAMAP; break;
+
+    case CD_JOB_EXEC_QABCM:
+      /* block_8019ECA8 — v0=lw *0x801BEBC8; beq v0,zero -> ECC0;
+       * delay v1=0 */
+      if (psx_slice_block(c, 0x8019ECA8u, 5u, 0)) return;
+      psx_icache_fetch(c, 0x8019ECA8u);
+      psx_cyc_step(c, 0x4u);
+      c->gpr[2] = 0x80200000u;                       /* lui v0,0x8020 */
+      c->gpr[2] = psx_cyc_load_word(c, c->gpr[2] + -5176, 2, 0x4u); /* lw v0,-0x1438(v0) = *0x801BEBC8 */
+      psx_icache_fetch(c, 0x8019ECB0u);
+      psx_cyc_step(c, 0x1u);
+      /* nop (ECB0) */
+      psx_cyc_step(c, 0x5u);
+      { int _bc = (c->gpr[2] == c->gpr[0]);          /* beq v0,zero -> ECC0 */
+        psx_cyc_step(c, 0x9u);
+        c->gpr[3] = c->gpr[0];                       /* move v1,zero — delay slot */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019ECC0u); st = CD_JOB_EXEC_QAST4; break; }
+        psx_check_interrupts_at(c, 0x8019ECBCu); }
+      st = CD_JOB_EXEC_QAV3;
+      break;
+
+    case CD_JOB_EXEC_QAV3:
+      /* block_8019ECBC — li v1,3; fall through ECC0 */
+      if (psx_slice_block(c, 0x8019ECBCu, 1u, 0)) return;
+      psx_icache_fetch(c, 0x8019ECBCu);
+      psx_cyc_step(c, 0x9u);
+      c->gpr[3] = 3;                                 /* li v1,3 */
+      st = CD_JOB_EXEC_QAST4; break;                 /* fall through */
+
+    case CD_JOB_EXEC_QAST4:
+      /* block_8019ECC0 — v0=0x801BEBE0; *0x801BEBE4=v1; fall ECCC */
+      if (psx_slice_block(c, 0x8019ECC0u, 3u, 0)) return;
+      psx_icache_fetch(c, 0x8019ECC0u);
+      psx_cyc_step(c, 0x4u);
+      c->gpr[2] = 0x80200000u;                       /* lui v0,0x8020 */
+      psx_cyc_step(c, 0x4u);
+      c->gpr[2] = c->gpr[2] + -5152;                 /* addiu v0,-5152 = 0x801BEBE0 */
+      psx_cyc_step(c, 0xCu);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[2] + 4, c->gpr[3]);       /* sw v1,4(v0) = *0x801BEBE4 */
+      st = CD_JOB_EXEC_QARET1; break;                /* fall through */
+
+    case CD_JOB_EXEC_QARET1:
+      /* block_8019ECCC — j ED94; delay li v0,1 */
+      if (psx_slice_block(c, 0x8019ECCCu, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019ECCCu);
+      psx_cyc_step(c, 0x0u);
+      /* delay slot (always executes) */
+      psx_icache_fetch(c, 0x8019ECD0u);
+      psx_cyc_step(c, 0x5u);
+      c->gpr[2] = 1;                                 /* li v0,1 (ECD0) */
+      psx_check_interrupts_at(c, 0x8019ED94u);
+      st = CD_JOB_EXEC_EPILOGUE; break;
+
+    case CD_JOB_EXEC_QAPUMP:
+      /* block_8019ECD4 — jal cd_pending_args_pump (ra=ECDC); delay nop */
+      if (psx_slice_block(c, 0x8019ECD4u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019ECD4u);
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019ECDCu;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (ECD8) */
+      psx_check_interrupts_at(c, 0x801A0E90u);
+      c->pc = 0x801A0E90u; return;                   /* jal cd_pending_args_pump */
+
+    case CD_JOB_EXEC_QATRAMP:
+      /* block_8019ECDC — a0=lw *0x801BEBF0; jal bios_tramp_a0ab (ra=ECEC) */
+      if (psx_slice_block(c, 0x8019ECDCu, 4u, 0)) return;
+      psx_icache_fetch(c, 0x8019ECDCu);
+      psx_cyc_step(c, 0x10u);
+      c->gpr[4] = 0x80200000u;                       /* lui a0,0x8020 */
+      psx_icache_fetch(c, 0x8019ECE0u);
+      c->gpr[4] = psx_cyc_load_word(c, c->gpr[4] + -5136, 4, 0x10u); /* lw a0,-0x1410(a0) = *0x801BEBF0 */
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019ECECu;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (ECE8) */
+      psx_check_interrupts_at(c, 0x801A05E0u);
+      c->pc = 0x801A05E0u; return;                   /* jal bios_tramp_a0ab */
+
+    case CD_JOB_EXEC_V50:
+      /* block_8019ECEC — j ED8C; delay li v0,50 */
+      if (psx_slice_block(c, 0x8019ECECu, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019ECECu);
+      psx_cyc_step(c, 0x0u);
+      /* delay slot (always executes) */
+      psx_icache_fetch(c, 0x8019ECF0u);
+      psx_cyc_step(c, 0x5u);
+      c->gpr[2] = 50;                                /* li v0,50 (ECF0) */
+      psx_check_interrupts_at(c, 0x8019ED8Cu);
+      st = CD_JOB_EXEC_STORE; break;
+
+    case CD_JOB_EXEC_QASTATE:
+      /* block_8019ECF4 — j ED90; delay sw a0,0(s0) */
+      if (psx_slice_block(c, 0x8019ECF4u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019ECF4u);
+      psx_cyc_step(c, 0x0u);
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x10010u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[16], c->gpr[4]);          /* sw a0,0(s0) — delay slot */
+      psx_check_interrupts_at(c, 0x8019ED90u);
+      st = CD_JOB_EXEC_ZERO; break;
+
+    case CD_JOB_EXEC_QAbump:
+      /* block_8019ECFC — *0x801BEBBC++ ; bne <9 -> ED8C (v0=30 delay);
+       * else ED20 */
+      if (psx_slice_block(c, 0x8019ECFCu, 9u, 0)) return;
+      psx_icache_fetch(c, 0x8019ECFCu);
+      psx_cyc_step(c, 0x4u);
+      c->gpr[2] = 0x80200000u;                       /* lui v0,0x8020 */
+      psx_icache_fetch(c, 0x8019ED00u);
+      c->gpr[2] = psx_cyc_load_word(c, c->gpr[2] + -5188, 2, 0x4u); /* lw v0,-0x1444(v0) = *0x801BEBBC */
+      psx_cyc_step(c, 0x1u);
+      /* nop (ED04) */
+      psx_cyc_step(c, 0x4u);
+      c->gpr[2] = c->gpr[2] + 1;                     /* addiu v0,v0,1 */
+      psx_cyc_step(c, 0x2u);
+      c->gpr[1] = 0x80200000u;                       /* lui at,0x8020 */
+      psx_icache_fetch(c, 0x8019ED10u);
+      psx_cyc_step(c, 0x6u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[1] + -5188, c->gpr[2]);   /* sw v0,-0x1444(at) = *0x801BEBBC */
+      psx_cyc_step(c, 0x4u);
+      c->gpr[2] = ((int32_t)c->gpr[2] < 9) ? 1u : 0u; /* slti v0,v0,9 */
+      psx_cyc_step(c, 0x5u);
+      { int _bc = (c->gpr[2] != c->gpr[0]);          /* bne v0,zero -> ED8C */
+        psx_cyc_step(c, 0x5u);
+        c->gpr[2] = 30;                              /* li v0,30 — delay slot */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019ED8Cu); st = CD_JOB_EXEC_STORE; break; }
+        psx_check_interrupts_at(c, 0x8019ED20u); }
+      st = CD_JOB_EXEC_QAMAP;
+      break;
+
+    case CD_JOB_EXEC_QAMAP:
+      /* block_8019ED20 — a0=lw *0x801BEBC4; jal cd_status_map (ra=ED30) */
+      if (psx_slice_block(c, 0x8019ED20u, 4u, 0)) return;
+      psx_icache_fetch(c, 0x8019ED20u);
+      psx_cyc_step(c, 0x10u);
+      c->gpr[4] = 0x80200000u;                       /* lui a0,0x8020 */
+      c->gpr[4] = psx_cyc_load_word(c, c->gpr[4] + -5180, 4, 0x10u); /* lw a0,-0x143C(a0) = *0x801BEBC4 */
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019ED30u;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (ED2C) */
+      psx_check_interrupts_at(c, 0x801A00BCu);
+      c->pc = 0x801A00BCu; return;                   /* jal cd_status_map */
+
+    case CD_JOB_EXEC_QAMAP2:
+      /* block_8019ED30 — a0=v0; v0=1; *0x801BEBE4=a0; j ED94;
+       * delay sw a0,4(v1) */
+      if (psx_slice_block(c, 0x8019ED30u, 6u, 0)) return;
+      psx_icache_fetch(c, 0x8019ED30u);
+      psx_cyc_step(c, 0x15u);
+      c->gpr[4] = c->gpr[2];                         /* move a0,v0 */
+      psx_cyc_step(c, 0x5u);
+      c->gpr[2] = 1;                                 /* li v0,1 */
+      psx_cyc_step(c, 0x8u);
+      c->gpr[3] = 0x80200000u;                       /* lui v1,0x8020 */
+      psx_cyc_step(c, 0x8u);
+      c->gpr[3] = c->gpr[3] + -5152;                 /* addiu v1,-5152 = 0x801BEBE0 */
+      psx_icache_fetch(c, 0x8019ED40u);
+      psx_cyc_step(c, 0x0u);
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x18u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[3] + 4, c->gpr[4]);       /* sw a0,4(v1) = *0x801BEBE4 — delay slot */
+      psx_check_interrupts_at(c, 0x8019ED94u);
+      st = CD_JOB_EXEC_EPILOGUE; break;
+
+    case CD_JOB_EXEC_QAREAD2:
+      /* block_8019ED48 — jal cd_queue_a_read (ra=ED50); delay nop */
+      if (psx_slice_block(c, 0x8019ED48u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019ED48u);
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019ED50u;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (ED4C) */
+      psx_check_interrupts_at(c, 0x801A1148u);
+      c->pc = 0x801A1148u; return;                   /* jal cd_queue_a_read */
+
+    case CD_JOB_EXEC_QAZ3:
+      /* block_8019ED50 — beq v0,zero -> ED94; delay v0=0 */
+      if (psx_slice_block(c, 0x8019ED50u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019ED50u);
+      psx_cyc_step(c, 0x5u);
+      { int _bc = (c->gpr[2] == c->gpr[0]);          /* beq v0,zero -> ED94 */
+        psx_cyc_step(c, 0x5u);
+        c->gpr[2] = c->gpr[0];                       /* move v0,zero — delay slot */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019ED94u); st = CD_JOB_EXEC_EPILOGUE; break; }
+        psx_check_interrupts_at(c, 0x8019ED58u); }
+      st = CD_JOB_EXEC_QASTAT2;
+      break;
+
+    case CD_JOB_EXEC_QASTAT2:
+      /* block_8019ED58 — jal cd_queue_a_status (ra=ED60); delay nop */
+      if (psx_slice_block(c, 0x8019ED58u, 2u, 0)) return;
+      psx_icache_fetch(c, 0x8019ED58u);
+      psx_cyc_step(c, 0x80000000u);
+      c->gpr[31] = 0x8019ED60u;                      /* jal link */
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x1u);
+      /* nop (ED5C) */
+      psx_check_interrupts_at(c, 0x801A0F98u);
+      c->pc = 0x801A0F98u; return;                   /* jal cd_queue_a_status */
+
+    case CD_JOB_EXEC_QAST2:
+      /* block_8019ED60 — v1=v0; *0x801BEBC4=v0; bne v1,zero -> ED8C;
+       * delay li v0,1 */
+      if (psx_slice_block(c, 0x8019ED60u, 5u, 0)) return;
+      psx_icache_fetch(c, 0x8019ED60u);
+      psx_cyc_step(c, 0xDu);
+      c->gpr[3] = c->gpr[2];                         /* move v1,v0 */
+      psx_cyc_step(c, 0x2u);
+      c->gpr[1] = 0x80200000u;                       /* lui at,0x8020 */
+      psx_cyc_step(c, 0x6u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[1] + -5180, c->gpr[2]);   /* sw v0,-0x143C(at) = *0x801BEBC4 */
+      psx_cyc_step(c, 0x9u);
+      { int _bc = (c->gpr[3] != c->gpr[0]);          /* bne v1,zero -> ED8C */
+        psx_icache_fetch(c, 0x8019ED70u);
+        psx_cyc_step(c, 0x5u);
+        c->gpr[2] = 1;                               /* li v0,1 — delay slot */
+        if (_bc) { psx_check_interrupts_at(c, 0x8019ED8Cu); st = CD_JOB_EXEC_STORE; break; }
+        psx_check_interrupts_at(c, 0x8019ED74u); }
+      st = CD_JOB_EXEC_QAST4B;
+      break;
+
+    case CD_JOB_EXEC_QAST4B:
+      /* block_8019ED74 — *0x801BEBE4=4; j ED94; delay li v0,1 */
+      if (psx_slice_block(c, 0x8019ED74u, 6u, 0)) return;
+      psx_icache_fetch(c, 0x8019ED74u);
+      psx_cyc_step(c, 0x8u);
+      c->gpr[3] = 0x80200000u;                       /* lui v1,0x8020 */
+      psx_cyc_step(c, 0x8u);
+      c->gpr[3] = c->gpr[3] + -5152;                 /* addiu v1,-5152 = 0x801BEBE0 */
+      psx_cyc_step(c, 0x5u);
+      c->gpr[2] = 4;                                 /* li v0,4 */
+      psx_icache_fetch(c, 0x8019ED80u);
+      psx_cyc_step(c, 0xCu);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[3] + 4, c->gpr[2]);       /* sw v0,4(v1) = *0x801BEBE4 */
+      psx_cyc_step(c, 0x0u);
+      /* delay slot (always executes) */
+      psx_cyc_step(c, 0x5u);
+      c->gpr[2] = 1;                                 /* li v0,1 (ED88) */
+      psx_check_interrupts_at(c, 0x8019ED94u);
+      st = CD_JOB_EXEC_EPILOGUE; break;
+
+    case CD_JOB_EXEC_STORE:
+      /* block_8019ED8C — sw v0,0(s0); fall ED90 */
+      if (psx_slice_block(c, 0x8019ED8Cu, 1u, 0)) return;
+      psx_icache_fetch(c, 0x8019ED8Cu);
+      psx_cyc_step(c, 0x10004u);
+      psx_store_cycle_barrier();
+      c->write_word(c->gpr[16], c->gpr[2]);          /* sw v0,0(s0) */
+      st = CD_JOB_EXEC_ZERO; break;                  /* fall through */
+
+    case CD_JOB_EXEC_ZERO:
+      /* block_8019ED90 — v0=0; fall ED94 */
+      if (psx_slice_block(c, 0x8019ED90u, 1u, 0)) return;
+      psx_icache_fetch(c, 0x8019ED90u);
+      psx_cyc_step(c, 0x5u);
+      c->gpr[2] = c->gpr[0];                         /* move v0,zero */
+      st = CD_JOB_EXEC_EPILOGUE; break;              /* fall through */
+
+    case CD_JOB_EXEC_EPILOGUE:
+      /* block_8019ED94 — lw ra,24(sp); lw s1,20(sp); lw s0,16(sp);
+       * jr ra; delay sp+=32 */
+      if (psx_slice_block(c, 0x8019ED94u, 5u, 0)) return;
+      psx_icache_fetch(c, 0x8019ED94u);
+      c->gpr[31] = psx_cyc_load_word(c, c->gpr[29] + 24, 31, 0x20000000u); /* lw ra,24(sp) */
+      c->gpr[17] = psx_cyc_load_word(c, c->gpr[29] + 20, 17, 0x20000000u); /* lw s1,20(sp) */
+      c->gpr[16] = psx_cyc_load_word(c, c->gpr[29] + 16, 16, 0x20000000u); /* lw s0,16(sp) */
+      psx_icache_fetch(c, 0x8019EDA0u);
+      psx_cyc_step(c, 0x80000001u);
+      { uint32_t _jt = c->gpr[31];                   /* jr ra target (latched before delay slot) */
+        psx_cyc_step(c, 0x20000000u);
+        c->gpr[29] = c->gpr[29] + 32;                /* addiu sp,sp,32 — delay slot */
+        psx_check_interrupts_at(c, _jt);
+        c->pc = _jt; return; }                      /* CPS: jr $ra */
+    }
+  }
+}
+
 /* ======== 0x801915a8 ======== */
 
 /* cd_prim_list_b — prim-list link walk (a1 count, a2>=2 notify); tail-link @0x801b83e0 same as cd_prim_list_a. */
