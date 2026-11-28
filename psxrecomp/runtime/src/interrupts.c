@@ -2596,7 +2596,22 @@ irq_deliver_eval:
         entry_tcb != 0u && exit_tcb != 0u && entry_tcb != exit_tcb) {
         extern uint32_t psx_read_word(uint32_t addr);   /* memory.c (plain RAM read) */
         uint32_t new_state = psx_read_word(exit_tcb & 0x1FFFFFFFu);
-        if (new_state == 0x4000u) {   /* the new current thread must be runnable */
+        /* Guest-committed cross-thread restore: an in-exception RFE /
+         * ReturnFromException already saved the outgoing thread's context
+         * into its own TCB and loaded the incoming thread's GPRs + EPC —
+         * the switch is architecturally DONE. Hardware RFE does not gate on
+         * the new thread's TCB status word, so neither may we: dropping the
+         * honor here returns into the interrupted frame still carrying the
+         * NEW thread's register file, and the next indirect dispatch latches
+         * a stale target (the CD wedge: SwitchThread jalr'ing t2=0x1F800028
+         * saved in the incoming thread's ctx). The outgoing context is
+         * already cleanly committed by the guest, so unwind immediately —
+         * the defer path (which restores the OUTGOING thread's regs to
+         * resume it transparently) would un-commit the guest's RFE. */
+        int guest_committed =
+            (g_exc_escape_reason == PSX_EXC_ESCAPE_RFE_RETURN ||
+             g_exc_escape_reason == PSX_EXC_ESCAPE_SYSCALL_RETURN);
+        if (new_state == 0x4000u || guest_committed) {   /* runnable, or guest already committed */
             /* A native-only shadow pass must never commit the handler's TCB/RAM
              * changes or escape past the authoritative restore. Bail before
              * configuring either immediate or deferred scheduler state. */
@@ -2634,7 +2649,7 @@ irq_deliver_eval:
                             (g_exception_real_epc & 0x3u) == 0u &&
                             g_exception_real_epc != (uint32_t)PSX_EXC_SENTINEL_PC &&
                             psx_is_dispatchable(g_exception_real_epc);
-            if (!can_defer) {
+            if (guest_committed || !can_defer) {
                 /* Outermost / no clean deferral: honor immediately — the guest
                  * handler's save of the outgoing thread is consistent here (or this
                  * is the pre-existing baseline path). */
