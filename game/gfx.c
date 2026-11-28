@@ -11634,10 +11634,12 @@ uint32_t prim_depth_shade_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uint32_
 /* ======== 0x8018b380 ======== */
 
 /* prim_nclip_cull_emit_48 — NCLIP-gated screen-cull OT emitter, input
- * record stride 72 (0x48), out stride 4, out-delta t4 = 24 when a2==0
- * else 48 (24+t6=24). MULTI-ENTRY guest fn: only entry 0x8018b380 is
- * ported (t6=24, t7=72, t8=4); sibling entries 0x8018b390/B3A0/B3B0/B3C0
- * remain generated-authoritative.
+ * record stride t7, out stride t8, out-delta t4 = 24 when a2==0
+ * else 24+t6. MULTI-ENTRY guest fn: five entry stubs (0x8018b380/390/
+ * 3a0/3b0/3c0) each set (t6,t7,t8) then j into the shared body at
+ * 0x8018b3cc; all five are ported via prim_nclip_cull_emit_entry.
+ * Mid-body continuation pcs (0x8018b3cc..0x8018b4b0) remain
+ * generated-authoritative for IRQ resume.
  * a0 = record cursor, a1 = OT base, a2 = out-delta select, a3 = count.
  *
  * Per record: lwc2 gte[0..5]; a3--; RTPT; cfc2 FLAG; NCLIP;
@@ -11649,15 +11651,9 @@ uint32_t prim_depth_shade_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uint32_
  * past MAC0), SXY1/SXY2 at out+t8/+2*t8; base recomputed; OT swl pair.
  * No RTPS secondary vector, no AVSZ depth test.
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018B380. */
-uint32_t prim_nclip_cull_emit_48(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+static uint32_t prim_nclip_cull_emit_core(void)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
-
-  /* entry 0x8018b380: t6=24, t7=72, t8=4 */
-  cpu->gpr[14] = 24;
-  cpu->gpr[15] = 72;
-  cpu->gpr[24] = 4;
 
   if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 (nop delay) */
     cpu->gpr[2] = cpu->gpr[4];
@@ -11727,13 +11723,55 @@ uint32_t prim_nclip_cull_emit_48(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t
   return cpu->gpr[2];
 }
 
+/* Shared entry: stub sets t6/t7/t8 then j's into the body. */
+static uint32_t prim_nclip_cull_emit_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+{
+  CPUState *cpu = clean_cpu_state();
+  cpu->gpr[14] = t6;
+  cpu->gpr[15] = t7;
+  cpu->gpr[24] = t8;
+  return prim_nclip_cull_emit_core();
+}
+
+uint32_t prim_nclip_cull_emit_48(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_nclip_cull_emit_entry(24, 72, 4);        /* 0x8018b380 */
+}
+
+uint32_t prim_nclip_cull_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_nclip_cull_emit_entry(20, 64, 4);        /* 0x8018b390 */
+}
+
+uint32_t prim_nclip_cull_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_nclip_cull_emit_entry(28, 80, 8);        /* 0x8018b3a0 */
+}
+
+uint32_t prim_nclip_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_nclip_cull_emit_entry(32, 88, 8);        /* 0x8018b3b0 */
+}
+
+uint32_t prim_nclip_cull_emit_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_nclip_cull_emit_entry(40, 104, 12);      /* 0x8018b3c0 */
+}
+
 /* ======== 0x8018b4b8 ======== */
 
 /* prim_rtps_cull_emit_58 — RTPS secondary-vector screen-cull OT emitter,
- * input record stride 88 (0x58), out stride 4, out-delta t4 = 32 when
- * a2==0 else 60 (32+t6=32). MULTI-ENTRY guest fn: only entry 0x8018b4b8
- * is ported (t6=28, t7=88, t8=4); sibling entries
- * 0x8018b4c8/B4D8/B4E8/B4F8 remain generated-authoritative.
+ * input record stride t7, out stride t8, out-delta t4 = 32 when
+ * a2==0 else 32+t6. MULTI-ENTRY guest fn: five entry stubs
+ * (0x8018b4b8/4c8/4d8/4e8/4f8) each set (t6,t7,t8) then j into the
+ * shared body at 0x8018b504; all five are ported via
+ * prim_rtps_cull_emit_entry. Mid-body continuation pcs remain
+ * generated-authoritative for IRQ resume.
  * a0 = record cursor, a1 = OT base, a2 = out-delta select, a3 = count.
  *
  * Per record: lwc2 gte[0..5]; a3--; RTPT; t1=lw(a0+24), t2=lw(a0+28);
@@ -11744,15 +11782,9 @@ uint32_t prim_nclip_cull_emit_48(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t
  * 4th word, stored at out+3*t8); NO AVSZ depth test — straight to OT
  * swl pair. a0 += t7 per record.
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018B4B8. */
-uint32_t prim_rtps_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+static uint32_t prim_rtps_cull_emit_core(void)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
-
-  /* entry 0x8018b4b8: t6=28, t7=88, t8=4 */
-  cpu->gpr[14] = 28;
-  cpu->gpr[15] = 88;
-  cpu->gpr[24] = 4;
 
   if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 (nop delay) */
     cpu->gpr[2] = cpu->gpr[4];
@@ -11833,6 +11865,46 @@ uint32_t prim_rtps_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t 
   } while ((int32_t)cpu->gpr[7] > 0);
   cpu->gpr[2] = cpu->gpr[4];                            /* move v0, a0 */
   return cpu->gpr[2];
+}
+
+/* Shared entry: stub sets t6/t7/t8 then j's into the body. */
+static uint32_t prim_rtps_cull_emit_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+{
+  CPUState *cpu = clean_cpu_state();
+  cpu->gpr[14] = t6;
+  cpu->gpr[15] = t7;
+  cpu->gpr[24] = t8;
+  return prim_rtps_cull_emit_core();
+}
+
+uint32_t prim_rtps_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_rtps_cull_emit_entry(28, 88, 4);         /* 0x8018b4b8 */
+}
+
+uint32_t prim_rtps_cull_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_rtps_cull_emit_entry(24, 80, 4);         /* 0x8018b4c8 */
+}
+
+uint32_t prim_rtps_cull_emit_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_rtps_cull_emit_entry(36, 104, 8);        /* 0x8018b4d8 */
+}
+
+uint32_t prim_rtps_cull_emit_70(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_rtps_cull_emit_entry(40, 112, 8);        /* 0x8018b4e8 */
+}
+
+uint32_t prim_rtps_cull_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_rtps_cull_emit_entry(52, 136, 12);       /* 0x8018b4f8 */
 }
 
 /* ======== 0x8018b628 ======== */

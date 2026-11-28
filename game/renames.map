@@ -2196,7 +2196,15 @@
 8018aee8 prim_depth_shade_emit_88
 8018b100 prim_xform3_task_run
 8018b380 prim_nclip_cull_emit_48
+8018b390 prim_nclip_cull_emit_40
+8018b3a0 prim_nclip_cull_emit_50
+8018b3b0 prim_nclip_cull_emit_58
+8018b3c0 prim_nclip_cull_emit_68
 8018b4b8 prim_rtps_cull_emit_58
+8018b4c8 prim_rtps_cull_emit_50
+8018b4d8 prim_rtps_cull_emit_68
+8018b4e8 prim_rtps_cull_emit_70
+8018b4f8 prim_rtps_cull_emit_88
 8018b628 prim_avsz3_cull_emit_58
 80151014 ko_count_announce_alt_1014
 80160008 memcard_op_fmt_save
