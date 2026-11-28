@@ -591,6 +591,17 @@
 801ae0b4 op_u32_idx_copy_n
 801af938 op_call_rtps3_a
 801af93c op_call_rtps3_b
+801ae268 op_u16_idx_set
+801ad944 op_u16_off2_copy
+801ad950 op_u32_off2_copy
+801ae478 op_u32_idx_zero
+801ae618 op_u32_idx_zero_n
+801ad650 op_gbase_i16_store
+801afed0 op_gbase_pair_init
+801ad810 op_g4c_cnt_gate_store
+801ad840 op_ptr_advance4
+801ae674 op_gbase_i16b_store
+801ae4e0 op_g4c_bval_store
 801afad0 op_pair_f0f8_store
 801afa30 op_s16_d29c_store
 801afa80 op_s16_d298_store
