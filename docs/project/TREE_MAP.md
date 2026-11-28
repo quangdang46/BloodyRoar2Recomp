@@ -1,6 +1,6 @@
 # Full source / function tree map — br2-recomp
 
-Generated: 2026-11-28T16:26:03+00:00 by `tools/tree_map.py`.
+Generated: 2026-11-28T17:04:07+00:00 by `tools/tree_map.py`.
 
 This is the coverage map for the clean-room reconstruction. `game/*.c` is the deliverable clean source; `generated/` is the read-only recompiler oracle/fallback; `src/clean_table.c` is the regenerated guest-address dispatch table.
 
@@ -9,11 +9,11 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | Metric | Value |
 |---|---|
 | Clean-port units done | 2028 |
-| Clean-port units todo | 2006 |
-| Coverage | 50.27% |
+| Clean-port units todo | 717 |
+| Coverage | 73.88% |
 | Load-bearing clean_cps.map rows | 879 |
 | game/*.c files | 66 |
-| game/*.c functions | 3508 |
+| game/*.c functions | 2219 |
 | renames.map entries | 1822 |
 | fnmap.c entries | 1843 |
 | clean_table wrappers | 2609 |
@@ -54,8 +54,7 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | File | LOC | Fns | Done | Todo | CPS rows | Top remaining clusters |
 |---|---|---|---|---|---|---|
 | recon_8019.c | 13081 | 27 | 14 | 417 | 573 | cd_response_process_cps 70; cd_mc_state_machine_cps 65; cd_cmd_issue_cps 53; cd_read_step_cb_cps 39 |
-| cps_clean.c | 65418 | 747 | 0 | 803 | 61 | cps_801393b8 34; cps_80139a0c 17; cps_80139954 7; cps_80139834 2 |
-| cd_irq_probe.c | 154835 | 563 | 0 | 563 | 2 | cpst_8019d508 1; cpst_8019b308 1 |
+| cps_clean.c | 4733 | 11 | 0 | 67 | 61 | cps_801393b8 34; cps_80139a0c 17; cps_80139954 7; cps_80139834 2 |
 | cd.c | 9101 | 317 | 315 | 28 | 80 | cd_intc_dispatch 20; cd_chan_slot_set 20; cd_timer_read_cps 19; cd_response_pump 12 |
 | w3_e01.c | 2522 | 3 | 0 | 26 | 26 | battle_intro_fsm_alias 23; impact_fx_type_alias 2; ev24_fx_spawn_alias 1 |
 | fx_record_update.c | 380 | 1 | 1 | 0 | 26 | fx_record_update 26 |
@@ -64,6 +63,7 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | w3_e07.c | 708 | 11 | 0 | 11 | 11 | memcard_op_fmt_save 1; memcard_op_fmt_format 1; memcard_op_fmt_check 1; memcard_stat_pct_call 1 |
 | w3_e00.c | 124 | 10 | 0 | 10 | 10 | ptr_table_80122170 1; main_state_byte_gate 1; display_mode_w320_hf0 1; display_mode_w320_h1e0 1 |
 | gfx_emit_p00.c | 835 | 10 | 10 | 0 | 14 | prim_xform3_task_run_b 14 |
+| cd_irq_probe.c | 7478 | 10 | 0 | 10 | 2 | cpst_8019d508 1; cpst_8019b308 1 |
 | gfx.c | 12136 | 244 | 244 | 0 | 12 | prim_xform3_task_run 12 |
 | recon_80138.c | 1243 | 7 | 6 | 6 | 6 | popup_field_update_cps 6 |
 | w2_e05.c | 781 | 11 | 0 | 11 | 0 |  |

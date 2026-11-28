@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-11-28T16:26:03+00:00",
+  "generated_at": "2026-11-28T17:04:07+00:00",
   "coverage": {
     "done": 2028,
-    "todo": 2006,
-    "total": 4034,
-    "percent": 50.27,
+    "todo": 717,
+    "total": 2745,
+    "percent": 73.88,
     "cps_rows_remaining": 879
   },
   "inventory": {
     "game_files": 66,
-    "game_functions": 3508,
+    "game_functions": 2219,
     "renames_entries": 1822,
     "fnmap_entries": 1843,
     "clean_table_wrappers": 2609,
@@ -6306,10 +6306,10 @@
     },
     {
       "file": "cps_clean.c",
-      "loc": 65418,
-      "functions": 747,
+      "loc": 4733,
+      "functions": 11,
       "done": 0,
-      "todo": 803,
+      "todo": 67,
       "clean_cps_rows": 61,
       "transliteration_file": true,
       "top_cps_symbols": [
@@ -6331,25 +6331,6 @@
         },
         {
           "symbol": "cps_80139d98",
-          "rows": 1
-        }
-      ]
-    },
-    {
-      "file": "cd_irq_probe.c",
-      "loc": 154835,
-      "functions": 563,
-      "done": 0,
-      "todo": 563,
-      "clean_cps_rows": 2,
-      "transliteration_file": true,
-      "top_cps_symbols": [
-        {
-          "symbol": "cpst_8019d508",
-          "rows": 1
-        },
-        {
-          "symbol": "cpst_8019b308",
           "rows": 1
         }
       ]
@@ -6555,6 +6536,25 @@
         {
           "symbol": "prim_xform3_task_run_b",
           "rows": 14
+        }
+      ]
+    },
+    {
+      "file": "cd_irq_probe.c",
+      "loc": 7478,
+      "functions": 10,
+      "done": 0,
+      "todo": 10,
+      "clean_cps_rows": 2,
+      "transliteration_file": true,
+      "top_cps_symbols": [
+        {
+          "symbol": "cpst_8019d508",
+          "rows": 1
+        },
+        {
+          "symbol": "cpst_8019b308",
+          "rows": 1
         }
       ]
     },
