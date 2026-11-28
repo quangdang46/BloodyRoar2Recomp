@@ -1098,10 +1098,15 @@ int psx_syscall(CPUState* cpu, uint32_t code) {
                     }
                     /* Restore ALL GPRs from TCB save area.
                      * Layout: offset 0 = $zero (skip), 4 = $at, ... 124 = $ra,
-                     *         128 = EPC, 132 = HI, 136 = LO, 140 = SR. */
+                     *         128 = EPC, 132 = HI, 136 = LO, 140 = SR.
+                     * k0 ($26) is never saved by the guest handler (it is the
+                     * temp kernel pointer); guest RFE restores k0 = EPC.
+                     * Mirrors psx_restore_context_from_tcb. */
                     for (int i = 1; i < 32; i++) {
+                        if (i == 26) continue;
                         cpu->gpr[i] = cpu->read_word(save_area + i * 4);
                     }
+                    cpu->gpr[26] = saved_epc;
                     cpu->hi = cpu->read_word(save_area + 132);
                     cpu->lo = cpu->read_word(save_area + 136);
                     /* RFE pop on saved SR (clears bits [5:0], shifts [5:2]→[3:0]). */
