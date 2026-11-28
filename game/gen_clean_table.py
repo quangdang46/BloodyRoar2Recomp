@@ -344,9 +344,12 @@ GENERATED_ONLY = {
     0x80194940,   # fixed_recip_neg_exp
     0x8019a350,   # cd_kobj_mcall_58
     0x8019a364,   # cd_kobj_mcall_5c
-    0x8019e4c8,   # cd_kobj_b56_commit
-    0x8019e55c,   # cd_kobj_b57_commit
-    0x8019e5cc,   # cd_kobj_param_copy
+    # 0x8019e4c8/0x8019e55c/0x8019e5cc (cd_kobj_b56/b57_commit, param_copy)
+    # REMOVED from this set: their clean_cps.map rows now name the
+    # timing-faithful cpst_ transliterations (game/cd_irq_probe.c, the
+    # 13-cold-CD-band port), not the fnmap delegate ports the veto was
+    # written for. The fnmap ports remain for fn_lookup/direct C callers;
+    # dispatch reaches the CPS bodies via flag-1 rows.
     0x8019e600,   # gpu_state_patch_submit_3w
     0x801a0ddc,   # cd_hw_chan_release_all
     0x801a2808,   # cd_cmd_rec_arm_extent
