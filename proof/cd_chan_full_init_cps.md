@@ -116,3 +116,10 @@ warning-free). Runtime verification (clean_stats / gen_fallback_full on
 a live instance — expect the 7+7 hits/window on 0x8019A814/A838/A874/
 A8DC to drop to zero) is handled by the parent — not run in this
 session per task scope.
+
+## Runtime verification (:20123, feaa846e build)
+
+Fresh instance `--debug-port 20123`, PSX_FAIL_FAST_UNKNOWN_DISPATCH=0, arcade mash,
+wtrace armed (scratchpad / 0x4000-0xA000 kill zone / kstack top / ctx pool / 0x1D8000).
+gen_fallback_full @ ~f17k: total=65, zero entries at 0x8019A814/A838/A874/A8DC —
+previously 7+7 hits/window on the clean build. Watcher /tmp/watch20123.py armed.
