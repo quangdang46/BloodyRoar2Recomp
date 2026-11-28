@@ -2186,3 +2186,33 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   instructed to re-audit for stragglers and convert keeps to atomic
   ports where safe. cps_clean.c/cd_irq_probe.c transliteration bodies
   remain as dead code until their rows fully retire.
+
+### Session update 50 (wave-2 merged + dead-body sweep — 74.17% clean-port, 836 CPS rows left)
+
+- **Wave-2 audits all landed**: devin-al `65916c6f` (0x8019: all 506 rows
+  KEEP — timing-faithful recon_8019/CD CPS bodies, proof
+  `proof/devin_al_8019_band.md`), devin-am `1c785171` (0x801A: all 149
+  rows KEEP, proof `proof/devin_am_801a_band.md`), devin-an `31c637b5`
+  (6 ATOMIC ports — popup_field_update, battle_intro_fsm_tail,
+  vram_span_set, mdec_parambuf_commit, prim_xform3_task_run/_b — ~44
+  rows retired; orchestrator-verified FIGHT sustained to frame 35997
+  t=173s on port 19912).
+- **Dead-body sweep (peer agent)**: `d7e95fb4` + `7098368f` +
+  `a047ac71` — removed 1289 unreachable cps_/cpst_ transliteration
+  bodies (-217k lines) + 27 dead game/ fns; kept 13 live. tree_map
+  todo units collapsed (cps_clean.c 803->67). Versus soaks healthy
+  (150k+ frames).
+- **Coverage**: 50.27% -> **74.17% clean-port**; CPS rows 879 -> **836**
+  (mostly CD keep-set coroutines + impact_fx + 0x8018 coroutines +
+  remaining non-CD keep clusters).
+- **Known intermittent issue**: FAIL-FAST `unknown dispatch` with
+  ra=0x80126220 (wild pc in $t0, e.g. 0x11D85F0C) reproduced once at
+  frame ~3803 post-merge; same signature predates this wave. Also a
+  fast-reproducing TestEvent-spin wedge at fight entry seen by devin-al
+  on TWO instances (CD frozen) — under investigation; may be
+  CPU-contention-related (multiple agents+soaks) or a real regression.
+- **Next lanes**: devin-ao atomic-porting remaining non-CD keep-set
+  clusters (op_verts_*, prim_emit_xform_*, scene_prim_tag_dispatch,
+  task_packet_transform, fx_record_update, battle_intro_fsm_alias,
+  gpu_*_pkt_emit); peer on unnamed jal-target port frontier
+  (proof/port_frontier_worklist.md, ~45 unnamed logical fns).
