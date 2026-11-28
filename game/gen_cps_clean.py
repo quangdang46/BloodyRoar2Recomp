@@ -992,6 +992,30 @@ def emit_fn(addr):
     return hdr + f'void {sym}(void)\n{{\n  CPUState *cpu = clean_cpu_state();\n  if (!cpu) return;\n' + core + '\n}\n'
 
 
+_CPS_MAP = None
+
+
+def _cps_map_rows():
+    """clean_cps.map data rows -> {rhs_symbol: set(piece_addrs)}.
+    Comments (# ...) are not rows."""
+    global _CPS_MAP
+    if _CPS_MAP is not None:
+        return _CPS_MAP
+    _CPS_MAP = {}
+    path = os.path.join(ROOT, 'game', 'clean_cps.map')
+    try:
+        for line in open(path):
+            line = line.split('#', 1)[0].strip()
+            if not line:
+                continue
+            parts = line.split()
+            if len(parts) >= 2 and re.fullmatch(r'[0-9a-fA-F]{8}', parts[0]):
+                _CPS_MAP.setdefault(parts[1], set()).add(int(parts[0], 16))
+    except OSError:
+        pass
+    return _CPS_MAP
+
+
 if __name__ == '__main__':
     args = sys.argv[1:]
     if '--timing' in args:
@@ -999,6 +1023,24 @@ if __name__ == '__main__':
         args.remove('--timing')
     if args and args[0] == '--file':
         addrs = [int(a, 16) for a in args[1:]]
+        # Dead-on-arrival guard: a transliteration body is only reachable via
+        # clean_cps.map rows (RHS == its cps_/cpst_ sym) or an fnmap entry at
+        # the guest addr. Warn for row-less addrs so a stale addr list can't
+        # silently resurrect the dead-body/comment-stub corpses swept in
+        # agent/devin-cdirq-wiring. Still emits — first-time ports add rows
+        # after generation.
+        rows = _cps_map_rows()
+        c_calls = set()
+        for cf in glob.glob(os.path.join(ROOT, 'game', '*.c')):
+            c_calls.update(re.findall(r'\b(cpst?_\w+)\s*\(', open(cf).read()))
+        for a in addrs:
+            sym = f'cpst_{a:08x}' if TIMING else f'cps_{a:08x}'
+            # sym-reachability, not addr coverage: an fnmap port at the same
+            # guest addr does NOT make this transliteration body live.
+            if sym not in rows and sym not in c_calls:
+                print(f'/* WARNING {a:#x}: {sym} has no clean_cps.map rows '
+                      f'and no C callers — dead on arrival */',
+                      file=sys.stderr)
         # two passes: emit prototypes for every cps_ sym first (split-piece
         # fallthroughs call siblings defined later in the file).
         fns = []
