@@ -24,32 +24,6 @@
 #include "ani.h"
 #include "cpu_state.h"
 
-static uint16_t rd16(const uint8_t *p) { uint16_t v; memcpy(&v, p, 2); return v; }
-static uint32_t rd32(const uint8_t *p) { uint32_t v; memcpy(&v, p, 4); return v; }
-
-/* ani_header — animation blob header sits at offset 0. */
-const AniHeader *ani_header(const uint8_t *blob)
-{
-    return (const AniHeader *)blob;
-}
-
-/* ani_sec — section base pointer for sec 0..7, NULL if absent/empty. */
-const uint8_t *ani_sec(const uint8_t *blob, int sec)
-{
-    const AniHeader *h = ani_header(blob);
-    if (sec < 0 || sec > 7 || h->sec_off[sec] == 0) return NULL;
-    return blob + h->sec_off[sec];
-}
-
-/* S0: action index -> event-stream file offset (u16 entries). */
-uint16_t ani_stream_off(const uint8_t *blob, uint32_t action)
-{
-    const uint8_t *s0 = ani_sec(blob, ANI_SEC_ACTION_MAP);
-    if (!s0) return 0;
-    return rd16(s0 + action * 2);
-}
-
-
 /* S2: walk channel index records until the 16B zero terminator.
  * cb(param_a, param_b, chan_id, tag, duration, key_ptr) per record;
  * key_ptr points into the shared 10B-record stream (file-relative

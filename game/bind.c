@@ -877,9 +877,6 @@ static void bind_globals_1(void)
     g__DAT_801f68e0 = (uint8_t *)guest_for("g__DAT_801f68e0");
 }
 
-/* host_rand — host-side rand() % 100 for guest random calls that have
- * no deterministic guest-RAM source in clean ports. */
-int host_rand(void) { return rand() % 100; }
 /* action_select — select the event stream for action `idx` on `ctrl`.
  * Only reachable from the legacy ev_step EV5 path in ev.c (dead code —
  * the live dispatch is ev_stream_dispatch -> PTR_FUN_801b4e68 ->

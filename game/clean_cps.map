@@ -7789,3 +7789,17 @@
 80199aa4 cd_mc_state_machine_cps
 8017cad0 desc_ret_a2p6_c
 8017cad8 desc_ret_a2p6_c
+
+# cd_irq_init_seq (guest 0x8019A87C) — CD IRQ/init sequencing coroutine.
+# Re-wired after bbbd6966 band retirement: the hand port in game/cd.c was
+# collateral (its cpst_ siblings caused the wedge; this body is clean C).
+# Entry + 7 CPS continuation/branch-target blocks re-enter the same body;
+# 0x8019A8DC is the NEXT function (stays generated).
+8019a87c cd_irq_init_seq
+8019a884 cd_irq_init_seq
+8019a88c cd_irq_init_seq
+8019a8a4 cd_irq_init_seq
+8019a8b0 cd_irq_init_seq
+8019a8c0 cd_irq_init_seq
+8019a8d0 cd_irq_init_seq
+8019a8d8 cd_irq_init_seq

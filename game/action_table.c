@@ -54,11 +54,6 @@ static const uint8_t *sec_ptr(const uint8_t *blob, int sec,
 
 /* act_index — index-entry array base (sec+4); NULL if !sec. */
 
-const uint8_t *act_records(const uint8_t *sec)
-{
-    return sec ? sec + 4 + rd32(sec) * 4 : NULL;
-}
-
 /* Resolve index entry i -> record ptr, or NULL.
  * rec_off is relative to the records blob. */
 

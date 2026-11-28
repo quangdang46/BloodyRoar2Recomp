@@ -947,6 +947,7 @@
 8019f168 cd_submit6
 
 801979f8 cd_response_pump
+8019a87c cd_irq_init_seq
 
 80192634 cd_cmd_queue_load
 

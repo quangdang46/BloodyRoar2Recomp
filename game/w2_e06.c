@@ -61,15 +61,3 @@ uint32_t scriptop_wait_fragment_801838e8(uint32_t a0, uint32_t a1,
 {
   return br2_call_generated(0x801838e8u, a0, a1, a2, a3);
 }
-
-uint32_t scriptop_wait_fragment_80183920(uint32_t a0, uint32_t a1,
-                                         uint32_t a2, uint32_t a3)
-{
-  return br2_call_generated(0x80183920u, a0, a1, a2, a3);
-}
-
-uint32_t scriptop_wait_fragment_80183948(uint32_t a0, uint32_t a1,
-                                         uint32_t a2, uint32_t a3)
-{
-  return br2_call_generated(0x80183948u, a0, a1, a2, a3);
-}
