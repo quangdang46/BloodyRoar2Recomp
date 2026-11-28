@@ -121,7 +121,7 @@ extern void battle_input_dispatch(void);
 extern void battle_intro_flow(void);
 extern void battle_intro_fsm(void);
 extern void battle_intro_fsm_alias(void);
-extern void battle_intro_fsm_tail_cps(void);
+extern void battle_intro_fsm_tail(void);
 extern void battle_math_init(void);
 extern void battle_reset_tail(void);
 extern void battle_round_init(void);
@@ -209,6 +209,7 @@ extern void cd_cb7_run(void);
 extern void cd_cb8_dispatch(void);
 extern void cd_cb8_run_param(void);
 extern void cd_chan_attr_apply(void);
+extern void cd_chan_attr_issue(void);
 extern void cd_chan_attr_push(void);
 extern void cd_chan_block_boot(void);
 extern void cd_chan_block_init(void);
@@ -1347,6 +1348,7 @@ extern void player_light_apply(void);
 extern void player_name_entry(void);
 extern void players_ctrl_init(void);
 extern void please_wait_announce(void);
+extern void popup_field_update(void);
 extern void popup_spawn(void);
 extern void pose_chain_build(void);
 extern void post_battle_dispatch(void);
@@ -2083,7 +2085,7 @@ const Br2FnEnt fn_table[] = {
   { 0x80137048, (void *)vec_emit_spawn },
   { 0x80137098, (void *)battle_intro_fsm },
   { 0x80137394, (void *)battle_intro_fsm_alias },
-  { 0x80137528, (void *)battle_intro_fsm_tail_cps },
+  { 0x80137528, (void *)battle_intro_fsm_tail },
   { 0x80137570, (void *)always_one },
   { 0x80137578, (void *)rec16_fill },
   { 0x80137590, (void *)LAB_80137590 },
@@ -2110,6 +2112,7 @@ const Br2FnEnt fn_table[] = {
   { 0x80139e0c, (void *)impact_fx_emit_tick },
   { 0x80139fd0, (void *)impact_fx_spawn },
   { 0x8013a9d8, (void *)spark_trail_task_update },
+  { 0x8013ab40, (void *)popup_field_update },
   { 0x8013ab8c, (void *)popup_spawn },
   { 0x8013adb4, (void *)fx_record_init },
   { 0x8013ae1c, (void *)fx_record_update },
@@ -2305,6 +2308,7 @@ const Br2FnEnt fn_table[] = {
   { 0x80155edc, (void *)se_value_select },
   { 0x80155f64, (void *)boot_globals_init },
   { 0x80156048, (void *)gauge_scale_fixed },
+  { 0x8015607c, (void *)cd_chan_attr_issue },
   { 0x801560f8, (void *)match_mode_set },
   { 0x80156114, (void *)brightness_packet_send },
   { 0x801561c8, (void *)brightness_commit },

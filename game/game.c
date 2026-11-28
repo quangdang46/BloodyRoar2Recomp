@@ -986,39 +986,66 @@ int cd_file_pump(int cd_base,int state)
     return state;
 }
 
-/* cd_file_read_seq_cps — guest 0x801565ec (renames: cd_file_read_seq),
+/* game_jal — faithful guest `jal` from clean C (same contract as cd.c's
+ * cd_jal / bind.c's bind_jal): args are already live in cpu->gpr[4..7],
+ * caller-saved regs keep callee leftovers exactly like the guest (NO
+ * arg-reg restore), $ra is set to the guest link address so BIOS/kernel
+ * services inside the callee see the same caller token the generated CPS
+ * frame presents, and $v0 comes back in gpr[2]. Clean targets run through
+ * clean_try_dispatch + br2_clean_call_drive (CPS callees keep yielding
+ * piece-by-piece until they return to the link); everything else goes
+ * through psx_dispatch_call. */
+static uint32_t game_jal(uint32_t fn, uint32_t link)
+{
+    extern int br2_bail_pending(void);
+    extern int clean_try_dispatch(CPUState *cpu, uint32_t addr);
+    extern void br2_clean_call_drive(CPUState *cpu, uint32_t entry_ra);
+    CPUState *cpu = clean_cpu_state();
+    uint32_t ra, pc, sp;
+    if (!cpu || fn == 0) return 0;
+    if (br2_bail_pending()) return cpu->gpr[2];
+    ra = cpu->gpr[31]; pc = cpu->pc; sp = cpu->gpr[29];
+    cpu->gpr[31] = link;
+    if (clean_try_dispatch(cpu, fn)) {
+        br2_clean_call_drive(cpu, link);
+        {
+            uint32_t r = cpu->gpr[2];
+            cpu->gpr[31] = ra; cpu->pc = pc;
+            return r;
+        }
+    }
+    psx_dispatch_call(cpu, fn, link);
+    cpu->gpr[29] = sp;
+    {
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = ra; cpu->pc = pc;
+        return r;
+    }
+}
+
+/* cd_file_read_seq_b — atomic port of cd_file_read_seq (guest 0x801565ec),
  * the CD file-read sequence used by save.c's fighter_rec_fetch_apply:
  *   cd_mode_store(0) -> cd_status_shifted_read(a1) ->
  *   cd_seek_param_issue_clamped(a0,a2) -> poll cd_seek_complete_poll(0)
  *   until nonzero; returns a2 in v0.
- * 6-block CPS coroutine (clean_cps.map: entry + 5 continuation addrs).
- * The poll loop's per-iteration psx_check_interrupts_at boundary is
- * load-bearing: it is what lets the CD deferred-interrupt coroutine
+ * Every jal runs synchronously through game_jal (the callee keeps its own
+ * CPS/generated dispatch frame), and every block boundary keeps the same
+ * psx_check_interrupts_at resume PC the CPS body used — the poll loop's
+ * per-iteration check is what lets the CD deferred-interrupt coroutine
  * (cd_ctx_restore -> cd_chan_full_init -> cd_intc_dispatch) resume and
- * DeliverEvent the flag TestEvent polls — a collapsed clean-C spin
- * starves it (the reason save.c's 3-arg cd_file_read_seq delegates
- * here). All state lives in cpu->gpr/guest RAM so scheduler longjmps
- * preserve it; dispatches go through cpu->pc like generated CPS. */
-uint32_t cd_file_read_seq_cps(void)
+ * DeliverEvent the flag the poll waits on. Continuation rows were retired:
+ * an IRQ that resumes at an internal addr falls through to generated
+ * per-block coverage (devin-ap/devin-ao precedent). Entry row
+ * 0x801565ec stays in clean_cps.map so dispatch still lands flag-1. */
+uint32_t cd_file_read_seq_b(void)
 {
-    extern CPUState *clean_cpu_state(void);
     extern void psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
     extern uint32_t br2_ld32(uint32_t a);
     extern void     br2_st32(uint32_t a, uint32_t v);
+    extern int      br2_bail_pending(void);
     CPUState *c = clean_cpu_state();
-    uint32_t pc;
+    uint32_t poll_ret;
     if (!c) return 0;
-    pc = c->pc;
-    if (pc != 0u && pc != 0x801565ecu) {
-        switch (pc) {
-        case 0x80156614u: goto b614;
-        case 0x8015661cu: goto b61C;
-        case 0x80156628u: goto b628;
-        case 0x80156630u: goto b630;
-        case 0x80156638u: goto b638;
-        default: break;
-        }
-    }
 
     /* block_801565EC — 0x20 guest frame, args -> s0-s2, jal cd_mode_store(0) */
     c->gpr[29] = c->gpr[29] - 32u;                  /* sp -= 0x20 */
@@ -1032,42 +1059,48 @@ uint32_t cd_file_read_seq_cps(void)
     c->gpr[4]  = c->gpr[0];                         /* delay: a0 = 0 */
     c->gpr[31] = 0x80156614u;                       /* jal link */
     psx_check_interrupts_at(c, 0x8019d4d0u);
-    c->pc = 0x8019d4d0u;                            /* jal cd_mode_store */
-    return c->gpr[2];
+    (void)game_jal(0x8019d4d0u, 0x80156614u);     /* jal cd_mode_store */
+    if (br2_bail_pending()) return c->gpr[2];
+    psx_check_interrupts_at(c, 0x80156614u);
 
-b614:
-    c->gpr[4]  = c->gpr[16];                        /* delay: a0 = s0 */
+    /* block_80156614 — delay: a0 = s0; jal cd_status_shifted_read */
+    c->gpr[4]  = c->gpr[16];
     c->gpr[31] = 0x8015661cu;                       /* jal link */
     psx_check_interrupts_at(c, 0x8019d470u);
-    c->pc = 0x8019d470u;                            /* jal cd_status_shifted_read */
-    return c->gpr[2];
+    (void)game_jal(0x8019d470u, 0x8015661cu);     /* jal cd_status_shifted_read */
+    if (br2_bail_pending()) return c->gpr[2];
+    psx_check_interrupts_at(c, 0x8015661cu);
 
-b61C:
-    c->gpr[4]  = c->gpr[17];                        /* a0 = s1 */
-    c->gpr[5]  = c->gpr[18];                        /* delay: a1 = s2 */
+    /* block_8015661C — a0 = s1, delay: a1 = s2;
+     * jal cd_seek_param_issue_clamped */
+    c->gpr[4]  = c->gpr[17];
+    c->gpr[5]  = c->gpr[18];
     c->gpr[31] = 0x80156628u;                       /* jal link */
     psx_check_interrupts_at(c, 0x8019d410u);
-    c->pc = 0x8019d410u;                            /* jal cd_seek_param_issue_clamped */
-    return c->gpr[2];
+    (void)game_jal(0x8019d410u, 0x80156628u);     /* jal cd_seek_param_issue_clamped */
+    if (br2_bail_pending()) return c->gpr[2];
+    psx_check_interrupts_at(c, 0x80156628u);
 
-b628:
-    c->gpr[4]  = c->gpr[0];                         /* delay: a0 = 0 */
-    c->gpr[31] = 0x80156630u;                       /* jal link */
-    psx_check_interrupts_at(c, 0x8019d500u);
-    c->pc = 0x8019d500u;                            /* jal cd_seek_complete_poll */
-    return c->gpr[2];
+    /* block_80156628 poll loop — delay: a0 = 0; jal cd_seek_complete_poll;
+     * at the link the poll ret is tested BEFORE the delay slot rewrites
+     * v0 = s2 (the function's return value). ret == 0 -> retry. */
+    for (;;) {
+        c->gpr[4]  = c->gpr[0];                     /* delay: a0 = 0 */
+        c->gpr[31] = 0x80156630u;                   /* jal link */
+        psx_check_interrupts_at(c, 0x8019d500u);
+        poll_ret = game_jal(0x8019d500u, 0x80156630u); /* jal cd_seek_complete_poll */
+        if (br2_bail_pending()) return c->gpr[2];
+        psx_check_interrupts_at(c, 0x80156630u);
+        c->gpr[2]  = c->gpr[18];                    /* delay: v0 = s2 */
+        if (poll_ret == c->gpr[0]) {                /* ret == 0 -> retry */
+            psx_check_interrupts_at(c, 0x80156628u);
+            continue;
+        }
+        psx_check_interrupts_at(c, 0x80156638u);
+        break;
+    }
 
-b630:
-    { int _bc = (c->gpr[2] == c->gpr[0]);           /* poll ret == 0 ? */
-      c->gpr[2]  = c->gpr[18];                      /* delay: v0 = s2 */
-      if (_bc) {
-          psx_check_interrupts_at(c, 0x80156628u);
-          goto b628;                                /* retry poll */
-      }
-      psx_check_interrupts_at(c, 0x80156638u);
-      goto b638; }
-
-b638:
+    /* block_80156638 — epilogue: restore s0-s2/ra, sp += 0x20, jr ra */
     c->gpr[31] = br2_ld32(c->gpr[29] + 28u);        /* restore ra */
     c->gpr[18] = br2_ld32(c->gpr[29] + 24u);        /* restore s2 */
     c->gpr[17] = br2_ld32(c->gpr[29] + 20u);        /* restore s1 */
@@ -1079,36 +1112,25 @@ b638:
       return c->gpr[2]; }
 }
 
-/* cd_chan_attr_issue_cps — guest 0x8015607c (renames: cd_chan_attr_issue),
- * the caller-scaled sibling of menu.c's gauge_scale_fixed: consumes the
+/* cd_chan_attr_issue — atomic port of guest 0x8015607c, the
+ * caller-scaled sibling of menu.c's gauge_scale_fixed: consumes the
  * multiply results a preceding guest `mult` left in a0/v0/v1/hi,
  *   a1 = (a0 >> 5) - (v1 >> 31)     signed scale, +1 when v1 was neg
  *   v1 = (hi >> 5) - (v0 >> 31)     same correction on the hi lane
  * clamps a1 <= 0x3fff and v1 <= 0x7fff, fills the scratchpad command
  * struct at 0x801f2690 {u32 0x2c3, u16 a1 @+4/+6, u16 v1 @+0x10/+0x12,
  * u32 1 @+0x18} and tail-jals cd_chan_attr_apply(0x801f2690).
- * 6-block CPS coroutine (clean_cps.map: entry + 5 continuation addrs). */
-uint32_t cd_chan_attr_issue_cps(void)
+ * Entry row 0x8015607c stays in clean_cps.map (flag-1); continuation
+ * rows retired to generated per-block coverage (devin-ap precedent). */
+uint32_t cd_chan_attr_issue(void)
 {
-    extern CPUState *clean_cpu_state(void);
     extern void psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
     extern void     br2_st16(uint32_t a, uint16_t v);
     extern void     br2_st32(uint32_t a, uint32_t v);
     extern uint32_t br2_ld32(uint32_t a);
+    extern int      br2_bail_pending(void);
     CPUState *c = clean_cpu_state();
-    uint32_t pc;
     if (!c) return 0;
-    pc = c->pc;
-    if (pc != 0u && pc != 0x8015607cu) {
-        switch (pc) {
-        case 0x801560A8u: goto bA8;
-        case 0x801560ACu: goto bAC;
-        case 0x801560BCu: goto bBC;
-        case 0x801560C0u: goto bC0;
-        case 0x801560E8u: goto bE8;
-        default: break;
-        }
-    }
 
     /* block_8015607C — 0x18 guest frame, scale + sign-correct */
     c->gpr[29] = c->gpr[29] - 24u;                  /* sp -= 0x18 */
@@ -1123,7 +1145,7 @@ uint32_t cd_chan_attr_issue_cps(void)
     { int _bc = ((int32_t)c->gpr[5] < 16384);
       br2_st32(c->gpr[29] + 16u, c->gpr[31]);       /* delay: save ra */
       psx_check_interrupts_at(c, _bc ? 0x801560ACu : 0x801560A8u);
-      if (_bc) goto bAC; else goto bA8; }
+      if (_bc) goto bAC; }
 
 bA8:
     c->gpr[5] = 16383u;                             /* a1 clamp hi */
@@ -1134,7 +1156,7 @@ bAC:
     { int _bc = !((int32_t)c->gpr[2] < (int32_t)c->gpr[3]);
       c->gpr[4] = 0x801F0000u;                      /* delay: a0 = base */
       psx_check_interrupts_at(c, _bc ? 0x801560C0u : 0x801560BCu);
-      if (_bc) goto bC0; else goto bBC; }
+      if (_bc) goto bC0; }
 
 bBC:
     c->gpr[3] = 32767u;                             /* v1 clamp hi */
@@ -1152,10 +1174,11 @@ bC0:
     c->gpr[31] = 0x801560E8u;                       /* jal link */
     br2_st32(c->gpr[4] + 24u, c->gpr[2]);           /* delay: [base+0x18] = 1 */
     psx_check_interrupts_at(c, 0x8019D5F0u);
-    c->pc = 0x8019D5F0u;                            /* jal cd_chan_attr_apply */
-    return c->gpr[2];
+    (void)game_jal(0x8019D5F0u, 0x801560E8u);     /* jal cd_chan_attr_apply */
+    if (br2_bail_pending()) return c->gpr[2];
+    psx_check_interrupts_at(c, 0x801560E8u);
 
-bE8:
+    /* block_801560E8 — epilogue: restore ra, sp += 0x18, jr ra */
     c->gpr[31] = br2_ld32(c->gpr[29] + 16u);        /* restore ra */
     { uint32_t _jt = c->gpr[31];                    /* jr ra */
       c->gpr[29] = c->gpr[29] + 24u;                /* delay: sp += 0x18 */
