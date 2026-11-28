@@ -1849,6 +1849,36 @@ uint32_t desc_flagbit_dispatch(uint32_t a0, uint32_t a1, uint32_t a2,
     return a2 + 6;
 }
 
+/* desc_flagbit_mode_gate — mode-gate feeder @0x8017BA3C (8 CPS pieces,
+ * 0x8017BA3C-0x8017BA9C). mask = h(desc+2) | h(desc+4)<<16 becomes the
+ * flag mask/value arg; mode = (h(desc)>>8)&0xC0 selects the aux record:
+ *   0x00 -> a3 = obj
+ *   0x40 -> MB8(obj+5)&1 CLEAR dispatches / SET returns desc+6
+ *   0x80 -> MB8(obj+5)&1 SET   dispatches / CLEAR returns desc+6
+ *   0xC0 -> a3 = w32(obj+0x2C)
+ * Every dispatch path tail-jumps desc_flagbit_dispatch(mask, st, desc,
+ * a3); all paths return desc+6. Reached only via guest jump tables (no
+ * literal callers) — same contract as the other desc_*_dispatch ops. */
+uint32_t desc_flagbit_mode_gate(uint32_t obj,uint32_t st,uint32_t desc)
+{
+    uint32_t mask = GU16((const uint8_t *)guest_at(desc + 2), 0)
+                  | ((uint32_t)GU16((const uint8_t *)guest_at(desc + 4), 0) << 16);
+    uint32_t mode = (GU16((const uint8_t *)guest_at(desc), 0) >> 8) & 0xc0u;
+    uint32_t a3;
+    if (mode == 0x40u) {
+        if (GU8((const uint8_t *)guest_at(obj), 5) & 1u) return desc + 6;
+        a3 = obj;
+    } else if (mode == 0x80u) {
+        if ((GU8((const uint8_t *)guest_at(obj), 5) & 1u) == 0) return desc + 6;
+        a3 = obj;
+    } else if (mode == 0u) {
+        a3 = obj;
+    } else {  /* mode == 0xC0 */
+        a3 = GU32((const uint8_t *)guest_at(obj), 44);
+    }
+    return desc_flagbit_dispatch(mask, st, desc, a3);
+}
+
 /* desc_analog_dispatch — guest @0x8017B668 (descriptor analog/dpad op
  * dispatcher, sibling of desc_flagbit_dispatch). op = live $v1
  * (cpu->gpr[3], masked &0xF by caller cps_8017b5f4); op < 11 indexes

@@ -569,6 +569,7 @@ extern void desc_f84_f90_commit(void);
 extern void desc_f88_get(void);
 extern void desc_f88_set_a2p2(void);
 extern void desc_flagbit_dispatch(void);
+extern void desc_flagbit_mode_gate(void);
 extern void desc_flagword_b27_clear(void);
 extern void desc_flagword_b27_set(void);
 extern void desc_frag_op_dispatch(void);
@@ -2581,6 +2582,7 @@ const Br2FnEnt fn_table[] = {
   { 0x8017b648, (void *)desc_ret_a2p4_b },
   { 0x8017b668, (void *)desc_analog_dispatch },
   { 0x8017b8b4, (void *)desc_ret_a2p6 },
+  { 0x8017ba3c, (void *)desc_flagbit_mode_gate },
   { 0x8017baac, (void *)desc_ret_a2p6_b },
   { 0x8017bad4, (void *)desc_flagbit_dispatch },
   { 0x8017bd8c, (void *)desc_ret_a2p2_b },

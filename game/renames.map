@@ -2029,6 +2029,7 @@
 8017c9d4 ev20_timer_dispatch
 8017caf4 fighter_motion_step
 8017bad4 desc_flagbit_dispatch
+8017ba3c desc_flagbit_mode_gate
 8017e840 ev_cam_param_dispatch
 8017e87c ev_cam_op00
 8017e88c ev_cam_op01
