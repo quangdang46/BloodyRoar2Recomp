@@ -374,18 +374,22 @@ block_80137548:
     cpu->pc = jr_target; return;  /* CPS: jr $ra */
 }
 
-/* ======== impact_fx_type_alias (alias body guest 0x80138CEC) ======== */
+/* ======== impact_fx_update / impact_fx_type_alias (guest 0x80138CEC) ======== */
 
-/* Overlapping-alias body for br2eu_func_80138CEC (impact_fx_update @0x80138CEC): 15 computed-goto type entries (0x80138D54..0x80139DE8) plus 108 CPS blocks. Faithful CPS transliteration of generated/SLES_017.22_full_08.c br2eu_psx_alias_body_80138CEC.
- * cpu->pc dispatch: continuation PCs hit the _cont switch; alias entry
- * addrs fall through to the entry switch (entry = cpu->pc). */
-void impact_fx_type_alias(void)
+/* Whole-function atomic port of impact_fx_update @0x80138CEC
+ * (0x80138CEC-0x80139E0B): the prologue/dispatch head plus the former
+ * br2eu_psx_alias_body_80138CEC transliteration (108 blocks) merged into
+ * one body. Intra-function edges are plain gotos; the two type-dispatch
+ * `jr $v0` sites switch over the 15 alias-entry addrs (the union of both
+ * EXE dispatch tables @0x80120068/0x801200B8) and yield cpu->pc for
+ * anything else; the epilogue `jr $ra` stays a cpu->pc return. All
+ * mutable state lives in cpu->gpr[]/guest RAM, so an IRQ bail resumes
+ * through generated coverage at the same resume PCs.
+ * impact_fx_run entries: 0x80138CEC (prologue) or an alias entry addr. */
+static void impact_fx_run(CPUState *cpu, uint32_t entry)
 {
-  CPUState *cpu = clean_cpu_state();
-  uint32_t entry;
-  if (!cpu) return;
-  entry = cpu->pc;
     switch (entry) {
+        case 0x80138CECu: goto block_80138CEC;
         case 0x80138D54u: goto block_80138D54;
         case 0x80138D74u: goto block_80138D74;
         case 0x80138E44u: goto block_80138E44;
@@ -402,6 +406,66 @@ void impact_fx_type_alias(void)
         case 0x80139A74u: goto block_80139A74;
         case 0x80139DE8u: goto block_80139DE8;
         default: return;
+    }
+
+/* Address: 0x80138CEC, Size: 1740 bytes, Blocks: 49 — head piece
+ * (prologue + first type dispatch), formerly recon_8013.c
+ * impact_fx_update_cps blocks 0x80138CEC/0x80138D34. */
+
+block_80138CEC:
+    sp -= 64;  /* 0x80138CEC: 0x27BDFFC0 */
+    cpu->write_word(sp + 44, s3);  /* 0x80138CF0: 0xAFB3002C */
+    s3 = 0x1F800000u;  /* 0x1F800000 */  /* 0x80138CF4: 0x3C131F80 */
+    s3 |= 0x03FC;  /* 0x80138CF8: 0x367303FC */
+    cpu->write_word(sp + 52, s5);  /* 0x80138CFC: 0xAFB50034 */
+    s5 = 0x1F800000u;  /* 0x1F800000 */  /* 0x80138D00: 0x3C151F80 */
+    s5 |= 0x03F8;  /* 0x80138D04: 0x36B503F8 */
+    cpu->write_word(sp + 36, s1);  /* 0x80138D08: 0xAFB10024 */
+    s1 = a0;  /* 0x80138D0C: 0x00808821 */
+    cpu->write_word(sp + 56, ra);  /* 0x80138D10: 0xAFBF0038 */
+    cpu->write_word(sp + 48, s4);  /* 0x80138D14: 0xAFB40030 */
+    cpu->write_word(sp + 40, s2);  /* 0x80138D18: 0xAFB20028 */
+    cpu->write_word(sp + 32, s0);  /* 0x80138D1C: 0xAFB00020 */
+    v1 = (int32_t)(int16_t)cpu->read_half(s1 + 100);  /* 0x80138D20: 0x86230064 */
+    /* nop */  /* 0x80138D24: 0x00000000 */
+    v0 = v1 < (uint32_t)19;  /* 0x80138D28: 0x2C620013 */
+    int cond_80138D2C = (v0 == zero);  /* save branch cond before delay slot */
+    /* delay slot (always executes) */
+    s4 = 0x1F800000u;  /* 0x1F800000 */  /* 0x80138D30: 0x3C141F80 */
+    if (cond_80138D2C) {
+        psx_check_interrupts_at(cpu, 0x80138F24u);
+        goto block_80138F24;  /* taken */
+    } else {
+        psx_check_interrupts_at(cpu, 0x80138D34u);
+    }
+
+block_80138D34:
+    v0 = 0x80120068u;  /* 0x80120000 104 */  /* 0x80120000 */  /* 0x80138D34: 0x3C028012 */  /* 0x80138D38: 0x24420068 */
+    v1 <<= 2;  /* 0x80138D3C: 0x00031880 */
+    v1 += v0;  /* 0x80138D40: 0x00621821 */
+    v0 = cpu->read_word(v1);  /* 0x80138D44: 0x8C620000 */
+    /* nop */  /* 0x80138D48: 0x00000000 */
+    uint32_t jt_80138D4C = v0;  /* latch indirect target before delay slot */
+    /* delay slot (always executes) */
+    /* nop */  /* 0x80138D50: 0x00000000 */
+    psx_check_interrupts_at(cpu, jt_80138D4C);
+    switch (jt_80138D4C) {
+        case 0x80138D54u: goto block_80138D54;
+        case 0x80138D74u: goto block_80138D74;
+        case 0x80138E44u: goto block_80138E44;
+        case 0x80138F18u: goto block_80138F18;
+        case 0x80138F48u: goto block_80138F48;
+        case 0x80139160u: goto block_80139160;
+        case 0x8013936Cu: goto block_8013936C;
+        case 0x80139424u: goto block_80139424;
+        case 0x80139504u: goto block_80139504;
+        case 0x80139560u: goto block_80139560;
+        case 0x80139620u: goto block_80139620;
+        case 0x80139664u: goto block_80139664;
+        case 0x80139830u: goto block_80139830;
+        case 0x80139A74u: goto block_80139A74;
+        case 0x80139DE8u: goto block_80139DE8;
+        default: cpu->pc = jt_80138D4C; return;
     }
 
 block_80138D54:
@@ -694,7 +758,24 @@ block_80138F2C:
     /* delay slot (always executes) */
     /* nop */  /* 0x80138F44: 0x00000000 */
     psx_check_interrupts_at(cpu, jr_target);
-    cpu->pc = jr_target; return;  /* CPS: jr v0 */
+    switch (jr_target) {
+        case 0x80138D54u: goto block_80138D54;
+        case 0x80138D74u: goto block_80138D74;
+        case 0x80138E44u: goto block_80138E44;
+        case 0x80138F18u: goto block_80138F18;
+        case 0x80138F48u: goto block_80138F48;
+        case 0x80139160u: goto block_80139160;
+        case 0x8013936Cu: goto block_8013936C;
+        case 0x80139424u: goto block_80139424;
+        case 0x80139504u: goto block_80139504;
+        case 0x80139560u: goto block_80139560;
+        case 0x80139620u: goto block_80139620;
+        case 0x80139664u: goto block_80139664;
+        case 0x80139830u: goto block_80139830;
+        case 0x80139A74u: goto block_80139A74;
+        case 0x80139DE8u: goto block_80139DE8;
+        default: cpu->pc = jr_target; return;
+    }
 
 block_80138F48:
     v0 = s1 + 88;
@@ -2217,6 +2298,26 @@ block_80139DE8:
     sp = sp + 64;
     psx_check_interrupts_at(cpu, jr_target_2);
     cpu->pc = jr_target_2; return;  /* CPS: jr $ra */
+}
+
+/* impact_fx_type_alias — fnmap entry 0x80139664 (flag-1 CPS dispatch:
+ * cpu->pc == dispatched addr). The dispatch tables can also target the
+ * other alias entries; generated parity keeps them reachable here. */
+void impact_fx_type_alias(void)
+{
+  CPUState *cpu = clean_cpu_state();
+  if (!cpu) return;
+  impact_fx_run(cpu, cpu->pc);
+}
+
+/* impact_fx_update_cps — fnmap entry 0x80138CEC via battle.c's
+ * impact_fx_update(int) C-ABI shim (direct C call: cpu->pc is stale, so
+ * the entry is explicit, never cpu->pc). */
+void impact_fx_update_cps(void)
+{
+  CPUState *cpu = clean_cpu_state();
+  if (!cpu) return;
+  impact_fx_run(cpu, 0x80138CECu);
 }
 /* ======== ev24_fx_spawn_alias (alias body guest 0x801421C4) ======== */
 

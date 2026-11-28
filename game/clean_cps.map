@@ -271,92 +271,50 @@
 
 
 # --- impact_fx_update cluster + op_cb ctx8 callbacks ---
-# ANALYZED 2026-11-28 (devin-t): the cps_80138cec/801393b8/80139834/80139954/
-# 80139a0c/80139d98 rows are mid-function continuations of ONE guest function
-# (impact_fx_update @0x80138CEC, ~0x1120 bytes to ~0x80139E0B). They CANNOT be
-# retired piecemeal: the function's type dispatch is a computed goto
-# (lw v0,(0x801200B8+type*4); jr v0) whose alias entries land INSIDE these
-# pieces (0x80139424/9504/9560/9620/9664/9830 in cps_801393b8, 0x80139A74/9DE8
-# in the 39a0c/39d98 pieces), and every piece consumes the live s0-s5 file
-# the prologue installs. battle.c impact_fx_update already self-delegates the
-# whole body via call_guest4 per the delegation rule; the rows are
-# load-bearing for that CPS continuation chain (cpu->pc handoffs between
-# pieces). Only a whole-function clean port (~110 rows, GTE + mul/div +
-# nested jal) could retire them — deferred as too large/risky for now.
+# RETIRED 2026-11-29 (devin-aq): the 61 cps_80138cec-cluster rows were
+# mid-function continuations of impact_fx_update @0x80138CEC. The function
+# is now ONE atomic clean body — impact_fx_run() in game/w3_e01.c (prologue
+# head + the former br2eu_psx_alias_body transliteration, plain gotos for
+# guest edges, 15-case switches for both type-dispatch jr $v0 sites, jr $ra
+# epilogue). Every retired addr keeps faithful generated br2eu_func_*/alias
+# coverage for IRQ-resume dispatch. See proof/devin_aq_impactfx.md.
 
-801393b8 cps_801393b8
 
-801393cc cps_801393b8
 
-801393d0 cps_801393b8
 
-801393e8 cps_801393b8
 
-801393ec cps_801393b8
 
-80139404 cps_801393b8
 
-80139408 cps_801393b8
 
-80139424 cps_801393b8
 
-80139434 cps_801393b8
 
-80139450 cps_801393b8
 
-8013946c cps_801393b8
 
-801394b8 cps_801393b8
 
-801394bc cps_801393b8
 
-801394d4 cps_801393b8
 
-801394d8 cps_801393b8
 
-801394f0 cps_801393b8
 
-801394f4 cps_801393b8
 
-80139504 cps_801393b8
 
-80139514 cps_801393b8
 
-80139560 cps_801393b8
 
-80139570 cps_801393b8
 
-801395d4 cps_801393b8
 
-801395d8 cps_801393b8
 
-801395e8 cps_801393b8
 
-80139608 cps_801393b8
 
-8013960c cps_801393b8
 
-80139620 cps_801393b8
 
-801397ac cps_801393b8
 
-801397b4 cps_801393b8
 
-801397b8 cps_801393b8
 
-8013981c cps_801393b8
 
-80139824 cps_801393b8
 
-80139828 cps_801393b8
 
-80139830 cps_801393b8
 
-80139d98 cps_80139d98
 
-80139834 cps_80139834
 
-80139874 cps_80139834
 
 
 
@@ -407,53 +365,29 @@
 
 
 
-80139a0c cps_80139a0c
 
-80139a74 cps_80139a0c
 
-80139ab8 cps_80139a0c
 
-80139ac8 cps_80139a0c
 
-80139aec cps_80139a0c
 
-80139af0 cps_80139a0c
 
-80139b78 cps_80139a0c
 
-80139bac cps_80139a0c
 
-80139bb8 cps_80139a0c
 
-80139bc4 cps_80139a0c
 
-80139c00 cps_80139a0c
 
-80139c3c cps_80139a0c
 
-80139c78 cps_80139a0c
 
-80139cb4 cps_80139a0c
 
-80139cf0 cps_80139a0c
 
-80139d2c cps_80139a0c
 
-80139d68 cps_80139a0c
 
-80139954 cps_80139954
 
-8013998c cps_80139954
 
-80139994 cps_80139954
 
-80139998 cps_80139954
 
-801399fc cps_80139954
 
-80139a04 cps_80139954
 
-80139a08 cps_80139954
 
 
 
