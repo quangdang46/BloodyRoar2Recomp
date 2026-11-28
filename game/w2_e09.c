@@ -72,18 +72,6 @@ void chk_atk2_self(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80183DC8u: goto block_80183DC8;
-            case 0x80183DD8u: goto block_80183DD8;
-            case 0x80183DE4u: goto block_80183DE4;
-            case 0x80184354u: goto block_80184354;
-            case 0x80184358u: goto block_80184358;
-            default: break;
-        }
-    }
-
 block_80183DC8:
     v0 = cpu->read_word(s3 + 88);  /* lw v0,0x58(s3) — state0 */
     /* nop */  /* 0x80183DCC: 0x00000000 */
@@ -136,18 +124,6 @@ void chk_atk2_foe(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
-
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80183DF4u: goto block_80183DF4;
-            case 0x80183E04u: goto block_80183E04;
-            case 0x80183E10u: goto block_80183E10;
-            case 0x80184354u: goto block_80184354;
-            case 0x80184358u: goto block_80184358;
-            default: break;
-        }
-    }
 
 block_80183DF4:
     v0 = cpu->read_word(s0 + 88);  /* lw v0,0x58(s0) — foe state0 */
@@ -202,20 +178,6 @@ void chk_atk1_self(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
-
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80183E20u: goto block_80183E20;
-            case 0x80183E30u: goto block_80183E30;
-            case 0x80183E40u: goto block_80183E40;
-            case 0x80183E4Cu: goto block_80183E4C;
-            case 0x80183E50u: goto block_80183E50;
-            case 0x80184354u: goto block_80184354;
-            case 0x80184358u: goto block_80184358;
-            default: break;
-        }
-    }
 
 block_80183E20:
     v0 = cpu->read_word(s3 + 88);  /* lw v0,0x58(s3) — state0 */
@@ -286,20 +248,6 @@ void chk_atk1_foe(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80183E5Cu: goto block_80183E5C;
-            case 0x80183E6Cu: goto block_80183E6C;
-            case 0x80183E7Cu: goto block_80183E7C;
-            case 0x80183E88u: goto block_80183E88;
-            case 0x80183E8Cu: goto block_80183E8C;
-            case 0x80184354u: goto block_80184354;
-            case 0x80184358u: goto block_80184358;
-            default: break;
-        }
-    }
-
 block_80183E5C:
     v0 = cpu->read_word(s0 + 88);  /* lw v0,0x58(s0) — foe state0 */
     /* nop */  /* 0x80183E60: 0x00000000 */
@@ -369,18 +317,6 @@ void chk_atk3_self(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80183E98u: goto block_80183E98;
-            case 0x80183EA8u: goto block_80183EA8;
-            case 0x80183EB4u: goto block_80183EB4;
-            case 0x80184354u: goto block_80184354;
-            case 0x80184358u: goto block_80184358;
-            default: break;
-        }
-    }
-
 block_80183E98:
     v0 = cpu->read_word(s3 + 88);  /* lw v0,0x58(s3) — state0 */
     /* nop */  /* 0x80183E9C: 0x00000000 */
@@ -432,18 +368,6 @@ void chk_atk3_foe(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
-
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80183EC4u: goto block_80183EC4;
-            case 0x80183ED4u: goto block_80183ED4;
-            case 0x80183EE0u: goto block_80183EE0;
-            case 0x80184354u: goto block_80184354;
-            case 0x80184358u: goto block_80184358;
-            default: break;
-        }
-    }
 
 block_80183EC4:
     v0 = cpu->read_word(s0 + 88);  /* lw v0,0x58(s0) — foe state0 */
@@ -499,17 +423,6 @@ void chk_mode1_self(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80183EF0u: goto block_80183EF0;
-            case 0x80183FDCu: goto block_80183FDC;
-            case 0x80183FE4u: goto block_80183FE4;
-            case 0x80184358u: goto block_80184358;
-            default: break;
-        }
-    }
-
 block_80183EF0:
     v1 = cpu->read_byte(s3 + 5);  /* lbu v1,5(s3) — mode5 */
     /* delay slot (always executes) */
@@ -548,17 +461,6 @@ void chk_mode1_foe(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
-
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80183EFCu: goto block_80183EFC;
-            case 0x80183FDCu: goto block_80183FDC;
-            case 0x80183FE4u: goto block_80183FE4;
-            case 0x80184358u: goto block_80184358;
-            default: break;
-        }
-    }
 
 block_80183EFC:
     v1 = cpu->read_byte(s0 + 5);  /* lbu v1,5(s0) — foe mode5 */
