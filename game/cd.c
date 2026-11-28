@@ -553,7 +553,7 @@ uint32_t cd_timer_read(int mode)
 
 /* ======== 0x8019a460 ======== */
 
-/* cd_timer_read_cps — clean CPS port of cd_timer_read (guest 0x8019a460,
+/* cd_timer_read_b — clean CPS port of cd_timer_read (guest 0x8019a460,
  * 19 blocks / 376B). Block-exact transliteration of cpst_8019a460
  * (game/cd_irq_probe.c) preserving every psx_slice_block /
  * psx_icache_fetch / psx_cyc_step / psx_cyc_load_word /
@@ -576,15 +576,15 @@ uint32_t cd_timer_read(int mode)
  *   *0x801bccb4 = *0x801bdde0; seqlock-publish *(*0x801bccac) -> 0x801bccb0
  *   return s1 (epilogue restores s0/s1/ra, sp += 0x28, jr ra)
  * Both jal vsync_wait_n sites stay CPS tail-dispatches (cpu->pc =
- * 0x8019A5D8) — vsync_wait_n_cps is registered for that address and
+ * 0x8019A5D8) — vsync_wait_n_b is registered for that address and
  * resumes through the ra links set here. */
-void cd_timer_read_cps(void)
+void cd_timer_read_b(void)
 {
   extern void psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
   CPUState *c = clean_cpu_state();
   if (!c) return;
   /* ATOMIC port (devin-ap): cpu->pc switch dropped; both vsync_wait_n jals
-   * run synchronously through cd_jal (which drives vsync_wait_n_cps /
+   * run synchronously through cd_jal (which drives vsync_wait_n_b /
    * generated per its registration). Internal edges are gotos; the A56C
    * sign-flip poll is an irqcheck spin on the hardware counter — IRQs
    * are serviced inside psx_check_interrupts_at. Entry row (0x8019A460)
@@ -760,7 +760,7 @@ bA510:
   psx_cyc_step(c, 0x15u);
   c->gpr[4] = c->gpr[2];                         /* a0 = v0 */
   psx_check_interrupts_at(c, 0x8019A5D8u);
-  (void)cd_jal(0x8019A5D8u, 0x8019A518u);      /* jal vsync_wait_n_cps */
+  (void)cd_jal(0x8019A5D8u, 0x8019A518u);      /* jal vsync_wait_n_b */
   if (br2_bail_pending()) return;
   psx_check_interrupts_at(c, 0x8019A518u);
   goto bA518;
@@ -789,7 +789,7 @@ bA518:
   psx_cyc_step(c, 0x10u);
   c->gpr[4] = c->gpr[4] + 1u;                    /* a0++ */
   psx_check_interrupts_at(c, 0x8019A5D8u);
-  (void)cd_jal(0x8019A5D8u, 0x8019A53Cu);      /* jal vsync_wait_n_cps */
+  (void)cd_jal(0x8019A5D8u, 0x8019A53Cu);      /* jal vsync_wait_n_b */
   if (br2_bail_pending()) return;
   psx_check_interrupts_at(c, 0x8019A53Cu);
   goto bA53C;
@@ -998,7 +998,7 @@ void vsync_wait_n(int frame_target,int timeout)
 
 /* ======== 0x8019a5d8 ======== */
 
-/* vsync_wait_n_cps — clean CPS port of vsync_wait_n (guest 0x8019a5d8,
+/* vsync_wait_n_b — clean CPS port of vsync_wait_n (guest 0x8019a5d8,
  * 9 blocks / 152B). Block-exact transliteration of cpst_8019a5d8
  * (game/cd_irq_probe.c) preserving every psx_slice_block /
  * psx_icache_fetch / psx_cyc_step / psx_cyc_load_word /
@@ -1018,7 +1018,7 @@ void vsync_wait_n(int frame_target,int timeout)
  * The three timeout jals stay CPS tail-dispatches (cpu->pc = callee)
  * exactly like the generated body — the callees are separately
  * registered in the clean table and resume through their own ra links. */
-void vsync_wait_n_cps(void)
+void vsync_wait_n_b(void)
 {
   extern void psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
   CPUState *c = clean_cpu_state();

@@ -1,8 +1,8 @@
 {
-  "done": 2215,
-  "todo": 487,
-  "total": 2702,
-  "percent": 81.98,
+  "done": 2222,
+  "todo": 471,
+  "total": 2693,
+  "percent": 82.51,
   "groups": [
     {
       "name": "recon_8019",
@@ -19,8 +19,8 @@
     {
       "name": "cd",
       "label": "cd",
-      "done": 318,
-      "todo": 2
+      "done": 320,
+      "todo": 0
     },
     {
       "name": "menu",
@@ -43,8 +43,8 @@
     {
       "name": "game",
       "label": "game",
-      "done": 84,
-      "todo": 12
+      "done": 87,
+      "todo": 0
     },
     {
       "name": "bind",
@@ -217,8 +217,8 @@
     {
       "name": "recon_80138",
       "label": "recon_80138",
-      "done": 6,
-      "todo": 1
+      "done": 7,
+      "todo": 0
     },
     {
       "name": "task_packet_transform",
@@ -247,8 +247,8 @@
     {
       "name": "recon_80137",
       "label": "recon_80137",
-      "done": 4,
-      "todo": 1
+      "done": 5,
+      "todo": 0
     },
     {
       "name": "w5_e00",
@@ -371,5 +371,5 @@
       "todo": 0
     }
   ],
-  "cps_rows_remaining": 518
+  "cps_rows_remaining": 508
 }
