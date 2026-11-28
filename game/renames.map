@@ -2313,3 +2313,6 @@
 8017b8d4 desc_u16pair_dispatch
 8017e6b0 desc_flagcond_store
 801aa558 op_verts_a558
+80198e2c cd_read_poll_cps
+8019d500 cd_seek_complete_poll_cps
+8019e330 cd_mode_apply_seq_cps
