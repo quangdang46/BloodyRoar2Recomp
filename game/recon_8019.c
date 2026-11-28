@@ -12610,24 +12610,11 @@ void cd_seek_complete_poll_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
+  /* ATOMIC port (devin-ap): cpu->pc switch dropped — both jal sites run
+   * synchronously through ao_jal; internal edges are gotos. Entry row
+   * (0x8019D500) stays in clean_cps.map; continuation resumes fall
+   * through to generated per-block coverage. */
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x8019D550u: goto block_8019D550;
-            case 0x8019D570u: goto block_8019D570;
-            case 0x8019D524u: goto block_8019D524;
-            case 0x8019D538u: goto block_8019D538;
-            case 0x8019D540u: goto block_8019D540;
-            case 0x8019D558u: goto block_8019D558;
-            case 0x8019D560u: goto block_8019D560;
-            case 0x8019D578u: goto block_8019D578;
-            case 0x8019D580u: goto block_8019D580;
-            case 0x8019D588u: goto block_8019D588;
-            case 0x8019D590u: goto block_8019D590;
-            default: break;
-        }
-    }
     /* Address: 0x8019D500, Size: 164 bytes, Blocks: 12 */
 
 block_8019D500:
@@ -12703,7 +12690,10 @@ block_8019D540:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x8019D54C: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8019D5B0u);
-    cpu->pc = 0x8019D5B0u; return;  /* CPS jal -> cd_seek_state_machine (0x8019D5B0) */
+    (void)ao_jal(0x8019D5B0u, 0x8019D550u);  /* jal cd_seek_state_machine */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019D550u);
+    goto block_8019D550;
 
 block_8019D550:
     if (psx_slice_block(cpu, 0x8019D550u, 2u, 0)) return;
@@ -12747,7 +12737,10 @@ block_8019D560:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x8019D56C: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8019D5B0u);
-    cpu->pc = 0x8019D5B0u; return;  /* CPS jal -> cd_seek_state_machine (0x8019D5B0) */
+    (void)ao_jal(0x8019D5B0u, 0x8019D570u);  /* jal cd_seek_state_machine */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019D570u);
+    goto block_8019D570;
 
 block_8019D570:
     if (psx_slice_block(cpu, 0x8019D570u, 2u, 0)) return;
@@ -12824,23 +12817,12 @@ void cd_mode_apply_seq_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
+  /* ATOMIC port (devin-ap): cpu->pc switch dropped — the jal chain runs
+   * synchronously through ao_jal (BIOS/kobj callees still get their own
+   * dispatch frame, so the §4 boundary contract is preserved). Entry row
+   * (0x8019E330) stays in clean_cps.map; continuation resumes fall
+   * through to generated per-block coverage. */
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x8019E348u: goto block_8019E348;
-            case 0x8019E350u: goto block_8019E350;
-            case 0x8019E358u: goto block_8019E358;
-            case 0x8019E36Cu: goto block_8019E36C;
-            case 0x8019E374u: goto block_8019E374;
-            case 0x8019E37Cu: goto block_8019E37C;
-            case 0x8019E384u: goto block_8019E384;
-            case 0x8019E38Cu: goto block_8019E38C;
-            case 0x8019E360u: goto block_8019E360;
-            case 0x8019E364u: goto block_8019E364;
-            default: break;
-        }
-    }
     /* Address: 0x8019E330, Size: 108 bytes, Blocks: 11 */
 
 block_8019E330:
@@ -12861,7 +12843,10 @@ block_8019E330:
     psx_cyc_step(cpu, 0x11u);
     a0 = zero;  /* 0x8019E344: 0x00002021 */
     psx_check_interrupts_at(cpu, 0x80199FE0u);
-    cpu->pc = 0x80199FE0u; return;  /* CPS jal -> bios_table_tramp (0x80199FE0) */
+    (void)ao_jal(0x80199FE0u, 0x8019E348u);  /* jal bios_table_tramp */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019E348u);
+    goto block_8019E348;
 
 block_8019E348:
     if (psx_slice_block(cpu, 0x8019E348u, 2u, 0)) return;
@@ -12872,7 +12857,10 @@ block_8019E348:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x8019E34C: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8018E300u);
-    cpu->pc = 0x8018E300u; return;  /* CPS jal -> cpu_critical_enter (0x8018E300) */
+    (void)ao_jal(0x8018E300u, 0x8019E350u);  /* jal cpu_critical_enter */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019E350u);
+    goto block_8019E350;
 
 block_8019E350:
     if (psx_slice_block(cpu, 0x8019E350u, 2u, 0)) return;
@@ -12883,7 +12871,10 @@ block_8019E350:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x8019E354: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x80199FFCu);
-    cpu->pc = 0x80199FFCu; return;  /* CPS jal -> cd_status_bcc90 (0x80199FFC) */
+    (void)ao_jal(0x80199FFCu, 0x8019E358u);  /* jal cd_status_bcc90 */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019E358u);
+    goto block_8019E358;
 
 block_8019E358:
     if (psx_slice_block(cpu, 0x8019E358u, 2u, 0)) return;
@@ -12916,7 +12907,10 @@ block_8019E364:
     psx_cyc_step(cpu, 0x10011u);
     a0 = s0;  /* 0x8019E368: 0x02002021 */
     psx_check_interrupts_at(cpu, 0x8019E400u);
-    cpu->pc = 0x8019E400u; return;  /* CPS jal -> cd_mode_apply (0x8019E400) */
+    (void)ao_jal(0x8019E400u, 0x8019E36Cu);  /* jal cd_mode_apply */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019E36Cu);
+    goto block_8019E36C;
 
 block_8019E36C:
     if (psx_slice_block(cpu, 0x8019E36Cu, 2u, 0)) return;
@@ -12928,7 +12922,10 @@ block_8019E36C:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x8019E370: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8019E5CCu);
-    cpu->pc = 0x8019E5CCu; return;  /* CPS jal -> cd_kobj_param_copy (0x8019E5CC) */
+    (void)ao_jal(0x8019E5CCu, 0x8019E374u);  /* jal cd_kobj_param_copy */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019E374u);
+    goto block_8019E374;
 
 block_8019E374:
     if (psx_slice_block(cpu, 0x8019E374u, 2u, 0)) return;
@@ -12939,7 +12936,10 @@ block_8019E374:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x8019E378: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8019E4C8u);
-    cpu->pc = 0x8019E4C8u; return;  /* CPS jal -> cd_kobj_b56_commit (0x8019E4C8) */
+    (void)ao_jal(0x8019E4C8u, 0x8019E37Cu);  /* jal cd_kobj_b56_commit */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019E37Cu);
+    goto block_8019E37C;
 
 block_8019E37C:
     if (psx_slice_block(cpu, 0x8019E37Cu, 2u, 0)) return;
@@ -12951,7 +12951,10 @@ block_8019E37C:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x8019E380: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8019E55Cu);
-    cpu->pc = 0x8019E55Cu; return;  /* CPS jal -> cd_kobj_b57_commit (0x8019E55C) */
+    (void)ao_jal(0x8019E55Cu, 0x8019E384u);  /* jal cd_kobj_b57_commit */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019E384u);
+    goto block_8019E384;
 
 block_8019E384:
     if (psx_slice_block(cpu, 0x8019E384u, 2u, 0)) return;
@@ -12962,7 +12965,10 @@ block_8019E384:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x8019E388: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8018E310u);
-    cpu->pc = 0x8018E310u; return;  /* CPS jal -> cpu_critical_exit (0x8018E310) */
+    (void)ao_jal(0x8018E310u, 0x8019E38Cu);  /* jal cpu_critical_exit */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019E38Cu);
+    goto block_8019E38C;
 
 block_8019E38C:
     if (psx_slice_block(cpu, 0x8019E38Cu, 4u, 0)) return;
