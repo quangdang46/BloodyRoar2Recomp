@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-11-28T18:33:29+00:00",
+  "generated_at": "2026-11-28T19:23:29+00:00",
   "coverage": {
-    "done": 2040,
-    "todo": 606,
-    "total": 2646,
-    "percent": 77.1,
+    "done": 2084,
+    "todo": 596,
+    "total": 2680,
+    "percent": 77.76,
     "cps_rows_remaining": 518
   },
   "inventory": {
-    "game_files": 62,
-    "game_functions": 2221,
-    "renames_entries": 1848,
-    "fnmap_entries": 1869,
-    "clean_table_wrappers": 2309,
+    "game_files": 61,
+    "game_functions": 2255,
+    "renames_entries": 1878,
+    "fnmap_entries": 1899,
+    "clean_table_wrappers": 2339,
     "generated_dispatch": {
       "br2eu_func_unique": 3876,
       "alias_body_unique": 0,
@@ -3541,9 +3541,9 @@
     },
     {
       "file": "cd.c",
-      "loc": 9080,
-      "functions": 316,
-      "done": 314,
+      "loc": 9098,
+      "functions": 318,
+      "done": 316,
       "todo": 2,
       "clean_cps_rows": 44,
       "transliteration_file": false,
@@ -3627,16 +3627,6 @@
           "rows": 1
         }
       ]
-    },
-    {
-      "file": "cps_clean.c",
-      "loc": 2104,
-      "functions": 10,
-      "done": 0,
-      "todo": 10,
-      "clean_cps_rows": 0,
-      "transliteration_file": true,
-      "top_cps_symbols": []
     },
     {
       "file": "gfx_emit_p05.c",
@@ -3850,9 +3840,9 @@
     },
     {
       "file": "recon_80137.c",
-      "loc": 56,
-      "functions": 1,
-      "done": 0,
+      "loc": 152,
+      "functions": 5,
+      "done": 4,
       "todo": 1,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -3980,9 +3970,9 @@
     },
     {
       "file": "gfx.c",
-      "loc": 12233,
-      "functions": 256,
-      "done": 256,
+      "loc": 12445,
+      "functions": 292,
+      "done": 292,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -3990,9 +3980,9 @@
     },
     {
       "file": "gfx_emit_p00.c",
-      "loc": 866,
-      "functions": 11,
-      "done": 11,
+      "loc": 877,
+      "functions": 13,
+      "done": 13,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
