@@ -99,3 +99,11 @@ run in this session per task scope.
 - DICR writes go through `c->write_word` on the live pointer cell
   (*0x801BDDF0 -> 0x1F8010F4 MMIO), preserving the hardware path —
   no host-pointer leak (§5 rule).
+
+## Runtime verification (parent, :20121 arcade mash, f2.6k+)
+
+- `clean_stats`: 0x8019AF7C n=41, 0x8019B024 n=41 clean dispatches.
+- `gen_fallback_full`: ZERO fallback hits across all 16 covered addrs
+  (AF7C/AFBC/AFD0/AFD8/AFDC/AFE8/AFF0/B01C/B024/B034/B058/B07C/B090/B0A4/B0CC/B0D8).
+- The 41/41 counts match the pre-port fallback histogram exactly — same
+  INTC-handler traffic now flows through the CPS coroutine.
