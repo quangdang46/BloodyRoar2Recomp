@@ -27,6 +27,8 @@ extern uint32_t psx_read_word(uint32_t addr);
 extern void     psx_write_byte(uint32_t addr, uint8_t val);
 extern void     psx_write_half(uint32_t addr, uint16_t val);
 extern void     psx_write_word(uint32_t addr, uint32_t val);
+extern void     debug_server_trace_write_check(uint32_t phys, uint32_t old_val,
+                                                uint32_t new_val, uint8_t width);
 
 #define BR2_RAM_SIZE        (2u * 1024u * 1024u)
 #define BR2_SCRATCH_BASE    0x1F800000u
@@ -166,12 +168,45 @@ static int br2_addr_direct(uint32_t addr)
     return 0;
 }
 
+/* Write-trace hook for the direct-pointer store path. Clean-C stores used to
+ * bypass psx_write_* entirely, leaving wtrace_all / wtrace_trans / the
+ * filtered wtrace ranges blind to every clean-C write — including the whole
+ * 0x1F800000 scratchpad region (verified: millions of recorded writes, zero
+ * scratchpad hits while clean ports owned the store path). Route them through
+ * the same debug_server_trace_write_check memory.c uses, with the same phys
+ * convention (KSEG-mirror folded, scratchpad kept at 0x1F800xxx). */
+static void br2_trace_store(uint32_t addr, uint32_t old_val, uint32_t new_val,
+                            uint8_t width)
+{
+    uint32_t phys = addr & 0x1FFFFFFFu;
+    if (phys < 0x00800000u) phys &= (BR2_RAM_SIZE - 1u);
+    debug_server_trace_write_check(phys, old_val, new_val, width);
+}
+
 uint8_t  br2_ld8 (uint32_t a) { return br2_addr_direct(a) ? *(uint8_t  *)guest_at(a) : psx_read_byte(a); }
 uint16_t br2_ld16(uint32_t a) { return br2_addr_direct(a) ? *(uint16_t *)guest_at(a) : psx_read_half(a); }
 uint32_t br2_ld32(uint32_t a) { return br2_addr_direct(a) ? *(uint32_t *)guest_at(a) : psx_read_word(a); }
-void br2_st8 (uint32_t a, uint8_t  v) { if (br2_addr_direct(a)) *(uint8_t  *)guest_at(a) = v; else psx_write_byte(a, v); }
-void br2_st16(uint32_t a, uint16_t v) { if (br2_addr_direct(a)) *(uint16_t *)guest_at(a) = v; else psx_write_half(a, v); }
-void br2_st32(uint32_t a, uint32_t v) { if (br2_addr_direct(a)) *(uint32_t *)guest_at(a) = v; else psx_write_word(a, v); }
+void br2_st8 (uint32_t a, uint8_t  v) {
+    if (!br2_addr_direct(a)) { psx_write_byte(a, v); return; }
+    uint8_t *p = (uint8_t *)guest_at(a);
+    uint8_t old = *p;
+    *p = v;
+    br2_trace_store(a, old, v, 1);
+}
+void br2_st16(uint32_t a, uint16_t v) {
+    if (!br2_addr_direct(a)) { psx_write_half(a, v); return; }
+    uint16_t *p = (uint16_t *)guest_at(a);
+    uint16_t old = *p;
+    *p = v;
+    br2_trace_store(a, old, v, 2);
+}
+void br2_st32(uint32_t a, uint32_t v) {
+    if (!br2_addr_direct(a)) { psx_write_word(a, v); return; }
+    uint32_t *p = (uint32_t *)guest_at(a);
+    uint32_t old = *p;
+    *p = v;
+    br2_trace_store(a, old, v, 4);
+}
 
 uint8_t  br2_ld8p (uint32_t cell) { return br2_ld8 (*(uint32_t *)guest_at(cell)); }
 uint16_t br2_ld16p(uint32_t cell) { return br2_ld16(*(uint32_t *)guest_at(cell)); }
