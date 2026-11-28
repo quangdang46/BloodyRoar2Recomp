@@ -120,3 +120,21 @@ frame ~44k deep in versus fight. `clean_fallback_stats` ring:
   the stride variants already covered; wrappers are registered and
   dispatch through the identical proven path (same mechanism as
   batch-2 entries which were 0-hit until their stride appeared).
+
+## Batch 5 sweep — 0x8018AD80/AEE8 + A810-class: no work needed (verified)
+
+- `prim_depth_shade_emit_70` (0x8018AD80) and `_88` (0x8018AEE8) are
+  already clean ports (game/gfx.c ~11615/~11735) and are genuinely
+  SINGLE-entry: generated fn 2581/2582 dispatch rows are all internal
+  continuation PCs (AD88..AEE0 / AEF0..B020); the bodies hardcode
+  stride 112/136 and use gpr[15]/gpr[24] as per-record scratch loads,
+  not t6/t7/t8 stub params. No sibling stubs exist — unlike the
+  A844/A9C8 families there is no stub prefix inside the fn range.
+- `prim_cull3_emit_*` family (0x8018AB84/AC54/AC64/AC74/AC84/AC94)
+  sitting between A9F8 and AD80 was already ported earlier
+  (game/gfx.c ~7458, shared `prim_cull3_emit` core).
+- 0x8018A810/A820/A834/A83C are mid-body continuation PCs of generated
+  fn 2575 (br2eu_func_8018A6D4 = the persp_rtps family now ported via
+  entry wrappers). They have no clean_table rows and showed 0 fallback
+  hits on :19921 — the clean entry runs the loop atomically so no
+  resume-into-body PC is reachable; correctly generated-only.
