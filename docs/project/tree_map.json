@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-11-28T17:26:17+00:00",
+  "generated_at": "2026-11-28T17:34:15+00:00",
   "coverage": {
     "done": 2005,
-    "todo": 698,
-    "total": 2703,
-    "percent": 74.18,
+    "todo": 693,
+    "total": 2698,
+    "percent": 74.31,
     "cps_rows_remaining": 844
   },
   "inventory": {
-    "game_files": 63,
-    "game_functions": 2184,
+    "game_files": 62,
+    "game_functions": 2179,
     "renames_entries": 1823,
     "fnmap_entries": 1844,
     "clean_table_wrappers": 2579,
@@ -6027,10 +6027,10 @@
     },
     {
       "file": "cps_clean.c",
-      "loc": 4733,
-      "functions": 11,
+      "loc": 2104,
+      "functions": 10,
       "done": 0,
-      "todo": 67,
+      "todo": 66,
       "clean_cps_rows": 61,
       "transliteration_file": true,
       "top_cps_symbols": [
@@ -6250,25 +6250,6 @@
       ]
     },
     {
-      "file": "cd_irq_probe.c",
-      "loc": 6695,
-      "functions": 9,
-      "done": 0,
-      "todo": 9,
-      "clean_cps_rows": 2,
-      "transliteration_file": true,
-      "top_cps_symbols": [
-        {
-          "symbol": "cpst_8019d508",
-          "rows": 1
-        },
-        {
-          "symbol": "cpst_8019b308",
-          "rows": 1
-        }
-      ]
-    },
-    {
       "file": "w2_e05.c",
       "loc": 781,
       "functions": 11,
@@ -6297,6 +6278,25 @@
       "clean_cps_rows": 0,
       "transliteration_file": true,
       "top_cps_symbols": []
+    },
+    {
+      "file": "cd_irq_probe.c",
+      "loc": 2693,
+      "functions": 7,
+      "done": 0,
+      "todo": 7,
+      "clean_cps_rows": 2,
+      "transliteration_file": true,
+      "top_cps_symbols": [
+        {
+          "symbol": "cpst_8019d508",
+          "rows": 1
+        },
+        {
+          "symbol": "cpst_8019b308",
+          "rows": 1
+        }
+      ]
     },
     {
       "file": "gfx_emit_p07.c",
@@ -6515,16 +6515,6 @@
           "rows": 1
         }
       ]
-    },
-    {
-      "file": "w3_e06.c",
-      "loc": 1786,
-      "functions": 2,
-      "done": 0,
-      "todo": 2,
-      "clean_cps_rows": 0,
-      "transliteration_file": true,
-      "top_cps_symbols": []
     },
     {
       "file": "w4_e01.c",

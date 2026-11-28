@@ -1,8 +1,8 @@
 {
   "done": 2005,
-  "todo": 698,
-  "total": 2703,
-  "percent": 74.18,
+  "todo": 693,
+  "total": 2698,
+  "percent": 74.31,
   "groups": [
     {
       "name": "recon_8019",
@@ -56,7 +56,7 @@
       "name": "cps_clean",
       "label": "cps_clean",
       "done": 0,
-      "todo": 67
+      "todo": 66
     },
     {
       "name": "vm",
@@ -167,12 +167,6 @@
       "todo": 10
     },
     {
-      "name": "cd_irq_probe",
-      "label": "cd_irq_probe",
-      "done": 0,
-      "todo": 9
-    },
-    {
       "name": "gfx_emit_p01",
       "label": "gfx_emit_p01",
       "done": 4,
@@ -219,6 +213,12 @@
       "label": "w2_e09",
       "done": 0,
       "todo": 8
+    },
+    {
+      "name": "cd_irq_probe",
+      "label": "cd_irq_probe",
+      "done": 0,
+      "todo": 7
     },
     {
       "name": "recon_80138",
@@ -331,12 +331,6 @@
     {
       "name": "w3_e04",
       "label": "w3_e04",
-      "done": 0,
-      "todo": 2
-    },
-    {
-      "name": "w3_e06",
-      "label": "w3_e06",
       "done": 0,
       "todo": 2
     },
