@@ -232,6 +232,7 @@ extern void cd_chan_reset_b(void);
 extern void cd_chan_reset_fwd(void);
 extern void cd_chan_reset_seq(void);
 extern void cd_chan_slot_set(void);
+extern void cd_job_exec(void);
 extern void cd_channel_init(void);
 extern void cd_channel_init_seq(void);
 extern void cd_channel_main_init(void);
@@ -3478,6 +3479,7 @@ const Br2FnEnt fn_table[] = {
   { 0x8019e6f0, (void *)cd_block7_init },
   { 0x8019e730, (void *)cd_job_start_e },
   { 0x8019ea98, (void *)cd_chan_job_submit },
+  { 0x8019eb00, (void *)cd_job_exec },
   { 0x8019eda8, (void *)cd_file_open_wait },
   { 0x8019ef30, (void *)cd_pending_release },
   { 0x8019ef74, (void *)cd_submit5 },
