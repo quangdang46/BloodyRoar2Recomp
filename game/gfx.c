@@ -48,6 +48,9 @@ extern void     br2_guest_frame_free(void);
 extern void     br2_guest_frame_abandon(void);
 extern uint32_t call_guest(uint32_t, uint32_t, uint32_t);
 extern int      br2_bail_pending(void);
+extern int      clean_try_dispatch(CPUState *cpu, uint32_t addr);
+extern void     psx_dispatch_call(CPUState *cpu, uint32_t target_addr,
+                                  uint32_t return_addr);
 extern void     br2_irq_poll(void);
 extern void     FUN_8018e300(void);
 extern void     FUN_8018e310(uint32_t);
@@ -11942,6 +11945,36 @@ uint32_t prim_avsz3_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t
   return cpu->gpr[2];
 }
 
+/* px_jal — faithful guest `jal`/`jalr` from clean C: dispatch the callee
+ * synchronously (clean port when one exists, generated body otherwise),
+ * return its v0 in gpr[2]. Same contract as recon_80138.c's wb_jal /
+ * recon_8015.c's md_jal: CPS callees tail-dispatch mid-chain, so
+ * br2_clean_call_drive keeps stepping cpu->pc until the coroutine
+ * returns to the link. Caller sets a0-a3/t0 in gpr[] beforehand (jalr
+ * target already in $t0, exactly like the guest). */
+static uint32_t px_jal(CPUState *cpu, uint32_t fn, uint32_t link)
+{
+    uint32_t ra, pc, sp;
+    if (!cpu || fn == 0) return 0;
+    if (br2_bail_pending()) return cpu->gpr[2];
+    ra = cpu->gpr[31]; pc = cpu->pc; sp = cpu->gpr[29];
+    cpu->gpr[31] = link;
+    if (clean_try_dispatch(cpu, fn)) {
+        extern void br2_clean_call_drive(CPUState *, uint32_t);
+        br2_clean_call_drive(cpu, link);
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = ra; cpu->pc = pc;
+        return r;
+    }
+    psx_dispatch_call(cpu, fn, link);
+    cpu->gpr[29] = sp;
+    {
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = ra; cpu->pc = pc;
+        return r;
+    }
+}
+
 /* ======== 0x8018b100 ======== */
 
 /* prim_xform3_task_run — dual-buffer primitive-list transform + task
@@ -11955,12 +11988,13 @@ uint32_t prim_avsz3_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t
  * scratchpad 0x1f8003e0..0x3fc and restored on exit; $v0 = final record
  * pointer (a0 + 0x28*count), or a0 when count <= 0.
  *
- * All three call sites are CPS tail-dispatches ($ra = continuation,
- * psx_check_interrupts_at, cpu->pc = callee, return) exactly like the
- * generated body — a yield inside any callee resumes via
- * clean_cps.map -> this body's pc-switch. a4/a5 arrive on the guest
- * stack (sp+16/sp+20 -> s4/s5) exactly as generated reads them.
- * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018B100. */
+ * ATOMIC clean port (was a 12-block CPS coroutine): the three guest
+ * calls run synchronously through px_jal and every guest branch edge
+ * stays a plain goto behind the same psx_check_interrupts_at resume
+ * points — an IRQ taken at a check resumes through the generated block
+ * at resume_pc, exactly like the CPS coroutine did. a4/a5 arrive on
+ * the guest stack (sp+16/sp+20 -> s4/s5) exactly as generated reads
+ * them. Disasm generated/SLES_017.22_full_41.c br2eu_func_8018B100. */
 uint32_t prim_xform3_task_run(void)
 {
   CPUState *c = clean_cpu_state();
@@ -12033,11 +12067,10 @@ b14C:
   }
 
 b154:
-  c->gpr[31] = 0x8018b15cu;                          /* jal link */
   c->gpr[5]  = c->gpr[5] + 32;                       /* delay: a1 = prim+0x20 */
-  psx_check_interrupts_at(c, 0x80186f5cu);           /* jal gte_xform3_t_ip */
-  c->pc = 0x80186f5cu;
-  return c->gpr[2];
+  c->gpr[2]  = px_jal(c, 0x80186f5cu, 0x8018b15cu);  /* jal gte_xform3_t_ip */
+  psx_check_interrupts_at(c, 0x8018b15cu);           /* return-addr boundary */
+  goto b15C;
 
 b15C:
   c->gte_data[0] = psx_cyc_lwc2_read(c, c->gpr[16] + 4);    /* lwc2 gte[0] */
@@ -12056,11 +12089,10 @@ b15C:
   gte_precision_store_word(c->gpr[11] + 984, 26);
   br2_st32(c->gpr[11] + 988, c->gte_data[27]);        /* swc2 gte[27] -> 3DC */
   gte_precision_store_word(c->gpr[11] + 988, 27);
-  c->gpr[31] = 0x8018b198u;                          /* jal link */
   c->gpr[4]  = c->gpr[20];                            /* delay: a0 = s4 */
-  psx_check_interrupts_at(c, 0x80186f5cu);            /* jal gte_xform3_t_ip */
-  c->pc = 0x80186f5cu;
-  return c->gpr[2];
+  c->gpr[2]  = px_jal(c, 0x80186f5cu, 0x8018b198u);  /* jal gte_xform3_t_ip */
+  psx_check_interrupts_at(c, 0x8018b198u);           /* return-addr boundary */
+  goto b198;
 
 b198:
   c->gpr[18] = br2_ld32(c->gpr[16] + 28);             /* s2 = lw(s0+0x1c) tasks */
@@ -12080,12 +12112,10 @@ b1B0:                                               /* task-entry loop */
   c->gpr[7] = br2_ld32(c->gpr[18] + 4);               /* a3 = ent[1] */
   c->gpr[8] = br2_ld32(c->gpr[18] + 12);              /* t0 = ent[3] fn */
   c->gpr[4] = br2_ld32(c->gpr[18] + 8);               /* a0 = ent[2] */
-  c->gpr[31] = 0x8018b1c4u;                           /* jalr link */
   c->gpr[22] = c->gpr[22] + 0xffffffffu;              /* delay: s6-- */
-  { uint32_t _jt = c->gpr[8];                         /* jalr $ra, $t0 */
-    psx_check_interrupts_at(c, _jt);
-    c->pc = _jt;
-    return c->gpr[2]; }
+  c->gpr[2] = px_jal(c, c->gpr[8], 0x8018b1c4u);      /* jalr $ra,$t0 */
+  psx_check_interrupts_at(c, 0x8018b1c4u);           /* return-addr boundary */
+  goto b1C4;
 
 b1C4:
   c->gpr[18] = c->gpr[18] + 16;                     /* delay: s2 += 16 (unconditional) */

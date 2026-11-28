@@ -232,29 +232,17 @@
 
 # fn 0x8018b100 — 12 CPS addrs
 
-8018b100 prim_xform3_task_run
 
-8018b108 prim_xform3_task_run
 
-8018b13c prim_xform3_task_run
 
-8018b14c prim_xform3_task_run
 
-8018b154 prim_xform3_task_run
 
-8018b15c prim_xform3_task_run
 
-8018b198 prim_xform3_task_run
 
-8018b1b0 prim_xform3_task_run
 
-8018b1c4 prim_xform3_task_run
 
-8018b1cc prim_xform3_task_run
 
-8018b1d8 prim_xform3_task_run
 
-8018b200 prim_xform3_task_run
 
 
 
@@ -2338,7 +2326,6 @@
 
 
 
-8013752c battle_intro_fsm_tail_cps
 
 
 
@@ -2680,7 +2667,6 @@
 
 
 
-80137528 battle_intro_fsm_tail_cps
 
 
 
@@ -3621,7 +3607,6 @@
 
 
 
-8013ab7c popup_field_update_cps
 
 
 
@@ -3753,7 +3738,6 @@
 
 
 
-8013ab68 popup_field_update_cps
 
 
 
@@ -4139,11 +4123,6 @@
 
 8013ab40 popup_field_update_cps
 
-8013ab48 popup_field_update_cps
-
-8013ab50 popup_field_update_cps
-
-8013ab64 popup_field_update_cps
 
 
 
@@ -4186,7 +4165,8 @@
 
 
 
-80137548 battle_intro_fsm_tail_cps
+
+
 
 
 
@@ -5570,33 +5550,6 @@
 
 
 
-801870a4 prim_xform3_task_run_b
-
-801870ac prim_xform3_task_run_b
-
-801870f0 prim_xform3_task_run_b
-
-80187100 prim_xform3_task_run_b
-
-80187108 prim_xform3_task_run_b
-
-80187110 prim_xform3_task_run_b
-
-80187118 prim_xform3_task_run_b
-
-80187144 prim_xform3_task_run_b
-
-8018714c prim_xform3_task_run_b
-
-80187164 prim_xform3_task_run_b
-
-80187178 prim_xform3_task_run_b
-
-80187180 prim_xform3_task_run_b
-
-8018718c prim_xform3_task_run_b
-
-801871b4 prim_xform3_task_run_b
 
 
 
@@ -5632,23 +5585,27 @@
 
 
 
-8018f910 mdec_parambuf_commit
 
-8018f930 mdec_parambuf_commit
 
-8018f948 mdec_parambuf_commit
 
-8018f95c mdec_parambuf_commit
 
-8018f974 mdec_parambuf_commit
 
-8018f984 mdec_parambuf_commit
 
-8018f994 mdec_parambuf_commit
 
-8018fee0 vram_span_set
 
-8018fef4 vram_span_set
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

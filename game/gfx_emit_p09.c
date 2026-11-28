@@ -28,9 +28,43 @@ extern void     br2_st16(uint32_t a, uint16_t v);
 extern int      psx_ws_cull_sltiu(uint32_t sx, uint32_t imm);
 extern uint32_t br2_call_generated(uint32_t addr, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3);
 extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
+extern int      br2_bail_pending(void);
+extern int      clean_try_dispatch(CPUState *cpu, uint32_t addr);
+extern void     psx_dispatch_call(CPUState *cpu, uint32_t target_addr,
+                                  uint32_t return_addr);
 
 #define DB16(a) (*(uint16_t *)guest_at(a))
 #define DB32(a) (*(uint32_t *)guest_at(a))
+
+/* px_jal — faithful guest `jal`/`jalr` from clean C: dispatch the callee
+ * synchronously (clean port when one exists, generated body otherwise),
+ * return its v0 in gpr[2]. Same contract as recon_80138.c's wb_jal /
+ * recon_8015.c's md_jal: CPS callees tail-dispatch mid-chain, so
+ * br2_clean_call_drive keeps stepping cpu->pc until the coroutine
+ * returns to the link. Caller sets a0-a3/t0 in gpr[] beforehand (jalr
+ * target already in $t0, exactly like the guest). */
+static uint32_t px_jal(CPUState *cpu, uint32_t fn, uint32_t link)
+{
+    uint32_t ra, pc, sp;
+    if (!cpu || fn == 0) return 0;
+    if (br2_bail_pending()) return cpu->gpr[2];
+    ra = cpu->gpr[31]; pc = cpu->pc; sp = cpu->gpr[29];
+    cpu->gpr[31] = link;
+    if (clean_try_dispatch(cpu, fn)) {
+        extern void br2_clean_call_drive(CPUState *, uint32_t);
+        br2_clean_call_drive(cpu, link);
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = ra; cpu->pc = pc;
+        return r;
+    }
+    psx_dispatch_call(cpu, fn, link);
+    cpu->gpr[29] = sp;
+    {
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = ra; cpu->pc = pc;
+        return r;
+    }
+}
 
 /* ======== 0x8018f884 ======== */
 
@@ -112,22 +146,20 @@ block_8018F908:
 
 /* mdec_parambuf_commit — store the caller's 128-byte parameter header
  * into the MDEC save area, then issue the two pending MDEC decodes.
- * Clean CPS coroutine (guest 0x8018F910-0x8018F9A7, 7 blocks); entry +
- * all 6 continuation addrs registered in clean_cps.map.
+ * ATOMIC clean port (was a 7-block CPS coroutine, guest
+ * 0x8018F910-0x8018F9A7): the guest `jal`s run synchronously through
+ * px_jal and every guest branch edge stays a plain goto behind the
+ * same psx_check_interrupts_at resume points — an IRQ taken at a check
+ * resumes through the generated block at resume_pc, exactly like the
+ * CPS coroutine did. All mutable state lives in cpu->gpr[]/guest RAM.
  *
- *   prologue : sp -= 24, save s0/ra to the guest frame (sp persists
- *              across yields — CPS entries own gpr[29] end-to-end)
+ *   prologue : sp -= 24, save s0/ra to the guest frame
  *   F930 loop: copy 16 words [s0+0..64)   -> 0x801B67B4
  *   F95C loop: copy 16 words [s0+64..128) -> 0x801B67F4
  *   F974     : a0=0x801B67B0, a1=32, ra=F984, jal mdec_decode_issue
  *   F984     : a0=0x801B6834, a1=32, ra=F994, jal mdec_decode_issue
  *   F994     : v0 = s0 (returns the caller's buffer), restore s0/ra,
- *              sp += 24, jr ra
- *
- * Both jals are CPS tail-dispatches ($ra = continuation,
- * psx_check_interrupts_at, cpu->pc = callee, return) exactly like the
- * generated body — a yield inside mdec_decode_issue resumes via
- * clean_cps.map -> this body's pc-switch. */
+ *              sp += 24, jr ra */
 uint32_t mdec_parambuf_commit(void)
 {
   CPUState *c = clean_cpu_state();
@@ -198,20 +230,18 @@ b95C:
 b974:
   c->gpr[4]  = 0x801B << 16;
   c->gpr[4]  = c->gpr[4] + 26544u;                   /* a0 = 0x801B67B0 */
-  c->gpr[31] = 0x8018F984u;                          /* jal link */
   c->gpr[5]  = 32u;                                  /* delay: a1 = 32 */
-  psx_check_interrupts_at(c, 0x8018FC00u);           /* jal mdec_decode_issue */
-  c->pc = 0x8018FC00u;
-  return c->gpr[2];
+  c->gpr[2]  = px_jal(c, 0x8018FC00u, 0x8018F984u);  /* jal mdec_decode_issue */
+  psx_check_interrupts_at(c, 0x8018F984u);           /* return-addr boundary */
+  goto b984;
 
 b984:
   c->gpr[4]  = 0x801B << 16;
   c->gpr[4]  = c->gpr[4] + 26676u;                   /* a0 = 0x801B6834 */
-  c->gpr[31] = 0x8018F994u;                          /* jal link */
   c->gpr[5]  = 32u;                                  /* delay: a1 = 32 */
-  psx_check_interrupts_at(c, 0x8018FC00u);           /* jal mdec_decode_issue */
-  c->pc = 0x8018FC00u;
-  return c->gpr[2];
+  c->gpr[2]  = px_jal(c, 0x8018FC00u, 0x8018F994u);  /* jal mdec_decode_issue */
+  psx_check_interrupts_at(c, 0x8018F994u);           /* return-addr boundary */
+  goto b994;
 
 b994:
   c->gpr[2]  = c->gpr[16];                           /* v0 = s0 (ret buf) */
@@ -249,14 +279,15 @@ uint32_t gpu_pkt_field2_get(uint32_t a0)
  *   t0 = 0x801B6900
  *   at = a0 - 1
  *   v0 = *t0                     (delay slot of blez)
- *   if (a0 - 1 <= 0)  -> CPS split to 0x8018FF00:
- *                        *t0 = 0x00FFFFFF
+ *   if (a0 - 1 <= 0)  -> j 0x8018FF00 (vram_span_set_max):
+ *                        *t0 = 0x00FFFFFF, jr ra
  *   else              -> *t0 = a0 << 1
  *
- * The taken branch is a generated CPS split (cpu->pc = 0x8018FF00,
- * return), not a jal — entry + continuation 0x8018FEF4 are registered
- * in clean_cps.map so a yield resumes inside this body and the split
- * target re-dispatches to vram_span_set_max. */
+ * ATOMIC clean port (was a CPS split pair): the taken arm is inlined
+ * verbatim (vram_span_set_max is a leaf `sw` + `jr ra` tail), so the
+ * whole function runs in one activation; an IRQ at a check resumes
+ * through the generated block at resume_pc exactly like the CPS
+ * coroutine did. */
 uint32_t vram_span_set(uint32_t a0)
 {
   CPUState *c = clean_cpu_state();
@@ -279,8 +310,11 @@ uint32_t vram_span_set(uint32_t a0)
   { int _bc = ((int32_t)c->gpr[1] <= 0);            /* blez at */
     if (_bc) {
       psx_check_interrupts_at(c, 0x8018FF00u);
-      c->pc = 0x8018FF00u;                          /* CPS split -> ff00 */
-      return c->gpr[2];
+      /* inlined vram_span_set_max (0x8018FF00): *t0 = 0x00FFFFFF; jr ra */
+      c->gpr[1] = 0x00FFu << 16;                    /* at = 0x00FF0000 */
+      c->gpr[1] = c->gpr[1] | 0xFFFFu;              /* at = 0x00FFFFFF */
+      br2_st32(c->gpr[8], c->gpr[1]);               /* sw at,0(t0) */
+      return c->gpr[2];                             /* v0 = old cell value */
     } else {
       psx_check_interrupts_at(c, 0x8018FEF4u);
       goto bEF4;
