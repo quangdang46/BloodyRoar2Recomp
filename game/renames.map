@@ -2126,6 +2126,10 @@
 801afd50 op_hpair_store_0e_36
 801aff20 op_pair_rec_init
 8017cf6c byte2_probe_commit
+8017c898 desc_pair_s16_commit_b
+8017c7b0 desc_pair_s16_commit
+8017e628 desc_condbit_eval
+8017d1d0 desc_op7_gate
 8017d55c desc_delta_gate
 8017d9dc desc_subattr_dispatch
 8017db88 desc_cmd_interp
@@ -2287,6 +2291,7 @@
 8017b8b4 desc_ret_a2p6
 8017baac desc_ret_a2p6_b
 8017bd8c desc_ret_a2p2_b
+8017ca84 desc_ret_a2p6_c
 801587c0 hud_gauge_frame_emit
 8017c61c desc_s12_cond_store
 8017c850 desc_flagword_b27_clear

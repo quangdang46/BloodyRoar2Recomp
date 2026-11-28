@@ -12859,6 +12859,155 @@ uint32_t desc_delta_gate(uint32_t obj,uint32_t st,
   return desc_delta_dispatch(gate, st, desc);
 }
 
+/* desc_condbit_eval — condition-bit eval @0x8017e628 (26 CPS pieces,
+ * 0x8017e628-0x8017e778, one guest function). sx = sx8(MB16(desc)>>8);
+ * mode = (sx>>4)&3; idx = sx&0xF. Gate record = w32(obj+0x2C) when sx
+ * bit6 is SET (same polarity as desc_delta_gate), and the gate value
+ * becomes the record base for all field reads. Mode gates on
+ * MB8(gate+5)&1: mode1 runs iff CLEAR, mode2 iff SET, modes 0/3 always.
+ * idx selects a boolean test stored to w32(st+0x94); idx>=4 returns
+ * desc+2 with NO store:
+ *   idx0: w32(g+0x58)>=0 ? 0 : s16(g+0xBA) > 0
+ *   idx1: w32(g+0x58)>=0 ? 0 : (s16(g+0xBA)!=0 ? 0 : s16(g+0xB8) > 0)
+ *   idx2: w32(g+0x58)>=0 ? 0 : s16(g+0xBC) > 0
+ *   idx3: (w32(g+0x58)&0x800)!=0 ? 0 : (w32(g+0x58)&0x08030000)!=0
+ * All exits return desc+2 in $v0. */
+uint32_t desc_condbit_eval(uint32_t obj,uint32_t st,
+                           uint32_t desc)
+{
+  int32_t sx = (int32_t)(int8_t)(MB16(desc) >> 8);
+  int32_t mode = (sx >> 4) & 3;
+  uint32_t gate, idx, v;
+  if ((sx & 0x40) != 0) gate = MB32(obj + 0x2c); else gate = obj;
+  if (mode == 1) {
+    if ((MB8(gate + 5) & 1u) != 0) return desc + 2;
+  } else if (mode == 2) {
+    if ((MB8(gate + 5) & 1u) == 0) return desc + 2;
+  }
+  idx = (uint32_t)sx & 0xfu;
+  v = 0;
+  if (idx == 0u) {
+    if ((int32_t)MB32(gate + 0x58) < 0)
+      v = (uint32_t)((int32_t)MBS16(gate + 0xba) > 0);
+  } else if (idx == 1u) {
+    if ((int32_t)MB32(gate + 0x58) < 0) {
+      int32_t t = (int32_t)MBS16(gate + 0xba);
+      v = t != 0 ? 0u : (uint32_t)((int32_t)MBS16(gate + 0xb8) > 0);
+    }
+  } else if (idx == 2u) {
+    if ((int32_t)MB32(gate + 0x58) < 0)
+      v = (uint32_t)((int32_t)MBS16(gate + 0xbc) > 0);
+  } else if (idx == 3u) {
+    uint32_t w = MB32(gate + 0x58);
+    if ((w & 0x800u) == 0u)
+      v = (w & 0x08030000u) != 0u ? 1u : 0u;
+  } else {
+    return desc + 2;
+  }
+  MW32(st + 0x94, v);
+  return desc + 2;
+}
+
+/* desc_pair_s16_commit — paired s16 field commit @0x8017c7b0 (9 CPS
+ * pieces, 0x8017c7b0-0x8017c84c; tail-jumps the already-clean
+ * desc_flagword_b27_clear @0x8017c850). sx = sx8(MB16(desc)>>8):
+ *   sx != 0: w16(st+0x10A) = sx; w16(st+0x10C) = h(desc+2).
+ *   sx == 0: a3 = (w32(obj+0x5C)&0x40) ? s16(desc+2) : 1024;
+ *            d = s12(s16(obj+0x74) + s16(st+0xD2)); d = |d|;
+ *            d < a3 -> w16(st+0x10C) = a3;
+ *                     w16(st+0x10A) = ((s16(a3)*0xB40B40B5)>>32 + a3
+ *                                    >> 7) - (a3<0)   [guest MULT HI]
+ *            d >= a3 -> ret desc+4 with NO flag-word update.
+ * Commit paths fall into desc_flagword_b27_clear(obj, st, desc). */
+uint32_t desc_pair_s16_commit(uint32_t obj,uint32_t st,
+                              uint32_t desc)
+{
+  int32_t sx = (int32_t)(int8_t)(MB16(desc) >> 8);
+  if (sx != 0) {
+    MW16(st + 0x10a, (uint16_t)sx);
+    MW16(st + 0x10c, MB16(desc + 2));
+  } else {
+    int32_t a3, d;
+    if (MB32(obj + 0x5c) & 0x40u) a3 = (int32_t)MBS16(desc + 2);
+    else                        a3 = 1024;
+    d = (int32_t)((uint32_t)((int32_t)MBS16(obj + 0x74) +
+                             (int32_t)MBS16(st + 0xd2)) << 20) >> 20;
+    if (d < 0) d = -d;
+    if (d >= a3) return desc + 4;
+    {
+      int64_t prod = (int64_t)a3 * (int64_t)(int32_t)0xB40B40B5u;
+      uint32_t hi = (uint32_t)(prod >> 32);
+      int32_t w = (int32_t)(hi + (uint32_t)a3) >> 7;
+      w -= (a3 >> 31);
+      MW16(st + 0x10c, (uint16_t)a3);
+      MW16(st + 0x10a, (uint16_t)w);
+    }
+  }
+  return desc_flagword_b27_clear(obj, st, desc);
+}
+
+/* desc_pair_s16_commit_b — sibling of desc_pair_s16_commit @0x8017c898
+ * (9 CPS pieces, 0x8017c898-0x8017c934; tail-jumps the already-clean
+ * desc_flagword_b27_set @0x8017c938). Identical decode, but the
+ * magnitude gate is INVERTED: the s16 pair is written only when
+ * a3 < |s12(s16(obj+0x74)+s16(st+0xD2))| (vs d < a3 above). The
+ * a3>=d exit returns desc+4 with NO flag-word update; all other
+ * paths commit through desc_flagword_b27_set. */
+uint32_t desc_pair_s16_commit_b(uint32_t obj,uint32_t st,
+                                uint32_t desc)
+{
+  int32_t sx = (int32_t)(int8_t)(MB16(desc) >> 8);
+  if (sx != 0) {
+    MW16(st + 0x10a, (uint16_t)sx);
+    MW16(st + 0x10c, MB16(desc + 2));
+  } else {
+    int32_t a3, d;
+    if (MB32(obj + 0x5c) & 0x40u) a3 = (int32_t)MBS16(desc + 2);
+    else                        a3 = 1024;
+    d = (int32_t)((uint32_t)((int32_t)MBS16(obj + 0x74) +
+                             (int32_t)MBS16(st + 0xd2)) << 20) >> 20;
+    if (d < 0) d = -d;
+    if (a3 >= d) return desc + 4;
+    {
+      int64_t prod = (int64_t)a3 * (int64_t)(int32_t)0xB40B40B5u;
+      uint32_t hi = (uint32_t)(prod >> 32);
+      int32_t w = (int32_t)(hi + (uint32_t)a3) >> 7;
+      w -= (a3 >> 31);
+      MW16(st + 0x10c, (uint16_t)a3);
+      MW16(st + 0x10a, (uint16_t)w);
+    }
+  }
+  return desc_flagword_b27_set(obj, st, desc);
+}
+
+/* desc_op7_gate — mode-gate feeder for desc_op7_dispatch @0x8017d1d0
+ * (10 CPS pieces, 0x8017d1d0-0x8017d25b). sx = sx8(MB16(desc)>>8);
+ * mode = (sx>>4)&3; gate = w32(obj+0x2C) when sx bit6 is SET, else
+ * obj (same polarity as desc_delta_gate/desc_condbit_eval). Mode
+ * gates on MB8(gate+5)&1: mode1 runs iff CLEAR, mode2 iff SET,
+ * modes 0/3 always; failures return desc+4 (shared tail 0x8017D23C).
+ * Pass paths set live $v1 = sx&0xF and tail-jump desc_op7_dispatch —
+ * with the guest register shuffle a1=obj, a0=mode, so the dispatch's
+ * `st` param receives the ORIGINAL obj record (its st+0xBx fields
+ * live on obj) and its `obj` param receives mode (unused inside). */
+uint32_t desc_op7_gate(uint32_t obj,uint32_t st,
+                       uint32_t desc)
+{
+  int32_t sx = (int32_t)(int8_t)(MB16(desc) >> 8);
+  int32_t mode = (sx >> 4) & 3;
+  uint32_t gate;
+  CPUState *cpu = clean_cpu_state();
+  (void)st;
+  gate = (sx & 0x40) ? MB32(obj + 0x2c) : obj;
+  if (mode == 1) {
+    if ((MB8(gate + 5) & 1u) != 0) return desc + 4;
+  } else if (mode == 2) {
+    if ((MB8(gate + 5) & 1u) == 0) return desc + 4;
+  }
+  if (cpu) cpu->gpr[3] = (uint32_t)sx & 0xfu;
+  return desc_op7_dispatch((uint32_t)mode, obj, desc);
+}
+
 /* desc_fslot_field_dispatch — fighter-slot field update @0x8017e4d4
  * (17 CPS pieces, 0x8017e4d4-0x8017e624). sub = sx8(MB16(desc)>>8):
  *   sub==0: p = s16(desc+2); w16(0x801F4CB2)=0;

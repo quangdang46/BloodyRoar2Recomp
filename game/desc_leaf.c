@@ -325,6 +325,29 @@ block_8017BAAC: ;
     cpu->pc = jt_8017BAAC; return;  /* CPS: jr $ra */
 }
 
+/* ======== desc_ret_a2p6_c (guest 0x8017ca84) ======== */
+
+/* The 0x8017CA84 mode-gate piece (7 CPS pieces to 0x8017CAF0) decodes
+ * sx4 = sx4(h(desc)>>12), dispatches modes 0-3 with MB8(a0+5)&1 bit
+ * tests whose taken/not-taken arms BOTH return identically — every
+ * exit sets v0 = a2+6 and jr $ra. The bit-test reads are
+ * side-effect-free, so the whole function observably collapses to a
+ * bare ret-a2p6 (same tail as desc_ret_a2p6/_b). Mid-piece addrs
+ * 0x8017CAD0/0x8017CAD8 collapse identically and are also mapped
+ * here. */
+void desc_ret_a2p6_c(void)
+{
+  CPUState *cpu = clean_cpu_state();
+  if (!cpu) return;
+
+block_8017CA84: ;
+    uint32_t jt_8017CA84 = ra;  /* latch indirect target before delay slot */
+    /* delay slot (always executes) */
+    v0 = a2 + 6;
+    psx_check_interrupts_at(cpu, jt_8017CA84);
+    cpu->pc = jt_8017CA84; return;  /* CPS: jr $ra */
+}
+
 /* ======== desc_ret_a2p2_b (guest 0x8017bd8c) ======== */
 
 /* Faithful CPS transliteration of br2eu_func_8017BD8C (full_35.c):

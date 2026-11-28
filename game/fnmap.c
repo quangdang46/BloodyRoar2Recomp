@@ -562,6 +562,7 @@ extern void deferred_cmd_reset(void);
 extern void desc_analog_dispatch(void);
 extern void desc_cmd_interp(void);
 extern void desc_cmd_map(void);
+extern void desc_condbit_eval(void);
 extern void desc_cursor_advance(void);
 extern void desc_cursor_select(void);
 extern void desc_delta_dispatch(void);
@@ -580,7 +581,10 @@ extern void desc_frag_tail(void);
 extern void desc_fslot_field_dispatch(void);
 extern void desc_h2_f30_sum(void);
 extern void desc_op7_dispatch(void);
+extern void desc_op7_gate(void);
 extern void desc_opcode_dispatch(void);
+extern void desc_pair_s16_commit(void);
+extern void desc_pair_s16_commit_b(void);
 extern void desc_param_bytes_dispatch(void);
 extern void desc_ret_a2p2(void);
 extern void desc_ret_a2p2_b(void);
@@ -589,6 +593,7 @@ extern void desc_ret_a2p4_b(void);
 extern void desc_ret_a2p4_c(void);
 extern void desc_ret_a2p6(void);
 extern void desc_ret_a2p6_b(void);
+extern void desc_ret_a2p6_c(void);
 extern void desc_ret_empty_a(void);
 extern void desc_ret_empty_b(void);
 extern void desc_ret_empty_c(void);
@@ -2592,10 +2597,13 @@ const Br2FnEnt fn_table[] = {
   { 0x8017bfb8, (void *)desc_slot_alloc },
   { 0x8017c61c, (void *)desc_s12_cond_store },
   { 0x8017c66c, (void *)desc_state_commit },
+  { 0x8017c7b0, (void *)desc_pair_s16_commit },
   { 0x8017c850, (void *)desc_flagword_b27_clear },
+  { 0x8017c898, (void *)desc_pair_s16_commit_b },
   { 0x8017c938, (void *)desc_flagword_b27_set },
   { 0x8017c97c, (void *)slot_byte_commit },
   { 0x8017c9d4, (void *)ev20_timer_dispatch },
+  { 0x8017ca84, (void *)desc_ret_a2p6_c },
   { 0x8017caec, (void *)desc_ret_empty_c },
   { 0x8017caf4, (void *)fighter_motion_step },
   { 0x8017cf14, (void *)descriptor_fetch },
@@ -2606,6 +2614,7 @@ const Br2FnEnt fn_table[] = {
   { 0x8017d198, (void *)desc_frag_scale_store },
   { 0x8017d19c, (void *)desc_frag_sum_store },
   { 0x8017d1c4, (void *)desc_frag_tail },
+  { 0x8017d1d0, (void *)desc_op7_gate },
   { 0x8017d25c, (void *)desc_op7_dispatch },
   { 0x8017d378, (void *)condition_word_dispatch },
   { 0x8017d55c, (void *)desc_delta_gate },
@@ -2618,6 +2627,7 @@ const Br2FnEnt fn_table[] = {
   { 0x8017e138, (void *)desc_cmd_map },
   { 0x8017e46c, (void *)desc_cursor_advance },
   { 0x8017e4d4, (void *)desc_fslot_field_dispatch },
+  { 0x8017e628, (void *)desc_condbit_eval },
   { 0x8017e77c, (void *)battle_reset_tail },
   { 0x8017e840, (void *)ev_cam_param_dispatch },
   { 0x8017e87c, (void *)ev_cam_op00 },
