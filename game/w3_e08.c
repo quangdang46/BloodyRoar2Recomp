@@ -69,6 +69,40 @@ static inline uint32_t br2_lwr(CPUState *cpu, uint32_t addr, uint32_t rt_value) 
 #define sp   cpu->gpr[29]
 #define fp   cpu->gpr[30]
 #define ra   cpu->gpr[31]
+extern int      br2_bail_pending(void);
+extern int      clean_try_dispatch(CPUState *cpu, uint32_t addr);
+extern void     psx_dispatch_call(CPUState *cpu, uint32_t target_addr,
+                                  uint32_t return_addr);
+
+/* ao_jal — faithful guest `jal` from clean C: dispatch the callee
+ * synchronously (clean port when covered, generated body otherwise),
+ * return its v0. br2_clean_call_drive keeps stepping cpu->pc until a
+ * CPS coroutine callee returns to the link — same contract as
+ * recon_8015.c's md_jal / recon_8019.c's ao_jal. */
+static uint32_t ao_jal(uint32_t fn, uint32_t link)
+{
+    CPUState *cpu = clean_cpu_state();
+    uint32_t s_ra, s_pc, s_sp;
+    if (!cpu || fn == 0) return 0;
+    if (br2_bail_pending()) return cpu->gpr[2];
+    s_ra = cpu->gpr[31]; s_pc = cpu->pc; s_sp = cpu->gpr[29];
+    cpu->gpr[31] = link;
+    if (clean_try_dispatch(cpu, fn)) {
+        extern void br2_clean_call_drive(CPUState *, uint32_t);
+        br2_clean_call_drive(cpu, link);
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+    psx_dispatch_call(cpu, fn, link);
+    cpu->gpr[29] = s_sp;
+    {
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+}
+
 /*  mc_op_result_poll (guest body 0x80168424, renames.map) — memory-card */
 /*  op result poll. CPS piece/alias entries; small 11-block body. */
 
@@ -77,22 +111,6 @@ void mc_op_result_poll_alt(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80168450u: goto block_80168450;
-            case 0x80168464u: goto block_80168464;
-            case 0x80168448u: goto block_80168448;
-            case 0x80168458u: goto block_80168458;
-            case 0x8016846Cu: goto block_8016846C;
-            case 0x80168480u: goto block_80168480;
-            case 0x80168494u: goto block_80168494;
-            case 0x801684A4u: goto block_801684A4;
-            case 0x801684ACu: goto block_801684AC;
-            case 0x801684B0u: goto block_801684B0;
-            default: break;
-        }
-    }
     /* Address: 0x80168424, Size: 164 bytes, Blocks: 11 */
     /* mc_op_result_poll: submit a job on channel s1 (a0), then poll
      * cd_job_result until the result index at sp+20 stabilizes.
@@ -120,7 +138,10 @@ block_80168448:
     /* delay slot (always executes) */
     a0 = s1;
     psx_check_interrupts_at(cpu, 0x8019EA98u);
-    cpu->pc = 0x8019EA98u; return;  /* CPS jal -> cd_chan_job_submit */
+    ao_jal(0x8019EA98u, 0x80168450u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80168450u);
+    goto block_80168450;
 
 block_80168450:
     /* delay slot (always executes) */
@@ -140,7 +161,10 @@ block_80168458:
     /* delay slot (always executes) */
     a2 = sp + 20;                    /* &result_index */
     psx_check_interrupts_at(cpu, 0x8019FA80u);
-    cpu->pc = 0x8019FA80u; return;  /* CPS jal -> cd_job_result */
+    ao_jal(0x8019FA80u, 0x80168464u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80168464u);
+    goto block_80168464;
 
 block_80168464:
     /* delay slot (always executes) */
@@ -226,17 +250,6 @@ void mc_file_cmd_stable_poll_alt(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x801685F8u: goto block_801685F8;
-            case 0x801685E8u: goto block_801685E8;
-            case 0x80168608u: goto block_80168608;
-            case 0x8016861Cu: goto block_8016861C;
-            case 0x80168624u: goto block_80168624;
-            default: break;
-        }
-    }
     /* Address: 0x801685B4, Size: 148 bytes, Blocks: 6 */
     /* mc_file_cmd_stable_poll: issue mc_file_cmd(s2,s3,s4) = (a0,a1,a2)
      * and poll until the result stabilizes. Result classes <8 dispatch
@@ -270,7 +283,10 @@ block_801685E8:
     /* delay slot (always executes) */
     a2 = s4;
     psx_check_interrupts_at(cpu, 0x8019FB9Cu);
-    cpu->pc = 0x8019FB9Cu; return;  /* CPS jal -> mc_file_cmd */
+    ao_jal(0x8019FB9Cu, 0x801685F8u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801685F8u);
+    goto block_801685F8;
 
 block_801685F8:
     v1 = v0;                         /* v1 = mc_file_cmd result */

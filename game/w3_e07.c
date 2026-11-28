@@ -65,6 +65,40 @@ extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
 #define sp   cpu->gpr[29]
 #define fp   cpu->gpr[30]
 #define ra   cpu->gpr[31]
+extern int      br2_bail_pending(void);
+extern int      clean_try_dispatch(CPUState *cpu, uint32_t addr);
+extern void     psx_dispatch_call(CPUState *cpu, uint32_t target_addr,
+                                  uint32_t return_addr);
+
+/* ao_jal — faithful guest `jal` from clean C: dispatch the callee
+ * synchronously (clean port when covered, generated body otherwise),
+ * return its v0. br2_clean_call_drive keeps stepping cpu->pc until a
+ * CPS coroutine callee returns to the link — same contract as
+ * recon_8015.c's md_jal / recon_8019.c's ao_jal. */
+static uint32_t ao_jal(uint32_t fn, uint32_t link)
+{
+    CPUState *cpu = clean_cpu_state();
+    uint32_t s_ra, s_pc, s_sp;
+    if (!cpu || fn == 0) return 0;
+    if (br2_bail_pending()) return cpu->gpr[2];
+    s_ra = cpu->gpr[31]; s_pc = cpu->pc; s_sp = cpu->gpr[29];
+    cpu->gpr[31] = link;
+    if (clean_try_dispatch(cpu, fn)) {
+        extern void br2_clean_call_drive(CPUState *, uint32_t);
+        br2_clean_call_drive(cpu, link);
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+    psx_dispatch_call(cpu, fn, link);
+    cpu->gpr[29] = s_sp;
+    {
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+}
+
 
 /* ======== 0x80160008 — memcard_op_fmt_save ========
  * Jump-table case (table 0x80121B40 idx 1/3) of the memcard_file_flow

@@ -54,6 +54,40 @@ extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
 #define sp   cpu->gpr[29]
 #define fp   cpu->gpr[30]
 #define ra   cpu->gpr[31]
+extern int      br2_bail_pending(void);
+extern int      clean_try_dispatch(CPUState *cpu, uint32_t addr);
+extern void     psx_dispatch_call(CPUState *cpu, uint32_t target_addr,
+                                  uint32_t return_addr);
+
+/* ao_jal — faithful guest `jal` from clean C: dispatch the callee
+ * synchronously (clean port when covered, generated body otherwise),
+ * return its v0. br2_clean_call_drive keeps stepping cpu->pc until a
+ * CPS coroutine callee returns to the link — same contract as
+ * recon_8015.c's md_jal / recon_8019.c's ao_jal. */
+static uint32_t ao_jal(uint32_t fn, uint32_t link)
+{
+    CPUState *cpu = clean_cpu_state();
+    uint32_t s_ra, s_pc, s_sp;
+    if (!cpu || fn == 0) return 0;
+    if (br2_bail_pending()) return cpu->gpr[2];
+    s_ra = cpu->gpr[31]; s_pc = cpu->pc; s_sp = cpu->gpr[29];
+    cpu->gpr[31] = link;
+    if (clean_try_dispatch(cpu, fn)) {
+        extern void br2_clean_call_drive(CPUState *, uint32_t);
+        br2_clean_call_drive(cpu, link);
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+    psx_dispatch_call(cpu, fn, link);
+    cpu->gpr[29] = s_sp;
+    {
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+}
+
 
 /* ======== 0x80151074 — ko_count_announce_cps ========
  * Clean CPS twin of ko_count_announce (guest 0x80150F04, menu.c) covering
@@ -81,33 +115,6 @@ void confirm_bookkeeping_cps(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80151170u: goto block_80151170;
-            case 0x80151180u: goto block_80151180;
-            case 0x80151194u: goto block_80151194;
-            case 0x8015119Cu: goto block_8015119C;
-            case 0x801511A4u: goto block_801511A4;
-            case 0x801511ACu: goto block_801511AC;
-            case 0x801511D4u: goto block_801511D4;
-            case 0x801511DCu: goto block_801511DC;
-            case 0x80151200u: goto block_80151200;
-            case 0x80151220u: goto block_80151220;
-            case 0x80151258u: goto block_80151258;
-            case 0x80151268u: goto block_80151268;
-            case 0x80151270u: goto block_80151270;
-            case 0x8015127Cu: goto block_8015127C;
-            case 0x80151298u: goto block_80151298;
-            case 0x801512ACu: goto block_801512AC;
-            case 0x801512BCu: goto block_801512BC;
-            case 0x801512D0u: goto block_801512D0;
-            case 0x801512E4u: goto block_801512E4;
-            case 0x80151300u: goto block_80151300;
-            case 0x8015130Cu: goto block_8015130C;
-            default: break;
-        }
-    }
     goto block_80151300;  /* unmatched/stale cpu->pc -> this piece-entry's
      * own block (mirrors the generated alias switch(entry));
      * unreachable for clean_cps.map dispatches, all of which
@@ -131,7 +138,10 @@ block_8015113C:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s1);
     psx_check_interrupts_at(cpu, 0x80153484u);
-    cpu->pc = 0x80153484u; return;  /* CPS jal -> 0x80153484 */
+    ao_jal(0x80153484u, 0x80151170u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80151170u);
+    goto block_80151170;
 
 block_80151170:
     a0 = s0;
@@ -140,7 +150,10 @@ block_80151170:
     /* delay slot (always executes) */
     s1 = v0;
     psx_check_interrupts_at(cpu, 0x80153484u);
-    cpu->pc = 0x80153484u; return;  /* CPS jal -> 0x80153484 */
+    ao_jal(0x80153484u, 0x80151180u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80151180u);
+    goto block_80151180;
 
 block_80151180:
     v1 = cpu->read_byte(s0 + 155);

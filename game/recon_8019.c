@@ -61,6 +61,35 @@ static uint32_t rs_jal(uint32_t fn, uint32_t link)
     }
 }
 
+/* ao_jal — rs_jal + br2_clean_call_drive: identical contract, but a clean
+ * CPS coroutine callee is driven to completion (cpu->pc stepped until the
+ * chain returns to link) instead of being truncated after one piece.
+ * Required for the atomic ports below whose jal targets may themselves be
+ * CPS bodies. Defined before the GPR #defines like rs_jal. */
+static uint32_t ao_jal(uint32_t fn, uint32_t link)
+{
+    CPUState *cpu = clean_cpu_state();
+    uint32_t ra, pc, sp;
+    if (!cpu || fn == 0) return 0;
+    if (br2_bail_pending()) return cpu->gpr[2];
+    ra = cpu->gpr[31]; pc = cpu->pc; sp = cpu->gpr[29];
+    cpu->gpr[31] = link;
+    if (clean_try_dispatch(cpu, fn)) {
+        extern void br2_clean_call_drive(CPUState *, uint32_t);
+        br2_clean_call_drive(cpu, link);
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = ra; cpu->pc = pc;
+        return r;
+    }
+    psx_dispatch_call(cpu, fn, link);
+    cpu->gpr[29] = sp;
+    {
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = ra; cpu->pc = pc;
+        return r;
+    }
+}
+
 
 /* MIPS GPR names — file-local aliases for cpu->gpr[N] (readability). */
 #define zero cpu->gpr[0]
@@ -1432,51 +1461,36 @@ block_801A0780:
     psx_check_interrupts_at(cpu, jt_801A079C);
     cpu->pc = jt_801A079C; return;  /* CPS: jr $ra */
 }
-/* ======== op_verts_a558 (guest 0x801AA558) ========
- * Head segment of the unnamed vertex-op sequence function spanning
- * 0x801AA558-0x801AA968 (between tween_seq_step and data_relocate),
- * merged whole from the nine cpst_ pieces cpst_801aa558/55c/5c8/5cc/
- * 5d4/5e0/5ec/600/608 plus the shared epilogue cpst_801aa95c: reads the
- * s0+52/+56/+58 vertex attribute tables, classifies the packed vertex
- * tag (0x2000/0x100/0x200/0x4000/0x8000 cases) and either tail-
- * dispatches into op_verts_a618 (0x801AA618, the per-vertex fixup
- * middle) or writes the s0+4/+0x44/+0x38/+0x3A attribute halfwords and
- * falls into the epilogue (restore s0/ra, sp+=32, jr $ra). Intra-segment
- * piece edges are folded to gotos; the only external dispatch left is
- * cpu->pc = 0x801AA618 -> op_verts_a618, and op_verts_a7e8's tail
- * cpu->pc = 0x801AA95C re-enters this body at block_801AA95C.
- * Timing-faithful: all psx_cyc_step / psx_cyc_load_* / psx_slice_block /
- * psx_check_interrupts_at calls verbatim from the cpst_ sources.
- * clean_cps.map routes all 16 segment rows here. */
+/* ======== op_verts sequence (guest 0x801AA558-0x801AA968) ========
+ * Unnamed vertex-op sequence function (between tween_seq_step and
+ * data_relocate): reads the s0+52/+56/+58 vertex attribute tables,
+ * classifies the packed vertex tag (0x2000/0x100/0x200/0x4000/0x8000
+ * cases) and either runs the per-vertex fixup middle or writes the
+ * s0+4/+0x44/+0x38/+0x3A attribute halfwords, then falls into the shared
+ * epilogue (restore s0/ra, sp+=32, jr $ra). Was three CPS bodies
+ * (op_verts_a558 head / a618 middle / a7e8 tail) merged whole from the
+ * cpst_ pieces; timing-faithful psx_cyc_step / psx_cyc_load_* /
+ * psx_slice_block / psx_check_interrupts_at calls verbatim. */
 
-void op_verts_a558(void)
+/* op_verts_core — ATOMIC clean port of the merged vertex-op
+ * sequence function 0x801AA558-0x801AA968 (was three CPS bodies
+ * op_verts_a558/a618/a7e8 + shared epilogue). Entry switch is on
+ * the entry PARAM (memcard_dialog_core precedent), not cpu->pc;
+ * every intra-function guest edge is a plain goto behind the same
+ * psx_check_interrupts_at resume points, jal edges run through
+ * ao_jal, and cpu->pc yields that remain (jr $ra) are faithful tail
+ * returns. All 61 clean_cps.map rows retired — generated pieces
+ * cover every continuation addr. */
+static void op_verts_core(uint32_t entry)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
-
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x801AA558u: goto block_801AA558;
-            case 0x801AA55Cu: goto block_801AA55C;
-            case 0x801AA594u: goto block_801AA594;
-            case 0x801AA59Cu: goto block_801AA59C;
-            case 0x801AA5A4u: goto block_801AA5A4;
-            case 0x801AA5B0u: goto block_801AA5B0;
-            case 0x801AA5B8u: goto block_801AA5B8;
-            case 0x801AA5C4u: goto block_801AA5C4;
-            case 0x801AA5C8u: goto block_801AA5C8;
-            case 0x801AA5CCu: goto block_801AA5CC;
-            case 0x801AA5D4u: goto block_801AA5D4;
-            case 0x801AA5E0u: goto block_801AA5E0;
-            case 0x801AA5ECu: goto block_801AA5EC;
-            case 0x801AA600u: goto block_801AA600;
-            case 0x801AA608u: goto block_801AA608;
-            case 0x801AA95Cu: goto block_801AA95C;
-            default: break;
-        }
+    switch (entry) {
+        case 0x801AA558u: goto block_801AA558;
+        case 0x801AA618u: goto block_801AA618;
+        case 0x801AA7E8u: goto block_801AA7E8;
+        default: return;
     }
-    /* Address: 0x801AA558, Size: 4 bytes, Blocks: 1 */
 
 block_801AA558:
     if (psx_slice_block(cpu, 0x801AA558u, 1u, 0)) return;
@@ -1579,7 +1593,7 @@ block_801AA5B0:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x801AA5B4: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x801AA618u);
-    cpu->pc = 0x801AA618u; return;  /* CPS j: split -> cpst_801aa618 */
+    goto block_801AA618;
 
 block_801AA5B8:
     if (psx_slice_block(cpu, 0x801AA5B8u, 3u, 0)) return;
@@ -1633,7 +1647,7 @@ block_801AA5CC:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x801AA5D0: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x801AA618u);
-    cpu->pc = 0x801AA618u; return;  /* CPS j: split -> cpst_801aa618 */
+    goto block_801AA618;
     /* Address: 0x801AA5D4, Size: 12 bytes, Blocks: 1 */
 
 block_801AA5D4:
@@ -1706,65 +1720,6 @@ block_801AA608:
     goto block_801AA55C;  /* CPS edge -> merged piece */
     /* Address: 0x801AA95C, Size: 16 bytes, Blocks: 1 */
 
-block_801AA95C:
-    if (psx_slice_block(cpu, 0x801AA95Cu, 4u, 0)) return;
-    psx_icache_fetch(cpu, 0x801AA95Cu);
-    ra = psx_cyc_load_word(cpu, sp + 28, 31, 0x20000000u);  /* 0x801AA95C: 0x8FBF001C */
-    psx_icache_fetch(cpu, 0x801AA960u);
-    s0 = psx_cyc_load_word(cpu, sp + 24, 16, 0x20000000u);  /* 0x801AA960: 0x8FB00018 */
-    psx_cyc_step(cpu, 0x80000001u);
-    uint32_t jt_801AA964 = ra;  /* latch indirect target before delay slot */
-    /* delay slot (always executes) */
-    psx_cyc_step(cpu, 0x20000000u);
-    sp += 32;  /* 0x801AA968: 0x27BD0020 */
-    psx_check_interrupts_at(cpu, jt_801AA964);
-    cpu->pc = jt_801AA964; return;  /* CPS: jr $ra */
-}
-
-/* ======== op_verts_a618 (guest 0x801AA618) ========
- * Piece of the unnamed vertex-op sequence function spanning
- * 0x801AA558-0x801AA968 (between tween_seq_step and data_relocate):
- * reads the s0+52/+56/+58 attribute tables and dispatches per-vertex
- * halfword fixups (MUL/DIV pipe timed via psx_muldiv_*). This port
- * covers the 0x801AA618-0x801AA7E7 segment (24 CPS blocks); it tail-
- * dispatches into op_verts_a7e8 exactly like the cpst_ split did. */
-
-void op_verts_a618(void)
-{
-  CPUState *cpu = clean_cpu_state();
-  if (!cpu) return;
-
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x801AA628u: goto block_801AA628;
-            case 0x801AA630u: goto block_801AA630;
-            case 0x801AA644u: goto block_801AA644;
-            case 0x801AA658u: goto block_801AA658;
-            case 0x801AA65Cu: goto block_801AA65C;
-            case 0x801AA664u: goto block_801AA664;
-            case 0x801AA670u: goto block_801AA670;
-            case 0x801AA674u: goto block_801AA674;
-            case 0x801AA678u: goto block_801AA678;
-            case 0x801AA740u: goto block_801AA740;
-            case 0x801AA750u: goto block_801AA750;
-            case 0x801AA768u: goto block_801AA768;
-            case 0x801AA76Cu: goto block_801AA76C;
-            case 0x801AA778u: goto block_801AA778;
-            case 0x801AA780u: goto block_801AA780;
-            case 0x801AA784u: goto block_801AA784;
-            case 0x801AA790u: goto block_801AA790;
-            case 0x801AA7A8u: goto block_801AA7A8;
-            case 0x801AA7ACu: goto block_801AA7AC;
-            case 0x801AA7B8u: goto block_801AA7B8;
-            case 0x801AA7C0u: goto block_801AA7C0;
-            case 0x801AA7C4u: goto block_801AA7C4;
-            case 0x801AA7D0u: goto block_801AA7D0;
-            default: break;
-        }
-    }
-    /* Address: 0x801AA618, Size: 464 bytes, Blocks: 24 */
-
 block_801AA618:
     if (psx_slice_block(cpu, 0x801AA618u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x801AA618u);
@@ -1834,7 +1789,7 @@ block_801AA644:
     psx_cyc_step(cpu, 0x10004u);
     cpu->write_half(s0 + 56, (uint16_t)v0);  /* 0x801AA654: 0xA6020038 */
     psx_check_interrupts_at(cpu, 0x801AA55Cu);
-    cpu->pc = 0x801AA55Cu; return;  /* CPS j: split -> cpst_801aa55c */
+    goto block_801AA55C;
 
 block_801AA658:
     if (psx_slice_block(cpu, 0x801AA658u, 1u, 0)) return;
@@ -1988,7 +1943,7 @@ block_801AA678:
     cpu->write_word(s0 + 40, v0);  /* 0x801AA73C: 0xAE020028 */
     if (cond_801AA738) {
         psx_check_interrupts_at(cpu, 0x801AA7E8u);
-        cpu->pc = 0x801AA7E8u; return;  /* CPS taken: split -> cpst_801aa7e8 */
+        goto block_801AA7E8;
     } else {
         psx_check_interrupts_at(cpu, 0x801AA740u);
     }
@@ -2192,47 +2147,7 @@ block_801AA7D0:
     v0 += v1;  /* 0x801AA7E0: 0x00431021 */
     psx_cyc_step(cpu, 0x10004u);
     cpu->write_half(s0 + 64, (uint16_t)v0);  /* 0x801AA7E4: 0xA6020040 */
-    cpu->pc = 0x801aa7e8u; return;  /* fallthrough to split piece -> op_verts_a7e8 */
-}
-/* ======== op_verts_a7e8 (guest 0x801AA7E8) ========
- * Second piece of the vertex-op sequence function
- * 0x801AA558-0x801AA968: applies verts_offset_apply / verts_rgb_apply /
- * verts_add_apply / verts_sub_apply per vertex record (21 CPS blocks).
- * Tail-dispatches into op_verts_a558 at block_801AA95C
- * (the shared epilogue — restore s0/ra, sp+=32, jr $ra). */
-
-void op_verts_a7e8(void)
-{
-  CPUState *cpu = clean_cpu_state();
-  if (!cpu) return;
-
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x801AA820u: goto block_801AA820;
-            case 0x801AA840u: goto block_801AA840;
-            case 0x801AA8C4u: goto block_801AA8C4;
-            case 0x801AA938u: goto block_801AA938;
-            case 0x801AA7F8u: goto block_801AA7F8;
-            case 0x801AA808u: goto block_801AA808;
-            case 0x801AA828u: goto block_801AA828;
-            case 0x801AA848u: goto block_801AA848;
-            case 0x801AA858u: goto block_801AA858;
-            case 0x801AA868u: goto block_801AA868;
-            case 0x801AA870u: goto block_801AA870;
-            case 0x801AA874u: goto block_801AA874;
-            case 0x801AA884u: goto block_801AA884;
-            case 0x801AA88Cu: goto block_801AA88C;
-            case 0x801AA894u: goto block_801AA894;
-            case 0x801AA8CCu: goto block_801AA8CC;
-            case 0x801AA8FCu: goto block_801AA8FC;
-            case 0x801AA910u: goto block_801AA910;
-            case 0x801AA914u: goto block_801AA914;
-            case 0x801AA94Cu: goto block_801AA94C;
-            default: break;
-        }
-    }
-    /* Address: 0x801AA7E8, Size: 372 bytes, Blocks: 21 */
+    goto block_801AA7E8;
 
 block_801AA7E8:
     if (psx_slice_block(cpu, 0x801AA7E8u, 4u, 0)) return;
@@ -2286,7 +2201,10 @@ block_801AA808:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x801AA81C: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x801AD11Cu);
-    cpu->pc = 0x801AD11Cu; return;  /* CPS jal -> verts_add_apply (0x801AD11C) */
+    ao_jal(0x801AD11Cu, 0x801AA820u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801AA820u);
+    goto block_801AA820;
 
 block_801AA820:
     if (psx_slice_block(cpu, 0x801AA820u, 2u, 0)) return;
@@ -2312,7 +2230,10 @@ block_801AA828:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x801AA83C: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x801AD180u);
-    cpu->pc = 0x801AD180u; return;  /* CPS jal -> verts_sub_apply (0x801AD180) */
+    ao_jal(0x801AD180u, 0x801AA840u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801AA840u);
+    goto block_801AA840;
 
 block_801AA840:
     if (psx_slice_block(cpu, 0x801AA840u, 2u, 0)) return;
@@ -2449,7 +2370,10 @@ block_801AA894:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x801AA8C0: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x801ACFE4u);
-    cpu->pc = 0x801ACFE4u; return;  /* CPS jal -> verts_offset_apply (0x801ACFE4) */
+    ao_jal(0x801ACFE4u, 0x801AA8C4u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801AA8C4u);
+    goto block_801AA8C4;
 
 block_801AA8C4:
     if (psx_slice_block(cpu, 0x801AA8C4u, 2u, 0)) return;
@@ -2537,7 +2461,10 @@ block_801AA914:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x801AA934: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x801AD070u);
-    cpu->pc = 0x801AD070u; return;  /* CPS jal -> verts_rgb_apply (0x801AD070) */
+    ao_jal(0x801AD070u, 0x801AA938u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801AA938u);
+    goto block_801AA938;
 
 block_801AA938:
     if (psx_slice_block(cpu, 0x801AA938u, 5u, 0)) return;
@@ -2564,8 +2491,28 @@ block_801AA94C:
     v0--;  /* 0x801AA954: 0x2442FFFF */
     psx_cyc_step(cpu, 0x10004u);
     cpu->write_half(s0 + 10, (uint16_t)v0);  /* 0x801AA958: 0xA602000A */
-    cpu->pc = 0x801aa95cu; return;  /* fallthrough to split piece -> op_verts_a558 (epilogue) */
+    goto block_801AA95C;
+
+block_801AA95C:
+    if (psx_slice_block(cpu, 0x801AA95Cu, 4u, 0)) return;
+    psx_icache_fetch(cpu, 0x801AA95Cu);
+    ra = psx_cyc_load_word(cpu, sp + 28, 31, 0x20000000u);  /* 0x801AA95C: 0x8FBF001C */
+    psx_icache_fetch(cpu, 0x801AA960u);
+    s0 = psx_cyc_load_word(cpu, sp + 24, 16, 0x20000000u);  /* 0x801AA960: 0x8FB00018 */
+    psx_cyc_step(cpu, 0x80000001u);
+    uint32_t jt_801AA964 = ra;  /* latch indirect target before delay slot */
+    /* delay slot (always executes) */
+    psx_cyc_step(cpu, 0x20000000u);
+    sp += 32;  /* 0x801AA968: 0x27BD0020 */
+    psx_check_interrupts_at(cpu, jt_801AA964);
+    cpu->pc = jt_801AA964; return;  /* CPS: jr $ra */
+
 }
+
+void op_verts_a558(void) { op_verts_core(0x801AA558u); }
+void op_verts_a618(void) { op_verts_core(0x801AA618u); }
+void op_verts_a7e8(void) { op_verts_core(0x801AA7E8u); }
+
 /* ======== prim_emit_xform_a (guest 0x801A8EE0) ========
  * GTE transformed-vertex emitter, variant A (21 CPS blocks / 768
  * bytes): iterates the t2+48/50/52 vertex counts, runs the GTE pipe
@@ -2579,32 +2526,6 @@ void prim_emit_xform_a(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x801A8F04u: goto block_801A8F04;
-            case 0x801A8F28u: goto block_801A8F28;
-            case 0x801A8F2Cu: goto block_801A8F2C;
-            case 0x801A8F3Cu: goto block_801A8F3C;
-            case 0x801A8F50u: goto block_801A8F50;
-            case 0x801A8F6Cu: goto block_801A8F6C;
-            case 0x801A8F7Cu: goto block_801A8F7C;
-            case 0x801A900Cu: goto block_801A900C;
-            case 0x801A9074u: goto block_801A9074;
-            case 0x801A9088u: goto block_801A9088;
-            case 0x801A909Cu: goto block_801A909C;
-            case 0x801A90ACu: goto block_801A90AC;
-            case 0x801A90C0u: goto block_801A90C0;
-            case 0x801A90D4u: goto block_801A90D4;
-            case 0x801A9184u: goto block_801A9184;
-            case 0x801A918Cu: goto block_801A918C;
-            case 0x801A9194u: goto block_801A9194;
-            case 0x801A9198u: goto block_801A9198;
-            case 0x801A919Cu: goto block_801A919C;
-            case 0x801A91CCu: goto block_801A91CC;
-            default: break;
-        }
-    }
     /* Address: 0x801A8EE0, Size: 768 bytes, Blocks: 21 */
 
 block_801A8EE0:
@@ -2976,7 +2897,30 @@ block_801A9088:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x801A9098: 0x00000000 */
     psx_check_interrupts_at(cpu, jt_801A9094);
-    cpu->pc = jt_801A9094; return;  /* CPS: jr v0 */
+    switch (jt_801A9094) {
+        case 0x801A8EE0u: goto block_801A8EE0;
+        case 0x801A8F04u: goto block_801A8F04;
+        case 0x801A8F28u: goto block_801A8F28;
+        case 0x801A8F2Cu: goto block_801A8F2C;
+        case 0x801A8F3Cu: goto block_801A8F3C;
+        case 0x801A8F50u: goto block_801A8F50;
+        case 0x801A8F6Cu: goto block_801A8F6C;
+        case 0x801A8F7Cu: goto block_801A8F7C;
+        case 0x801A900Cu: goto block_801A900C;
+        case 0x801A9074u: goto block_801A9074;
+        case 0x801A9088u: goto block_801A9088;
+        case 0x801A909Cu: goto block_801A909C;
+        case 0x801A90ACu: goto block_801A90AC;
+        case 0x801A90C0u: goto block_801A90C0;
+        case 0x801A90D4u: goto block_801A90D4;
+        case 0x801A9184u: goto block_801A9184;
+        case 0x801A918Cu: goto block_801A918C;
+        case 0x801A9194u: goto block_801A9194;
+        case 0x801A9198u: goto block_801A9198;
+        case 0x801A919Cu: goto block_801A919C;
+        case 0x801A91CCu: goto block_801A91CC;
+        default: cpu->pc = jt_801A9094; return;
+    }
 
 block_801A909C:
     if (psx_slice_block(cpu, 0x801A909Cu, 4u, 0)) return;
@@ -3255,32 +3199,6 @@ void prim_emit_xform_b(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x801A9204u: goto block_801A9204;
-            case 0x801A9228u: goto block_801A9228;
-            case 0x801A922Cu: goto block_801A922C;
-            case 0x801A923Cu: goto block_801A923C;
-            case 0x801A9250u: goto block_801A9250;
-            case 0x801A926Cu: goto block_801A926C;
-            case 0x801A927Cu: goto block_801A927C;
-            case 0x801A930Cu: goto block_801A930C;
-            case 0x801A9374u: goto block_801A9374;
-            case 0x801A9388u: goto block_801A9388;
-            case 0x801A939Cu: goto block_801A939C;
-            case 0x801A93ACu: goto block_801A93AC;
-            case 0x801A93C0u: goto block_801A93C0;
-            case 0x801A93D4u: goto block_801A93D4;
-            case 0x801A94E0u: goto block_801A94E0;
-            case 0x801A94E8u: goto block_801A94E8;
-            case 0x801A94F0u: goto block_801A94F0;
-            case 0x801A94F4u: goto block_801A94F4;
-            case 0x801A94F8u: goto block_801A94F8;
-            case 0x801A9528u: goto block_801A9528;
-            default: break;
-        }
-    }
     /* Address: 0x801A91E0, Size: 860 bytes, Blocks: 21 */
 
 block_801A91E0:
@@ -3652,7 +3570,30 @@ block_801A9388:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x801A9398: 0x00000000 */
     psx_check_interrupts_at(cpu, jt_801A9394);
-    cpu->pc = jt_801A9394; return;  /* CPS: jr v0 */
+    switch (jt_801A9394) {
+        case 0x801A91E0u: goto block_801A91E0;
+        case 0x801A9204u: goto block_801A9204;
+        case 0x801A9228u: goto block_801A9228;
+        case 0x801A922Cu: goto block_801A922C;
+        case 0x801A923Cu: goto block_801A923C;
+        case 0x801A9250u: goto block_801A9250;
+        case 0x801A926Cu: goto block_801A926C;
+        case 0x801A927Cu: goto block_801A927C;
+        case 0x801A930Cu: goto block_801A930C;
+        case 0x801A9374u: goto block_801A9374;
+        case 0x801A9388u: goto block_801A9388;
+        case 0x801A939Cu: goto block_801A939C;
+        case 0x801A93ACu: goto block_801A93AC;
+        case 0x801A93C0u: goto block_801A93C0;
+        case 0x801A93D4u: goto block_801A93D4;
+        case 0x801A94E0u: goto block_801A94E0;
+        case 0x801A94E8u: goto block_801A94E8;
+        case 0x801A94F0u: goto block_801A94F0;
+        case 0x801A94F4u: goto block_801A94F4;
+        case 0x801A94F8u: goto block_801A94F8;
+        case 0x801A9528u: goto block_801A9528;
+        default: cpu->pc = jt_801A9394; return;
+    }
 
 block_801A939C:
     if (psx_slice_block(cpu, 0x801A939Cu, 4u, 0)) return;
@@ -3994,35 +3935,6 @@ void scene_prim_tag_dispatch(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x801AFCB8u: goto block_801AFCB8;
-            case 0x801AFB60u: goto block_801AFB60;
-            case 0x801AFB78u: goto block_801AFB78;
-            case 0x801AFB80u: goto block_801AFB80;
-            case 0x801AFB88u: goto block_801AFB88;
-            case 0x801AFB90u: goto block_801AFB90;
-            case 0x801AFB9Cu: goto block_801AFB9C;
-            case 0x801AFBA4u: goto block_801AFBA4;
-            case 0x801AFBACu: goto block_801AFBAC;
-            case 0x801AFBC4u: goto block_801AFBC4;
-            case 0x801AFBD8u: goto block_801AFBD8;
-            case 0x801AFBE0u: goto block_801AFBE0;
-            case 0x801AFBF8u: goto block_801AFBF8;
-            case 0x801AFC1Cu: goto block_801AFC1C;
-            case 0x801AFC28u: goto block_801AFC28;
-            case 0x801AFC34u: goto block_801AFC34;
-            case 0x801AFC58u: goto block_801AFC58;
-            case 0x801AFC64u: goto block_801AFC64;
-            case 0x801AFC7Cu: goto block_801AFC7C;
-            case 0x801AFC90u: goto block_801AFC90;
-            case 0x801AFCD4u: goto block_801AFCD4;
-            case 0x801AFCF8u: goto block_801AFCF8;
-            case 0x801AFD1Cu: goto block_801AFD1C;
-            default: break;
-        }
-    }
     /* Address: 0x801AFB28, Size: 528 bytes, Blocks: 24 */
 
 block_801AFB28:
@@ -4378,7 +4290,10 @@ block_801AFC90:
     psx_cyc_step(cpu, 0x14u);
     cpu->write_word(a0 + 12, v0);  /* 0x801AFCB4: 0xAC82000C */
     psx_check_interrupts_at(cpu, 0x801B0DB8u);
-    cpu->pc = 0x801B0DB8u; return;  /* CPS jal -> cpst_801b0db8 */
+    ao_jal(0x801B0DB8u, 0x801AFCB8u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801AFCB8u);
+    goto block_801AFCB8;
 
 block_801AFCB8:
     if (psx_slice_block(cpu, 0x801AFCB8u, 7u, 0)) return;
@@ -11539,28 +11454,6 @@ void gpu_prim_pkt_emit_cps(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x8019287Cu: goto block_8019287C;
-            case 0x8019288Cu: goto block_8019288C;
-            case 0x801928A0u: goto block_801928A0;
-            case 0x80192928u: goto block_80192928;
-            case 0x8019273Cu: goto block_8019273C;
-            case 0x80192760u: goto block_80192760;
-            case 0x80192768u: goto block_80192768;
-            case 0x8019276Cu: goto block_8019276C;
-            case 0x8019277Cu: goto block_8019277C;
-            case 0x801927A0u: goto block_801927A0;
-            case 0x801927A8u: goto block_801927A8;
-            case 0x801927ACu: goto block_801927AC;
-            case 0x801927C0u: goto block_801927C0;
-            case 0x801927D4u: goto block_801927D4;
-            case 0x801928ACu: goto block_801928AC;
-            case 0x8019291Cu: goto block_8019291C;
-            default: break;
-        }
-    }
     /* Address: 0x80192714, Size: 560 bytes, Blocks: 17 */
 
 block_80192714:
@@ -11841,7 +11734,10 @@ block_801927D4:
     psx_cyc_step(cpu, 0x24u);
     cpu->write_word(a1 + 32, v0);  /* 0x80192878: 0xACA20020 */
     psx_check_interrupts_at(cpu, 0x80192EC0u);
-    cpu->pc = 0x80192EC0u; return;  /* CPS jal -> gpu_reg_cmd_commit (0x80192EC0) */
+    ao_jal(0x80192EC0u, 0x8019287Cu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019287Cu);
+    goto block_8019287C;
 
 block_8019287C:
     if (psx_slice_block(cpu, 0x8019287Cu, 4u, 0)) return;
@@ -11857,7 +11753,10 @@ block_8019287C:
     psx_cyc_step(cpu, 0x10004u);
     cpu->write_word(s0 + 4, v0);  /* 0x80192888: 0xAE020004 */
     psx_check_interrupts_at(cpu, 0x80192EC0u);
-    cpu->pc = 0x80192EC0u; return;  /* CPS jal -> gpu_reg_cmd_commit (0x80192EC0) */
+    ao_jal(0x80192EC0u, 0x8019288Cu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019288Cu);
+    goto block_8019288C;
 
 block_8019288C:
     if (psx_slice_block(cpu, 0x8019288Cu, 5u, 0)) return;
@@ -11875,7 +11774,10 @@ block_8019288C:
     psx_cyc_step(cpu, 0x10004u);
     cpu->write_word(s0 + 8, v0);  /* 0x8019289C: 0xAE020008 */
     psx_check_interrupts_at(cpu, 0x80192EC0u);
-    cpu->pc = 0x80192EC0u; return;  /* CPS jal -> gpu_reg_cmd_commit (0x80192EC0) */
+    ao_jal(0x80192EC0u, 0x801928A0u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801928A0u);
+    goto block_801928A0;
 
 block_801928A0:
     if (psx_slice_block(cpu, 0x801928A0u, 3u, 0)) return;
@@ -11965,7 +11867,10 @@ block_8019291C:
     psx_cyc_step(cpu, 0x10u);
     a0 -= 21216;  /* 0x80192924: 0x2484AD20 */
     psx_check_interrupts_at(cpu, 0x80192E78u);
-    cpu->pc = 0x80192E78u; return;  /* CPS jal -> gpu_reg_cells_init (0x80192E78) */
+    ao_jal(0x80192E78u, 0x80192928u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80192928u);
+    goto block_80192928;
 
 block_80192928:
     if (psx_slice_block(cpu, 0x80192928u, 7u, 0)) return;
@@ -11992,26 +11897,6 @@ void gpu_texprim_pkt_emit_cps(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80191FF0u: goto block_80191FF0;
-            case 0x80192028u: goto block_80192028;
-            case 0x8019203Cu: goto block_8019203C;
-            case 0x80192054u: goto block_80192054;
-            case 0x80192060u: goto block_80192060;
-            case 0x8019207Cu: goto block_8019207C;
-            case 0x801920BCu: goto block_801920BC;
-            case 0x801920E0u: goto block_801920E0;
-            case 0x801920E4u: goto block_801920E4;
-            case 0x801920F4u: goto block_801920F4;
-            case 0x80192118u: goto block_80192118;
-            case 0x80192120u: goto block_80192120;
-            case 0x80192124u: goto block_80192124;
-            case 0x801921A4u: goto block_801921A4;
-            default: break;
-        }
-    }
     /* Address: 0x80191FC8, Size: 504 bytes, Blocks: 15 */
 
 block_80191FC8:
@@ -12039,7 +11924,10 @@ block_80191FC8:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x80191FEC: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x80192450u);
-    cpu->pc = 0x80192450u; return;  /* CPS jal -> gpu_coord_clamp_a (0x80192450) */
+    ao_jal(0x80192450u, 0x80191FF0u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80191FF0u);
+    goto block_80191FF0;
 
 block_80191FF0:
     if (psx_slice_block(cpu, 0x80191FF0u, 14u, 0)) return;
@@ -12073,7 +11961,10 @@ block_80191FF0:
     psx_cyc_step(cpu, 0x20u);
     a1 = (int32_t)a1 >> 16;  /* 0x80192024: 0x00052C03 */
     psx_check_interrupts_at(cpu, 0x801924E8u);
-    cpu->pc = 0x801924E8u; return;  /* CPS jal -> gpu_coord_clamp_b (0x801924E8) */
+    ao_jal(0x801924E8u, 0x80192028u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80192028u);
+    goto block_80192028;
 
 block_80192028:
     if (psx_slice_block(cpu, 0x80192028u, 5u, 0)) return;
@@ -12089,7 +11980,10 @@ block_80192028:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x80192038: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x80192580u);
-    cpu->pc = 0x80192580u; return;  /* CPS jal -> gpu_coord_pack (0x80192580) */
+    ao_jal(0x80192580u, 0x8019203Cu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019203Cu);
+    goto block_8019203C;
 
 block_8019203C:
     if (psx_slice_block(cpu, 0x8019203Cu, 6u, 0)) return;
@@ -12107,7 +12001,10 @@ block_8019203C:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x80192050: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x80192430u);
-    cpu->pc = 0x80192430u; return;  /* CPS jal -> gpu_pkt_pack (0x80192430) */
+    ao_jal(0x80192430u, 0x80192054u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80192054u);
+    goto block_80192054;
 
 block_80192054:
     if (psx_slice_block(cpu, 0x80192054u, 3u, 0)) return;
@@ -12120,7 +12017,10 @@ block_80192054:
     psx_cyc_step(cpu, 0x20004u);
     cpu->write_word(s1 + 16, v0);  /* 0x8019205C: 0xAE220010 */
     psx_check_interrupts_at(cpu, 0x8019259Cu);
-    cpu->pc = 0x8019259Cu; return;  /* CPS jal -> gpu_texpage_pack (0x8019259C) */
+    ao_jal(0x8019259Cu, 0x80192060u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x80192060u);
+    goto block_80192060;
 
 block_80192060:
     if (psx_slice_block(cpu, 0x80192060u, 7u, 0)) return;

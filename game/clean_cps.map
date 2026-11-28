@@ -1186,7 +1186,6 @@
 801560e8 cd_chan_attr_issue_cps
 
 
-80166a60 battle_slot_draw
 
 
 
@@ -1921,57 +1920,31 @@
 
 
 
-8013ae1c fx_record_update
 
-8013ae44 fx_record_update
 
-8013ae4c fx_record_update
 
-8013ae54 fx_record_update
 
-8013ae6c fx_record_update
 
-8013ae88 fx_record_update
 
-8013ae9c fx_record_update
 
-8013aea4 fx_record_update
 
-8013aea8 fx_record_update
 
-8013aed0 fx_record_update
 
-8013aed8 fx_record_update
 
-8013aefc fx_record_update
 
-8013af04 fx_record_update
 
-8013af0c fx_record_update
 
-8013af18 fx_record_update
 
-8013af20 fx_record_update
 
-8013af4c fx_record_update
 
-8013af58 fx_record_update
 
-8013af80 fx_record_update
 
-8013afb4 fx_record_update
 
-8013afd0 fx_record_update
 
-8013b034 fx_record_update
 
-8013b050 fx_record_update
 
-8013b060 fx_record_update
 
-8013b06c fx_record_update
 
-8013b074 fx_record_update
 
 
 
@@ -3072,55 +3045,30 @@
 
 
 
-8013dbd8 task_packet_transform
 
-8013dc80 task_packet_transform
 
-8013dc9c task_packet_transform
 
-8013dca4 task_packet_transform
 
-8013dcac task_packet_transform
 
-8013dce8 task_packet_transform
 
-8013dd34 task_packet_transform
 
-8013dd48 task_packet_transform
 
-8013dd5c task_packet_transform
 
-8013dd78 task_packet_transform
 
-8013dd84 task_packet_transform
 
-8013ddc4 task_packet_transform
 
-8013dddc task_packet_transform
 
-8013de9c task_packet_transform
 
-8013dec4 task_packet_transform
 
-8013ded0 task_packet_transform
 
-8013defc task_packet_transform
 
-8013df28 task_packet_transform
 
-8013df54 task_packet_transform
 
-8013df8c task_packet_transform
 
-8013dfd0 task_packet_transform
 
-8013dffc task_packet_transform
 
-8013e028 task_packet_transform
 
-8013e094 task_packet_transform
 
-8013e0c0 task_packet_transform
 
 
 
@@ -4121,7 +4069,6 @@
 
 
 
-8013ab40 popup_field_update_cps
 
 
 
@@ -4194,67 +4141,36 @@
 
 80122170 ptr_table_80122170
 
-80126344 main_state_byte_gate
 
-80127100 display_mode_w320_hf0
 
-80127108 display_mode_w320_h1e0
 
-80127110 display_mode_w384_hf0
 
-80127118 display_mode_w384_h1e0
 
-80127120 display_mode_w512_hf0
 
-80127128 display_mode_w512_h1e0
 
-80127130 display_mode_w640_hf0
 
-80127148 display_mode_w640_h1e0
 
-80137394 battle_intro_fsm_alias
 
-801373a8 battle_intro_fsm_alias
 
-801373b4 battle_intro_fsm_alias
 
-801373bc battle_intro_fsm_alias
 
-801373c0 battle_intro_fsm_alias
 
-801373cc battle_intro_fsm_alias
 
-801373e8 battle_intro_fsm_alias
 
-801373f0 battle_intro_fsm_alias
 
-80137400 battle_intro_fsm_alias
 
-80137408 battle_intro_fsm_alias
 
-80137424 battle_intro_fsm_alias
 
-8013742c battle_intro_fsm_alias
 
-8013743c battle_intro_fsm_alias
 
-80137448 battle_intro_fsm_alias
 
-8013744c battle_intro_fsm_alias
 
-8013745c battle_intro_fsm_alias
 
-80137480 battle_intro_fsm_alias
 
-801374d0 battle_intro_fsm_alias
 
-801374f4 battle_intro_fsm_alias
 
-80137508 battle_intro_fsm_alias
 
-80137514 battle_intro_fsm_alias
 
-80139664 impact_fx_type_alias
 
 
 
@@ -4298,7 +4214,6 @@
 
 
 
-80142954 ev24_fx_spawn_alias
 
 
 
@@ -4660,12 +4575,10 @@
 
 
 
-80151014 ko_count_announce_alt_1014
 
 
 
 
-80151074 ko_count_announce_cps
 
 
 
@@ -4682,7 +4595,6 @@
 
 
 
-80155708 post_battle_dispatch_sel
 
 
 
@@ -4700,27 +4612,16 @@
 
 
 
-80160008 memcard_op_fmt_save
 
-80160024 memcard_op_fmt_format
 
-80160040 memcard_op_fmt_check
 
-80160184 memcard_stat_pct_call
 
-80160220 memcard_flow_triage
 
-80160298 memcard_flow_arm_flag
 
-80160410 memcard_flow_state_dispatch
 
-80160514 memcard_flow_poll_node
 
-80163744 mode_name_case_vs
 
-80163758 mode_name_case_watch
 
-80163780 mode_name_case_practice
 
 
 
@@ -5253,7 +5154,6 @@
 
 
 
-80168494 mc_op_result_poll_alt
 
 
 
@@ -5262,7 +5162,6 @@
 
 
 
-80168624 mc_file_cmd_stable_poll_alt
 
 
 
@@ -5486,39 +5385,22 @@
 
 
 
-80192714 gpu_prim_pkt_emit_cps
 
-8019287c gpu_prim_pkt_emit_cps
 
-8019288c gpu_prim_pkt_emit_cps
 
-801928a0 gpu_prim_pkt_emit_cps
 
-80192928 gpu_prim_pkt_emit_cps
 
-8019273c gpu_prim_pkt_emit_cps
 
-80192760 gpu_prim_pkt_emit_cps
 
-80192768 gpu_prim_pkt_emit_cps
 
-8019276c gpu_prim_pkt_emit_cps
 
-8019277c gpu_prim_pkt_emit_cps
 
-801927a0 gpu_prim_pkt_emit_cps
 
-801927a8 gpu_prim_pkt_emit_cps
 
-801927ac gpu_prim_pkt_emit_cps
 
-801927c0 gpu_prim_pkt_emit_cps
 
-801927d4 gpu_prim_pkt_emit_cps
 
-801928ac gpu_prim_pkt_emit_cps
 
-8019291c gpu_prim_pkt_emit_cps
 
 
 
@@ -5631,7 +5513,6 @@
 
 
 
-80151300 confirm_bookkeeping_cps
 
 
 
@@ -7013,7 +6894,6 @@
 
 
 
-801aa5c8 op_verts_a558
 
 
 
@@ -7027,7 +6907,6 @@
 
 
 
-801aa558 op_verts_a558
 
 
 
@@ -7043,14 +6922,12 @@
 
 
 
-801aa600 op_verts_a558
 
 
 
 
 
 
-801aa5cc op_verts_a558
 
 
 
@@ -7073,12 +6950,9 @@
 
 
 
-801aa5d4 op_verts_a558
 
-801aa5e0 op_verts_a558
 
 
-801aa95c op_verts_a558
 
 
 
@@ -7094,7 +6968,6 @@
 
 
 
-801aa608 op_verts_a558
 
 
 
@@ -7106,145 +6979,11 @@
 
 
 
-801aa5ec op_verts_a558
 
 
 
 
 
-801aa55c op_verts_a558
-801aa594 op_verts_a558
-801aa59c op_verts_a558
-801aa5a4 op_verts_a558
-801aa5b0 op_verts_a558
-801aa5b8 op_verts_a558
-801aa5c4 op_verts_a558
-80191fc8 gpu_texprim_pkt_emit_cps
-801aa7e8 op_verts_a7e8
-801aa618 op_verts_a618
-801afb28 scene_prim_tag_dispatch
-801a8ee0 prim_emit_xform_a
-801a91e0 prim_emit_xform_b
-80191ff0 gpu_texprim_pkt_emit_cps
-80192028 gpu_texprim_pkt_emit_cps
-8019203c gpu_texprim_pkt_emit_cps
-80192054 gpu_texprim_pkt_emit_cps
-80192060 gpu_texprim_pkt_emit_cps
-8019207c gpu_texprim_pkt_emit_cps
-801920bc gpu_texprim_pkt_emit_cps
-801920e0 gpu_texprim_pkt_emit_cps
-801920e4 gpu_texprim_pkt_emit_cps
-801920f4 gpu_texprim_pkt_emit_cps
-80192118 gpu_texprim_pkt_emit_cps
-80192120 gpu_texprim_pkt_emit_cps
-80192124 gpu_texprim_pkt_emit_cps
-801921a4 gpu_texprim_pkt_emit_cps
-801aa820 op_verts_a7e8
-801aa840 op_verts_a7e8
-801aa8c4 op_verts_a7e8
-801aa938 op_verts_a7e8
-801aa7f8 op_verts_a7e8
-801aa808 op_verts_a7e8
-801aa828 op_verts_a7e8
-801aa848 op_verts_a7e8
-801aa858 op_verts_a7e8
-801aa868 op_verts_a7e8
-801aa870 op_verts_a7e8
-801aa874 op_verts_a7e8
-801aa884 op_verts_a7e8
-801aa88c op_verts_a7e8
-801aa894 op_verts_a7e8
-801aa8cc op_verts_a7e8
-801aa8fc op_verts_a7e8
-801aa910 op_verts_a7e8
-801aa914 op_verts_a7e8
-801aa94c op_verts_a7e8
-801aa628 op_verts_a618
-801aa630 op_verts_a618
-801aa644 op_verts_a618
-801aa658 op_verts_a618
-801aa65c op_verts_a618
-801aa664 op_verts_a618
-801aa670 op_verts_a618
-801aa674 op_verts_a618
-801aa678 op_verts_a618
-801aa740 op_verts_a618
-801aa750 op_verts_a618
-801aa768 op_verts_a618
-801aa76c op_verts_a618
-801aa778 op_verts_a618
-801aa780 op_verts_a618
-801aa784 op_verts_a618
-801aa790 op_verts_a618
-801aa7a8 op_verts_a618
-801aa7ac op_verts_a618
-801aa7b8 op_verts_a618
-801aa7c0 op_verts_a618
-801aa7c4 op_verts_a618
-801aa7d0 op_verts_a618
-801afcb8 scene_prim_tag_dispatch
-801afb60 scene_prim_tag_dispatch
-801afb78 scene_prim_tag_dispatch
-801afb80 scene_prim_tag_dispatch
-801afb88 scene_prim_tag_dispatch
-801afb90 scene_prim_tag_dispatch
-801afb9c scene_prim_tag_dispatch
-801afba4 scene_prim_tag_dispatch
-801afbac scene_prim_tag_dispatch
-801afbc4 scene_prim_tag_dispatch
-801afbd8 scene_prim_tag_dispatch
-801afbe0 scene_prim_tag_dispatch
-801afbf8 scene_prim_tag_dispatch
-801afc1c scene_prim_tag_dispatch
-801afc28 scene_prim_tag_dispatch
-801afc34 scene_prim_tag_dispatch
-801afc58 scene_prim_tag_dispatch
-801afc64 scene_prim_tag_dispatch
-801afc7c scene_prim_tag_dispatch
-801afc90 scene_prim_tag_dispatch
-801afcd4 scene_prim_tag_dispatch
-801afcf8 scene_prim_tag_dispatch
-801afd1c scene_prim_tag_dispatch
-801a8f04 prim_emit_xform_a
-801a8f28 prim_emit_xform_a
-801a8f2c prim_emit_xform_a
-801a8f3c prim_emit_xform_a
-801a8f50 prim_emit_xform_a
-801a8f6c prim_emit_xform_a
-801a8f7c prim_emit_xform_a
-801a900c prim_emit_xform_a
-801a9074 prim_emit_xform_a
-801a9088 prim_emit_xform_a
-801a909c prim_emit_xform_a
-801a90ac prim_emit_xform_a
-801a90c0 prim_emit_xform_a
-801a90d4 prim_emit_xform_a
-801a9184 prim_emit_xform_a
-801a918c prim_emit_xform_a
-801a9194 prim_emit_xform_a
-801a9198 prim_emit_xform_a
-801a919c prim_emit_xform_a
-801a91cc prim_emit_xform_a
-801a9204 prim_emit_xform_b
-801a9228 prim_emit_xform_b
-801a922c prim_emit_xform_b
-801a923c prim_emit_xform_b
-801a9250 prim_emit_xform_b
-801a926c prim_emit_xform_b
-801a927c prim_emit_xform_b
-801a930c prim_emit_xform_b
-801a9374 prim_emit_xform_b
-801a9388 prim_emit_xform_b
-801a939c prim_emit_xform_b
-801a93ac prim_emit_xform_b
-801a93c0 prim_emit_xform_b
-801a93d4 prim_emit_xform_b
-801a94e0 prim_emit_xform_b
-801a94e8 prim_emit_xform_b
-801a94f0 prim_emit_xform_b
-801a94f4 prim_emit_xform_b
-801a94f8 prim_emit_xform_b
-801a9528 prim_emit_xform_b
 
 # Batch 56 (orch/w5/e05) — w3_e06 alias-body _cont resume rows. The
 # confirm_code_entry_cps body carries ~20 CPS continuation cases whose
@@ -7260,9 +6999,6 @@
 # cases in already-dispatched clean bodies (jt data-switches and
 # undispatched helpers excluded). Resume/entry PCs previously fell
 # back to generated alias bodies; rows route them to the clean sym.
-8013738c battle_intro_fsm_alias
-801373b0 battle_intro_fsm_alias
-80139de8 impact_fx_type_alias
 
 # devin-g — restore cd_kobj_param_copy (guest 0x8019E5CC, game/w5_e00.c):
 # faithful CPS transliteration (entry + copy-loop yield + jr-RA exit).
@@ -7787,5 +7523,3 @@
 80199a70 cd_mc_state_machine_cps
 80199a88 cd_mc_state_machine_cps
 80199aa4 cd_mc_state_machine_cps
-8017cad0 desc_ret_a2p6_c
-8017cad8 desc_ret_a2p6_c
