@@ -13006,23 +13006,36 @@ block_8019E38C:
  * covers the post-jal continuation exactly like the generated alias
  * dispatch. Faithful op/cycle transcription minus
  * debug/cosim/PGXP instrumentation. */
+enum OP_ROW4_TBL_FETCH_state {
+  OP_ROW4_TBL_FETCH_ENTRY = 0,   /* 0x801AEB24 — fresh dispatch entry / default */
+  OP_ROW4_TBL_FETCH_B801AEB24,
+  OP_ROW4_TBL_FETCH_B801AEB40,
+};
+
+static enum OP_ROW4_TBL_FETCH_state OP_ROW4_TBL_FETCH_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x801AEB24u: return OP_ROW4_TBL_FETCH_B801AEB24;
+  case 0x801AEB40u: return OP_ROW4_TBL_FETCH_B801AEB40;
+  default: return OP_ROW4_TBL_FETCH_ENTRY;
+  }
+}
+
 void op_row4_tbl_fetch(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-  if (cpu->pc != 0u) {
-      uint32_t _cont = cpu->pc; cpu->pc = 0;
-      switch (_cont) {
-          case 0x801AEB24u: goto block_801AEB24;
-          case 0x801AEB40u: goto block_801AEB40;
-          default: break;
-      }
-  }
 
     /* Address: 0x801AEB24, Size: 172 bytes, Blocks: 2 */
 
-block_801AEB24:
+  enum OP_ROW4_TBL_FETCH_state st;
+  st = OP_ROW4_TBL_FETCH_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+    case OP_ROW4_TBL_FETCH_ENTRY:
+    case OP_ROW4_TBL_FETCH_B801AEB24:
     if (psx_slice_block(cpu, 0x801AEB24u, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x801AEB24u);
     psx_cyc_step(cpu, 0x20000000u);
@@ -13043,7 +13056,7 @@ block_801AEB24:
     psx_check_interrupts_at(cpu, 0x801AD284u);
     cpu->pc = 0x801AD284u; return;  /* CPS jal -> noop_c (0x801AD284) */
 
-block_801AEB40:
+    case OP_ROW4_TBL_FETCH_B801AEB40:
     if (psx_slice_block(cpu, 0x801AEB40u, 36u, 0)) return;
     psx_icache_fetch(cpu, 0x801AEB40u);
     v1 = psx_cyc_load_word(cpu, gp + 76, 3, 0x10000000u);  /* 0x801AEB40: 0x8F83004C */
@@ -13115,4 +13128,6 @@ block_801AEB40:
     sp += 24;  /* 0x801AEBCC: 0x27BD0018 */
     psx_check_interrupts_at(cpu, jt_801AEBC8);
     cpu->pc = jt_801AEBC8; return;  /* CPS: jr $ra */
+    }
+  }
 }
