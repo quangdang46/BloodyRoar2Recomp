@@ -1496,16 +1496,16 @@ extern void ko_count_announce_alt_1014(void);
     ko_count_announce_alt_1014();
 }
 static void wrap_80151074(CPUState *cpu) {
-extern void ko_count_announce_cps(void);
-    ko_count_announce_cps();
+extern void ko_count_announce_b(void);
+    ko_count_announce_b();
 }
 static void wrap_8015113c(CPUState *cpu) {
 extern uint32_t confirm_bookkeeping(uint32_t battle_g);
     cpu->gpr[2] = (uint32_t)(confirm_bookkeeping(((uint32_t)cpu->gpr[4])));
 }
 static void wrap_80151300(CPUState *cpu) {
-extern void confirm_bookkeeping_cps(void);
-    confirm_bookkeeping_cps();
+extern void confirm_bookkeeping_alt(void);
+    confirm_bookkeeping_alt();
 }
 static void wrap_80151328(CPUState *cpu) {
 extern void battle_state_init(uint8_t *side0, uint8_t *side1, uint32_t battle_g);
@@ -3618,16 +3618,16 @@ extern void scriptop_bra_subops(void);
     scriptop_bra_subops();
 }
 static void wrap_801831e0(CPUState *cpu) {
-extern void scriptop_bra_cps(void);
-    scriptop_bra_cps();
+extern void scriptop_bra_piece(void);
+    scriptop_bra_piece();
 }
 static void wrap_80183248(CPUState *cpu) {
 extern uint32_t scriptop_bsr(uint32_t a0, uint32_t a1, uint8_t *ctx, uint32_t a3);
     cpu->gpr[2] = (uint32_t)(scriptop_bsr(((uint32_t)cpu->gpr[4]), ((uint32_t)cpu->gpr[5]), ((uint8_t *)guest_at(cpu->gpr[6])), ((uint32_t)cpu->gpr[7])));
 }
 static void wrap_80183418(CPUState *cpu) {
-extern void scriptop_bsr_cps(void);
-    scriptop_bsr_cps();
+extern void scriptop_bsr_entry(void);
+    scriptop_bsr_entry();
 }
 static void wrap_80183430(CPUState *cpu) {
 extern void scriptop_bsr_0x80183430(void);
@@ -3682,28 +3682,28 @@ extern void scriptop_wait_atk3_foe(void);
     scriptop_wait_atk3_foe();
 }
 static void wrap_80183964(CPUState *cpu) {
-extern uint32_t scriptop_wait_cps_80183964(void);
-    cpu->gpr[2] = (uint32_t)(scriptop_wait_cps_80183964());
+extern uint32_t scriptop_wait_80183964(void);
+    cpu->gpr[2] = (uint32_t)(scriptop_wait_80183964());
 }
 static void wrap_8018397c(CPUState *cpu) {
-extern uint32_t scriptop_wait_cps_8018397c(void);
-    cpu->gpr[2] = (uint32_t)(scriptop_wait_cps_8018397c());
+extern uint32_t scriptop_wait_8018397c(void);
+    cpu->gpr[2] = (uint32_t)(scriptop_wait_8018397c());
 }
 static void wrap_80183988(CPUState *cpu) {
-extern uint32_t scriptop_wait_cps_80183988(void);
-    cpu->gpr[2] = (uint32_t)(scriptop_wait_cps_80183988());
+extern uint32_t scriptop_wait_80183988(void);
+    cpu->gpr[2] = (uint32_t)(scriptop_wait_80183988());
 }
 static void wrap_80183a48(CPUState *cpu) {
-extern uint32_t scriptop_wait_cps_80183a48(void);
-    cpu->gpr[2] = (uint32_t)(scriptop_wait_cps_80183a48());
+extern uint32_t scriptop_wait_80183a48(void);
+    cpu->gpr[2] = (uint32_t)(scriptop_wait_80183a48());
 }
 static void wrap_80183a74(CPUState *cpu) {
-extern uint32_t scriptop_wait_cps_80183a74(void);
-    cpu->gpr[2] = (uint32_t)(scriptop_wait_cps_80183a74());
+extern uint32_t scriptop_wait_80183a74(void);
+    cpu->gpr[2] = (uint32_t)(scriptop_wait_80183a74());
 }
 static void wrap_80183aa4(CPUState *cpu) {
-extern uint32_t scriptop_wait_cps_80183aa4(void);
-    cpu->gpr[2] = (uint32_t)(scriptop_wait_cps_80183aa4());
+extern uint32_t scriptop_wait_80183aa4(void);
+    cpu->gpr[2] = (uint32_t)(scriptop_wait_80183aa4());
 }
 static void wrap_80183bd0(CPUState *cpu) {
 extern uint32_t scriptop_sflag(uint32_t a0, uint32_t a1, uint8_t *ctx, uint32_t a3);
@@ -3714,12 +3714,12 @@ extern uint32_t scriptop_chk(uint32_t a0, uint32_t a1, uint8_t *ctx, uint32_t a3
     cpu->gpr[2] = (uint32_t)(scriptop_chk(((uint32_t)cpu->gpr[4]), ((uint32_t)cpu->gpr[5]), ((uint8_t *)guest_at(cpu->gpr[6])), ((uint32_t)cpu->gpr[7])));
 }
 static void wrap_80183ce4(CPUState *cpu) {
-extern uint32_t scriptop_chk_cps_80183ce4(void);
-    cpu->gpr[2] = (uint32_t)(scriptop_chk_cps_80183ce4());
+extern uint32_t scriptop_chk_80183ce4(void);
+    cpu->gpr[2] = (uint32_t)(scriptop_chk_80183ce4());
 }
 static void wrap_80183cf0(CPUState *cpu) {
-extern uint32_t scriptop_chk_cps_80183cf0(void);
-    cpu->gpr[2] = (uint32_t)(scriptop_chk_cps_80183cf0());
+extern uint32_t scriptop_chk_80183cf0(void);
+    cpu->gpr[2] = (uint32_t)(scriptop_chk_80183cf0());
 }
 static void wrap_80183d0c(CPUState *cpu) {
 extern void scriptop_chk_state_bits(void);
@@ -4850,40 +4850,40 @@ extern uint32_t printf_core(uint32_t chan,const uint8_t *fmt,const uint32_t *arg
     cpu->gpr[2] = (uint32_t)(printf_core(((uint32_t)cpu->gpr[4]), ((const uint8_t *)guest_at(cpu->gpr[5])), ((const uint32_t *)guest_at(cpu->gpr[6]))));
 }
 static void wrap_8018e63c(CPUState *cpu) {
-extern uint32_t printf_cps_8018e63c(void);
-    cpu->gpr[2] = (uint32_t)(printf_cps_8018e63c());
+extern uint32_t printf_piece_8018e63c(void);
+    cpu->gpr[2] = (uint32_t)(printf_piece_8018e63c());
 }
 static void wrap_8018e64c(CPUState *cpu) {
-extern uint32_t printf_cps_8018e64c(void);
-    cpu->gpr[2] = (uint32_t)(printf_cps_8018e64c());
+extern uint32_t printf_piece_8018e64c(void);
+    cpu->gpr[2] = (uint32_t)(printf_piece_8018e64c());
 }
 static void wrap_8018e654(CPUState *cpu) {
-extern uint32_t printf_cps_8018e654(void);
-    cpu->gpr[2] = (uint32_t)(printf_cps_8018e654());
+extern uint32_t printf_piece_8018e654(void);
+    cpu->gpr[2] = (uint32_t)(printf_piece_8018e654());
 }
 static void wrap_8018e670(CPUState *cpu) {
-extern uint32_t printf_cps_8018e670(void);
-    cpu->gpr[2] = (uint32_t)(printf_cps_8018e670());
+extern uint32_t printf_piece_8018e670(void);
+    cpu->gpr[2] = (uint32_t)(printf_piece_8018e670());
 }
 static void wrap_8018e678(CPUState *cpu) {
-extern uint32_t printf_cps_8018e678(void);
-    cpu->gpr[2] = (uint32_t)(printf_cps_8018e678());
+extern uint32_t printf_piece_8018e678(void);
+    cpu->gpr[2] = (uint32_t)(printf_piece_8018e678());
 }
 static void wrap_8018e680(CPUState *cpu) {
-extern uint32_t printf_cps_8018e680(void);
-    cpu->gpr[2] = (uint32_t)(printf_cps_8018e680());
+extern uint32_t printf_piece_8018e680(void);
+    cpu->gpr[2] = (uint32_t)(printf_piece_8018e680());
 }
 static void wrap_8018e708(CPUState *cpu) {
-extern uint32_t printf_cps_8018e708(void);
-    cpu->gpr[2] = (uint32_t)(printf_cps_8018e708());
+extern uint32_t printf_piece_8018e708(void);
+    cpu->gpr[2] = (uint32_t)(printf_piece_8018e708());
 }
 static void wrap_8018e710(CPUState *cpu) {
-extern uint32_t printf_cps_8018e710(void);
-    cpu->gpr[2] = (uint32_t)(printf_cps_8018e710());
+extern uint32_t printf_piece_8018e710(void);
+    cpu->gpr[2] = (uint32_t)(printf_piece_8018e710());
 }
 static void wrap_8018e76c(CPUState *cpu) {
-extern uint32_t printf_cps_8018e76c(void);
-    cpu->gpr[2] = (uint32_t)(printf_cps_8018e76c());
+extern uint32_t printf_piece_8018e76c(void);
+    cpu->gpr[2] = (uint32_t)(printf_piece_8018e76c());
 }
 static void wrap_8018e774(CPUState *cpu) {
 extern uint32_t printf_flags_h_set(void);

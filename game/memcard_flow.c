@@ -1,4 +1,4 @@
-/* w3_e07.c — clean CPS ports for guest piece-entries
+/* memcard_flow.c — clean CPS ports for guest piece-entries
  * 0x80160008-0x80160514 (SLES_017.22_full_24.c) and
  * 0x80163744-0x80163780 (SLES_017.22_full_25.c).
  *

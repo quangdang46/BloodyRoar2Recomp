@@ -88,7 +88,7 @@ static uint32_t ao_jal(uint32_t fn, uint32_t link)
     }
 }
 
-/* printf_cps_body — faithful clean CPS transliteration of the generated
+/* printf_piece_body — faithful clean CPS transliteration of the generated
  * br2eu_func_8018E590 body (guest 0x8018E590-0x8018EC24, "printf_core"),
  * produced by game/gen_cps_clean.py and hand-verified block-for-block.
  * The nine guest addresses below are NOT standalone functions: they are
@@ -105,7 +105,7 @@ static uint32_t ao_jal(uint32_t fn, uint32_t link)
  * keeps 0x8018E670 mid-block inside block_8018E668): entering there runs
  * just the j-delay-slot `ori s3,s3,0x10` then rejoins block_8018E60C.
  * The label + _cont case below reproduce that split faithfully. */
-static void printf_cps_body(CPUState *cpu)
+static void printf_piece_body(CPUState *cpu)
 {
     /* Atomic port: cpu->pc selects only the nine fnmap piece entries;
      * continuation/resume PCs are covered by generated dispatch. */
@@ -1381,74 +1381,74 @@ block_8018EBF4:
 /* The nine CPS piece-entries. Each is a coroutine continuation of
  * printf_core (0x8018E590); all mutable state lives in cpu->gpr[]/guest
  * RAM so the body survives scheduler longjmps. */
-uint32_t printf_cps_8018e63c(void)
+uint32_t printf_piece_8018e63c(void)
 {
   CPUState *c = clean_cpu_state();
   if (!c) return 0;
-  printf_cps_body(c);
+  printf_piece_body(c);
   return c->gpr[2];
 }
 
-uint32_t printf_cps_8018e64c(void)
+uint32_t printf_piece_8018e64c(void)
 {
   CPUState *c = clean_cpu_state();
   if (!c) return 0;
-  printf_cps_body(c);
+  printf_piece_body(c);
   return c->gpr[2];
 }
 
-uint32_t printf_cps_8018e654(void)
+uint32_t printf_piece_8018e654(void)
 {
   CPUState *c = clean_cpu_state();
   if (!c) return 0;
-  printf_cps_body(c);
+  printf_piece_body(c);
   return c->gpr[2];
 }
 
-uint32_t printf_cps_8018e670(void)
+uint32_t printf_piece_8018e670(void)
 {
   CPUState *c = clean_cpu_state();
   if (!c) return 0;
-  printf_cps_body(c);
+  printf_piece_body(c);
   return c->gpr[2];
 }
 
-uint32_t printf_cps_8018e678(void)
+uint32_t printf_piece_8018e678(void)
 {
   CPUState *c = clean_cpu_state();
   if (!c) return 0;
-  printf_cps_body(c);
+  printf_piece_body(c);
   return c->gpr[2];
 }
 
-uint32_t printf_cps_8018e680(void)
+uint32_t printf_piece_8018e680(void)
 {
   CPUState *c = clean_cpu_state();
   if (!c) return 0;
-  printf_cps_body(c);
+  printf_piece_body(c);
   return c->gpr[2];
 }
 
-uint32_t printf_cps_8018e708(void)
+uint32_t printf_piece_8018e708(void)
 {
   CPUState *c = clean_cpu_state();
   if (!c) return 0;
-  printf_cps_body(c);
+  printf_piece_body(c);
   return c->gpr[2];
 }
 
-uint32_t printf_cps_8018e710(void)
+uint32_t printf_piece_8018e710(void)
 {
   CPUState *c = clean_cpu_state();
   if (!c) return 0;
-  printf_cps_body(c);
+  printf_piece_body(c);
   return c->gpr[2];
 }
 
-uint32_t printf_cps_8018e76c(void)
+uint32_t printf_piece_8018e76c(void)
 {
   CPUState *c = clean_cpu_state();
   if (!c) return 0;
-  printf_cps_body(c);
+  printf_piece_body(c);
   return c->gpr[2];
 }

@@ -1,6 +1,6 @@
 # Full source / function tree map — br2-recomp
 
-Generated: 2026-11-28T20:12:06+00:00 by `tools/tree_map.py`.
+Generated: 2026-11-28T20:49:19+00:00 by `tools/tree_map.py`.
 
 This is the coverage map for the clean-room reconstruction. `game/*.c` is the deliverable clean source; `generated/` is the read-only recompiler oracle/fallback; `src/clean_table.c` is the regenerated guest-address dispatch table.
 
@@ -8,12 +8,12 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 
 | Metric | Value |
 |---|---|
-| Clean-port units done | 2088 |
-| Clean-port units todo | 603 |
-| Coverage | 77.59% |
+| Clean-port units done | 2215 |
+| Clean-port units todo | 487 |
+| Coverage | 81.98% |
 | Load-bearing clean_cps.map rows | 518 |
 | game/*.c files | 61 |
-| game/*.c functions | 2266 |
+| game/*.c functions | 2277 |
 | renames.map entries | 1878 |
 | fnmap.c entries | 1899 |
 | clean_table wrappers | 2339 |
@@ -39,7 +39,7 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 
 | Band | Rows | Top owner files | Top clusters |
 |---|---|---|---|
-| 0x8012xxxx | 1 | w3_e00.c (1) | ptr_table_80122170 1 |
+| 0x8012xxxx | 1 | display_modes.c (1) | ptr_table_80122170 1 |
 | 0x8015xxxx | 12 | game.c (12) | cd_file_read_seq_cps 6; cd_chan_attr_issue_cps 6 |
 | 0x8019xxxx | 447 | recon_8019.c (371), cd.c (44), cd_irq_probe.c (32) | cd_response_process_cps 70; cd_mc_state_machine_cps 65; cd_cmd_issue_cps 53; cd_read_step_cb_cps 39; cd_result_wait_b_cps 37 |
 | 0x801Axxxx | 58 | cd_irq_probe.c (34), recon_8019.c (24) | cpst_801a2560 34; cd_chan_cmd_pump_cps 22; scene_prim_tag_dispatch 1; op_row4_tbl_fetch 1 |
@@ -48,65 +48,65 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 
 | File | LOC | Fns | Done | Todo | CPS rows | Top remaining clusters |
 |---|---|---|---|---|---|---|
-| recon_8019.c | 13119 | 30 | 17 | 366 | 395 | cd_response_process_cps 70; cd_mc_state_machine_cps 65; cd_cmd_issue_cps 53; cd_read_step_cb_cps 39 |
+| recon_8019.c | 13892 | 41 | 28 | 366 | 395 | cd_response_process_cps 70; cd_mc_state_machine_cps 65; cd_cmd_issue_cps 53; cd_read_step_cb_cps 39 |
 | cd_irq_probe.c | 3974 | 9 | 0 | 71 | 66 | cpst_801a2560 34; cpst_80198190 30; cpst_8019d508 1; cpst_8019b308 1 |
 | cd.c | 9201 | 320 | 318 | 2 | 44 | cd_intc_dispatch 20; cd_chan_slot_set 20; cd_response_pump 1; cd_timer_read_cps 1 |
 | game.c | 3061 | 86 | 84 | 12 | 12 | cd_file_read_seq_cps 6; cd_chan_attr_issue_cps 6 |
-| w2_e05.c | 772 | 12 | 0 | 12 | 0 |  |
-| w3_e07.c | 742 | 12 | 0 | 12 | 0 |  |
-| w2_e07.c | 2077 | 11 | 0 | 11 | 0 |  |
-| w3_e00.c | 124 | 10 | 0 | 10 | 1 | ptr_table_80122170 1 |
-| gfx_emit_p05.c | 1455 | 11 | 1 | 10 | 0 |  |
 | gfx_emit_p07.c | 105 | 9 | 0 | 9 | 0 |  |
-| w2_e00.c | 1102 | 9 | 0 | 9 | 0 |  |
-| w2_e02.c | 2482 | 9 | 0 | 9 | 0 |  |
-| w2_e09.c | 495 | 8 | 0 | 8 | 0 |  |
-| w4_e00.c | 568 | 8 | 0 | 8 | 0 |  |
-| w3_e01.c | 2580 | 6 | 0 | 6 | 0 |  |
 | gfx_emit_p01.c | 214 | 9 | 4 | 5 | 0 |  |
-| w3_e08.c | 342 | 5 | 0 | 5 | 0 |  |
 | w5_e00.c | 341 | 5 | 0 | 5 | 0 |  |
 | gfx_gpu_d01.c | 35 | 4 | 0 | 4 | 0 |  |
 | w2_e06.c | 64 | 4 | 0 | 4 | 0 |  |
-| w3_e02.c | 400 | 4 | 0 | 4 | 0 |  |
 | w5_e01.c | 491 | 4 | 0 | 4 | 0 |  |
-| w2_e04.c | 1039 | 3 | 0 | 3 | 0 |  |
 | w4_e02.c | 127 | 3 | 0 | 3 | 0 |  |
-| w3_e03.c | 384 | 2 | 0 | 2 | 0 |  |
-| w3_e04.c | 128 | 2 | 0 | 2 | 0 |  |
-| w4_e01.c | 270 | 2 | 0 | 2 | 0 |  |
-| gfx_emit_p06.c | 242 | 10 | 9 | 1 | 0 |  |
+| display_modes.c | 124 | 10 | 10 | 0 | 1 | ptr_table_80122170 1 |
 | recon_80137.c | 152 | 5 | 4 | 1 | 0 |  |
 | recon_80138.c | 1243 | 7 | 6 | 1 | 0 |  |
-| w2_e03.c | 399 | 1 | 0 | 1 | 0 |  |
-| w2_e08.c | 195 | 1 | 0 | 1 | 0 |  |
 | action.c | 1041 | 25 | 25 | 0 | 0 |  |
 | action_table.c | 61 | 4 | 4 | 0 | 0 |  |
 | ani.c | 272 | 10 | 10 | 0 | 0 |  |
 | battle.c | 19447 | 280 | 280 | 0 | 0 |  |
+| battle_fx.c | 2580 | 6 | 6 | 0 | 0 |  |
+| battle_state_tail.c | 128 | 2 | 2 | 0 | 0 |  |
 | bind.c | 2720 | 72 | 72 | 0 | 0 |  |
 | desc_leaf.c | 358 | 16 | 16 | 0 | 0 |  |
 | ev.c | 2952 | 35 | 35 | 0 | 0 |  |
 | fight.c | 365 | 13 | 13 | 0 | 0 |  |
+| fighter_fsm.c | 2481 | 9 | 9 | 0 | 0 |  |
 | fx_record_update.c | 434 | 2 | 2 | 0 | 0 |  |
 | gfx.c | 12445 | 292 | 292 | 0 | 0 |  |
 | gfx_emit_p00.c | 877 | 13 | 13 | 0 | 0 |  |
 | gfx_emit_p02.c | 116 | 9 | 9 | 0 | 0 |  |
 | gfx_emit_p03.c | 361 | 10 | 10 | 0 | 0 |  |
 | gfx_emit_p04.c | 163 | 12 | 12 | 0 | 0 |  |
+| gfx_emit_p05.c | 1455 | 11 | 11 | 0 | 0 |  |
+| gfx_emit_p06.c | 242 | 10 | 10 | 0 | 0 |  |
 | gfx_emit_p08.c | 106 | 9 | 9 | 0 | 0 |  |
 | gfx_emit_p09.c | 346 | 6 | 6 | 0 | 0 |  |
 | gfx_gpu_d02.c | 376 | 4 | 4 | 0 | 0 |  |
 | gfx_gpu_d03.c | 395 | 4 | 4 | 0 | 0 |  |
 | gfx_gpu_d06.c | 463 | 4 | 4 | 0 | 0 |  |
 | gfx_gpu_d07.c | 49 | 2 | 2 | 0 | 0 |  |
+| hitbox_xform.c | 1102 | 9 | 9 | 0 | 0 |  |
+| ko_count.c | 400 | 4 | 4 | 0 | 0 |  |
+| mc_poll_alt.c | 342 | 5 | 5 | 0 | 0 |  |
+| memcard_flow.c | 742 | 12 | 12 | 0 | 0 |  |
 | menu.c | 18429 | 311 | 311 | 0 | 0 |  |
+| post_battle_announce.c | 384 | 2 | 2 | 0 | 0 |  |
 | recon_8013.c | 3755 | 9 | 9 | 0 | 0 |  |
 | recon_8015.c | 7542 | 35 | 35 | 0 | 0 |  |
 | recon_8016.c | 763 | 2 | 2 | 0 | 0 |  |
 | recon_8017b.c | 458 | 3 | 3 | 0 | 0 |  |
 | resolve.c | 3459 | 41 | 41 | 0 | 0 |  |
 | save.c | 11624 | 355 | 355 | 0 | 0 |  |
+| scriptop_bra_subops.c | 399 | 1 | 1 | 0 | 0 |  |
+| scriptop_branch.c | 1039 | 3 | 3 | 0 | 0 |  |
+| scriptop_bsr_ret.c | 772 | 12 | 12 | 0 | 0 |  |
+| scriptop_chk_atk.c | 495 | 8 | 8 | 0 | 0 |  |
+| scriptop_chk_state.c | 195 | 1 | 1 | 0 | 0 |  |
+| scriptop_move_add.c | 270 | 2 | 2 | 0 | 0 |  |
+| scriptop_wait_atk.c | 568 | 8 | 8 | 0 | 0 |  |
+| scriptop_wait_chk.c | 2077 | 11 | 11 | 0 | 0 |  |
 | task_packet_transform.c | 675 | 7 | 7 | 0 | 0 |  |
 | vm.c | 1888 | 60 | 60 | 0 | 0 |  |
 
@@ -138,7 +138,7 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | 1 | cpst_8019b308 | cd_irq_probe.c | 0x8019B310-0x8019B310 |
 | 1 | cpst_8019d508 | cd_irq_probe.c | 0x8019D508-0x8019D508 |
 | 1 | op_row4_tbl_fetch | recon_8019.c | 0x801AEB40-0x801AEB40 |
-| 1 | ptr_table_80122170 | w3_e00.c | 0x80122170-0x80122170 |
+| 1 | ptr_table_80122170 | display_modes.c | 0x80122170-0x80122170 |
 | 1 | scene_prim_tag_dispatch | recon_8019.c | 0x801AFB24-0x801AFB24 |
 | 1 | vsync_wait_n_cps | cd.c | 0x8019A5D8-0x8019A5D8 |
 

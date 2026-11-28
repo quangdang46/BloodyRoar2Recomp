@@ -52,7 +52,7 @@ extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
  * generated `psx_check_interrupts_at(cpu, T); goto block_T` — the check
  * runs, then control leaves this host frame with cpu->pc = T so the
  * dispatcher resumes the generated alias body at that exact block. */
-static uint32_t printf_cps_dispatch(CPUState *cpu, uint32_t target)
+static uint32_t printf_tail_dispatch(CPUState *cpu, uint32_t target)
 {
   psx_check_interrupts_at(cpu, target);
   cpu->pc = target;
@@ -69,7 +69,7 @@ uint32_t printf_flags_h_set(void)
 {
   CPUState *cpu = clean_cpu_state();
   cpu->gpr[19] = cpu->gpr[19] | 0x0004;      /* delay: ori s3,s3,4 */
-  return printf_cps_dispatch(cpu, 0x8018E60Cu);
+  return printf_tail_dispatch(cpu, 0x8018E60Cu);
 }
 
 /* ======== 0x8018e77c ======== */
@@ -81,7 +81,7 @@ uint32_t printf_flags_l_set(void)
 {
   CPUState *cpu = clean_cpu_state();
   cpu->gpr[19] = cpu->gpr[19] | 0x0001;      /* delay: ori s3,s3,1 */
-  return printf_cps_dispatch(cpu, 0x8018E60Cu);
+  return printf_tail_dispatch(cpu, 0x8018E60Cu);
 }
 
 /* ======== 0x8018e784 ======== */
@@ -100,7 +100,7 @@ uint32_t printf_arg_byte(void)
   cpu->gpr[2]  = br2_ld8(cpu->gpr[17] - 4);  /* v0 = lbu -4(s1) */
   cpu->gpr[30] = cpu->gpr[0];                /* s8 = 0 (move fp,zero) */
   br2_st8(cpu->gpr[29] + 16, (uint8_t)cpu->gpr[2]); /* delay: sb v0,16(sp) */
-  return printf_cps_dispatch(cpu, 0x8018E9FCu);
+  return printf_tail_dispatch(cpu, 0x8018E9FCu);
 }
 
 /* ======== 0x8018e7a0 ======== */
@@ -237,5 +237,5 @@ uint32_t printf_arg_hex(void)
   cpu->gpr[17] = cpu->gpr[17] + 4;           /* s1 += 4 */
   cpu->gpr[3]  = br2_ld32(cpu->gpr[17] - 4); /* v1 = lw -4(s1) */
   cpu->gpr[5]  = 16;                         /* a1 = 16 (base) */
-  return printf_cps_dispatch(cpu, 0x8018E958u);
+  return printf_tail_dispatch(cpu, 0x8018E958u);
 }

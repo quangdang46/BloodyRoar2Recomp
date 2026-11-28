@@ -1,4 +1,4 @@
-/* w3_e03.c — clean CPS ports of announce/bookkeeping piece-entries
+/* post_battle_announce.c — clean CPS ports of announce/bookkeeping piece-entries
  * (guest 0x80151074 / 0x80151300 / 0x80151494-0x80151968,
  * SLES_017.22_full_16.c + SLES_017.22_full_17.c).
  *
@@ -89,7 +89,7 @@ static uint32_t ao_jal(uint32_t fn, uint32_t link)
 }
 
 
-/* ======== 0x80151074 — ko_count_announce_cps ========
+/* ======== 0x80151074 — ko_count_announce_b ========
  * Clean CPS twin of ko_count_announce (guest 0x80150F04, menu.c) covering
  * the overlapping-alias piece-entries of the KO/count announce body
  * (SLES_017.22_full_16.c, 568 bytes / 27 blocks). Guest alias entries
@@ -101,7 +101,7 @@ static uint32_t ao_jal(uint32_t fn, uint32_t link)
  * is intentionally NOT a case here. Faithful op-by-op transliteration of
  * generated br2eu_func_80150F04 / br2eu_psx_alias_body_80150F04. */
 
-/* ======== 0x80151300 — confirm_bookkeeping_cps ========
+/* ======== 0x80151300 — confirm_bookkeeping_alt ========
  * Clean CPS twin of confirm_bookkeeping (guest 0x8015113C) covering the
  * two overlapping-alias piece-entries of the confirm/bookkeeping body
  * (SLES_017.22_full_17.c, 492 bytes / 22 blocks): 0x80151300 writes a
@@ -110,7 +110,7 @@ static uint32_t ao_jal(uint32_t fn, uint32_t link)
  * every continuation/branch block leader. Parent entry 0x8015113C keeps
  * its own clean port and is not a case here. Faithful to generated
  * br2eu_func_8015113C / br2eu_psx_alias_body_8015113C. */
-void confirm_bookkeeping_cps(void)
+void confirm_bookkeeping_alt(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;

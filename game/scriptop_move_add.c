@@ -1,4 +1,4 @@
-/* w4_e01.c — clean CPS ports for guest piece-entries
+/* scriptop_move_add.c — clean CPS ports for guest piece-entries
  * 0x80184620-0x801846E0 (SLES_017.22_full_39.c, alias body of
  * scriptop_move 0x8018444C) and 0x80184758-0x801847F0 (alias body of
  * scriptop_add 0x80184710).
