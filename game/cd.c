@@ -582,33 +582,14 @@ void cd_timer_read_cps(void)
 {
   extern void psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
   CPUState *c = clean_cpu_state();
-  uint32_t pc;
   if (!c) return;
-  pc = c->pc;
-  if (pc != 0u) {
-    c->pc = 0;
-    switch (pc) {
-    case 0x8019A518u: goto bA518;
-    case 0x8019A53Cu: goto bA53C;
-    case 0x8019A484u: goto bA484;
-    case 0x8019A4A4u: goto bA4A4;
-    case 0x8019A4C0u: goto bA4C0;
-    case 0x8019A4D0u: goto bA4D0;
-    case 0x8019A4DCu: goto bA4DC;
-    case 0x8019A4E4u: goto bA4E4;
-    case 0x8019A4FCu: goto bA4FC;
-    case 0x8019A504u: goto bA504;
-    case 0x8019A50Cu: goto bA50C;
-    case 0x8019A510u: goto bA510;
-    case 0x8019A54Cu: goto bA54C;
-    case 0x8019A56Cu: goto bA56C;
-    case 0x8019A584u: goto bA584;
-    case 0x8019A59Cu: goto bA59C;
-    case 0x8019A5C0u: goto bA5C0;
-    case 0x8019A5C4u: goto bA5C4;
-    default: break;
-    }
-  }
+  /* ATOMIC port (devin-ap): cpu->pc switch dropped; both vsync_wait_n jals
+   * run synchronously through cd_jal (which drives vsync_wait_n_cps /
+   * generated per its registration). Internal edges are gotos; the A56C
+   * sign-flip poll is an irqcheck spin on the hardware counter — IRQs
+   * are serviced inside psx_check_interrupts_at. Entry row (0x8019A460)
+   * stays in clean_cps.map; continuation resumes fall through to
+   * generated per-block coverage. */
 
   /* block_8019A460 — entry: resolve p_cnt/p_tick cells, frame, s0 = *p_cnt */
   if (psx_slice_block(c, 0x8019A460u, 9u, 0)) return;
@@ -779,7 +760,10 @@ bA510:
   psx_cyc_step(c, 0x15u);
   c->gpr[4] = c->gpr[2];                         /* a0 = v0 */
   psx_check_interrupts_at(c, 0x8019A5D8u);
-  c->pc = 0x8019A5D8u; return;                   /* CPS jal -> vsync_wait_n_cps */
+  (void)cd_jal(0x8019A5D8u, 0x8019A518u);      /* jal vsync_wait_n_cps */
+  if (br2_bail_pending()) return;
+  psx_check_interrupts_at(c, 0x8019A518u);
+  goto bA518;
 
 bA518:
   /* post-wait: s0 = *(*0x801bcca8); a0 = *0x801bdde0 + 1 (delay);
@@ -805,7 +789,10 @@ bA518:
   psx_cyc_step(c, 0x10u);
   c->gpr[4] = c->gpr[4] + 1u;                    /* a0++ */
   psx_check_interrupts_at(c, 0x8019A5D8u);
-  c->pc = 0x8019A5D8u; return;                   /* CPS jal -> vsync_wait_n_cps */
+  (void)cd_jal(0x8019A5D8u, 0x8019A53Cu);      /* jal vsync_wait_n_cps */
+  if (br2_bail_pending()) return;
+  psx_check_interrupts_at(c, 0x8019A53Cu);
+  goto bA53C;
 
 bA53C:
   /* if !(s0 & 0x00400000) -> A584 (skip sign-flip wait) */
@@ -1035,23 +1022,13 @@ void vsync_wait_n_cps(void)
 {
   extern void psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
   CPUState *c = clean_cpu_state();
-  uint32_t pc;
   if (!c) return;
-  pc = c->pc;
-  if (pc != 0u) {
-    c->pc = 0;
-    switch (pc) {
-    case 0x8019A62Cu: goto bA62C;
-    case 0x8019A634u: goto bA634;
-    case 0x8019A640u: goto bA640;
-    case 0x8019A5FCu: goto bA5FC;
-    case 0x8019A600u: goto bA600;
-    case 0x8019A620u: goto bA620;
-    case 0x8019A648u: goto bA648;
-    case 0x8019A660u: goto bA660;
-    default: break;
-    }
-  }
+  /* ATOMIC port (devin-ap): cpu->pc switch dropped; the three timeout jals
+   * run synchronously through cd_jal, internal edges are plain gotos, and
+   * the frame-count wait stays a bounded irqcheck spin (vblank IRQs are
+   * serviced inside psx_check_interrupts_at exactly like generated). The
+   * entry row (0x8019A5D8) stays in clean_cps.map; continuation resumes
+   * fall through to generated per-block coverage. */
 
   /* block_8019A5D8 — entry: frame, ctr = a1<<15 spill, frame poll */
   if (psx_slice_block(c, 0x8019A5D8u, 9u, 0)) return;
@@ -1123,7 +1100,10 @@ bA620:
   psx_cyc_step(c, 0x10u);
   c->gpr[4] += 23352u;                           /* a0 = 0x80125B38 */
   psx_check_interrupts_at(c, 0x80197AD0u);
-  c->pc = 0x80197AD0u; return;                   /* CPS jal -> cd_str_print */
+  (void)cd_jal(0x80197AD0u, 0x8019A62Cu);       /* jal cd_str_print */
+  if (br2_bail_pending()) return;
+  psx_check_interrupts_at(c, 0x8019A62Cu);
+  goto bA62C;
 
 bA62C:
   /* a0 = 0 (delay); jal bios_table_tramp (B0/0x5b) */
@@ -1136,7 +1116,10 @@ bA62C:
   psx_cyc_step(c, 0x11u);
   c->gpr[4] = c->gpr[0];                         /* a0 = zero */
   psx_check_interrupts_at(c, 0x80199FE0u);
-  c->pc = 0x80199FE0u; return;                   /* CPS jal -> bios_table_tramp */
+  (void)cd_jal(0x80199FE0u, 0x8019A634u);       /* jal bios_table_tramp */
+  if (br2_bail_pending()) return;
+  psx_check_interrupts_at(c, 0x8019A634u);
+  goto bA634;
 
 bA634:
   /* a0 = 3; a1 = 0 (delay); jal bios_kobj_tramp (C0/0x0a) */
@@ -1150,7 +1133,10 @@ bA634:
   psx_cyc_step(c, 0x21u);
   c->gpr[5] = c->gpr[0];                         /* a1 = zero */
   psx_check_interrupts_at(c, 0x8019A670u);
-  c->pc = 0x8019A670u; return;                   /* CPS jal -> bios_kobj_tramp */
+  (void)cd_jal(0x8019A670u, 0x8019A640u);       /* jal bios_kobj_tramp */
+  if (br2_bail_pending()) return;
+  psx_check_interrupts_at(c, 0x8019A640u);
+  goto bA640;
 
 bA640:
   /* post-kobj: j epilogue */
@@ -1527,21 +1513,11 @@ uint32_t cd_irq_init_seq(void)
 {
   extern void psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
   CPUState *c = clean_cpu_state();
-  uint32_t pc;
   if (!c) return 0;
-  pc = c->pc;
-  if (pc != 0u && pc != 0x8019A87Cu) {
-    switch (pc) {
-    case 0x8019A884u: goto b884;
-    case 0x8019A88Cu: goto b88C;
-    case 0x8019A8A4u: goto b8A4;
-    case 0x8019A8B0u: goto b8B0;
-    case 0x8019A8C0u: goto b8C0;
-    case 0x8019A8D0u: goto b8D0;
-    case 0x8019A8D8u: goto b8D8;
-    default: break;
-    }
-  }
+  /* ATOMIC port (devin-ap): cpu->pc switch dropped — straight-line jal
+   * chain runs synchronously through cd_jal; internal edges are gotos.
+   * Entry row (0x8019A87C) stays in clean_cps.map; continuation resumes
+   * fall through to generated per-block coverage. */
   /* block_8019A87C — entry: branch on (v0 == 0) */
   if (c->gpr[2] == c->gpr[0]) {
     psx_check_interrupts_at(c, 0x8019A88Cu);
@@ -1553,8 +1529,10 @@ uint32_t cd_irq_init_seq(void)
 b884:
   c->gpr[31] = 0x8019A88Cu;
   psx_check_interrupts_at(c, 0x8019A8ECu);
-  c->pc = 0x8019A8ECu;
-  return c->gpr[2];
+  (void)cd_jal(0x8019A8ECu, 0x8019A88Cu);
+  if (br2_bail_pending()) return c->gpr[2];
+  psx_check_interrupts_at(c, 0x8019A88Cu);
+  goto b88C;
 
 b88C:
   c->gpr[16] = 0x801c0000u;
@@ -1564,16 +1542,20 @@ b88C:
   br2_st32(c->gpr[16], c->gpr[2]);           /* sw v0,0(s0) */
   c->gpr[31] = 0x8019A8A4u;
   psx_check_interrupts_at(c, 0x8019AD80u);
-  c->pc = 0x8019AD80u;
-  return c->gpr[2];
+  (void)cd_jal(0x8019AD80u, 0x8019A8A4u);
+  if (br2_bail_pending()) return c->gpr[2];
+  psx_check_interrupts_at(c, 0x8019A8A4u);
+  goto b8A4;
 
 b8A4:
   c->gpr[2] = 1u;
   br2_st16(c->gpr[16] - 60u, (uint16_t)c->gpr[2]); /* sh v0,-60(s0) */
   c->gpr[31] = 0x8019A8B0u;
   psx_check_interrupts_at(c, 0x8019AE10u);
-  c->pc = 0x8019AE10u;
-  return c->gpr[2];
+  (void)cd_jal(0x8019AE10u, 0x8019A8B0u);
+  if (br2_bail_pending()) return c->gpr[2];
+  psx_check_interrupts_at(c, 0x8019A8B0u);
+  goto b8B0;
 
 b8B0:
   c->gpr[3] = 0x801c0000u;
@@ -1581,8 +1563,10 @@ b8B0:
   br2_st32(c->gpr[3] + 20u, c->gpr[2]);      /* sw v0,20(v1) */
   c->gpr[31] = 0x8019A8C0u;
   psx_check_interrupts_at(c, 0x8019AF30u);
-  c->pc = 0x8019AF30u;
-  return c->gpr[2];
+  (void)cd_jal(0x8019AF30u, 0x8019A8C0u);
+  if (br2_bail_pending()) return c->gpr[2];
+  psx_check_interrupts_at(c, 0x8019A8C0u);
+  goto b8C0;
 
 b8C0:
   c->gpr[4] = 0x801c0000u;
@@ -1590,15 +1574,19 @@ b8C0:
   br2_st32(c->gpr[4] + 4u, c->gpr[2]);       /* sw v0,4(a0) */
   c->gpr[31] = 0x8019A8D0u;
   psx_check_interrupts_at(c, 0x8019AD48u);
-  c->pc = 0x8019AD48u;
-  return c->gpr[2];
+  (void)cd_jal(0x8019AD48u, 0x8019A8D0u);
+  if (br2_bail_pending()) return c->gpr[2];
+  psx_check_interrupts_at(c, 0x8019A8D0u);
+  goto b8D0;
 
 b8D0:
   c->gpr[31] = 0x8019A8D8u;
   c->gpr[16] = c->gpr[16] - 60u;            /* delay-slot: s0 -= 60 */
   psx_check_interrupts_at(c, 0x8018E310u);
-  c->pc = 0x8018E310u;
-  return c->gpr[2];
+  (void)cd_jal(0x8018E310u, 0x8019A8D8u);
+  if (br2_bail_pending()) return c->gpr[2];
+  psx_check_interrupts_at(c, 0x8019A8D8u);
+  goto b8D8;
 
 b8D8:
   c->gpr[2] = c->gpr[16];                    /* v0 = s0 */
@@ -1626,25 +1614,13 @@ uint32_t cd_response_pump(void)
 {
   extern void psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
   CPUState *c = clean_cpu_state();
-  uint32_t pc;
   if (!c) return 0;
-  pc = c->pc;
-  if (pc != 0u && pc != 0x801979F8u) {
-    switch (pc) {
-    case 0x80197A2Cu: goto bA2C;
-    case 0x80197A34u: goto bA34;
-    case 0x80197A40u: goto bA40;
-    case 0x80197A48u: goto bA48;
-    case 0x80197A5Cu: goto bA5C;
-    case 0x80197A6Cu: goto bA6C;
-    case 0x80197A70u: goto bA70;
-    case 0x80197A78u: goto bA78;
-    case 0x80197A8Cu: goto bA8C;
-    case 0x80197A9Cu: goto bA9C;
-    case 0x80197AA4u: goto bAA4;
-    default: break;
-    }
-  }
+  /* ATOMIC port (devin-ap): the cpu->pc continuation switch is dropped —
+   * every intra-function edge is a plain goto and every jal/jalr runs
+   * synchronously through cd_jal + br2_clean_call_drive. The entry row in
+   * clean_cps.map (0x801979F8) is kept so dispatch still lands here flag-1;
+   * IRQ resumes at internal addrs fall through to generated per-block
+   * coverage, exactly like the devin-ao atomic ports. */
 
   /* block_801979F8 — entry: build frame, load state int8_t */
   c->gpr[2]  = 0x801c0000u;
@@ -1665,8 +1641,10 @@ uint32_t cd_response_pump(void)
 bA2C:
   c->gpr[31] = 0x80197A34u;                    /* jal link */
   psx_check_interrupts_at(c, 0x80196370u);
-  c->pc = 0x80196370u;                         /* tail-call cd_response_process */
-  return c->gpr[2];
+  (void)cd_jal(0x80196370u, 0x80197A34u);      /* call cd_response_process */
+  if (br2_bail_pending()) return c->gpr[2];
+  psx_check_interrupts_at(c, 0x80197A34u);
+  goto bA34;
 
 bA34:
   c->gpr[16] = c->gpr[2];                      /* s0 = status (v0) */
@@ -1695,7 +1673,10 @@ bA5C:
   c->gpr[31] = 0x80197A6Cu;                    /* jalr link */
   { uint32_t _jt = c->gpr[2];                  /* handlerA fn-ptr */
     psx_check_interrupts_at(c, _jt);
-    c->pc = _jt; return c->gpr[2]; }           /* jalr -> handlerA */
+    (void)cd_jal(_jt, 0x80197A6Cu);
+    if (br2_bail_pending()) return c->gpr[2];
+    psx_check_interrupts_at(c, 0x80197A6Cu);
+    goto bA6C; }
 
 bA6C:
   c->gpr[2] = c->gpr[16] & 2u;                 /* v0 = s0&2 */
@@ -1720,7 +1701,10 @@ bA8C:
   c->gpr[31] = 0x80197A9Cu;                    /* jalr link */
   { uint32_t _jt = c->gpr[2];                  /* handlerB fn-ptr */
     psx_check_interrupts_at(c, _jt);
-    c->pc = _jt; return c->gpr[2]; }           /* jalr -> handlerB */
+    (void)cd_jal(_jt, 0x80197A9Cu);
+    if (br2_bail_pending()) return c->gpr[2];
+    psx_check_interrupts_at(c, 0x80197A9Cu);
+    goto bA9C; }
 
 bA9C:
   psx_check_interrupts_at(c, 0x80197A2Cu);

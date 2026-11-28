@@ -7016,17 +7016,6 @@
 
 # GENERATED_ONLY restoration — bbbd6966 collateral rows
 801979f8 cd_response_pump
-80197a2c cd_response_pump
-80197a34 cd_response_pump
-80197a40 cd_response_pump
-80197a48 cd_response_pump
-80197a5c cd_response_pump
-80197a6c cd_response_pump
-80197a70 cd_response_pump
-80197a78 cd_response_pump
-80197a8c cd_response_pump
-80197a9c cd_response_pump
-80197aa4 cd_response_pump
 
 # GENERATED_ONLY restoration — bbbd6966 collateral rows
 
@@ -7037,33 +7026,7 @@
 
 # GENERATED_ONLY restoration — bbbd6966 collateral rows
 8019a460 cd_timer_read_cps
-8019a484 cd_timer_read_cps
-8019a4a4 cd_timer_read_cps
-8019a4c0 cd_timer_read_cps
-8019a4d0 cd_timer_read_cps
-8019a4dc cd_timer_read_cps
-8019a4e4 cd_timer_read_cps
-8019a4fc cd_timer_read_cps
-8019a504 cd_timer_read_cps
-8019a50c cd_timer_read_cps
-8019a510 cd_timer_read_cps
-8019a518 cd_timer_read_cps
-8019a53c cd_timer_read_cps
-8019a54c cd_timer_read_cps
-8019a56c cd_timer_read_cps
-8019a584 cd_timer_read_cps
-8019a59c cd_timer_read_cps
-8019a5c0 cd_timer_read_cps
-8019a5c4 cd_timer_read_cps
 8019a5d8 vsync_wait_n_cps
-8019a5fc vsync_wait_n_cps
-8019a600 vsync_wait_n_cps
-8019a620 vsync_wait_n_cps
-8019a62c vsync_wait_n_cps
-8019a634 vsync_wait_n_cps
-8019a640 vsync_wait_n_cps
-8019a648 vsync_wait_n_cps
-8019a660 vsync_wait_n_cps
 
 # GENERATED_ONLY restoration — bbbd6966 collateral rows
 8019a8ec cd_intc_dispatch
@@ -7110,28 +7073,7 @@
 8019abe4 cd_chan_slot_set
 8019b310 cpst_8019b308
 8019d500 cd_seek_complete_poll_cps
-8019d524 cd_seek_complete_poll_cps
-8019d538 cd_seek_complete_poll_cps
-8019d540 cd_seek_complete_poll_cps
-8019d550 cd_seek_complete_poll_cps
-8019d558 cd_seek_complete_poll_cps
-8019d560 cd_seek_complete_poll_cps
-8019d570 cd_seek_complete_poll_cps
-8019d578 cd_seek_complete_poll_cps
-8019d580 cd_seek_complete_poll_cps
-8019d588 cd_seek_complete_poll_cps
-8019d590 cd_seek_complete_poll_cps
 8019e330 cd_mode_apply_seq_cps
-8019e348 cd_mode_apply_seq_cps
-8019e350 cd_mode_apply_seq_cps
-8019e358 cd_mode_apply_seq_cps
-8019e360 cd_mode_apply_seq_cps
-8019e364 cd_mode_apply_seq_cps
-8019e36c cd_mode_apply_seq_cps
-8019e374 cd_mode_apply_seq_cps
-8019e37c cd_mode_apply_seq_cps
-8019e384 cd_mode_apply_seq_cps
-8019e38c cd_mode_apply_seq_cps
 801a0660 cd_chan_cmd_pump_cps
 801a069c cd_chan_cmd_pump_cps
 801a06b4 cd_chan_cmd_pump_cps
@@ -7530,13 +7472,6 @@
 # Entry + 7 CPS continuation/branch-target blocks re-enter the same body;
 # 0x8019A8DC is the NEXT function (stays generated).
 8019a87c cd_irq_init_seq
-8019a884 cd_irq_init_seq
-8019a88c cd_irq_init_seq
-8019a8a4 cd_irq_init_seq
-8019a8b0 cd_irq_init_seq
-8019a8c0 cd_irq_init_seq
-8019a8d0 cd_irq_init_seq
-8019a8d8 cd_irq_init_seq
 
 # cpst_80198190 (guest 0x80198190) — CD file-table lookup helper, 30 blocks.
 # Re-registered after bbbd6966 band retirement; reached via call_guest()
