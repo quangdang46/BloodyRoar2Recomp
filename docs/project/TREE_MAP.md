@@ -1,6 +1,6 @@
 # Full source / function tree map — br2-recomp
 
-Generated: 2026-11-28T21:37:22+00:00 by `tools/tree_map.py`.
+Generated: 2026-11-28T22:25:54+00:00 by `tools/tree_map.py`.
 
 This is the coverage map for the clean-room reconstruction. `game/*.c` is the deliverable clean source; `generated/` is the read-only recompiler oracle/fallback; `src/clean_table.c` is the regenerated guest-address dispatch table.
 
@@ -8,15 +8,15 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 
 | Metric | Value |
 |---|---|
-| Clean-port units done | 2223 |
-| Clean-port units todo | 471 |
-| Coverage | 82.52% |
-| Load-bearing clean_cps.map rows | 519 |
-| game/*.c files | 61 |
-| game/*.c functions | 2279 |
-| renames.map entries | 1878 |
-| fnmap.c entries | 1901 |
-| clean_table wrappers | 2340 |
+| Clean-port units done | 2228 |
+| Clean-port units todo | 493 |
+| Coverage | 81.88% |
+| Load-bearing clean_cps.map rows | 650 |
+| game/*.c files | 62 |
+| game/*.c functions | 2299 |
+| renames.map entries | 1880 |
+| fnmap.c entries | 1903 |
+| clean_table wrappers | 2470 |
 | generated br2eu_func_* unique | 3876 |
 | generated alias bodies unique | 0 |
 | generated dispatch case labels | 0 |
@@ -41,7 +41,7 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 |---|---|---|---|
 | 0x8012xxxx | 1 | display_modes.c (1) | ptr_table_80122170 1 |
 | 0x8015xxxx | 2 | game.c (2) | cd_file_read_seq_b 1; cd_chan_attr_issue 1 |
-| 0x8019xxxx | 458 | recon_8019.c (371), cd.c (55), cd_irq_probe.c (32) | cd_response_process_cps 70; cd_mc_state_machine_cps 65; cd_cmd_issue_cps 53; cd_read_step_cb_cps 39; cd_result_wait_b_cps 37 |
+| 0x8019xxxx | 589 | recon_8019.c (371), cd.c (164), cd_irq_probe.c (32), cd_cps_tail.c (22) | cd_response_process_cps 70; cd_mc_state_machine_cps 65; cd_cmd_issue_cps 53; cd_job_exec 50; cd_job_poll 43 |
 | 0x801Axxxx | 58 | cd_irq_probe.c (34), recon_8019.c (24) | cpst_801a2560 34; cd_chan_cmd_pump_cps 22; scene_prim_tag_dispatch 1; op_row4_tbl_fetch 1 |
 
 ## game/*.c file map
@@ -49,8 +49,9 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | File | LOC | Fns | Done | Todo | CPS rows | Top remaining clusters |
 |---|---|---|---|---|---|---|
 | recon_8019.c | 13892 | 41 | 28 | 366 | 395 | cd_response_process_cps 70; cd_mc_state_machine_cps 65; cd_cmd_issue_cps 53; cd_read_step_cb_cps 39 |
+| cd.c | 11703 | 326 | 326 | 0 | 164 | cd_job_exec 50; cd_job_poll 43; cd_intc_dispatch 20; cd_chan_slot_set 20 |
 | cd_irq_probe.c | 3974 | 9 | 0 | 71 | 66 | cpst_801a2560 34; cpst_80198190 30; cpst_8019d508 1; cpst_8019b308 1 |
-| cd.c | 9419 | 321 | 321 | 0 | 55 | cd_intc_dispatch 20; cd_chan_slot_set 20; cd_dma_chan_reset 11; cd_response_pump 1 |
+| cd_cps_tail.c | 719 | 15 | 0 | 22 | 22 | cpst_80199bc8 3; cpst_80199cf0 3; cpst_80199c0c 2; cpst_80199c78 2 |
 | gfx_emit_p07.c | 105 | 9 | 0 | 9 | 0 |  |
 | gfx_emit_p01.c | 214 | 9 | 4 | 5 | 0 |  |
 | w5_e00.c | 341 | 5 | 0 | 5 | 0 |  |
@@ -117,6 +118,8 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | 70 | cd_response_process_cps | recon_8019.c | 0x80196370-0x801968B8 |
 | 65 | cd_mc_state_machine_cps | recon_8019.c | 0x80199440-0x80199AA4 |
 | 53 | cd_cmd_issue_cps | recon_8019.c | 0x80196E14-0x801971F8 |
+| 50 | cd_job_exec | cd.c | 0x8019EB00-0x8019ED94 |
+| 43 | cd_job_poll | cd.c | 0x8019E798-0x8019EA84 |
 | 39 | cd_read_step_cb_cps | recon_8019.c | 0x801985C4-0x80198824 |
 | 37 | cd_result_wait_b_cps | recon_8019.c | 0x80196B4C-0x80196DE4 |
 | 34 | cpst_801a2560 | cd_irq_probe.c | 0x801A2560-0x801A27C0 |
@@ -128,7 +131,13 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | 20 | cd_chan_slot_set | cd.c | 0x8019AABC-0x8019ABE4 |
 | 20 | cd_intc_dispatch | cd.c | 0x8019A8EC-0x8019AA9C |
 | 18 | cd_read_poll_cps | recon_8019.c | 0x80198E2C-0x80198F10 |
+| 16 | cd_cb7_run | cd.c | 0x8019AF7C-0x8019B0D8 |
 | 11 | cd_dma_chan_reset | cd.c | 0x8019B7E0-0x8019B88C |
+| 3 | cpst_80199bc8 | cd_cps_tail.c | 0x80199BC8-0x80199BF0 |
+| 3 | cpst_80199cf0 | cd_cps_tail.c | 0x80199CF0-0x80199D44 |
+| 2 | cpst_80199c0c | cd_cps_tail.c | 0x80199C0C-0x80199C14 |
+| 2 | cpst_80199c78 | cd_cps_tail.c | 0x80199C78-0x80199C8C |
+| 2 | cpst_80199c94 | cd_cps_tail.c | 0x80199C94-0x80199CB0 |
 | 1 | cd_chan_attr_issue | game.c | 0x8015607C-0x8015607C |
 | 1 | cd_file_read_seq_b | game.c | 0x801565EC-0x801565EC |
 | 1 | cd_irq_init_seq | cd.c | 0x8019A87C-0x8019A87C |
@@ -136,6 +145,16 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | 1 | cd_response_pump | cd.c | 0x801979F8-0x801979F8 |
 | 1 | cd_seek_complete_poll_cps | recon_8019.c | 0x8019D500-0x8019D500 |
 | 1 | cd_timer_read_b | cd.c | 0x8019A460-0x8019A460 |
+| 1 | cpst_80199b10 | cd_cps_tail.c | 0x80199B10-0x80199B10 |
+| 1 | cpst_80199b30 | cd_cps_tail.c | 0x80199B30-0x80199B30 |
+| 1 | cpst_80199b74 | cd_cps_tail.c | 0x80199B74-0x80199B74 |
+| 1 | cpst_80199b9c | cd_cps_tail.c | 0x80199B9C-0x80199B9C |
+| 1 | cpst_80199bb8 | cd_cps_tail.c | 0x80199BB8-0x80199BB8 |
+| 1 | cpst_80199c30 | cd_cps_tail.c | 0x80199C30-0x80199C30 |
+| 1 | cpst_80199c50 | cd_cps_tail.c | 0x80199C50-0x80199C50 |
+| 1 | cpst_80199c54 | cd_cps_tail.c | 0x80199C54-0x80199C54 |
+| 1 | cpst_80199ccc | cd_cps_tail.c | 0x80199CCC-0x80199CCC |
+| 1 | cpst_80199d4c | cd_cps_tail.c | 0x80199D4C-0x80199D4C |
 | 1 | cpst_8019b308 | cd_irq_probe.c | 0x8019B310-0x8019B310 |
 | 1 | cpst_8019d508 | cd_irq_probe.c | 0x8019D508-0x8019D508 |
 | 1 | op_row4_tbl_fetch | recon_8019.c | 0x801AEB40-0x801AEB40 |

@@ -7601,3 +7601,23 @@
 80199d30 cpst_80199cf0
 80199d44 cpst_80199cf0
 80199d4c cpst_80199d4c
+
+# cd_cb7_run — guest 0x8019AF7C CD DMA-done INTC handler coroutine
+# (16 blocks). Entry + all 15 continuation addrs; IRQ-interruptible
+# mid-flight so every _cont block PC must route to the clean CPS body.
+8019af7c cd_cb7_run
+8019afbc cd_cb7_run
+8019afd0 cd_cb7_run
+8019afd8 cd_cb7_run
+8019afdc cd_cb7_run
+8019afe8 cd_cb7_run
+8019aff0 cd_cb7_run
+8019b01c cd_cb7_run
+8019b024 cd_cb7_run
+8019b034 cd_cb7_run
+8019b058 cd_cb7_run
+8019b07c cd_cb7_run
+8019b090 cd_cb7_run
+8019b0a4 cd_cb7_run
+8019b0cc cd_cb7_run
+8019b0d8 cd_cb7_run
