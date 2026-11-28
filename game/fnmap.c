@@ -258,6 +258,7 @@ extern void cd_cmd_rec_init(void);
 extern void cd_cmd_rec_scan(void);
 extern void cd_cmd_reset_wrap(void);
 extern void cd_cmd_retry(void);
+extern void cd_cmd_rx_state_default(void);
 extern void cd_cmd_sequence(void);
 extern void cd_cmd_state_commit(void);
 extern void cd_cmd_state_reset(void);
@@ -308,6 +309,7 @@ extern void cd_file_open_wait(void);
 extern void cd_file_pump(void);
 extern void cd_file_read_seq(void);
 extern void cd_file_rec_find(void);
+extern void cd_file_rec_lookup(void);
 extern void cd_file_record_lookup(void);
 extern void cd_fileop_dispatch(void);
 extern void cd_fileop_forward(void);
@@ -3327,6 +3329,7 @@ const Br2FnEnt fn_table[] = {
   { 0x80197e08, (void *)cd_strncmp12_eq },
   { 0x80197e28, (void *)cd_dir_scan },
   { 0x801980ec, (void *)cd_file_rec_find },
+  { 0x80198190, (void *)cd_file_rec_lookup },
   { 0x8019842c, (void *)cd_file_load_sync },
   { 0x801984a0, (void *)cd_strcmp },
   { 0x80198510, (void *)cd_strncmp },
@@ -3560,6 +3563,7 @@ const Br2FnEnt fn_table[] = {
   { 0x801a248c, (void *)dev_stat_bit1_wait },
   { 0x801a24c0, (void *)cd_ctx_set_28_34 },
   { 0x801a24dc, (void *)op_tag_dispatch },
+  { 0x801a2560, (void *)cd_cmd_rx_state_default },
   { 0x801a27d0, (void *)cd_extent_len },
   { 0x801a2808, (void *)cd_cmd_rec_arm_extent },
   { 0x801a2d7c, (void *)cd_ctx_cmd_submit },

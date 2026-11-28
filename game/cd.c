@@ -7147,17 +7147,9 @@ void cd_dir_entry_store(uint32_t a0,uint32_t a1)
 /* ======== 0x8019d508 ======== */
 
 
-/* cd_seek_step — trace; delegate to generated 0x8019D508 (TestEvent IRQ-poll spin needs deferred CD coroutine). */
-int32_t cd_seek_step(uint32_t a0,uint32_t a1)
-{
-  CDFN(CDFN_SEEK_STEP,a0);
-  /* IRQ-poll spin on TestEvent(0x801bde38) — DeliverEvent needs the deferred
-   * CD coroutine resumed on IRQ, which a clean-C spin cannot drive. Delegate
-   * to generated (same contract as cd_seek_complete_poll 0x8019d500). */
-  return (int32_t)call_guest4(0x8019d508u,a0,a1,
-                              clean_cpu_state()->gpr[6],
-                              clean_cpu_state()->gpr[7]);
-}
+/* cd_seek_step — the 0x8019D508 mid-entry coroutine is now the clean CPS
+ * port cd_seek_step in recon_8019.c (clean_cps.map row 8019d508); the old
+ * call_guest4 delegate is removed. C callers reach it via dispatch. */
 
 /* ======== 0x8019b8a4 ======== */
 
