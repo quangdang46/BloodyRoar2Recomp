@@ -1,4 +1,4 @@
-/* w2_e08.c — clean CPS ports of scriptop_chk state-bit condition
+/* scriptop_chk_state.c — clean CPS ports of scriptop_chk state-bit condition
  * piece-entries (guest 0x80183D0C-0x80183DA8 + shared tails
  * 0x80183D50/0x80183DB0/0x80183DBC/0x80183FE4/0x80184358,
  * SLES_017.22_full_39.c, alias body br2eu_psx_alias_body_80183C30).

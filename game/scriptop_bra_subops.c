@@ -1,4 +1,4 @@
-/* w2_e03.c — clean CPS ports of the ScriptVM Bra (op01) sub-operation
+/* scriptop_bra_subops.c — clean CPS ports of the ScriptVM Bra (op01) sub-operation
  * pieces (guest 0x80183008-0x8018310C + shared tails to 0x8018322C,
  * SLES_017.22_full_38.c, inside the 0x80182F48 coroutine body).
  *

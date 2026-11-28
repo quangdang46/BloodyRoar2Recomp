@@ -1,4 +1,4 @@
-/* w3_e08.c — clean CPS ports of shared-body alias/piece entries
+/* mc_poll_alt.c — clean CPS ports of shared-body alias/piece entries
  * (worktree orch/w3/e08).
  *
  * All eleven assigned addrs are CPS piece-entries / overlapping-alias

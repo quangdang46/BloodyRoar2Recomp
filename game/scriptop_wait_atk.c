@@ -1,4 +1,4 @@
-/* w4_e00.c — clean CPS ports of scriptop_wait / scriptop_chk
+/* scriptop_wait_atk.c — clean CPS ports of scriptop_wait / scriptop_chk
  * piece-entry groups (SLES_017.22_full_38.c / _full_39.c, alias bodies
  * br2eu_psx_alias_body_80183664 / _80183C30).
  *

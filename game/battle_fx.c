@@ -410,7 +410,7 @@ static void impact_fx_run(CPUState *cpu, uint32_t entry)
 
 /* Address: 0x80138CEC, Size: 1740 bytes, Blocks: 49 — head piece
  * (prologue + first type dispatch), formerly recon_8013.c
- * impact_fx_update_cps blocks 0x80138CEC/0x80138D34. */
+ * impact_fx_update_impl blocks 0x80138CEC/0x80138D34. */
 
 block_80138CEC:
     sp -= 64;  /* 0x80138CEC: 0x27BDFFC0 */
@@ -2310,10 +2310,10 @@ void impact_fx_type_alias(void)
   impact_fx_run(cpu, cpu->pc);
 }
 
-/* impact_fx_update_cps — fnmap entry 0x80138CEC via battle.c's
+/* impact_fx_update_impl — fnmap entry 0x80138CEC via battle.c's
  * impact_fx_update(int) C-ABI shim (direct C call: cpu->pc is stale, so
  * the entry is explicit, never cpu->pc). */
-void impact_fx_update_cps(void)
+void impact_fx_update_impl(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;

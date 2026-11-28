@@ -1,4 +1,4 @@
-/* w2_e00.c — clean CPS ports of anim/script/render-boundary piece-entries
+/* hitbox_xform.c — clean CPS ports of anim/script/render-boundary piece-entries
  * (guest 0x801800A4-0x80181F18, SLES_017.22_full_37.c).
  *
  * All eight addrs are CPS split-piece entries/continuations of logical
