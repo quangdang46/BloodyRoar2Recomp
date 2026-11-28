@@ -12293,37 +12293,66 @@ block_801921A4:
  * psx_slice_block/psx_check_interrupts_at kept; cpu->pc resume-switch
  * and CPS jal tail-dispatch contract preserved. Rows in
  * clean_cps.map route entry + continuations here. */
+enum CD_READ_POLL_CPS_state {
+  CD_READ_POLL_CPS_ENTRY = 0,   /* 0x80198E2C — fresh dispatch entry / default */
+  CD_READ_POLL_CPS_B80198E2C,
+  CD_READ_POLL_CPS_B80198E5C,
+  CD_READ_POLL_CPS_B80198E64,
+  CD_READ_POLL_CPS_B80198E7C,
+  CD_READ_POLL_CPS_B80198E8C,
+  CD_READ_POLL_CPS_B80198E94,
+  CD_READ_POLL_CPS_B80198EAC,
+  CD_READ_POLL_CPS_B80198EB4,
+  CD_READ_POLL_CPS_B80198EC0,
+  CD_READ_POLL_CPS_B80198EC4,
+  CD_READ_POLL_CPS_B80198ECC,
+  CD_READ_POLL_CPS_B80198EDC,
+  CD_READ_POLL_CPS_B80198EE4,
+  CD_READ_POLL_CPS_B80198EEC,
+  CD_READ_POLL_CPS_B80198EF4,
+  CD_READ_POLL_CPS_B80198F04,
+  CD_READ_POLL_CPS_B80198F0C,
+  CD_READ_POLL_CPS_B80198F10,
+};
+
+static enum CD_READ_POLL_CPS_state CD_READ_POLL_CPS_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80198E64u: return CD_READ_POLL_CPS_B80198E64;
+  case 0x80198E94u: return CD_READ_POLL_CPS_B80198E94;
+  case 0x80198EB4u: return CD_READ_POLL_CPS_B80198EB4;
+  case 0x80198EF4u: return CD_READ_POLL_CPS_B80198EF4;
+  case 0x80198E5Cu: return CD_READ_POLL_CPS_B80198E5C;
+  case 0x80198E7Cu: return CD_READ_POLL_CPS_B80198E7C;
+  case 0x80198E8Cu: return CD_READ_POLL_CPS_B80198E8C;
+  case 0x80198EACu: return CD_READ_POLL_CPS_B80198EAC;
+  case 0x80198EC0u: return CD_READ_POLL_CPS_B80198EC0;
+  case 0x80198EC4u: return CD_READ_POLL_CPS_B80198EC4;
+  case 0x80198ECCu: return CD_READ_POLL_CPS_B80198ECC;
+  case 0x80198EDCu: return CD_READ_POLL_CPS_B80198EDC;
+  case 0x80198EE4u: return CD_READ_POLL_CPS_B80198EE4;
+  case 0x80198EECu: return CD_READ_POLL_CPS_B80198EEC;
+  case 0x80198F04u: return CD_READ_POLL_CPS_B80198F04;
+  case 0x80198F0Cu: return CD_READ_POLL_CPS_B80198F0C;
+  case 0x80198F10u: return CD_READ_POLL_CPS_B80198F10;
+  default: return CD_READ_POLL_CPS_ENTRY;
+  }
+}
+
 void cd_read_poll_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80198E64u: goto block_80198E64;
-            case 0x80198E94u: goto block_80198E94;
-            case 0x80198EB4u: goto block_80198EB4;
-            case 0x80198EF4u: goto block_80198EF4;
-            case 0x80198E5Cu: goto block_80198E5C;
-            case 0x80198E7Cu: goto block_80198E7C;
-            case 0x80198E8Cu: goto block_80198E8C;
-            case 0x80198EACu: goto block_80198EAC;
-            case 0x80198EC0u: goto block_80198EC0;
-            case 0x80198EC4u: goto block_80198EC4;
-            case 0x80198ECCu: goto block_80198ECC;
-            case 0x80198EDCu: goto block_80198EDC;
-            case 0x80198EE4u: goto block_80198EE4;
-            case 0x80198EECu: goto block_80198EEC;
-            case 0x80198F04u: goto block_80198F04;
-            case 0x80198F0Cu: goto block_80198F0C;
-            case 0x80198F10u: goto block_80198F10;
-            default: break;
-        }
-    }
     /* Address: 0x80198E2C, Size: 260 bytes, Blocks: 18 */
 
-block_80198E2C:
+  enum CD_READ_POLL_CPS_state st;
+  st = CD_READ_POLL_CPS_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+    case CD_READ_POLL_CPS_ENTRY:
+    case CD_READ_POLL_CPS_B80198E2C:
     if (psx_slice_block(cpu, 0x80198E2Cu, 12u, 0)) return;
     psx_icache_fetch(cpu, 0x80198E2Cu);
     psx_cyc_step(cpu, 0x20000000u);
@@ -12355,7 +12384,8 @@ block_80198E2C:
     cpu->write_word(sp + 16, s0);  /* 0x80198E58: 0xAFB00010 */
     /* fall through to block_80198E5C */
 
-block_80198E5C:
+    st = CD_READ_POLL_CPS_B80198E5C; break;
+    case CD_READ_POLL_CPS_B80198E5C:
     if (psx_slice_block(cpu, 0x80198E5Cu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198E5Cu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -12367,7 +12397,7 @@ block_80198E5C:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return;  /* CPS jal -> cpst_8019a460 */
 
-block_80198E64:
+    case CD_READ_POLL_CPS_B80198E64:
     if (psx_slice_block(cpu, 0x80198E64u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x80198E64u);
     v1 = psx_cyc_load_word(cpu, s1, 3, 0x20000u);  /* 0x80198E64: 0x8E230000 */
@@ -12385,12 +12415,13 @@ block_80198E64:
     s0 = -1;  /* 0x80198E78: 0x2410FFFF */
     if (cond_80198E74) {
         psx_check_interrupts_at(cpu, 0x80198EC4u);
-        goto block_80198EC4;  /* taken */
+        st = CD_READ_POLL_CPS_B80198EC4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198E7Cu);
     }
 
-block_80198E7C:
+    st = CD_READ_POLL_CPS_B80198E7C; break;
+    case CD_READ_POLL_CPS_B80198E7C:
     if (psx_slice_block(cpu, 0x80198E7Cu, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198E7Cu);
     v0 = psx_cyc_load_word(cpu, s1 + -8, 2, 0x20000u);  /* 0x80198E7C: 0x8E22FFF8 */
@@ -12404,12 +12435,13 @@ block_80198E7C:
     /* nop */  /* 0x80198E88: 0x00000000 */
     if (cond_80198E84) {
         psx_check_interrupts_at(cpu, 0x80198EACu);
-        goto block_80198EAC;  /* taken */
+        st = CD_READ_POLL_CPS_B80198EAC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198E8Cu);
     }
 
-block_80198E8C:
+    st = CD_READ_POLL_CPS_B80198E8C; break;
+    case CD_READ_POLL_CPS_B80198E8C:
     if (psx_slice_block(cpu, 0x80198E8Cu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198E8Cu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -12421,7 +12453,7 @@ block_80198E8C:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return;  /* CPS jal -> cpst_8019a460 */
 
-block_80198E94:
+    case CD_READ_POLL_CPS_B80198E94:
     if (psx_slice_block(cpu, 0x80198E94u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x80198E94u);
     v1 = psx_cyc_load_word(cpu, s1 + -4, 3, 0x20000u);  /* 0x80198E94: 0x8E23FFFC */
@@ -12439,12 +12471,13 @@ block_80198E94:
     /* nop */  /* 0x80198EA8: 0x00000000 */
     if (cond_80198EA4) {
         psx_check_interrupts_at(cpu, 0x80198EC0u);
-        goto block_80198EC0;  /* taken */
+        st = CD_READ_POLL_CPS_B80198EC0; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198EACu);
     }
 
-block_80198EAC:
+    st = CD_READ_POLL_CPS_B80198EAC; break;
+    case CD_READ_POLL_CPS_B80198EAC:
     if (psx_slice_block(cpu, 0x80198EACu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EACu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -12456,7 +12489,7 @@ block_80198EAC:
     psx_check_interrupts_at(cpu, 0x80198908u);
     cpu->pc = 0x80198908u; return;  /* CPS jal -> cd_read_open (0x80198908) */
 
-block_80198EB4:
+    case CD_READ_POLL_CPS_B80198EB4:
     if (psx_slice_block(cpu, 0x80198EB4u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EB4u);
     s0 = psx_cyc_load_word(cpu, s1 + -28, 16, 0x20000u);  /* 0x80198EB4: 0x8E30FFE4 */
@@ -12465,15 +12498,16 @@ block_80198EB4:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x80198EBC: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x80198EC4u);
-    goto block_80198EC4;  /* j */
+    st = CD_READ_POLL_CPS_B80198EC4; break;  /* j */
 
-block_80198EC0:
+    case CD_READ_POLL_CPS_B80198EC0:
     if (psx_slice_block(cpu, 0x80198EC0u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EC0u);
     s0 = psx_cyc_load_word(cpu, s1 + -8, 16, 0x20000u);  /* 0x80198EC0: 0x8E30FFF8 */
     /* fall through to block_80198EC4 */
 
-block_80198EC4:
+    st = CD_READ_POLL_CPS_B80198EC4; break;
+    case CD_READ_POLL_CPS_B80198EC4:
     if (psx_slice_block(cpu, 0x80198EC4u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EC4u);
     psx_cyc_step(cpu, 0x80001u);
@@ -12483,12 +12517,13 @@ block_80198EC4:
     a0 = 1;  /* 0x80198EC8: 0x24040001 */
     if (cond_80198EC4) {
         psx_check_interrupts_at(cpu, 0x80198EECu);
-        goto block_80198EEC;  /* taken */
+        st = CD_READ_POLL_CPS_B80198EEC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198ECCu);
     }
 
-block_80198ECC:
+    st = CD_READ_POLL_CPS_B80198ECC; break;
+    case CD_READ_POLL_CPS_B80198ECC:
     if (psx_slice_block(cpu, 0x80198ECCu, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198ECCu);
     v0 = psx_cyc_load_word(cpu, s2, 2, 0x40000u);  /* 0x80198ECC: 0x8E420000 */
@@ -12502,12 +12537,13 @@ block_80198ECC:
     /* nop */  /* 0x80198ED8: 0x00000000 */
     if (cond_80198ED4) {
         psx_check_interrupts_at(cpu, 0x80198EE4u);
-        goto block_80198EE4;  /* taken */
+        st = CD_READ_POLL_CPS_B80198EE4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198EDCu);
     }
 
-block_80198EDC:
+    st = CD_READ_POLL_CPS_B80198EDC; break;
+    case CD_READ_POLL_CPS_B80198EDC:
     if (psx_slice_block(cpu, 0x80198EDCu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EDCu);
     psx_cyc_step(cpu, 0x10001u);
@@ -12518,12 +12554,13 @@ block_80198EDC:
     /* nop */  /* 0x80198EE0: 0x00000000 */
     if (cond_80198EDC) {
         psx_check_interrupts_at(cpu, 0x80198E5Cu);
-        goto block_80198E5C;  /* taken */
+        st = CD_READ_POLL_CPS_B80198E5C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198EE4u);
     }
 
-block_80198EE4:
+    st = CD_READ_POLL_CPS_B80198EE4; break;
+    case CD_READ_POLL_CPS_B80198EE4:
     if (psx_slice_block(cpu, 0x80198EE4u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EE4u);
     psx_cyc_step(cpu, 0x10000u);
@@ -12533,12 +12570,13 @@ block_80198EE4:
     a0 = 1;  /* 0x80198EE8: 0x24040001 */
     if (cond_80198EE4) {
         psx_check_interrupts_at(cpu, 0x80198E5Cu);
-        goto block_80198E5C;  /* taken */
+        st = CD_READ_POLL_CPS_B80198E5C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198EECu);
     }
 
-block_80198EEC:
+    st = CD_READ_POLL_CPS_B80198EEC; break;
+    case CD_READ_POLL_CPS_B80198EEC:
     if (psx_slice_block(cpu, 0x80198EECu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EECu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -12550,7 +12588,7 @@ block_80198EEC:
     psx_check_interrupts_at(cpu, 0x80195D44u);
     cpu->pc = 0x80195D44u; return;  /* CPS jal -> cd_result_wait_b_fwd (0x80195D44) */
 
-block_80198EF4:
+    case CD_READ_POLL_CPS_B80198EF4:
     if (psx_slice_block(cpu, 0x80198EF4u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EF4u);
     v0 = psx_cyc_load_word(cpu, s2, 2, 0x40000u);  /* 0x80198EF4: 0x8E420000 */
@@ -12564,12 +12602,13 @@ block_80198EF4:
     v0 = s0;  /* 0x80198F00: 0x02001021 */
     if (cond_80198EFC) {
         psx_check_interrupts_at(cpu, 0x80198F10u);
-        goto block_80198F10;  /* taken */
+        st = CD_READ_POLL_CPS_B80198F10; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198F04u);
     }
 
-block_80198F04:
+    st = CD_READ_POLL_CPS_B80198F04; break;
+    case CD_READ_POLL_CPS_B80198F04:
     if (psx_slice_block(cpu, 0x80198F04u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198F04u);
     psx_cyc_step(cpu, 0x10001u);
@@ -12579,19 +12618,21 @@ block_80198F04:
     s0 = 1;  /* 0x80198F08: 0x24100001 */
     if (cond_80198F04) {
         psx_check_interrupts_at(cpu, 0x80198F10u);
-        goto block_80198F10;  /* taken */
+        st = CD_READ_POLL_CPS_B80198F10; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198F0Cu);
     }
 
-block_80198F0C:
+    st = CD_READ_POLL_CPS_B80198F0C; break;
+    case CD_READ_POLL_CPS_B80198F0C:
     if (psx_slice_block(cpu, 0x80198F0Cu, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80198F0Cu);
     psx_cyc_step(cpu, 0x10005u);
     v0 = s0;  /* 0x80198F0C: 0x02001021 */
     /* fall through to block_80198F10 */
 
-block_80198F10:
+    st = CD_READ_POLL_CPS_B80198F10; break;
+    case CD_READ_POLL_CPS_B80198F10:
     if (psx_slice_block(cpu, 0x80198F10u, 8u, 0)) return;
     psx_icache_fetch(cpu, 0x80198F10u);
     ra = psx_cyc_load_word(cpu, sp + 36, 31, 0x20000000u);  /* 0x80198F10: 0x8FBF0024 */
@@ -12608,6 +12649,8 @@ block_80198F10:
     sp += 40;  /* 0x80198F2C: 0x27BD0028 */
     psx_check_interrupts_at(cpu, jt_80198F28);
     cpu->pc = jt_80198F28; return;  /* CPS: jr $ra */
+    }
+  }
 }
 
 /* ======== cd_seek_complete_poll_cps (guest 0x8019d500) ========
