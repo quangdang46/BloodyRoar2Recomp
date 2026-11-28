@@ -963,6 +963,7 @@
 80190fd0 cd_gpu_call_34
 
 801980ec cd_file_rec_find
+80198190 cd_file_rec_lookup
 
 801914e8 cd_gpu_rect_draw
 
@@ -2137,6 +2138,7 @@
 8018e300 cpu_critical_enter
 8018e310 cpu_critical_exit
 801a27d0 cd_extent_len
+801a2560 cd_cmd_rx_state_default
 801aae08 gte_xform_packet
 801864dc part_skin_emit
 801b0db8 scene_node_walk

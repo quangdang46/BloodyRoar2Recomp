@@ -232,8 +232,6 @@ extern void cd_chan_reset_b(void);
 extern void cd_chan_reset_fwd(void);
 extern void cd_chan_reset_seq(void);
 extern void cd_chan_slot_set(void);
-extern void cd_job_exec(void);
-extern void cd_job_poll(void);
 extern void cd_channel_init(void);
 extern void cd_channel_init_seq(void);
 extern void cd_channel_main_init(void);
@@ -260,6 +258,7 @@ extern void cd_cmd_rec_init(void);
 extern void cd_cmd_rec_scan(void);
 extern void cd_cmd_reset_wrap(void);
 extern void cd_cmd_retry(void);
+extern void cd_cmd_rx_state_default(void);
 extern void cd_cmd_sequence(void);
 extern void cd_cmd_state_commit(void);
 extern void cd_cmd_state_reset(void);
@@ -310,6 +309,7 @@ extern void cd_file_open_wait(void);
 extern void cd_file_pump(void);
 extern void cd_file_read_seq(void);
 extern void cd_file_rec_find(void);
+extern void cd_file_rec_lookup(void);
 extern void cd_file_record_lookup(void);
 extern void cd_fileop_dispatch(void);
 extern void cd_fileop_forward(void);
@@ -346,6 +346,8 @@ extern void cd_init_stage_b(void);
 extern void cd_intc_busy_read(void);
 extern void cd_intc_dispatch(void);
 extern void cd_irq_init_seq(void);
+extern void cd_job_exec(void);
+extern void cd_job_poll(void);
 extern void cd_job_result(void);
 extern void cd_job_slot_alloc(void);
 extern void cd_job_slots_reset(void);
@@ -3327,6 +3329,7 @@ const Br2FnEnt fn_table[] = {
   { 0x80197e08, (void *)cd_strncmp12_eq },
   { 0x80197e28, (void *)cd_dir_scan },
   { 0x801980ec, (void *)cd_file_rec_find },
+  { 0x80198190, (void *)cd_file_rec_lookup },
   { 0x8019842c, (void *)cd_file_load_sync },
   { 0x801984a0, (void *)cd_strcmp },
   { 0x80198510, (void *)cd_strncmp },
@@ -3479,8 +3482,8 @@ const Br2FnEnt fn_table[] = {
   { 0x8019e680, (void *)cd_chan_block_boot },
   { 0x8019e6f0, (void *)cd_block7_init },
   { 0x8019e730, (void *)cd_job_start_e },
-  { 0x8019ea98, (void *)cd_chan_job_submit },
   { 0x8019e798, (void *)cd_job_poll },
+  { 0x8019ea98, (void *)cd_chan_job_submit },
   { 0x8019eb00, (void *)cd_job_exec },
   { 0x8019eda8, (void *)cd_file_open_wait },
   { 0x8019ef30, (void *)cd_pending_release },
@@ -3560,6 +3563,7 @@ const Br2FnEnt fn_table[] = {
   { 0x801a248c, (void *)dev_stat_bit1_wait },
   { 0x801a24c0, (void *)cd_ctx_set_28_34 },
   { 0x801a24dc, (void *)op_tag_dispatch },
+  { 0x801a2560, (void *)cd_cmd_rx_state_default },
   { 0x801a27d0, (void *)cd_extent_len },
   { 0x801a2808, (void *)cd_cmd_rec_arm_extent },
   { 0x801a2d7c, (void *)cd_ctx_cmd_submit },
