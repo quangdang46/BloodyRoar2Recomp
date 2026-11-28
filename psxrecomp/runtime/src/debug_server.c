@@ -8180,6 +8180,40 @@ static void handle_clean_fallback_stats(int id, const char *json)
     snprintf(buf + p, sizeof(buf) - p, "]}");
     send_fmt("%s", buf);
 }
+/* gen_fallback_full — full-range per-addr histogram of every dispatch
+ * clean_try_dispatch declined (any guest addr, lifetime counts, sorted
+ * desc). Optional "count" caps emitted rows (default 512, max 16384).
+ * Complements the CD-band-scoped clean_fallback_stats ring. */
+extern uint32_t psx_gen_fallback_full_dump(uint32_t *addrs, uint64_t *counts,
+                                           uint32_t cap, uint64_t *total_out,
+                                           uint64_t *dropped_out);
+static void handle_gen_fallback_full(int id, const char *json)
+{
+    uint32_t cap = (uint32_t)json_get_int(json, "count", 512);
+    if (cap > 16384) cap = 16384;
+    if (cap < 1) cap = 1;
+    uint32_t *addrs = (uint32_t *)malloc((size_t)cap * 4);
+    uint64_t *counts = (uint64_t *)malloc((size_t)cap * 8);
+    if (!addrs || !counts) { free(addrs); free(counts); send_err(id, "oom"); return; }
+    uint64_t total = 0, dropped = 0;
+    uint32_t distinct = psx_gen_fallback_full_dump(addrs, counts, cap, &total, &dropped);
+    size_t buf_sz = 256 + (size_t)(distinct < cap ? distinct : cap) * 48;
+    char *buf = (char *)malloc(buf_sz);
+    if (!buf) { free(addrs); free(counts); send_err(id, "oom"); return; }
+    size_t pos = 0;
+    uint32_t emitted = distinct < cap ? distinct : cap;
+    pos += snprintf(buf + pos, buf_sz - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"dropped\":%llu,"
+                    "\"distinct\":%u,\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)dropped, distinct);
+    for (uint32_t i = 0; i < emitted; i++) {
+        pos += snprintf(buf + pos, buf_sz - pos, "%s{\"a\":\"0x%08X\",\"n\":%llu}",
+                        i ? "," : "", addrs[i], (unsigned long long)counts[i]);
+    }
+    pos += snprintf(buf + pos, buf_sz - pos, "]}");
+    debug_server_send_line(buf);
+    free(buf); free(addrs); free(counts);
+}
 static void handle_clean_trace(int id, const char *json)
 {
     (void)json;
@@ -15185,6 +15219,7 @@ static const CmdEntry s_commands[] = {
     { "clean_trace",       handle_clean_trace },
     { "clean_stats",       handle_clean_stats },
     { "clean_fallback_stats", handle_clean_fallback_stats },
+    { "gen_fallback_full", handle_gen_fallback_full },
     { "bios_svc_trace",    handle_bios_svc_trace },
     { "clear_input",       handle_clear_input },
     { "input_route_clear", handle_input_route_clear },

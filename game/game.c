@@ -498,7 +498,7 @@ extern void guest_bzero(uint32_t,int);
  * BSS 0x801ceef0..0x801ff650 zeroed; guest_bzero = memset;
  * then guest_main (main); trap(1) on return.
  * ================================================================== */
-static void guest_start(void)
+void guest_start(void)
 {
     /* Faithful _start (disasm 0x80126178-0x8012621c, delay slots incl.):
      *   BSS clear 0x801CEEF0..0x801FF650 (sw $zero loop, bss_end exclusive)

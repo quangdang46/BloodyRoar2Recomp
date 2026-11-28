@@ -5094,6 +5094,24 @@ void cd_pending_args_pump(void)
   DB32(0x801fefa0) = DB32(0x801fefa4);
 }
 
+/* cd_queue_a_mark — guest 0x801A0B10: DB32(0x801fef90) = 1 (queue-A
+ * head slot mark), delay-slot v0 = 0, jr ra. Returns 0.
+ * Disasm generated/SLES_017.22_full_49.c br2eu_func_801A0B10. */
+uint32_t cd_queue_a_mark(void)
+{
+  DB32(0x801fef90) = 1;
+  return 0;
+}
+
+/* cd_queue_b_mark — guest 0x801A0B60: DB32(0x801fefa0) = 1 (queue-B
+ * head slot mark), delay-slot v0 = 0, jr ra. Returns 0.
+ * Disasm generated/SLES_017.22_full_49.c br2eu_func_801A0B60. */
+uint32_t cd_queue_b_mark(void)
+{
+  DB32(0x801fefa0) = 1;
+  return 0;
+}
+
 /* cd_queue_a_status — queue-A status: s0 = q90 + q94*2 + q98*4 + q9c*8
  * (busy-poll until nonzero), drains 4 args via cd_seek_state_machine
  * (0x801fef80..8c), FIFO-clears queue A, returns s0>>1 (sra).
