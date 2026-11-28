@@ -80,25 +80,10 @@ void scriptop_chk_state_bits(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80183D0Cu: goto block_80183D0C;
-            case 0x80183D24u: goto block_80183D24;
-            case 0x80183D3Cu: goto block_80183D3C;
-            case 0x80183D48u: goto block_80183D48;
-            case 0x80183D50u: goto block_80183D50;
-            case 0x80183D64u: goto block_80183D64;
-            case 0x80183D80u: goto block_80183D80;
-            case 0x80183D9Cu: goto block_80183D9C;
-            case 0x80183DA8u: goto block_80183DA8;
-            case 0x80183DB0u: goto block_80183DB0;
-            case 0x80183DBCu: goto block_80183DBC;
-            case 0x80183FE4u: goto block_80183FE4;
-            case 0x80184358u: goto block_80184358;
-            default: break;
-        }
-    }
+    /* Atomic port: cpu->pc continuation switch dropped — the only
+     * fnmap piece entry is 0x80183D0C (this head block); the other
+     * cond-case entries and shared-tail resume PCs are covered by
+     * generated dispatch. */
 
 block_80183D0C:
     v0 = 1;

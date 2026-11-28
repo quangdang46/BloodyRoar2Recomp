@@ -54,6 +54,40 @@ extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
 #define fp   cpu->gpr[30]
 #define ra   cpu->gpr[31]
 
+extern int      br2_bail_pending(void);
+extern int      clean_try_dispatch(CPUState *cpu, uint32_t addr);
+extern void     psx_dispatch_call(CPUState *cpu, uint32_t target_addr,
+                                  uint32_t return_addr);
+
+/* ao_jal — faithful guest `jal` from clean C: dispatch the callee
+ * synchronously (clean port when covered, generated body otherwise),
+ * return its v0. br2_clean_call_drive keeps stepping cpu->pc until a
+ * CPS coroutine callee returns to the link — same contract as
+ * recon_8015.c's md_jal / recon_8019.c's ao_jal. */
+static uint32_t ao_jal(uint32_t fn, uint32_t link)
+{
+    CPUState *cpu = clean_cpu_state();
+    uint32_t s_ra, s_pc, s_sp;
+    if (!cpu || fn == 0) return 0;
+    if (br2_bail_pending()) return cpu->gpr[2];
+    s_ra = cpu->gpr[31]; s_pc = cpu->pc; s_sp = cpu->gpr[29];
+    cpu->gpr[31] = link;
+    if (clean_try_dispatch(cpu, fn)) {
+        extern void br2_clean_call_drive(CPUState *, uint32_t);
+        br2_clean_call_drive(cpu, link);
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+    psx_dispatch_call(cpu, fn, link);
+    cpu->gpr[29] = s_sp;
+    {
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+}
+
 /* printf_cps_body — faithful clean CPS transliteration of the generated
  * br2eu_func_8018E590 body (guest 0x8018E590-0x8018EC24, "printf_core"),
  * produced by game/gen_cps_clean.py and hand-verified block-for-block.
@@ -73,134 +107,19 @@ extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
  * The label + _cont case below reproduce that split faithfully. */
 static void printf_cps_body(CPUState *cpu)
 {
+    /* Atomic port: cpu->pc selects only the nine fnmap piece entries;
+     * continuation/resume PCs are covered by generated dispatch. */
     if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x8018E89Cu: goto block_8018E89C;
-            case 0x8018E8C0u: goto block_8018E8C0;
-            case 0x8018EA5Cu: goto block_8018EA5C;
-            case 0x8018EA80u: goto block_8018EA80;
-            case 0x8018EA94u: goto block_8018EA94;
-            case 0x8018EAA0u: goto block_8018EAA0;
-            case 0x8018EACCu: goto block_8018EACC;
-            case 0x8018EAFCu: goto block_8018EAFC;
-            case 0x8018EB2Cu: goto block_8018EB2C;
-            case 0x8018EB44u: goto block_8018EB44;
-            case 0x8018EB80u: goto block_8018EB80;
-            case 0x8018EBC8u: goto block_8018EBC8;
-            case 0x8018EBECu: goto block_8018EBEC;
-            case 0x8018E5C4u: goto block_8018E5C4;
-            case 0x8018E5CCu: goto block_8018E5CC;
-            case 0x8018E5E0u: goto block_8018E5E0;
-            case 0x8018E5F0u: goto block_8018E5F0;
-            case 0x8018E5F8u: goto block_8018E5F8;
-            case 0x8018E60Cu: goto block_8018E60C;
-            case 0x8018E624u: goto block_8018E624;
+        switch (cpu->pc) {
             case 0x8018E63Cu: goto block_8018E63C;
-            case 0x8018E644u: goto block_8018E644;
             case 0x8018E64Cu: goto block_8018E64C;
             case 0x8018E654u: goto block_8018E654;
-            case 0x8018E668u: goto block_8018E668;
             case 0x8018E670u: goto block_8018E670;
             case 0x8018E678u: goto block_8018E678;
             case 0x8018E680u: goto block_8018E680;
-            case 0x8018E694u: goto block_8018E694;
-            case 0x8018E6A4u: goto block_8018E6A4;
-            case 0x8018E6ACu: goto block_8018E6AC;
-            case 0x8018E6CCu: goto block_8018E6CC;
-            case 0x8018E6F0u: goto block_8018E6F0;
-            case 0x8018E6F8u: goto block_8018E6F8;
-            case 0x8018E700u: goto block_8018E700;
             case 0x8018E708u: goto block_8018E708;
             case 0x8018E710u: goto block_8018E710;
-            case 0x8018E714u: goto block_8018E714;
-            case 0x8018E740u: goto block_8018E740;
-            case 0x8018E760u: goto block_8018E760;
             case 0x8018E76Cu: goto block_8018E76C;
-            case 0x8018E774u: goto block_8018E774;
-            case 0x8018E77Cu: goto block_8018E77C;
-            case 0x8018E784u: goto block_8018E784;
-            case 0x8018E7A0u: goto block_8018E7A0;
-            case 0x8018E7B0u: goto block_8018E7B0;
-            case 0x8018E7B8u: goto block_8018E7B8;
-            case 0x8018E7C8u: goto block_8018E7C8;
-            case 0x8018E7D4u: goto block_8018E7D4;
-            case 0x8018E7DCu: goto block_8018E7DC;
-            case 0x8018E7E8u: goto block_8018E7E8;
-            case 0x8018E7F4u: goto block_8018E7F4;
-            case 0x8018E7FCu: goto block_8018E7FC;
-            case 0x8018E810u: goto block_8018E810;
-            case 0x8018E824u: goto block_8018E824;
-            case 0x8018E834u: goto block_8018E834;
-            case 0x8018E83Cu: goto block_8018E83C;
-            case 0x8018E84Cu: goto block_8018E84C;
-            case 0x8018E85Cu: goto block_8018E85C;
-            case 0x8018E86Cu: goto block_8018E86C;
-            case 0x8018E880u: goto block_8018E880;
-            case 0x8018E888u: goto block_8018E888;
-            case 0x8018E890u: goto block_8018E890;
-            case 0x8018E8A4u: goto block_8018E8A4;
-            case 0x8018E8B0u: goto block_8018E8B0;
-            case 0x8018E8B8u: goto block_8018E8B8;
-            case 0x8018E8C4u: goto block_8018E8C4;
-            case 0x8018E8CCu: goto block_8018E8CC;
-            case 0x8018E8DCu: goto block_8018E8DC;
-            case 0x8018E8E4u: goto block_8018E8E4;
-            case 0x8018E8F4u: goto block_8018E8F4;
-            case 0x8018E904u: goto block_8018E904;
-            case 0x8018E91Cu: goto block_8018E91C;
-            case 0x8018E924u: goto block_8018E924;
-            case 0x8018E934u: goto block_8018E934;
-            case 0x8018E944u: goto block_8018E944;
-            case 0x8018E94Cu: goto block_8018E94C;
-            case 0x8018E954u: goto block_8018E954;
-            case 0x8018E958u: goto block_8018E958;
-            case 0x8018E95Cu: goto block_8018E95C;
-            case 0x8018E964u: goto block_8018E964;
-            case 0x8018E96Cu: goto block_8018E96C;
-            case 0x8018E974u: goto block_8018E974;
-            case 0x8018E984u: goto block_8018E984;
-            case 0x8018E990u: goto block_8018E990;
-            case 0x8018E994u: goto block_8018E994;
-            case 0x8018E9B8u: goto block_8018E9B8;
-            case 0x8018E9CCu: goto block_8018E9CC;
-            case 0x8018E9D8u: goto block_8018E9D8;
-            case 0x8018E9ECu: goto block_8018E9EC;
-            case 0x8018E9F4u: goto block_8018E9F4;
-            case 0x8018E9F8u: goto block_8018E9F8;
-            case 0x8018E9FCu: goto block_8018E9FC;
-            case 0x8018EA08u: goto block_8018EA08;
-            case 0x8018EA0Cu: goto block_8018EA0C;
-            case 0x8018EA18u: goto block_8018EA18;
-            case 0x8018EA1Cu: goto block_8018EA1C;
-            case 0x8018EA30u: goto block_8018EA30;
-            case 0x8018EA34u: goto block_8018EA34;
-            case 0x8018EA3Cu: goto block_8018EA3C;
-            case 0x8018EA4Cu: goto block_8018EA4C;
-            case 0x8018EA54u: goto block_8018EA54;
-            case 0x8018EA70u: goto block_8018EA70;
-            case 0x8018EA78u: goto block_8018EA78;
-            case 0x8018EA84u: goto block_8018EA84;
-            case 0x8018EA8Cu: goto block_8018EA8C;
-            case 0x8018EAA4u: goto block_8018EAA4;
-            case 0x8018EAB0u: goto block_8018EAB0;
-            case 0x8018EAC4u: goto block_8018EAC4;
-            case 0x8018EAE0u: goto block_8018EAE0;
-            case 0x8018EAF4u: goto block_8018EAF4;
-            case 0x8018EB10u: goto block_8018EB10;
-            case 0x8018EB1Cu: goto block_8018EB1C;
-            case 0x8018EB34u: goto block_8018EB34;
-            case 0x8018EB3Cu: goto block_8018EB3C;
-            case 0x8018EB58u: goto block_8018EB58;
-            case 0x8018EB64u: goto block_8018EB64;
-            case 0x8018EB78u: goto block_8018EB78;
-            case 0x8018EB94u: goto block_8018EB94;
-            case 0x8018EBA8u: goto block_8018EBA8;
-            case 0x8018EBACu: goto block_8018EBAC;
-            case 0x8018EBC0u: goto block_8018EBC0;
-            case 0x8018EBD4u: goto block_8018EBD4;
-            case 0x8018EBE4u: goto block_8018EBE4;
-            case 0x8018EBF4u: goto block_8018EBF4;
             default: break;
         }
     }
@@ -706,7 +625,10 @@ block_8018E890:
     /* delay slot (always executes) */
     a2 = s4;
     psx_check_interrupts_at(cpu, 0x8018ECA0u);
-    cpu->pc = 0x8018ECA0u; return;  /* CPS jal -> 0x8018ECA0 */
+    ao_jal(0x8018ECA0u, 0x8018E89Cu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018E89Cu);
+    goto block_8018E89C;
 
 block_8018E89C:;
     int cond_v0_eq_zero_7 = (v0 == zero);  /* save branch cond before delay slot */
@@ -742,7 +664,10 @@ block_8018E8B8:
     /* delay slot (always executes) */
     a0 = s2;
     psx_check_interrupts_at(cpu, 0x8018E510u);
-    cpu->pc = 0x8018E510u; return;  /* CPS jal -> 0x8018E510 */
+    ao_jal(0x8018E510u, 0x8018E8C0u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018E8C0u);
+    goto block_8018E8C0;
 
 block_8018E8C0:
     s6 = v0;
@@ -1085,7 +1010,10 @@ block_8018EA54:
     /* delay slot (always executes) */
     a0 = 32;
     psx_check_interrupts_at(cpu, 0x8018ECF0u);
-    cpu->pc = 0x8018ECF0u; return;  /* CPS jal -> 0x8018ECF0 */
+    ao_jal(0x8018ECF0u, 0x8018EA5Cu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018EA5Cu);
+    goto block_8018EA5C;
 
 block_8018EA5C:
     a3 = cpu->read_word(sp + 68);
@@ -1117,7 +1045,10 @@ block_8018EA78:
     /* delay slot (always executes) */
     /* nop */  /* 0x8018EA7C: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8018ECF0u);
-    cpu->pc = 0x8018ECF0u; return;  /* CPS jal -> 0x8018ECF0 */
+    ao_jal(0x8018ECF0u, 0x8018EA80u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018EA80u);
+    goto block_8018EA80;
 
 block_8018EA80:
     v0 = s3 & 0x0040;  /* 0x8018EA80: 0x32620040 */
@@ -1139,7 +1070,10 @@ block_8018EA8C:
     /* delay slot (always executes) */
     a0 = 48;
     psx_check_interrupts_at(cpu, 0x8018ECF0u);
-    cpu->pc = 0x8018ECF0u; return;  /* CPS jal -> 0x8018ECF0 */
+    ao_jal(0x8018ECF0u, 0x8018EA94u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018EA94u);
+    goto block_8018EA94;
 
 block_8018EA94:
     a0 = (int32_t)(int8_t)cpu->read_byte(s7);
@@ -1147,7 +1081,10 @@ block_8018EA94:
     /* delay slot (always executes) */
     /* nop */  /* 0x8018EA9C: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8018ECF0u);
-    cpu->pc = 0x8018ECF0u; return;  /* CPS jal -> 0x8018ECF0 */
+    ao_jal(0x8018ECF0u, 0x8018EAA0u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018EAA0u);
+    goto block_8018EAA0;
 
 block_8018EAA0:
     v1 = s3 & 0x0030;  /* 0x8018EAA0: 0x32630030 */
@@ -1184,7 +1121,10 @@ block_8018EAC4:
     /* delay slot (always executes) */
     a0 = 48;
     psx_check_interrupts_at(cpu, 0x8018ECF0u);
-    cpu->pc = 0x8018ECF0u; return;  /* CPS jal -> 0x8018ECF0 */
+    ao_jal(0x8018ECF0u, 0x8018EACCu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018EACCu);
+    goto block_8018EACC;
 
 block_8018EACC:
     a3 = cpu->read_word(sp + 68);
@@ -1219,7 +1159,10 @@ block_8018EAF4:
     /* delay slot (always executes) */
     a0 = 48;
     psx_check_interrupts_at(cpu, 0x8018ECF0u);
-    cpu->pc = 0x8018ECF0u; return;  /* CPS jal -> 0x8018ECF0 */
+    ao_jal(0x8018ECF0u, 0x8018EAFCu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018EAFCu);
+    goto block_8018EAFC;
 
 block_8018EAFC:
     a3 = cpu->read_word(sp + 60);
@@ -1254,7 +1197,10 @@ block_8018EB1C:
     /* delay slot (always executes) */
     s0 = s0 + -1;
     psx_check_interrupts_at(cpu, 0x8018ECF0u);
-    cpu->pc = 0x8018ECF0u; return;  /* CPS jal -> 0x8018ECF0 */
+    ao_jal(0x8018ECF0u, 0x8018EB2Cu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018EB2Cu);
+    goto block_8018EB2C;
 
 block_8018EB2C:;
     int cond_s0_lt_0_2 = ((int32_t)s0 < 0);  /* save branch cond before delay slot */
@@ -1278,7 +1224,10 @@ block_8018EB3C:
     /* delay slot (always executes) */
     a0 = 48;
     psx_check_interrupts_at(cpu, 0x8018ECF0u);
-    cpu->pc = 0x8018ECF0u; return;  /* CPS jal -> 0x8018ECF0 */
+    ao_jal(0x8018ECF0u, 0x8018EB44u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018EB44u);
+    goto block_8018EB44;
 
 block_8018EB44:
     a3 = cpu->read_word(sp + 64);
@@ -1325,7 +1274,10 @@ block_8018EB78:
     /* delay slot (always executes) */
     a0 = 32;
     psx_check_interrupts_at(cpu, 0x8018ECF0u);
-    cpu->pc = 0x8018ECF0u; return;  /* CPS jal -> 0x8018ECF0 */
+    ao_jal(0x8018ECF0u, 0x8018EB80u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018EB80u);
+    goto block_8018EB80;
 
 block_8018EB80:
     a3 = cpu->read_word(sp + 68);
@@ -1373,7 +1325,10 @@ block_8018EBC0:
     /* delay slot (always executes) */
     /* nop */  /* 0x8018EBC4: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8018EDECu);
-    cpu->pc = 0x8018EDECu; return;  /* CPS jal -> 0x8018EDEC */
+    ao_jal(0x8018EDECu, 0x8018EBC8u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018EBC8u);
+    goto block_8018EBC8;
 
 block_8018EBC8:
     v0 = cpu->read_word(sp + 56);
@@ -1394,7 +1349,10 @@ block_8018EBE4:
     /* delay slot (always executes) */
     /* nop */  /* 0x8018EBE8: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8018ECF0u);
-    cpu->pc = 0x8018ECF0u; return;  /* CPS jal -> 0x8018ECF0 */
+    ao_jal(0x8018ECF0u, 0x8018EBECu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018EBECu);
+    goto block_8018EBEC;
 
 block_8018EBEC:
     /* delay slot (always executes) */
