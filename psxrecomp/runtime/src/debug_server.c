@@ -11828,6 +11828,31 @@ static void handle_wtrace_trans_reset(int id, const char *json)
     send_ok(id);
 }
 
+/* Clear all value-change watch ranges (s_wtrace_trans_ranges). */
+static void handle_wtrace_trans_clear(int id, const char *json)
+{
+    (void)json;
+    s_wtrace_trans_range_count = 0;
+    send_ok(id);
+}
+
+/* Add one value-change watch range [lo,hi) to s_wtrace_trans_ranges.
+ * Mirrors 'wtrace add' but for the transition ring. */
+static void handle_wtrace_trans_range(int id, const char *json)
+{
+    if (s_wtrace_trans_range_count >= WTRACE_TRANS_MAX_RANGES) {
+        send_err(id, "max trans ranges reached"); return;
+    }
+    char lo_str[32], hi_str[32];
+    if (!json_get_str(json, "lo", lo_str, sizeof(lo_str))) { send_err(id, "missing lo"); return; }
+    if (!json_get_str(json, "hi", hi_str, sizeof(hi_str))) { send_err(id, "missing hi"); return; }
+    int slot = s_wtrace_trans_range_count++;
+    s_wtrace_trans_ranges[slot].lo = hex_to_u32(lo_str) & 0x1FFFFFFFu;
+    s_wtrace_trans_ranges[slot].hi = hex_to_u32(hi_str) & 0x1FFFFFFFu;
+    send_fmt("{\"id\":%d,\"ok\":true,\"slot\":%d,\"lo\":\"0x%08X\",\"hi\":\"0x%08X\"}",
+             id, slot, s_wtrace_trans_ranges[slot].lo, s_wtrace_trans_ranges[slot].hi);
+}
+
 /* Handle the 'wtrace trans dump' debug command. */
 static void handle_wtrace_trans_dump(int id, const char *json)
 {
@@ -15171,6 +15196,8 @@ static const CmdEntry s_commands[] = {
     { "wtrace_trans_dump",   handle_wtrace_trans_dump },
     { "wtrace_trans_stats",  handle_wtrace_trans_stats },
     { "wtrace_trans_reset",  handle_wtrace_trans_reset },
+    { "wtrace_trans_clear",  handle_wtrace_trans_clear },
+    { "wtrace_trans_range",  handle_wtrace_trans_range },
     { "rwatchpc_arm",        handle_rwatchpc_arm },
     { "rwatchpc_disarm",     handle_rwatchpc_disarm },
     { "rwatchpc_dump",       handle_rwatchpc_dump },
