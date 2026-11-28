@@ -707,6 +707,19 @@ void psx_crash_trace_dump(const char *reason, void *seh_info) {
             if (nsp > 0) append_hex_bytes(buf, sizeof(buf), &pos, spad, nsp);
             append_str(buf, sizeof(buf), &pos, "\"}");
         }
+        /* Kernel-stack top window: BIOS/kernel ctx frames (func_1FC06634
+         * call-with-context records, exception saves) live at
+         * 0x801FFC00-0x80200000. A wild dispatch fn/ra materializes here as
+         * a spilled guest value; preserve it before the halt loop. */
+        {
+            uint8_t ks[1024];
+            int nks = crash_peek_guest(0x801FFC00u, ks, 1024);
+            append_fmt(buf, sizeof(buf), &pos,
+                       ",\"kstack\":{\"addr\":\"0x801FFC00\",\"len\":%d,\"hex\":\"",
+                       nks);
+            if (nks > 0) append_hex_bytes(buf, sizeof(buf), &pos, ks, nks);
+            append_str(buf, sizeof(buf), &pos, "\"}");
+        }
         /* dev_cmd_round_dispatch driver block 0x801BE780-0x801BE830: error fn,
          * per-op callback cells, round-robin counter, handler table. A wild
          * fn like 0x801BCB98 is a CD command-block field addr; this names the

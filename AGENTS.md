@@ -2216,3 +2216,42 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   task_packet_transform, fx_record_update, battle_intro_fsm_alias,
   gpu_*_pkt_emit); peer on unnamed jal-target port frontier
   (proof/port_frontier_worklist.md, ~45 unnamed logical fns).
+
+### Session update 51 (devin-at — versus "CD wedge" = fatal halt, NOT a CD bug)
+
+- **Root cause identified**: the versus/arcade fight-entry "CD read stuck
+  at sector 0 / stat=0x22 / pending IRQs=0" signature is the post-mortem
+  state of `psx_fatal_halt` — `FAIL-FAST unknown dispatch:
+  addr=0x1F800028 ra=0xBFC06694` inside BIOS `func_1FC06634`
+  (call-with-context helper; `t2=*(ctx+0)` = target fn). Wedged instances
+  sit at ~0.6% CPU in the halt-serve `nanosleep` loop — nothing runs, so
+  CD/IRQ/fn_stats all freeze and *look* like a CD wedge.
+- **Repro**: 2/2 fresh instances (ports 19928/19929) fatal-halted at
+  FIGHT entry frames 2128/2100; third instance healthy past 112k frames.
+  Byte-identical signature also in `br2-wt-devin-as` report (frame 2819)
+  → deterministic guest state, state-gated on the versus CD-load/IRQ
+  window.
+- **Mechanism**: same family as `proof/battle_bringup_fatal_halt.md` —
+  guest frames on the transient kernel stack (`sp=KernelSp`,
+  `0x801FFE…`) collide with BIOS context-save/dispatch ctx slots; a
+  spilled fight-state pointer (`0x1F800028`) lands in a ctx `fn` field.
+  `cd_ctx` saved-SP hypothesis from that doc FALSIFIED here
+  (`0x801bcd50` holds clean `sp=0x801BDD30`).
+- **Forensics added**: full register/stack dumps on both halted instances
+  (kernel stack `0x801FFC00–0x80200000` ~identical, nested ctx frames);
+  `wtrace_all` scan — bad ctx slot is transient/persistent-early, not in
+  retained window. Missing datum = bad ctx address (needs value-filtered
+  watch or crash-time stack-window peek — see proof doc).
+- **Proof**: `proof/devin_at_fight_entry_wedge.md`. No code change —
+  faithful fix remains the open IRQ-delivery-timing problem documented
+  in `battle_bringup_fatal_halt.md` (Beetle `find_first_divergence`
+  recommended next step).
+- **Session-2 narrowing** (commits 83701cb7+c0e73a95): added `kstack`
+  ram_peek + `wtrace_trans_clear`/`wtrace_trans_range` debug cmds.
+  ctx `0x8D98` proven CLEAN (live mem_words + armed trans-watch, zero
+  bad writes all run) => bad `jalr $t2` target did NOT come from ctx
+  memory; vector is IRQ-resume `_cont` re-entry restoring poisoned `t2`
+  (exception-return register restore). `PSX_DEFER_SWITCH=0` and
+  `PSX_HLE_SCHEDULER=0` both still crash byte-identically -> deferred
+  switch + HLE scheduler exonerated. Signature byte-identical across
+  5 instances = deterministic guest state.

@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-11-28T19:28:59+00:00",
+  "generated_at": "2026-11-28T20:12:06+00:00",
   "coverage": {
-    "done": 2086,
+    "done": 2088,
     "todo": 603,
-    "total": 2689,
-    "percent": 77.58,
+    "total": 2691,
+    "percent": 77.59,
     "cps_rows_remaining": 518
   },
   "inventory": {
     "game_files": 61,
-    "game_functions": 2264,
+    "game_functions": 2266,
     "renames_entries": 1878,
     "fnmap_entries": 1899,
     "clean_table_wrappers": 2339,
@@ -3541,9 +3541,9 @@
     },
     {
       "file": "cd.c",
-      "loc": 9098,
-      "functions": 318,
-      "done": 316,
+      "loc": 9201,
+      "functions": 320,
+      "done": 318,
       "todo": 2,
       "clean_cps_rows": 44,
       "transliteration_file": false,
