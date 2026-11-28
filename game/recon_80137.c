@@ -10,12 +10,11 @@ extern void     br2_st32(uint32_t a, uint32_t v);
  * the shared exit tail of battle_intro_fsm (0x80137098) / its alias body:
  *   s0 += 0x758; sw v0,4(s0); sw zero,0x801F0940/0x801F0944/0x801F0930;
  *   restore s0-s6/ra, sp += 0x38, jr ra.
- * 3-piece CPS chain (clean_cps.map routes all three addrs here). The
- * intermediate pieces carry no psx_check_interrupts_at — the guest has no
- * IRQ boundary between them — but each remains its own dispatch quantum
- * (cpu->pc = next; return) so per-piece cycle accounting matches the
- * generated CPS twins. All state lives in cpu->gpr/guest RAM so scheduler
- * longjmps preserve it. */
+ * ATOMIC clean port (was a 3-piece CPS chain): the guest has no IRQ
+ * boundary between the pieces, so they collapse to plain sequential
+ * blocks behind the same entry pc-switch; the only psx_check_interrupts_at
+ * is the guest `jr $ra` resume check. All state lives in
+ * cpu->gpr/guest RAM so scheduler longjmps preserve it. */
 uint32_t battle_intro_fsm_tail_cps(void)
 {
     CPUState *c = clean_cpu_state();
@@ -27,8 +26,7 @@ uint32_t battle_intro_fsm_tail_cps(void)
     /* entry 0x80137528 (and stale/0 pc) falls through */
 
     c->gpr[16] = c->gpr[16] + 1880u;                /* s0 += 0x758 */
-    c->pc = 0x8013752cu;                            /* fallthrough piece */
-    return c->gpr[2];
+    /* fallthrough — was CPS piece 0x8013752C */
 
 b52C:
     br2_st32(c->gpr[16] + 4u, c->gpr[2]);            /* sw v0,4(s0) */
@@ -38,8 +36,7 @@ b52C:
     br2_st32(c->gpr[2] + 4u, c->gpr[0]);             /* sw zero,0x801F0944 */
     c->gpr[2] = 0x801F0000u;                         /* v0 = 0x801F0000 */
     br2_st32(c->gpr[2] + 2352u, c->gpr[0]);          /* sw zero,0x801F0930 */
-    c->pc = 0x80137548u;                             /* fallthrough piece */
-    return c->gpr[2];
+    /* fallthrough — was CPS piece 0x80137548 */
 
 b548:
     c->gpr[31] = br2_ld32(c->gpr[29] + 52u);         /* restore ra */
