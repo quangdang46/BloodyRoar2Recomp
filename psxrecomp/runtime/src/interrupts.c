@@ -2421,6 +2421,28 @@ irq_deliver_eval:
              g_exc_escape_reason == PSX_EXC_ESCAPE_SYSCALL_RETURN) &&
             entry_tcb != 0u && entry_tcb == exit_tcb;
     }
+    /* Cross-thread restore veto (mode 1): a genuine guest context restore —
+     * ReturnFromException / in-exception ChangeThread — reloads the CURRENT
+     * TCB's committed image (k0 = *(TCB+0x88) = its saved EPC). When an IntRP
+     * callback moved dword_108->entry to a DIFFERENT thread whose resume PC
+     * coincidentally equals the interrupted EPC (threads parked at shared
+     * poll/spin PCs — the CD-wait loop), the PC-equality heuristic alone
+     * cannot tell the resume apart and would overwrite the new thread's
+     * faithfully-restored GPRs with the entering thread's saved_gpr — the
+     * cross-thread corruption Fix B exists to prevent, reintroduced through
+     * the shared-PC hole. entry_tcb (at take) vs exit_tcb (at escape) moving
+     * under an RFE/SYSCALL escape, with cpu->pc still equal to exit_tcb's
+     * committed EPC, is the structural proof that the guest resumed a
+     * different thread: never clobber its registers. */
+    if (s_str_mode == 1 && same_thread_resume &&
+        (g_exc_escape_reason == PSX_EXC_ESCAPE_RFE_RETURN ||
+         g_exc_escape_reason == PSX_EXC_ESCAPE_SYSCALL_RETURN) &&
+        entry_tcb != 0u && exit_tcb != 0u && entry_tcb != exit_tcb) {
+        uint32_t exit_epc =
+            psx_read_word((exit_tcb & 0x1FFFFFFFu) + 0x88u);
+        if (exit_epc != 0u && same_guest_pc(cpu->pc, exit_epc))
+            same_thread_resume = 0;
+    }
     /* Same-thread completion of a SENTINEL (legacy) delivery via an explicit
      * guest RFE / ReturnFromException. The guest TCB never holds the host
      * sentinel (psx_assert_no_sentinel_pc), so the kernel's restore resumed
