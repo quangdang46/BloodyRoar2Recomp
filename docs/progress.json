@@ -1,8 +1,8 @@
 {
-  "done": 2013,
-  "todo": 701,
-  "total": 2714,
-  "percent": 74.17,
+  "done": 2005,
+  "todo": 698,
+  "total": 2703,
+  "percent": 74.18,
   "groups": [
     {
       "name": "recon_8019",
@@ -49,7 +49,7 @@
     {
       "name": "bind",
       "label": "bind",
-      "done": 73,
+      "done": 72,
       "todo": 0
     },
     {
@@ -61,7 +61,7 @@
     {
       "name": "vm",
       "label": "vm",
-      "done": 61,
+      "done": 60,
       "todo": 0
     },
     {
@@ -101,12 +101,6 @@
       "todo": 0
     },
     {
-      "name": "ani",
-      "label": "ani",
-      "done": 15,
-      "todo": 0
-    },
-    {
       "name": "fight",
       "label": "fight",
       "done": 13,
@@ -137,10 +131,10 @@
       "todo": 11
     },
     {
-      "name": "cd_irq_probe",
-      "label": "cd_irq_probe",
-      "done": 0,
-      "todo": 10
+      "name": "ani",
+      "label": "ani",
+      "done": 10,
+      "todo": 0
     },
     {
       "name": "gfx_emit_p05",
@@ -171,6 +165,12 @@
       "label": "w3_e00",
       "done": 0,
       "todo": 10
+    },
+    {
+      "name": "cd_irq_probe",
+      "label": "cd_irq_probe",
+      "done": 0,
+      "todo": 9
     },
     {
       "name": "gfx_emit_p01",
@@ -245,22 +245,16 @@
       "todo": 0
     },
     {
-      "name": "w2_e06",
-      "label": "w2_e06",
-      "done": 0,
-      "todo": 6
-    },
-    {
-      "name": "action_table",
-      "label": "action_table",
-      "done": 5,
-      "todo": 0
-    },
-    {
       "name": "w5_e00",
       "label": "w5_e00",
       "done": 0,
       "todo": 5
+    },
+    {
+      "name": "action_table",
+      "label": "action_table",
+      "done": 4,
+      "todo": 0
     },
     {
       "name": "gfx_gpu_d01",
@@ -285,6 +279,12 @@
       "label": "gfx_gpu_d06",
       "done": 4,
       "todo": 0
+    },
+    {
+      "name": "w2_e06",
+      "label": "w2_e06",
+      "done": 0,
+      "todo": 4
     },
     {
       "name": "w3_e08",
@@ -383,5 +383,5 @@
       "todo": 1
     }
   ],
-  "cps_rows_remaining": 836
+  "cps_rows_remaining": 844
 }

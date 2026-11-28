@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-11-28T17:12:14+00:00",
+  "generated_at": "2026-11-28T17:26:17+00:00",
   "coverage": {
-    "done": 2013,
-    "todo": 701,
-    "total": 2714,
-    "percent": 74.17,
-    "cps_rows_remaining": 836
+    "done": 2005,
+    "todo": 698,
+    "total": 2703,
+    "percent": 74.18,
+    "cps_rows_remaining": 844
   },
   "inventory": {
     "game_files": 63,
-    "game_functions": 2195,
-    "renames_entries": 1822,
-    "fnmap_entries": 1843,
-    "clean_table_wrappers": 2571,
+    "game_functions": 2184,
+    "renames_entries": 1823,
+    "fnmap_entries": 1844,
+    "clean_table_wrappers": 2579,
     "generated_dispatch": {
       "br2eu_func_unique": 3876,
       "alias_body_unique": 0,
@@ -20,7 +20,7 @@
     }
   },
   "remaining_cps_rows": {
-    "total": 836,
+    "total": 844,
     "by_band": {
       "0x8012xxxx": 10,
       "0x8013xxxx": 138,
@@ -28,12 +28,12 @@
       "0x8015xxxx": 16,
       "0x8016xxxx": 14,
       "0x8017xxxx": 2,
-      "0x8019xxxx": 506,
+      "0x8019xxxx": 514,
       "0x801Axxxx": 149
     },
     "by_file": {
       "recon_8019.c": 573,
-      "cd.c": 80,
+      "cd.c": 88,
       "cps_clean.c": 61,
       "fx_record_update.c": 26,
       "w3_e01.c": 26,
@@ -309,10 +309,10 @@
         ]
       },
       "0x8019xxxx": {
-        "rows": 506,
+        "rows": 514,
         "files": {
           "recon_8019.c": 424,
-          "cd.c": 80,
+          "cd.c": 88,
           "cd_irq_probe.c": 2
         },
         "top_symbols": [
@@ -631,6 +631,13 @@
         "rows": 9,
         "file": "cd.c",
         "span": "0x8019A5D8-0x8019A660",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "cd_irq_init_seq",
+        "rows": 8,
+        "file": "cd.c",
+        "span": "0x8019A87C-0x8019A8D8",
         "band": "0x8019xxxx"
       },
       {
@@ -5923,6 +5930,54 @@
         "symbol": "desc_ret_a2p6_c",
         "file": "desc_leaf.c",
         "band": "0x8017xxxx"
+      },
+      {
+        "addr": 2149165180,
+        "symbol": "cd_irq_init_seq",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149165188,
+        "symbol": "cd_irq_init_seq",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149165196,
+        "symbol": "cd_irq_init_seq",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149165220,
+        "symbol": "cd_irq_init_seq",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149165232,
+        "symbol": "cd_irq_init_seq",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149165248,
+        "symbol": "cd_irq_init_seq",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149165264,
+        "symbol": "cd_irq_init_seq",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149165272,
+        "symbol": "cd_irq_init_seq",
+        "file": "cd.c",
+        "band": "0x8019xxxx"
       }
     ]
   },
@@ -6007,7 +6062,7 @@
       "functions": 316,
       "done": 314,
       "todo": 28,
-      "clean_cps_rows": 80,
+      "clean_cps_rows": 88,
       "transliteration_file": false,
       "top_cps_symbols": [
         {
@@ -6029,6 +6084,10 @@
         {
           "symbol": "vsync_wait_n_cps",
           "rows": 9
+        },
+        {
+          "symbol": "cd_irq_init_seq",
+          "rows": 8
         }
       ]
     },
@@ -6192,10 +6251,10 @@
     },
     {
       "file": "cd_irq_probe.c",
-      "loc": 7478,
-      "functions": 10,
+      "loc": 6695,
+      "functions": 9,
       "done": 0,
-      "todo": 10,
+      "todo": 9,
       "clean_cps_rows": 2,
       "transliteration_file": true,
       "top_cps_symbols": [
@@ -6290,16 +6349,6 @@
       "top_cps_symbols": []
     },
     {
-      "file": "w2_e06.c",
-      "loc": 76,
-      "functions": 6,
-      "done": 0,
-      "todo": 6,
-      "clean_cps_rows": 0,
-      "transliteration_file": true,
-      "top_cps_symbols": []
-    },
-    {
       "file": "w3_e08.c",
       "loc": 326,
       "functions": 4,
@@ -6365,6 +6414,16 @@
       "todo": 4,
       "clean_cps_rows": 0,
       "transliteration_file": false,
+      "top_cps_symbols": []
+    },
+    {
+      "file": "w2_e06.c",
+      "loc": 64,
+      "functions": 4,
+      "done": 0,
+      "todo": 4,
+      "clean_cps_rows": 0,
+      "transliteration_file": true,
       "top_cps_symbols": []
     },
     {
@@ -6554,9 +6613,9 @@
     },
     {
       "file": "action_table.c",
-      "loc": 66,
-      "functions": 5,
-      "done": 5,
+      "loc": 61,
+      "functions": 4,
+      "done": 4,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -6564,9 +6623,9 @@
     },
     {
       "file": "ani.c",
-      "loc": 298,
-      "functions": 15,
-      "done": 15,
+      "loc": 272,
+      "functions": 10,
+      "done": 10,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -6584,9 +6643,9 @@
     },
     {
       "file": "bind.c",
-      "loc": 2723,
-      "functions": 73,
-      "done": 73,
+      "loc": 2720,
+      "functions": 72,
+      "done": 72,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -6774,9 +6833,9 @@
     },
     {
       "file": "vm.c",
-      "loc": 2140,
-      "functions": 61,
-      "done": 61,
+      "loc": 1888,
+      "functions": 60,
+      "done": 60,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
