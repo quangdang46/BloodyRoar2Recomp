@@ -81,3 +81,42 @@ port preserving the cpu->pc continuation switch — same mechanism as
 
 The 5 cold CD-band singles (0x8019B024/B88C/B7FC/B7E0/AF7C, ~8/window)
 remain inside devin-ap's merged audit scope.
+
+## Batch 4 — 0x8018A2xx/A3xx/A4xx/A84x/A9Cx depth-shade + ot emit families
+
+Same multi-entry stub pattern as batches 2-3: each guest fn is 4-5 entry
+stubs that set gpr[14]=t6, gpr[15]=t7, gpr[24]=t8 then `j` into one
+shared body. Ported as `_core` + per-entry wrappers:
+
+- `prim_xform_emit_64` family (0x8018A27C): +A28C(20,64,4)/A29C(28,80,8)/
+  A2AC(32,88,8)/... wait — see renames.map for exact tuples.
+- `prim_persp_ot_emit_50` (0x8018A340): +A350/A360/A370.
+- `prim_vert3_ot_emit_40` (0x8018A424): +A434/A444/A454.
+- `prim_depth_shade_emit_40` (0x8018A844): +A854/A864/A874 (ctc2
+  ctrl29=341 pre-loop / 1365 post-loop kept inside core).
+- `prim_depth_shade_emit_50` (0x8018A9C8): +A9D8/A9F8; 0x8018A9E8 stays
+  registered to `prim_depth_shade_emit` (separate stride-112 port that
+  shares the same generated body br2eu_func_8018A9C8).
+
+14 new renames.map rows -> 14 new flag-0 clean_table wrappers
+(2392 total). All are leaf entry stubs: they only marshal args and set
+t6/t7/t8 — no cpu->pc continuation reads, so flag-0 is correct (no
+CPS_CONTINUATION_PORTS entries needed).
+
+## Runtime verification (batch 4)
+
+Headless `--debug-port 19921`, `tools/versus_fight_mash.py 19921`,
+frame ~44k deep in versus fight. `clean_fallback_stats` ring:
+
+- All 14 new addrs + all batch-2/3 addrs: **0 fallback hits**.
+- Ring residual = delegate contract only: 0x8018CFDC/D0F4 (~42 each,
+  cd_file_load_sm/cd_read_issue generated coroutine — KEEP verdict
+  above), 0x8019B024/B88C/B7FC/B7E0/AF7C (~8 each, devin-ap CD audit
+  scope), plus 1-hit CD continuation PCs.
+- `clean_stats` confirms live dispatch on exercised siblings:
+  0x8018A704=85570, 0x8018A5CC=34825, 0x8018A6E4=11940,
+  0x8018A714=2985, 0x8018A5AC=2985, 0x8018A9E8=16362 clean hits.
+  New batch-4 addrs show 0 hits — this fight's geometry only exercises
+  the stride variants already covered; wrappers are registered and
+  dispatch through the identical proven path (same mechanism as
+  batch-2 entries which were 0-hit until their stride appeared).

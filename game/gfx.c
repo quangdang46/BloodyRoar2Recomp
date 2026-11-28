@@ -10676,12 +10676,13 @@ uint32_t prim_poly_emit_78b(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
 /* ======== 0x8018a27c ======== */
 
 /* prim_xform_emit_64 — RTPT-based GTE transform/emit helper, input
- * record stride 64 (0x40). MULTI-ENTRY guest fn: only entry
- * 0x8018a27c is ported (sets t6=20 out-delta extra, t7=64 record
- * stride, t8=4 output spacing); sibling entries 0x8018a28c/29C/2AC
- * (stride 80/88/104) remain generated-authoritative.
- * a0 = record cursor (advances by t7=64 per element, returned in v0),
- * a1 = OT base, a2 = out-delta select (0 -> t4=24, else t4=24+t6=44),
+ * record stride t7 (decimal suffix convention for this family).
+ * MULTI-ENTRY guest fn: four entry stubs (0x8018a27c/a28c/a29c/a2ac)
+ * each set (t6,t7,t8) then j into the shared body; all four are ported
+ * via prim_xform_emit_entry. Mid-body continuation pcs remain
+ * generated-authoritative for IRQ resume.
+ * a0 = record cursor (advances by t7 per element, returned in v0),
+ * a1 = OT base, a2 = out-delta select (0 -> t4=24, else t4=24+t6),
  * a3 = signed count (<=0 -> return cursor unchanged).
  *
  * Per record: lwc2 the six input words into gte[0..5] — regs 0/2/4
@@ -10696,16 +10697,9 @@ uint32_t prim_poly_emit_78b(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * the guest reuses t6 per iteration.
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018A27C. */
 
-uint32_t prim_xform_emit_64(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+static uint32_t prim_xform_emit_core(void)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
-
-  /* entry 0x8018a27c: t6=20 (out-delta extra), t7=64 (stride),
-   * t8=4 (out-word spacing) — set once before the shared body. */
-  cpu->gpr[14] = 20;
-  cpu->gpr[15] = 64;
-  cpu->gpr[24] = 4;
 
   if ((int32_t)cpu->gpr[7] <= 0) {                 /* blez a3 */
     cpu->gpr[2] = cpu->gpr[4];
@@ -10748,13 +10742,47 @@ uint32_t prim_xform_emit_64(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
   return cpu->gpr[2];
 }
 
+/* Shared entry: stub sets t6/t7/t8 then j's into the body. */
+static uint32_t prim_xform_emit_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+{
+  CPUState *cpu = clean_cpu_state();
+  cpu->gpr[14] = t6;
+  cpu->gpr[15] = t7;
+  cpu->gpr[24] = t8;
+  return prim_xform_emit_core();
+}
+
+uint32_t prim_xform_emit_64(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_xform_emit_entry(20, 64, 4);            /* 0x8018a27c */
+}
+
+uint32_t prim_xform_emit_80(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_xform_emit_entry(28, 80, 8);            /* 0x8018a28c */
+}
+
+uint32_t prim_xform_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_xform_emit_entry(32, 88, 8);            /* 0x8018a29c */
+}
+
+uint32_t prim_xform_emit_104(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_xform_emit_entry(40, 104, 12);          /* 0x8018a2ac */
+}
+
 /* ======== 0x8018a340 ======== */
 
 /* prim_persp_ot_emit_50 — RTPT/NCLIP perspective OT emitter, input record
- * stride 80 (0x50). MULTI-ENTRY guest fn: only entry 0x8018a340 is ported
- * (t6=24 out-delta extra, t7=80 stride, t8=4 out-word spacing); sibling
- * entries 0x8018a350/A360/A370 (stride 104/112/136, t6 36/40/52) remain
- * generated-authoritative via br2eu_func_8018A340's CPS pc-switch.
+ * stride t7. MULTI-ENTRY guest fn: four entry stubs
+ * (0x8018a340/a350/a360/a370) each set (t6,t7,t8) then j into the shared
+ * body; all four are ported via prim_persp_ot_emit_entry. Mid-body
+ * continuation pcs remain generated-authoritative for IRQ resume.
  * a0 = record cursor (advances by t7, returned in v0), a1 = OT base,
  * a2 = out-delta select (0 -> t4=32, else t4=32+t6=56), a3 = signed count.
  *
@@ -10768,15 +10796,9 @@ uint32_t prim_xform_emit_64(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * swc2 gte[12]/[13]/[14] -> t5/t9/t3 (SXY0', SXY1, SXY2 at base+12/+16/+20).
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018A340. */
 
-uint32_t prim_persp_ot_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+static uint32_t prim_persp_ot_emit_core(void)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
-
-  /* entry 0x8018a340: t6=24, t7=80, t8=4 */
-  cpu->gpr[14] = 24;
-  cpu->gpr[15] = 80;
-  cpu->gpr[24] = 4;
 
   if ((int32_t)cpu->gpr[7] <= 0) {                 /* blez a3 */
     cpu->gpr[2] = cpu->gpr[4];
@@ -10821,18 +10843,54 @@ uint32_t prim_persp_ot_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a
       br2_st32(cpu->gpr[11], cpu->gte_data[14]);    /* swc2 gte[14] */
       gte_precision_store_word(cpu->gpr[11], 14);
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 (80) */
+    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 */
   } while ((int32_t)cpu->gpr[7] > 0);
   cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
   return cpu->gpr[2];
 }
 
+/* Shared entry: stub sets t6/t7/t8 then j's into the body. */
+static uint32_t prim_persp_ot_emit_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+{
+  CPUState *cpu = clean_cpu_state();
+  cpu->gpr[14] = t6;
+  cpu->gpr[15] = t7;
+  cpu->gpr[24] = t8;
+  return prim_persp_ot_emit_core();
+}
+
+uint32_t prim_persp_ot_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_ot_emit_entry(24, 80, 4);         /* 0x8018a340 */
+}
+
+uint32_t prim_persp_ot_emit_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_ot_emit_entry(36, 104, 8);        /* 0x8018a350 */
+}
+
+uint32_t prim_persp_ot_emit_70(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_ot_emit_entry(40, 112, 8);        /* 0x8018a360 */
+}
+
+uint32_t prim_persp_ot_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_ot_emit_entry(52, 136, 12);       /* 0x8018a370 */
+}
+
 /* ======== 0x8018a424 ======== */
 
 /* prim_vert3_ot_emit_40 — three-vertex OT emitter, input record stride
- * 64 (0x40). MULTI-ENTRY guest fn: only entry 0x8018a424 is ported
- * (t6=24, t7=64, t8=4); sibling entries 0x8018a434/A444/A454 (stride
- * 88/96/120, t6 36/40/52) remain generated-authoritative.
+ * t7. MULTI-ENTRY guest fn: four entry stubs
+ * (0x8018a424/a434/a444/a454) each set (t6,t7,t8) then j into the
+ * shared body; all four are ported via prim_vert3_ot_emit_entry.
+ * Mid-body continuation pcs remain generated-authoritative for IRQ
+ * resume.
  * a0 = record cursor (advances by t7, returned in v0), a1 = OT base,
  * a2 = out-delta select (0 -> t4=16, else t4=16+t6=40), a3 = count.
  *
@@ -10844,15 +10902,9 @@ uint32_t prim_persp_ot_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a
  * Otherwise: t5=ld32(a0+12) -> *t5 attr word, t0=ld32(a1)<<8 (OT head),
  * sw t5 -> t9 (base+20), then swl(a1+2, base<<8) / swl(base+2, old<<8).
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018A424. */
-uint32_t prim_vert3_ot_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+static uint32_t prim_vert3_ot_emit_core(void)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
-
-  /* entry 0x8018a424: t6=24, t7=64, t8=4 */
-  cpu->gpr[14] = 24;
-  cpu->gpr[15] = 64;
-  cpu->gpr[24] = 4;
 
   if ((int32_t)cpu->gpr[7] <= 0) {                 /* blez a3 */
     cpu->gpr[2] = cpu->gpr[4];
@@ -10891,10 +10943,44 @@ uint32_t prim_vert3_ot_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a
       swl_guest(cpu->gpr[5] + 2,   cpu->gpr[9]);    /* swl a1+2, base<<8 */
       swl_guest(cpu->gpr[11] + 2,  cpu->gpr[8]);    /* swl base+2, old<<8 */
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 (64) */
+    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 */
   } while ((int32_t)cpu->gpr[7] > 0);
   cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
   return cpu->gpr[2];
+}
+
+/* Shared entry: stub sets t6/t7/t8 then j's into the body. */
+static uint32_t prim_vert3_ot_emit_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+{
+  CPUState *cpu = clean_cpu_state();
+  cpu->gpr[14] = t6;
+  cpu->gpr[15] = t7;
+  cpu->gpr[24] = t8;
+  return prim_vert3_ot_emit_core();
+}
+
+uint32_t prim_vert3_ot_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_vert3_ot_emit_entry(24, 64, 4);         /* 0x8018a424 */
+}
+
+uint32_t prim_vert3_ot_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_vert3_ot_emit_entry(36, 88, 8);         /* 0x8018a434 */
+}
+
+uint32_t prim_vert3_ot_emit_60(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_vert3_ot_emit_entry(40, 96, 8);         /* 0x8018a444 */
+}
+
+uint32_t prim_vert3_ot_emit_78(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_vert3_ot_emit_entry(52, 120, 12);       /* 0x8018a454 */
 }
 
 /* ======== 0x8018a59c ======== */
@@ -11182,9 +11268,11 @@ uint32_t prim_persp_rtps_cull_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uin
 /* ======== 0x8018a844 ======== */
 
 /* prim_depth_shade_emit_40 — screen-cull + depth-shaded attribute OT
- * emitter, input record stride 64 (0x40). MULTI-ENTRY guest fn: only
- * entry 0x8018a844 is ported (t6=20, t7=64, t8=4); sibling entries
- * 0x8018a854/A864/A874 remain generated-authoritative.
+ * emitter, input record stride t7. MULTI-ENTRY guest fn: four entry
+ * stubs (0x8018a844/a854/a864/a874) each set (t6,t7,t8) then j into the
+ * shared body; all four are ported via prim_depth_shade_emit_40_entry.
+ * Mid-body continuation pcs remain generated-authoritative for IRQ
+ * resume.
  * a0 = record cursor, a1 = OT base, a2 = out-delta select
  * (0 -> t4=24, else t4=24+t6=44), a3 = count.
  *
@@ -11202,15 +11290,10 @@ uint32_t prim_persp_rtps_cull_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uin
  *   z>=1280 -> mem | mask.  Then OT swl pair swl(a1+2, base<<8) /
  * swl(base+2, old<<8).
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018A844. */
-uint32_t prim_depth_shade_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+static uint32_t prim_depth_shade_emit_40_core(void)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
 
-  /* entry 0x8018a844: t6=20, t7=64, t8=4 */
-  cpu->gpr[14] = 20;
-  cpu->gpr[15] = 64;
-  cpu->gpr[24] = 4;
   cpu->gpr[8] = 341;                                  /* delay slot: shade lo (unconditional) */
 
   if ((int32_t)cpu->gpr[7] <= 0) {                   /* blez a3 (skip ctc2) */
@@ -11298,7 +11381,7 @@ uint32_t prim_depth_shade_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_
         }
       }
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 (64) */
+    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 */
   } while ((int32_t)cpu->gpr[7] > 0);
   cpu->gpr[8]  = 1365;                                /* shade hi */
   gte_write_ctrl(cpu, 29, cpu->gpr[8]);               /* ctc2 ctrl29 = 1365 */
@@ -11306,15 +11389,49 @@ uint32_t prim_depth_shade_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_
   return cpu->gpr[2];
 }
 
+/* Shared entry: stub sets t6/t7/t8 then j's into the body. */
+static uint32_t prim_depth_shade_emit_40_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+{
+  CPUState *cpu = clean_cpu_state();
+  cpu->gpr[14] = t6;
+  cpu->gpr[15] = t7;
+  cpu->gpr[24] = t8;
+  return prim_depth_shade_emit_40_core();
+}
+
+uint32_t prim_depth_shade_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_depth_shade_emit_40_entry(20, 64, 4);   /* 0x8018a844 */
+}
+
+uint32_t prim_depth_shade_emit_a854(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_depth_shade_emit_40_entry(28, 80, 8);   /* 0x8018a854 */
+}
+
+uint32_t prim_depth_shade_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_depth_shade_emit_40_entry(32, 88, 8);   /* 0x8018a864 */
+}
+
+uint32_t prim_depth_shade_emit_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_depth_shade_emit_40_entry(40, 104, 12); /* 0x8018a874 */
+}
+
 /* ======== 0x8018a9c8 ======== */
 
 /* prim_depth_shade_emit_50 — perspective depth-shaded attribute OT
  * emitter, input record stride 80 (0x50). Sibling of
  * prim_depth_shade_emit (0x8018a9e8, stride 112) sharing the SAME
- * generated body br2eu_func_8018A9C8; only entry 0x8018a9c8 is ported
- * here (t6=24, t7=80, t8=4 -> delta 32|56). Sibling entries
- * 0x8018a9d8/A9E8/A9F8 remain generated-authoritative — note 0x8018a9e8
- * is separately registered to prim_depth_shade_emit.
+ * generated body br2eu_func_8018A9C8; entry 0x8018a9c8 is ported here
+ * (t6=24, t7=80, t8=4 -> delta 32|56). Sibling stubs
+ * 0x8018a9d8/A9F8 are ported via prim_depth_shade_emit_50_entry;
+ * 0x8018a9e8 is separately registered to prim_depth_shade_emit.
  * a0 = record cursor, a1 = OT base, a2 = out-delta select
  * (0 -> t4=32, else t4=32+t6=56), a3 = count.
  *
@@ -11330,15 +11447,10 @@ uint32_t prim_depth_shade_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_
  * z thresholds 256/1280 — identical math to prim_depth_shade_emit);
  * OT swl pair.
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018A9C8. */
-uint32_t prim_depth_shade_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+static uint32_t prim_depth_shade_emit_50_core(void)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
 
-  /* entry 0x8018a9c8: t6=24, t7=80, t8=4 */
-  cpu->gpr[14] = 24;
-  cpu->gpr[15] = 80;
-  cpu->gpr[24] = 4;
   cpu->gpr[8] = 256;                                  /* delay slot: ctc2 val (unconditional) */
 
   if ((int32_t)cpu->gpr[7] <= 0) {                   /* blez a3 (skip ctc2) */
@@ -11440,12 +11552,40 @@ uint32_t prim_depth_shade_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_
         }
       }
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 (80) */
+    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 */
   } while ((int32_t)cpu->gpr[7] > 0);
   cpu->gpr[8]  = 1024;                                /* ctc2 restore val */
   gte_write_ctrl(cpu, 30, cpu->gpr[8]);               /* ctc2 ctrl30 = 1024 */
   cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
   return cpu->gpr[2];
+}
+
+/* Shared entry: stub sets t6/t7/t8 then j's into the body. */
+static uint32_t prim_depth_shade_emit_50_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+{
+  CPUState *cpu = clean_cpu_state();
+  cpu->gpr[14] = t6;
+  cpu->gpr[15] = t7;
+  cpu->gpr[24] = t8;
+  return prim_depth_shade_emit_50_core();
+}
+
+uint32_t prim_depth_shade_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_depth_shade_emit_50_entry(24, 80, 4);   /* 0x8018a9c8 */
+}
+
+uint32_t prim_depth_shade_emit_a9d8(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_depth_shade_emit_50_entry(36, 104, 8);  /* 0x8018a9d8 */
+}
+
+uint32_t prim_depth_shade_emit_a9f8(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_depth_shade_emit_50_entry(52, 136, 12); /* 0x8018a9f8 */
 }
 
 /* ======== 0x8018ad80 ======== */
