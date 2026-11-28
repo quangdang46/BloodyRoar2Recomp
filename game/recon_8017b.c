@@ -68,237 +68,206 @@ void part_field4c_clear(void)
 /* ======== desc_u16pair_dispatch (guest 0x8017B8D4) ========
  * Descriptor-script op tail shared by the 0x8017B8xx walkers: v1 = op
  * index (0-10, callers mask the opcode nibble); a2 = source record cursor,
- * a0 = destination record. Jump table @0x8012028C[v1] selects one of the
+ * a0 = destination record. Jump table @0x8012282C[v1] selects one of the
  * u16-pair field writes into a0+0x8A..0x98 (raw copy from a2+2/+4, sum with
- * a0+0x70/+0x74, scaled (v1<<7)/a2[4], sign-extended adds with clamps
- * +/-0x500..0x1000 and *src>>7); v1>=11 and the fallthrough ops return
- * unmodified. Epilogue: v0 = a2+6 (3-halfword op consumed), jr $ra.
- * Sibling leaves: desc_ret_a2p6 (0x8017B8B4) / desc_ret_a2p6_b.
- * Ported 1:1 from the cps_8017b8d4 CPS transliteration (19 CPS blocks);
- * clean_cps.map routes all 19 continuation addrs here. */
+ * a0+0x70/+0x74, scaled (a1<<7)/h(a2+4), sign-extended adds with clamps
+ * [-1280,4096] and *src>>7); v1>=11 returns unmodified. Epilogue:
+ * v0 = a2+6 (3-halfword op consumed), jr $ra. Sibling leaves:
+ * desc_ret_a2p6 (0x8017B8B4) / desc_ret_a2p6_b.
+ *
+ * ATOMIC clean port (was a 19-block CPS transliteration): the guest
+ * `jr $v0` table dispatch is a switch on the loaded target, every guest
+ * branch edge stays a plain goto behind the same psx_check_interrupts_at
+ * resume points (delay-slot gpr writes land BEFORE the check, exactly like
+ * the CPS blocks), and the whole clean_cps.map cluster is retired — an IRQ
+ * taken at a check resumes through the generated block at resume_pc,
+ * exactly like the CPS coroutine did. All mutable state lives in
+ * cpu->gpr[]/guest RAM so scheduler longjmps preserve it. */
 void desc_u16pair_dispatch(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x8017B8E0u: goto block_8017B8E0;
-            case 0x8017B8FCu: goto block_8017B8FC;
-            case 0x8017B914u: goto block_8017B914;
-            case 0x8017B92Cu: goto block_8017B92C;
-            case 0x8017B944u: goto block_8017B944;
-            case 0x8017B950u: goto block_8017B950;
-            case 0x8017B970u: goto block_8017B970;
-            case 0x8017B974u: goto block_8017B974;
-            case 0x8017B98Cu: goto block_8017B98C;
-            case 0x8017B9B4u: goto block_8017B9B4;
-            case 0x8017B9C0u: goto block_8017B9C0;
-            case 0x8017B9CCu: goto block_8017B9CC;
-            case 0x8017B9DCu: goto block_8017B9DC;
-            case 0x8017BA04u: goto block_8017BA04;
-            case 0x8017BA10u: goto block_8017BA10;
-            case 0x8017BA18u: goto block_8017BA18;
-            case 0x8017BA30u: goto block_8017BA30;
-            case 0x8017BA34u: goto block_8017BA34;
-            default: break;
+    /* block 0x8017B8D4 — v1 < 11 gate; delay slot presets v0 = table base hi */
+    v0 = v1 < (uint32_t)11;
+    {
+        int cond = (v0 == zero);            /* bnez -> table dispatch */
+        v0 = 0x80120000u;                   /* delay: lui v0,0x8012 */
+        if (cond) {
+            psx_check_interrupts_at(cpu, 0x8017BA34u);
+            goto block_8017BA34;            /* v1 >= 11: unmodified return */
         }
-    }
-    /* Address: 0x8017B8D4, Size: 360 bytes, Blocks: 19 */
-
-block_8017B8D4:
-    v0 = v1 < (uint32_t)11;  /* 0x8017B8D4: 0x2C62000B */
-    int cond_8017B8D8 = (v0 == zero);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    v0 = 0x80120000u;  /* 0x80120000 */  /* 0x8017B8DC: 0x3C028012 */
-    if (cond_8017B8D8) {
-        psx_check_interrupts_at(cpu, 0x8017BA34u);
-        goto block_8017BA34;  /* taken */
-    } else {
         psx_check_interrupts_at(cpu, 0x8017B8E0u);
     }
 
-block_8017B8E0:
-    v0 += 10284;  /* 0x8017B8E0: 0x2442282C */
-    v1 <<= 2;  /* 0x8017B8E4: 0x00031880 */
-    v1 += v0;  /* 0x8017B8E8: 0x00621821 */
-    v0 = cpu->read_word(v1);  /* 0x8017B8EC: 0x8C620000 */
-    /* nop */  /* 0x8017B8F0: 0x00000000 */
-    uint32_t jt_8017B8F4 = v0;  /* latch indirect target before delay slot */
-    /* delay slot (always executes) */
-    /* nop */  /* 0x8017B8F8: 0x00000000 */
-    psx_check_interrupts_at(cpu, jt_8017B8F4);
-    cpu->pc = jt_8017B8F4; return;  /* CPS: jr v0 */
+    /* block 0x8017B8E0 — jt = table_8012282C[v1]; IRQ check on the case
+     * addr (resume lands in the generated case block), then dispatch. */
+    v0 += 10284;                            /* v0 = 0x8012282C */
+    v1 <<= 2;
+    v1 += v0;
+    v0 = cpu->read_word(v1);                /* v0 = jt target */
+    psx_check_interrupts_at(cpu, v0);
+    switch (v0) {
+      case 0x8017B8FCu: goto block_8017B8FC;
+      case 0x8017B914u: goto block_8017B914;
+      case 0x8017B92Cu: goto block_8017B92C;
+      case 0x8017B944u: goto block_8017B944;
+      case 0x8017B950u: goto block_8017B950;
+      case 0x8017B98Cu: goto block_8017B98C;
+      case 0x8017B9B4u: goto block_8017B9B4;
+      case 0x8017B9C0u: goto block_8017B9C0;
+      case 0x8017B9CCu: goto block_8017B9CC;
+      case 0x8017B9DCu: goto block_8017B9DC;
+      case 0x8017BA18u: goto block_8017BA18;
+      default:         goto block_8017BA34; /* unreachable: ROM table */
+    }
 
-block_8017B8FC:
-    v0 = cpu->read_half(a2 + 2);  /* 0x8017B8FC: 0x94C20002 */
-    /* nop */  /* 0x8017B900: 0x00000000 */
-    cpu->write_half(a0 + 138, (uint16_t)v0);  /* 0x8017B904: 0xA482008A */
-    v0 = cpu->read_half(a2 + 4);  /* 0x8017B908: 0x94C20004 */
-    /* delay slot (always executes) */
-    cpu->write_half(a0 + 140, (uint16_t)v0);  /* 0x8017B910: 0xA482008C */
+block_8017B8FC:                            /* op 0: copy pair -> +0x8A/+0x8C */
+    v0 = cpu->read_half(a2 + 2);
+    cpu->write_half(a0 + 138, (uint16_t)v0);
+    v0 = cpu->read_half(a2 + 4);
+    cpu->write_half(a0 + 140, (uint16_t)v0); /* delay slot write */
     psx_check_interrupts_at(cpu, 0x8017BA34u);
-    goto block_8017BA34;  /* j */
+    goto block_8017BA34;
 
-block_8017B914:
-    v0 = cpu->read_half(a2 + 2);  /* 0x8017B914: 0x94C20002 */
-    /* nop */  /* 0x8017B918: 0x00000000 */
-    cpu->write_half(a0 + 150, (uint16_t)v0);  /* 0x8017B91C: 0xA4820096 */
-    v0 = cpu->read_half(a2 + 4);  /* 0x8017B920: 0x94C20004 */
-    /* delay slot (always executes) */
-    cpu->write_half(a0 + 152, (uint16_t)v0);  /* 0x8017B928: 0xA4820098 */
+block_8017B914:                            /* op 1: copy pair -> +0x96/+0x98 */
+    v0 = cpu->read_half(a2 + 2);
+    cpu->write_half(a0 + 150, (uint16_t)v0);
+    v0 = cpu->read_half(a2 + 4);
+    cpu->write_half(a0 + 152, (uint16_t)v0);
     psx_check_interrupts_at(cpu, 0x8017BA34u);
-    goto block_8017BA34;  /* j */
+    goto block_8017BA34;
 
-block_8017B92C:
-    v0 = cpu->read_half(a2 + 2);  /* 0x8017B92C: 0x94C20002 */
-    /* nop */  /* 0x8017B930: 0x00000000 */
-    cpu->write_half(a0 + 144, (uint16_t)v0);  /* 0x8017B934: 0xA4820090 */
-    v0 = cpu->read_half(a2 + 4);  /* 0x8017B938: 0x94C20004 */
-    /* delay slot (always executes) */
-    cpu->write_half(a0 + 146, (uint16_t)v0);  /* 0x8017B940: 0xA4820092 */
+block_8017B92C:                            /* op 2: copy pair -> +0x90/+0x92 */
+    v0 = cpu->read_half(a2 + 2);
+    cpu->write_half(a0 + 144, (uint16_t)v0);
+    v0 = cpu->read_half(a2 + 4);
+    cpu->write_half(a0 + 146, (uint16_t)v0);
     psx_check_interrupts_at(cpu, 0x8017BA34u);
-    goto block_8017BA34;  /* j */
+    goto block_8017BA34;
 
-block_8017B944:
-    v0 = cpu->read_half(a2 + 2);  /* 0x8017B944: 0x94C20002 */
-    /* delay slot (always executes) */
-    cpu->write_half(a0 + 142, (uint16_t)v0);  /* 0x8017B94C: 0xA482008E */
+block_8017B944:                            /* op 3: copy half -> +0x8E */
+    v0 = cpu->read_half(a2 + 2);
+    cpu->write_half(a0 + 142, (uint16_t)v0);
     psx_check_interrupts_at(cpu, 0x8017BA34u);
-    goto block_8017BA34;  /* j */
+    goto block_8017BA34;
 
-block_8017B950:
-    v0 = cpu->read_half(a0 + 116);  /* 0x8017B950: 0x94820074 */
-    a1 = (int32_t)(int16_t)cpu->read_half(a0 + 118);  /* 0x8017B954: 0x84850076 */
-    cpu->write_half(a0 + 150, (uint16_t)v0);  /* 0x8017B958: 0xA4820096 */
-    v1 = (int32_t)(int16_t)cpu->read_half(a2 + 2);  /* 0x8017B95C: 0x84C30002 */
-    /* nop */  /* 0x8017B960: 0x00000000 */
-    v0 = (int32_t)v1 < (int32_t)a1;  /* 0x8017B964: 0x0065102A */
-    int cond_8017B968 = (v0 == zero);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    /* nop */  /* 0x8017B96C: 0x00000000 */
-    if (cond_8017B968) {
-        psx_check_interrupts_at(cpu, 0x8017B974u);
-        goto block_8017B974;  /* taken */
-    } else {
+block_8017B950:                            /* op 4: h+0x74 = min(sxt h+0x76,
+                                               sxt h(a2+2)); h+0x98 =
+                                               (a1<<7) / sxt h(a2+4) */
+    v0 = cpu->read_half(a0 + 116);          /* lhu — zero-extended */
+    a1 = (int32_t)(int16_t)cpu->read_half(a0 + 118);
+    cpu->write_half(a0 + 150, (uint16_t)v0);
+    v1 = (int32_t)(int16_t)cpu->read_half(a2 + 2);
+    if ((int32_t)v1 < (int32_t)a1) {        /* slt v1,a1 — signed */
         psx_check_interrupts_at(cpu, 0x8017B970u);
+        a1 = v1;                            /* block 0x8017B970: a1 = v1 */
+    } else {
+        psx_check_interrupts_at(cpu, 0x8017B974u);
     }
-
-block_8017B970:
-    a1 = v1;  /* 0x8017B970: 0x00602821 */
-    /* fall through to block_8017B974 */
-
-block_8017B974:
-    v1 = (int32_t)(int16_t)cpu->read_half(a2 + 4);  /* 0x8017B974: 0x84C30004 */
-    v0 = a1 << 7;  /* 0x8017B978: 0x000511C0 */
+    /* block 0x8017B974 */
+    v1 = (int32_t)(int16_t)cpu->read_half(a2 + 4);
+    v0 = a1 << 7;
     if (v1 != 0) { cpu->lo = (uint32_t)((int32_t)v0 / (int32_t)v1); cpu->hi = (uint32_t)((int32_t)v0 % (int32_t)v1); } else { cpu->lo = ((int32_t)v0 >= 0) ? 0xFFFFFFFF : 1; cpu->hi = (uint32_t)v0; }
-    psx_muldiv_set(cpu, 37u);  /* 0x8017B97C: 0x0043001A */
+    psx_muldiv_set(cpu, 37u);
     v0 = cpu->lo;
-    psx_muldiv_stall(cpu);  /* 0x8017B980: 0x00001012 */
-    /* delay slot (always executes) */
-    cpu->write_half(a0 + 152, (uint16_t)v0);  /* 0x8017B988: 0xA4820098 */
+    psx_muldiv_stall(cpu);
+    cpu->write_half(a0 + 152, (uint16_t)v0); /* delay slot write */
     psx_check_interrupts_at(cpu, 0x8017BA34u);
-    goto block_8017BA34;  /* j */
+    goto block_8017BA34;
 
-block_8017B98C:
-    v0 = (int32_t)(int16_t)cpu->read_half(a0 + 112);  /* 0x8017B98C: 0x84820070 */
-    v1 = (int32_t)(int16_t)cpu->read_half(a2 + 2);  /* 0x8017B990: 0x84C30002 */
-    /* nop */  /* 0x8017B994: 0x00000000 */
-    v0 += v1;  /* 0x8017B998: 0x00431021 */
-    v0 <<= 20;  /* 0x8017B99C: 0x00021500 */
-    v0 = (int32_t)v0 >> 20;  /* 0x8017B9A0: 0x00021503 */
-    cpu->write_half(a0 + 150, (uint16_t)v0);  /* 0x8017B9A4: 0xA4820096 */
-    v0 = cpu->read_half(a2 + 4);  /* 0x8017B9A8: 0x94C20004 */
-    /* delay slot (always executes) */
-    cpu->write_half(a0 + 152, (uint16_t)v0);  /* 0x8017B9B0: 0xA4820098 */
+block_8017B98C:                            /* op 5: h+0x96 = sext12(h+0x70 +
+                                               sxt h(a2+2)); h+0x98 = h(a2+4) */
+    v0 = (int32_t)(int16_t)cpu->read_half(a0 + 112);
+    v1 = (int32_t)(int16_t)cpu->read_half(a2 + 2);
+    v0 += v1;
+    v0 <<= 20;
+    v0 = (int32_t)v0 >> 20;                  /* sign-extend low 12 bits */
+    cpu->write_half(a0 + 150, (uint16_t)v0);
+    v0 = cpu->read_half(a2 + 4);
+    cpu->write_half(a0 + 152, (uint16_t)v0); /* delay slot write */
     psx_check_interrupts_at(cpu, 0x8017BA34u);
-    goto block_8017BA34;  /* j */
+    goto block_8017BA34;
 
-block_8017B9B4:
-    v0 = cpu->read_half(a2 + 2);  /* 0x8017B9B4: 0x94C20002 */
-    /* delay slot (always executes) */
-    cpu->write_half(a0 + 150, (uint16_t)v0);  /* 0x8017B9BC: 0xA4820096 */
+block_8017B9B4:                            /* op 6: copy half -> +0x96 */
+    v0 = cpu->read_half(a2 + 2);
+    cpu->write_half(a0 + 150, (uint16_t)v0); /* delay slot write */
     psx_check_interrupts_at(cpu, 0x8017BA34u);
-    goto block_8017BA34;  /* j */
+    goto block_8017BA34;
 
-block_8017B9C0:
-    v0 = cpu->read_half(a2 + 2);  /* 0x8017B9C0: 0x94C20002 */
-    /* delay slot (always executes) */
-    cpu->write_half(a0 + 146, (uint16_t)v0);  /* 0x8017B9C8: 0xA4820092 */
+block_8017B9C0:                            /* op 7: copy half -> +0x92 */
+    v0 = cpu->read_half(a2 + 2);
+    cpu->write_half(a0 + 146, (uint16_t)v0); /* delay slot write */
     psx_check_interrupts_at(cpu, 0x8017BA34u);
-    goto block_8017BA34;  /* j */
+    goto block_8017BA34;
 
-block_8017B9CC:
-    v0 = cpu->read_half(a0 + 152);  /* 0x8017B9CC: 0x94820098 */
-    v1 = cpu->read_half(a2 + 2);  /* 0x8017B9D0: 0x94C30002 */
-    /* delay slot (always executes) */
-    v0 += v1;  /* 0x8017B9D8: 0x00431021 */
+block_8017B9CC:                            /* op 8: h+0x98 += h(a2+2) */
+    v0 = cpu->read_half(a0 + 152);
+    v1 = cpu->read_half(a2 + 2);
+    v0 += v1;
     psx_check_interrupts_at(cpu, 0x8017BA30u);
-    goto block_8017BA30;  /* j */
+    goto block_8017BA30;
 
-block_8017B9DC:
-    v0 = cpu->read_half(a0 + 152);  /* 0x8017B9DC: 0x94820098 */
-    v1 = cpu->read_half(a2 + 2);  /* 0x8017B9E0: 0x94C30002 */
-    /* nop */  /* 0x8017B9E4: 0x00000000 */
-    v0 += v1;  /* 0x8017B9E8: 0x00431021 */
-    cpu->write_half(a0 + 152, (uint16_t)v0);  /* 0x8017B9EC: 0xA4820098 */
-    v0 <<= 16;  /* 0x8017B9F0: 0x00021400 */
-    v1 = (int32_t)v0 >> 16;  /* 0x8017B9F4: 0x00021C03 */
-    v0 = (int32_t)v1 < 4097;  /* 0x8017B9F8: 0x28621001 */
-    int cond_8017B9FC = (v0 == zero);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    v0 = 4096;  /* 0x8017BA00: 0x24021000 */
-    if (cond_8017B9FC) {
-        psx_check_interrupts_at(cpu, 0x8017BA30u);
-        goto block_8017BA30;  /* taken */
-    } else {
+block_8017B9DC:                            /* op 9: h+0x98 += h(a2+2) then
+                                               clamp sext16 result to
+                                               [-1280, 4096] */
+    v0 = cpu->read_half(a0 + 152);
+    v1 = cpu->read_half(a2 + 2);
+    v0 += v1;
+    cpu->write_half(a0 + 152, (uint16_t)v0); /* unclamped sum first */
+    v0 <<= 16;
+    v1 = (int32_t)v0 >> 16;                  /* sext16 of the sum */
+    v0 = (int32_t)v1 < 4097;
+    {
+        int cond = (v0 == zero);            /* v1 >= 4097 -> high clamp */
+        v0 = 4096;                          /* delay slot: clamp value */
+        if (cond) {
+            psx_check_interrupts_at(cpu, 0x8017BA30u);
+            goto block_8017BA30;            /* store 4096 via shared tail */
+        }
         psx_check_interrupts_at(cpu, 0x8017BA04u);
+        goto block_8017BA04;
     }
 
-block_8017BA04:
-    v0 = (int32_t)v1 < -1280;  /* 0x8017BA04: 0x2862FB00 */
-    int cond_8017BA08 = (v0 == zero);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    v0 = -1280;  /* 0x8017BA0C: 0x2402FB00 */
-    if (cond_8017BA08) {
-        psx_check_interrupts_at(cpu, 0x8017BA34u);
-        goto block_8017BA34;  /* taken */
-    } else {
+block_8017BA04:                            /* op 9 low clamp: v1 < -1280? */
+    v0 = (int32_t)v1 < -1280;
+    {
+        int cond = (v0 == zero);            /* v1 >= -1280 -> keep sum */
+        v0 = (uint32_t)-1280;               /* delay slot: clamp value */
+        if (cond) {
+            psx_check_interrupts_at(cpu, 0x8017BA34u);
+            goto block_8017BA34;
+        }
         psx_check_interrupts_at(cpu, 0x8017BA10u);
     }
 
-block_8017BA10:
-    /* delay slot (always executes) */
-    cpu->write_half(a0 + 152, (uint16_t)v0);  /* 0x8017BA14: 0xA4820098 */
+block_8017BA10:                            /* store the -1280 clamp */
+    cpu->write_half(a0 + 152, (uint16_t)v0); /* delay slot write */
     psx_check_interrupts_at(cpu, 0x8017BA34u);
-    goto block_8017BA34;  /* j */
+    goto block_8017BA34;
 
-block_8017BA18:
-    v1 = (int32_t)(int16_t)cpu->read_half(a0 + 152);  /* 0x8017BA18: 0x84830098 */
-    v0 = (int32_t)(int16_t)cpu->read_half(a2 + 2);  /* 0x8017BA1C: 0x84C20002 */
-    /* nop */  /* 0x8017BA20: 0x00000000 */
+block_8017BA18:                            /* op 10: h+0x98 =
+                                                (sxt h+0x98 * sxt h(a2+2))
+                                                >> 7 (mult hi:lo) */
+    v1 = (int32_t)(int16_t)cpu->read_half(a0 + 152);
+    v0 = (int32_t)(int16_t)cpu->read_half(a2 + 2);
     { int64_t result = (int64_t)(int32_t)v1 * (int64_t)(int32_t)v0; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
-    psx_muldiv_set(cpu, psx_mult_latency_s(v1));  /* 0x8017BA24: 0x00620018 */
+    psx_muldiv_set(cpu, psx_mult_latency_s(v1));
     a3 = cpu->lo;
-    psx_muldiv_stall(cpu);  /* 0x8017BA28: 0x00003812 */
-    v0 = (int32_t)a3 >> 7;  /* 0x8017BA2C: 0x000711C3 */
-    /* fall through to block_8017BA30 */
+    psx_muldiv_stall(cpu);
+    v0 = (int32_t)a3 >> 7;
+    /* fall through to block_8017BA30 — no check on this edge */
 
-block_8017BA30:
-    cpu->write_half(a0 + 152, (uint16_t)v0);  /* 0x8017BA30: 0xA4820098 */
-    /* fall through to block_8017BA34 */
+block_8017BA30:                            /* shared h+0x98 store tail */
+    cpu->write_half(a0 + 152, (uint16_t)v0);
+    /* fall through to block_8017BA34 — no check on this edge */
 
-block_8017BA34:
-    ;
-    uint32_t jt_8017BA34 = ra;  /* latch indirect target before delay slot */
-    /* delay slot (always executes) */
-    v0 = a2 + 6;  /* 0x8017BA38: 0x24C20006 */
-    psx_check_interrupts_at(cpu, jt_8017BA34);
-    cpu->pc = jt_8017BA34; return;  /* CPS: jr $ra */
+block_8017BA34:                            /* shared epilogue: delay slot
+                                               v0 = a2+6, jr $ra */
+    v0 = a2 + 6;
+    psx_check_interrupts_at(cpu, ra);
+    cpu->pc = ra; return;
 }
-
-
 
 /* ======== desc_flagcond_store (guest 0x8017E6B0) ========
  * Descriptor-script condition op tail: v1 selects the predicate over the
@@ -306,216 +275,183 @@ block_8017BA34:
  * against a0+0xB8/+0xBA/+0xBC (plus the 0x0800 / 0x08030000 masks) —
  * producing v1 = 0/1 stored as a word at a1+0x94. Reached via CPS j: split
  * from cps_8017e628's opcode decode (v0=1 preset for the default arm).
- * Epilogue: v0 = a2+2 (2-byte op consumed), jr $ra.
- * Ported 1:1 from the cps_8017e6b0 CPS transliteration (18 CPS blocks);
- * clean_cps.map routes all 18 continuation addrs here. */
+ * Selector map: v1==v0(incoming) -> 0x8017E704 arm; v1<2 -> v1==0 tests
+ * h+0xBA else bare return; v1==2 -> h+0xBC arm; v1==3 -> flag-bit arm;
+ * v1>=4 -> bare return. Arms compute v1 = 0/1 into a1+0x94; the two bare
+ * returns skip the store. Epilogue: v0 = a2+2 (2-byte op consumed),
+ * jr $ra.
+ *
+ * ATOMIC clean port (was an 18-block CPS transliteration): same
+ * psx_check_interrupts_at resume points, plain gotos for guest edges,
+ * whole clean_cps.map cluster retired — IRQ resume goes through the
+ * generated block at resume_pc. */
 void desc_flagcond_store(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x8017E6B8u: goto block_8017E6B8;
-            case 0x8017E6C0u: goto block_8017E6C0;
-            case 0x8017E6C8u: goto block_8017E6C8;
-            case 0x8017E6D0u: goto block_8017E6D0;
-            case 0x8017E6D8u: goto block_8017E6D8;
-            case 0x8017E6E0u: goto block_8017E6E0;
-            case 0x8017E6E8u: goto block_8017E6E8;
-            case 0x8017E6F8u: goto block_8017E6F8;
-            case 0x8017E704u: goto block_8017E704;
-            case 0x8017E714u: goto block_8017E714;
-            case 0x8017E724u: goto block_8017E724;
-            case 0x8017E730u: goto block_8017E730;
-            case 0x8017E740u: goto block_8017E740;
-            case 0x8017E74Cu: goto block_8017E74C;
-            case 0x8017E760u: goto block_8017E760;
-            case 0x8017E76Cu: goto block_8017E76C;
-            case 0x8017E774u: goto block_8017E774;
-            default: break;
+    /* block 0x8017E6B0 — top dispatch: v1 == incoming v0 ? */
+    {
+        int cond = (v1 == v0);
+        v0 = (int32_t)v1 < 2;               /* delay: slti v0,v1,2 */
+        if (cond) {
+            psx_check_interrupts_at(cpu, 0x8017E704u);
+            goto block_8017E704;
         }
-    }
-    /* Address: 0x8017E6B0, Size: 204 bytes, Blocks: 18 */
-
-block_8017E6B0:
-    ;
-    int cond_8017E6B0 = (v1 == v0);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    v0 = (int32_t)v1 < 2;  /* 0x8017E6B4: 0x28620002 */
-    if (cond_8017E6B0) {
-        psx_check_interrupts_at(cpu, 0x8017E704u);
-        goto block_8017E704;  /* taken */
-    } else {
         psx_check_interrupts_at(cpu, 0x8017E6B8u);
     }
 
-block_8017E6B8:
-    ;
-    int cond_8017E6B8 = (v0 == zero);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    v0 = 2;  /* 0x8017E6BC: 0x24020002 */
-    if (cond_8017E6B8) {
-        psx_check_interrupts_at(cpu, 0x8017E6D0u);
-        goto block_8017E6D0;  /* taken */
-    } else {
+    /* block 0x8017E6B8 — !(v1 < 2) i.e. v1 >= 2 ? (v0 == 0) */
+    {
+        int cond = (v0 == zero);
+        v0 = 2;                             /* delay: li v0,2 */
+        if (cond) {
+            psx_check_interrupts_at(cpu, 0x8017E6D0u);
+            goto block_8017E6D0;
+        }
         psx_check_interrupts_at(cpu, 0x8017E6C0u);
     }
 
-block_8017E6C0:
-    ;
-    int cond_8017E6C0 = (v1 == zero);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    v0 = a2 + 2;  /* 0x8017E6C4: 0x24C20002 */
-    if (cond_8017E6C0) {
-        psx_check_interrupts_at(cpu, 0x8017E6E8u);
-        goto block_8017E6E8;  /* taken */
-    } else {
+    /* block 0x8017E6C0 — v1 == 0 ? (v0 = a2+2 preset either way) */
+    {
+        int cond = (v1 == zero);
+        v0 = a2 + 2;                        /* delay: v0 = next cursor */
+        if (cond) {
+            psx_check_interrupts_at(cpu, 0x8017E6E8u);
+            goto block_8017E6E8;
+        }
         psx_check_interrupts_at(cpu, 0x8017E6C8u);
     }
 
-block_8017E6C8:
-    /* delay slot (always executes) */
-    /* nop */  /* 0x8017E6CC: 0x00000000 */
+    /* block 0x8017E6C8 — v1 == 1 (and != incoming v0): bare return,
+     * no store; v0 already = a2+2 */
     psx_check_interrupts_at(cpu, 0x8017E774u);
-    goto block_8017E774;  /* j */
+    goto block_8017E774;
 
 block_8017E6D0:
-    ;
-    int cond_8017E6D0 = (v1 == v0);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    v0 = 3;  /* 0x8017E6D4: 0x24020003 */
-    if (cond_8017E6D0) {
-        psx_check_interrupts_at(cpu, 0x8017E730u);
-        goto block_8017E730;  /* taken */
-    } else {
+    /* block 0x8017E6D0 — v1 == 2 ? (v0 = 3 preset) */
+    {
+        int cond = (v1 == v0);
+        v0 = 3;                             /* delay: li v0,3 */
+        if (cond) {
+            psx_check_interrupts_at(cpu, 0x8017E730u);
+            goto block_8017E730;
+        }
         psx_check_interrupts_at(cpu, 0x8017E6D8u);
     }
 
-block_8017E6D8:
-    ;
-    int cond_8017E6D8 = (v1 == v0);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    v0 = a2 + 2;  /* 0x8017E6DC: 0x24C20002 */
-    if (cond_8017E6D8) {
-        psx_check_interrupts_at(cpu, 0x8017E74Cu);
-        goto block_8017E74C;  /* taken */
-    } else {
+    /* block 0x8017E6D8 — v1 == 3 ? (v0 = a2+2 preset either way) */
+    {
+        int cond = (v1 == v0);
+        v0 = a2 + 2;                        /* delay: v0 = next cursor */
+        if (cond) {
+            psx_check_interrupts_at(cpu, 0x8017E74Cu);
+            goto block_8017E74C;
+        }
         psx_check_interrupts_at(cpu, 0x8017E6E0u);
     }
 
-block_8017E6E0:
-    /* delay slot (always executes) */
-    /* nop */  /* 0x8017E6E4: 0x00000000 */
+    /* block 0x8017E6E0 — v1 >= 4: bare return, no store */
     psx_check_interrupts_at(cpu, 0x8017E774u);
-    goto block_8017E774;  /* j */
+    goto block_8017E774;
+
+    /* ---- predicate arms: each leaves v1 = 0/1, falls into store ---- */
 
 block_8017E6E8:
-    v0 = cpu->read_word(a0 + 88);  /* 0x8017E6E8: 0x8C820058 */
-    /* nop */  /* 0x8017E6EC: 0x00000000 */
-    int cond_8017E6F0 = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    v1 = zero;  /* 0x8017E6F4: 0x00001821 */
-    if (cond_8017E6F0) {
-        psx_check_interrupts_at(cpu, 0x8017E76Cu);
-        goto block_8017E76C;  /* taken */
-    } else {
+    /* block 0x8017E6E8 — v1==0 arm: flag word a0+0x58 >= 0 -> v1=0;
+     * else v1 = (sxt h+0xBA > 0) */
+    v0 = cpu->read_word(a0 + 88);
+    v1 = zero;
+    {
+        int cond = ((int32_t)v0 >= 0);
+        if (cond) {
+            psx_check_interrupts_at(cpu, 0x8017E76Cu);
+            goto block_8017E76C;
+        }
         psx_check_interrupts_at(cpu, 0x8017E6F8u);
     }
-
-block_8017E6F8:
-    v0 = (int32_t)(int16_t)cpu->read_half(a0 + 186);  /* 0x8017E6F8: 0x848200BA */
-    /* delay slot (always executes) */
-    v1 = v1 < v0;  /* 0x8017E700: 0x0062182B */
+    /* block 0x8017E6F8 */
+    v0 = (int32_t)(int16_t)cpu->read_half(a0 + 186);
+    v1 = v1 < v0;                           /* delay-slot slti -> v1 */
     psx_check_interrupts_at(cpu, 0x8017E76Cu);
-    goto block_8017E76C;  /* j */
+    goto block_8017E76C;
 
 block_8017E704:
-    v0 = cpu->read_word(a0 + 88);  /* 0x8017E704: 0x8C820058 */
-    /* nop */  /* 0x8017E708: 0x00000000 */
-    int cond_8017E70C = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    v1 = zero;  /* 0x8017E710: 0x00001821 */
-    if (cond_8017E70C) {
-        psx_check_interrupts_at(cpu, 0x8017E76Cu);
-        goto block_8017E76C;  /* taken */
-    } else {
+    /* block 0x8017E704 — v1==incoming-v0 arm: flag >= 0 -> v1=0;
+     * else h+0xBA != 0 -> v1=0, else v1 = (sxt h+0xB8 > 0) */
+    v0 = cpu->read_word(a0 + 88);
+    v1 = zero;
+    {
+        int cond = ((int32_t)v0 >= 0);
+        if (cond) {
+            psx_check_interrupts_at(cpu, 0x8017E76Cu);
+            goto block_8017E76C;
+        }
         psx_check_interrupts_at(cpu, 0x8017E714u);
     }
-
-block_8017E714:
-    v0 = (int32_t)(int16_t)cpu->read_half(a0 + 186);  /* 0x8017E714: 0x848200BA */
-    /* nop */  /* 0x8017E718: 0x00000000 */
-    int cond_8017E71C = (v0 != zero);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    /* nop */  /* 0x8017E720: 0x00000000 */
-    if (cond_8017E71C) {
-        psx_check_interrupts_at(cpu, 0x8017E76Cu);
-        goto block_8017E76C;  /* taken */
-    } else {
+    /* block 0x8017E714 */
+    v0 = (int32_t)(int16_t)cpu->read_half(a0 + 186);
+    {
+        int cond = (v0 != zero);
+        if (cond) {
+            psx_check_interrupts_at(cpu, 0x8017E76Cu);
+            goto block_8017E76C;            /* h+0xBA nonzero -> v1 = 0 */
+        }
         psx_check_interrupts_at(cpu, 0x8017E724u);
     }
-
-block_8017E724:
-    v0 = (int32_t)(int16_t)cpu->read_half(a0 + 184);  /* 0x8017E724: 0x848200B8 */
-    /* delay slot (always executes) */
-    v1 = v1 < v0;  /* 0x8017E72C: 0x0062182B */
+    /* block 0x8017E724 */
+    v0 = (int32_t)(int16_t)cpu->read_half(a0 + 184);
+    v1 = v1 < v0;                           /* delay-slot slti -> v1 */
     psx_check_interrupts_at(cpu, 0x8017E76Cu);
-    goto block_8017E76C;  /* j */
+    goto block_8017E76C;
 
 block_8017E730:
-    v0 = cpu->read_word(a0 + 88);  /* 0x8017E730: 0x8C820058 */
-    /* nop */  /* 0x8017E734: 0x00000000 */
-    int cond_8017E738 = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    v1 = zero;  /* 0x8017E73C: 0x00001821 */
-    if (cond_8017E738) {
-        psx_check_interrupts_at(cpu, 0x8017E76Cu);
-        goto block_8017E76C;  /* taken */
-    } else {
+    /* block 0x8017E730 — v1==2 arm: flag >= 0 -> v1=0;
+     * else v1 = (sxt h+0xBC > 0) */
+    v0 = cpu->read_word(a0 + 88);
+    v1 = zero;
+    {
+        int cond = ((int32_t)v0 >= 0);
+        if (cond) {
+            psx_check_interrupts_at(cpu, 0x8017E76Cu);
+            goto block_8017E76C;
+        }
         psx_check_interrupts_at(cpu, 0x8017E740u);
     }
-
-block_8017E740:
-    v0 = (int32_t)(int16_t)cpu->read_half(a0 + 188);  /* 0x8017E740: 0x848200BC */
-    /* delay slot (always executes) */
-    v1 = (int32_t)v1 < (int32_t)v0;  /* 0x8017E748: 0x0062182A */
+    /* block 0x8017E740 */
+    v0 = (int32_t)(int16_t)cpu->read_half(a0 + 188);
+    v1 = (int32_t)v1 < (int32_t)v0;
     psx_check_interrupts_at(cpu, 0x8017E76Cu);
-    goto block_8017E76C;  /* j */
+    goto block_8017E76C;
 
 block_8017E74C:
-    a0 = cpu->read_word(a0 + 88);  /* 0x8017E74C: 0x8C840058 */
-    /* nop */  /* 0x8017E750: 0x00000000 */
-    v0 = a0 & 0x0800;  /* 0x8017E754: 0x30820800 */
-    int cond_8017E758 = (v0 != zero);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    v1 = zero;  /* 0x8017E75C: 0x00001821 */
-    if (cond_8017E758) {
-        psx_check_interrupts_at(cpu, 0x8017E76Cu);
-        goto block_8017E76C;  /* taken */
-    } else {
+    /* block 0x8017E74C — v1==3 arm: a0 = flag word; bit 0x0800 set ->
+     * v1=0; else v1 = (a0 & 0x08030000) != 0 */
+    a0 = cpu->read_word(a0 + 88);
+    v0 = a0 & 0x0800;
+    v1 = zero;
+    {
+        int cond = (v0 != zero);
+        if (cond) {
+            psx_check_interrupts_at(cpu, 0x8017E76Cu);
+            goto block_8017E76C;
+        }
         psx_check_interrupts_at(cpu, 0x8017E760u);
     }
-
-block_8017E760:
-    v0 = 0x08030000u;  /* 0x08030000 */  /* 0x8017E760: 0x3C020803 */
-    v0 = a0 & v0;  /* 0x8017E764: 0x00821024 */
-    v1 = v1 < v0;  /* 0x8017E768: 0x0062182B */
-    /* fall through to block_8017E76C */
+    /* block 0x8017E760 */
+    v0 = 0x08030000u;
+    v0 = a0 & v0;
+    v1 = v1 < v0;                           /* delay-slot slti -> v1 */
+    /* fall through to block_8017E76C — no check on this edge */
 
 block_8017E76C:
-    cpu->write_word(a1 + 148, v1);  /* 0x8017E76C: 0xACA30094 */
-    v0 = a2 + 2;  /* 0x8017E770: 0x24C20002 */
-    /* fall through to block_8017E774 */
+    /* block 0x8017E76C — store predicate result, preset return cursor */
+    cpu->write_word(a1 + 148, v1);
+    v0 = a2 + 2;                            /* delay slot: v0 = a2+2 */
+    /* fall through to block_8017E774 — no check on this edge */
 
 block_8017E774:
-    ;
-    uint32_t jt_8017E774 = ra;  /* latch indirect target before delay slot */
-    /* delay slot (always executes) */
-    /* nop */  /* 0x8017E778: 0x00000000 */
-    psx_check_interrupts_at(cpu, jt_8017E774);
-    cpu->pc = jt_8017E774; return;  /* CPS: jr $ra */
+    /* block 0x8017E774 — shared epilogue: jr $ra */
+    psx_check_interrupts_at(cpu, ra);
+    cpu->pc = ra; return;
 }
-
-
