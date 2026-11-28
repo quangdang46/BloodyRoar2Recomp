@@ -6604,9 +6604,13 @@ int32_t cd_gpu_call_1c(uint32_t a0,uint32_t a1)
  * B0/0x19 -> mem[0x4C18], and on CD IRQ the kernel calls cd_ctx_restore
  * (0x8019adcc) which reloads the frame and re-enters here with v0!=0 to
  * run cd_intc_dispatch. That save/restore operates on cpu->gpr, which a
- * clean C body does not own — the host stack is invisible to it. The whole
- * function therefore runs generated; the thunk keeps direct C callers
- * correct and makes gen_clean_table skip the address. */
+ * clean C body does not own — the host stack is invisible to it.
+ * Ported to a timed clean CPS transliteration (cpst_8019a814 in
+ * game/cd_irq_probe.c, clean_cps.map rows 0x8019A814/A838/A874): the thunk
+ * stays as the direct-C-call interface — call_guest4 dispatches through
+ * clean_try_dispatch into the CPS coroutine exactly like the generated
+ * twin's psx_dispatch_call contract. The shared epilogue piece 0x8019A8DC
+ * is cpst_8019a8dc (also reached from cd_irq_init_seq's b8D8 fallthrough). */
 uint32_t cd_chan_full_init(void)
 {
   { CPUState *c_ = clean_cpu_state();
