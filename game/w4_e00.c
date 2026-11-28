@@ -74,6 +74,40 @@ extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
 #define fp   cpu->gpr[30]
 #define ra   cpu->gpr[31]
 
+extern int      br2_bail_pending(void);
+extern int      clean_try_dispatch(CPUState *cpu, uint32_t addr);
+extern void     psx_dispatch_call(CPUState *cpu, uint32_t target_addr,
+                                  uint32_t return_addr);
+
+/* ao_jal — faithful guest `jal` from clean C: dispatch the callee
+ * synchronously (clean port when covered, generated body otherwise),
+ * return its v0. br2_clean_call_drive keeps stepping cpu->pc until a
+ * CPS coroutine callee returns to the link — same contract as
+ * recon_8015.c's md_jal / recon_8019.c's ao_jal. */
+static uint32_t ao_jal(uint32_t fn, uint32_t link)
+{
+    CPUState *cpu = clean_cpu_state();
+    uint32_t s_ra, s_pc, s_sp;
+    if (!cpu || fn == 0) return 0;
+    if (br2_bail_pending()) return cpu->gpr[2];
+    s_ra = cpu->gpr[31]; s_pc = cpu->pc; s_sp = cpu->gpr[29];
+    cpu->gpr[31] = link;
+    if (clean_try_dispatch(cpu, fn)) {
+        extern void br2_clean_call_drive(CPUState *, uint32_t);
+        br2_clean_call_drive(cpu, link);
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+    psx_dispatch_call(cpu, fn, link);
+    cpu->gpr[29] = s_sp;
+    {
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+}
+
 /* ======== scriptop_wait cond4/cond5 — attack-win wait ========
  * CPS piece-group: piece-entries 0x80183920 (self, s2) and 0x80183948
  * (foe, s1) of scriptop_wait (guest 0x80183664), plus the shared
@@ -85,21 +119,10 @@ extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
 static void scriptop_wait_atk3_body(CPUState *cpu)
 {
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80183920u: goto block_80183920;
-            case 0x80183930u: goto block_80183930;
-            case 0x80183934u: goto block_80183934;
-            case 0x80183940u: goto block_80183940;
-            case 0x80183948u: goto block_80183948;
-            case 0x80183958u: goto block_80183958;
-            case 0x80183A98u: goto block_80183A98;
-            case 0x80183A9Cu: goto block_80183A9C;
-            case 0x80183BB4u: goto block_80183BB4;
-            default: break;
-        }
-    }
+    /* Atomic port: cpu->pc selects only the two fnmap piece entries
+     * (0x80183920 self / 0x80183948 foe); continuation PCs are covered
+     * by generated dispatch. Anything else falls to the self head. */
+    if (cpu->pc == 0x80183948u) goto block_80183948;
 
 block_80183920:
     v0 = cpu->read_word(s2 + 88);
@@ -204,16 +227,6 @@ void chk_state20(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80184018u: goto block_80184018;
-            case 0x80184024u: goto block_80184024;
-            case 0x8018402Cu: goto block_8018402C;
-            case 0x80184358u: goto block_80184358;
-            default: break;
-        }
-    }
 
 block_80184018:
     v1 = cpu->read_word(s3 + 88);
@@ -262,22 +275,6 @@ void chk_atk3_free(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80184040u: goto block_80184040;
-            case 0x80184050u: goto block_80184050;
-            case 0x80184060u: goto block_80184060;
-            case 0x80184068u: goto block_80184068;
-            case 0x80184074u: goto block_80184074;
-            case 0x80184084u: goto block_80184084;
-            case 0x80184094u: goto block_80184094;
-            case 0x8018409Cu: goto block_8018409C;
-            case 0x80184354u: goto block_80184354;
-            case 0x80184358u: goto block_80184358;
-            default: break;
-        }
-    }
 
 block_80184040:
     v0 = cpu->read_word(s3 + 88);
@@ -392,23 +389,6 @@ void chk_mask_op(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80184110u: goto block_80184110;
-            case 0x80184150u: goto block_80184150;
-            case 0x80184190u: goto block_80184190;
-            case 0x80184250u: goto block_80184250;
-            case 0x80184260u: goto block_80184260;
-            case 0x80184278u: goto block_80184278;
-            case 0x80184280u: goto block_80184280;
-            case 0x8018429Cu: goto block_8018429C;
-            case 0x801842A4u: goto block_801842A4;
-            case 0x801842B4u: goto block_801842B4;
-            case 0x80184358u: goto block_80184358;
-            default: break;
-        }
-    }
 
 block_80184110:
     a1 = cpu->read_half(s1 + 2);
@@ -503,7 +483,10 @@ block_8018429C:
     /* delay slot (always executes) */
     a1 = a1 + 13760;
     psx_check_interrupts_at(cpu, 0x8018EF60u);
-    cpu->pc = 0x8018EF60u; return;  /* CPS jal -> 0x8018EF60 */
+    ao_jal(0x8018EF60u, 0x801842A4u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801842A4u);
+    goto block_801842A4;
 
 block_801842A4:
     v1 = cpu->read_word(s2 + 120);
@@ -542,16 +525,6 @@ void chk_distx(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80184210u: goto block_80184210;
-            case 0x80184228u: goto block_80184228;
-            case 0x8018422Cu: goto block_8018422C;
-            case 0x80184358u: goto block_80184358;
-            default: break;
-        }
-    }
 
 block_80184210:
     v0 = 1;
