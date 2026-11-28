@@ -134,6 +134,8 @@
 801a1070 cd_queue_b_status
 801a0e90 cd_pending_args_pump
 801a0a10 cd_job_slot_alloc
+801a0b10 cd_queue_a_mark
+801a0b60 cd_queue_b_mark
 801a0bb0 cd_reset_trio
 801a0dbc cd_tail_call_a
 801a1230 cd_tail_call_b
@@ -346,6 +348,10 @@
 8012fb04 battle_field_set
 8012f024 battle_struct_init
 801358e8 per_side_setup
+80135768 regwin_init_68
+801357dc regwin_init_dc
+80135804 regwin_init_sh
+8013580c regwin_init_0c
 80155c14 battle_sides_commit
 8018bba8 pad_slot_state_walk
 80127c60 results_record_build
@@ -2268,6 +2274,7 @@
 80188434 prim_emit_48
 801890dc prim_persp_emit_78
 8018b738 prim_persp_ot_emit_var
+8018b748 prim_persp_ot_emit_var_112
 8018b88c prim_emit_ret_a0
 8018b894 prim_persp_ot_emit_58
 8018bae8 prim_emit_ret_v0

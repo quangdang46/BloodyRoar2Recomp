@@ -53,3 +53,99 @@ b548:
       c->pc = _jt;
       return c->gpr[2]; }
 }
+
+/* regwin_init_68 — guest 0x80135768 (fn 692, 1 block, jr ra).
+ * a0 = register-window base. v0 = 0x1000; writes a fixed 0x1000/0 word
+ * pattern at a0+{0xC4..0xE0, 0x114..0x130, 0x164..0x180} then halfword
+ * 0 at a0+{42,40} and (jr-ra delay slot) a0+38. Returns v0 = 0x1000.
+ * Disasm generated/SLES_017.22_full_06.c br2eu_func_80135768. */
+uint32_t regwin_init_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+    CPUState *c = clean_cpu_state();
+    (void)a1; (void)a2; (void)a3;
+    c->gpr[2] = 4096;
+    c->write_word(a0 + 196, c->gpr[2]);
+    c->write_word(a0 + 200, c->gpr[0]);
+    c->write_word(a0 + 204, c->gpr[2]);
+    c->write_word(a0 + 208, c->gpr[0]);
+    c->write_word(a0 + 212, c->gpr[2]);
+    c->write_word(a0 + 216, c->gpr[0]);
+    c->write_word(a0 + 220, c->gpr[0]);
+    c->write_word(a0 + 224, c->gpr[0]);
+    c->write_word(a0 + 276, c->gpr[2]);
+    c->write_word(a0 + 280, c->gpr[0]);
+    c->write_word(a0 + 284, c->gpr[2]);
+    c->write_word(a0 + 288, c->gpr[0]);
+    c->write_word(a0 + 292, c->gpr[2]);
+    c->write_word(a0 + 296, c->gpr[0]);
+    c->write_word(a0 + 300, c->gpr[0]);
+    c->write_word(a0 + 304, c->gpr[0]);
+    c->write_word(a0 + 356, c->gpr[2]);
+    c->write_word(a0 + 360, c->gpr[0]);
+    c->write_word(a0 + 364, c->gpr[2]);
+    c->write_word(a0 + 368, c->gpr[0]);
+    c->write_word(a0 + 372, c->gpr[2]);
+    c->write_word(a0 + 376, c->gpr[0]);
+    c->write_word(a0 + 380, c->gpr[0]);
+    c->write_word(a0 + 384, c->gpr[0]);
+    c->write_half(a0 + 42, (uint16_t)c->gpr[0]);
+    c->write_half(a0 + 40, (uint16_t)c->gpr[0]);
+    c->write_half(a0 + 38, (uint16_t)c->gpr[0]);   /* jr-ra delay slot */
+    return c->gpr[2];
+}
+
+/* regwin_init_dc — guest 0x801357DC (fn 693, 1 block, jr ra).
+ * Same shape as regwin_init_68 but only the middle window:
+ * a0+{116..144} = 0x1000/0 alternating (7 stores + delay-slot store
+ * at +144). Returns v0 = 0x1000.
+ * Disasm generated/SLES_017.22_full_06.c br2eu_func_801357DC. */
+uint32_t regwin_init_dc(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+    CPUState *c = clean_cpu_state();
+    (void)a1; (void)a2; (void)a3;
+    c->gpr[2] = 4096;
+    c->write_word(a0 + 116, c->gpr[2]);
+    c->write_word(a0 + 120, c->gpr[0]);
+    c->write_word(a0 + 124, c->gpr[2]);
+    c->write_word(a0 + 128, c->gpr[0]);
+    c->write_word(a0 + 132, c->gpr[2]);
+    c->write_word(a0 + 136, c->gpr[0]);
+    c->write_word(a0 + 140, c->gpr[0]);
+    c->write_word(a0 + 144, c->gpr[0]);            /* jr-ra delay slot */
+    return c->gpr[2];
+}
+
+/* regwin_init_sh — guest 0x80135804 (fn 694, 1 block).
+ * Bare `jr ra` whose delay slot is a single halfword 0 store at
+ * a0+38. v0 is NOT written — preserved from caller.
+ * Disasm generated/SLES_017.22_full_06.c br2eu_func_80135804. */
+uint32_t regwin_init_sh(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+    CPUState *c = clean_cpu_state();
+    (void)a1; (void)a2; (void)a3;
+    c->write_half(a0 + 38, (uint16_t)c->gpr[0]);   /* delay slot */
+    return c->gpr[2];
+}
+
+/* regwin_init_0c — guest 0x8013580C (fn 695, 1 block, jr ra).
+ * First window of regwin_init_68 only: a0+{196..224} = 0x1000/0
+ * pattern, halfword 0 at a0+40, delay-slot halfword 0 at a0+38.
+ * Returns v0 = 0x1000.
+ * Disasm generated/SLES_017.22_full_06.c br2eu_func_8013580C. */
+uint32_t regwin_init_0c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+    CPUState *c = clean_cpu_state();
+    (void)a1; (void)a2; (void)a3;
+    c->gpr[2] = 4096;
+    c->write_word(a0 + 196, c->gpr[2]);
+    c->write_word(a0 + 200, c->gpr[0]);
+    c->write_word(a0 + 204, c->gpr[2]);
+    c->write_word(a0 + 208, c->gpr[0]);
+    c->write_word(a0 + 212, c->gpr[2]);
+    c->write_word(a0 + 216, c->gpr[0]);
+    c->write_word(a0 + 220, c->gpr[0]);
+    c->write_word(a0 + 224, c->gpr[0]);
+    c->write_half(a0 + 40, (uint16_t)c->gpr[0]);
+    c->write_half(a0 + 38, (uint16_t)c->gpr[0]);   /* jr-ra delay slot */
+    return c->gpr[2];
+}

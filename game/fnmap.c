@@ -381,8 +381,10 @@ extern void cd_prim_list_a(void);
 extern void cd_prim_list_b(void);
 extern void cd_probe_retry(void);
 extern void cd_pump_watchdog(void);
+extern void cd_queue_a_mark(void);
 extern void cd_queue_a_read(void);
 extern void cd_queue_a_status(void);
+extern void cd_queue_b_mark(void);
 extern void cd_queue_b_read(void);
 extern void cd_queue_b_status(void);
 extern void cd_queue_drain(void);
@@ -1437,6 +1439,7 @@ extern void prim_persp_ot_emit_68(void);
 extern void prim_persp_ot_emit_70(void);
 extern void prim_persp_ot_emit_88(void);
 extern void prim_persp_ot_emit_var(void);
+extern void prim_persp_ot_emit_var_112(void);
 extern void prim_persp_rtps_cull_emit_50(void);
 extern void prim_persp_rtps_cull_emit_58(void);
 extern void prim_persp_rtps_cull_emit_68(void);
@@ -1556,6 +1559,10 @@ extern void record_table_expand_b(void);
 extern void record_table_select(void);
 extern void rect_prim_spawn(void);
 extern void rect_prim_tick(void);
+extern void regwin_init_0c(void);
+extern void regwin_init_68(void);
+extern void regwin_init_dc(void);
+extern void regwin_init_sh(void);
 extern void reset_combat_record(void);
 extern void reset_combat_slots(void);
 extern void reset_guest(void);
@@ -2056,6 +2063,10 @@ const Br2FnEnt fn_table[] = {
   { 0x8013514c, (void *)channel_script_emit },
   { 0x80135180, (void *)fighter_trail_emit },
   { 0x80135724, (void *)burst_slot_active },
+  { 0x80135768, (void *)regwin_init_68 },
+  { 0x801357dc, (void *)regwin_init_dc },
+  { 0x80135804, (void *)regwin_init_sh },
+  { 0x8013580c, (void *)regwin_init_0c },
   { 0x801358e8, (void *)per_side_setup },
   { 0x80135a14, (void *)terrain_packet_gen },
   { 0x80136090, (void *)record_table_select },
@@ -2933,6 +2944,7 @@ const Br2FnEnt fn_table[] = {
   { 0x8018b4f8, (void *)prim_rtps_cull_emit_88 },
   { 0x8018b628, (void *)prim_avsz3_cull_emit_58 },
   { 0x8018b738, (void *)prim_persp_ot_emit_var },
+  { 0x8018b748, (void *)prim_persp_ot_emit_var_112 },
   { 0x8018b76c, (void *)prim_persp_ot_emit },
   { 0x8018b884, (void *)prim_emit_tail_advance },
   { 0x8018b88c, (void *)prim_emit_ret_a0 },
@@ -3503,6 +3515,8 @@ const Br2FnEnt fn_table[] = {
   { 0x801a0a10, (void *)cd_job_slot_alloc },
   { 0x801a0a8c, (void *)op_chan_fn_invoke },
   { 0x801a0af8, (void *)job_counter_sign },
+  { 0x801a0b10, (void *)cd_queue_a_mark },
+  { 0x801a0b60, (void *)cd_queue_b_mark },
   { 0x801a0bb0, (void *)cd_reset_trio },
   { 0x801a0be0, (void *)cd_hw_chan_init },
   { 0x801a0dbc, (void *)cd_tail_call_a },

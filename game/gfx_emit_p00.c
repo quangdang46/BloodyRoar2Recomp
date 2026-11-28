@@ -697,8 +697,8 @@ block_8018919C:
 
 /* prim_persp_ot_emit_var — parameterized prologue of the
  * prim_persp_ot_emit family (guest 0x8018B738, 52B, 5 CPS blocks).
- * The 0x8018B748 alternate entry (t6/t7/t8 = 40/112/8) is a mid-function
- * CPS piece with no fnmap row — it stays generated. This port covers
+ * The 0x8018B748 alternate entry (t6/t7/t8 = 40/112/8) shares the same
+ * body via prim_persp_ot_emit_var_entry. This file covers
  * the 0x8018B738 entry (t6/t7/t8 = 24/80/4):
  *   a3 <= 0  -> tail to 0x8018B88C epilogue (v0 = a0)
  *   a2 == 0  -> tail to 0x8018B76C with t4 = 32
@@ -706,24 +706,35 @@ block_8018919C:
  * The callee consumes the live cursor/OT/count/delta/strides from
  * gpr[4]/[5]/[7]/[12]/[15]/[24] exactly like the generated fallthrough.
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018B738. */
-uint32_t prim_persp_ot_emit_var(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+static uint32_t prim_persp_ot_emit_var_entry(uint32_t t6, uint32_t t7, uint32_t t8)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
 
-  cpu->gpr[14] = 24;                                /* t6 = 24 */
-  cpu->gpr[15] = 80;                                /* t7 = 80 */
-  cpu->gpr[24] = 4;                                 /* t8 = 4  */
+  cpu->gpr[14] = t6;
+  cpu->gpr[15] = t7;
+  cpu->gpr[24] = t8;
   if ((int32_t)cpu->gpr[7] <= 0) {                  /* blez a3 -> 0x8018B88C */
     cpu->gpr[2] = cpu->gpr[4];                      /* v0 = a0 */
     return cpu->gpr[2];
   }
   cpu->gpr[12] = 32;                                /* delay slot: t4 = 32 */
   if (cpu->gpr[6] != cpu->gpr[0])                   /* bnez a2 -> B768 */
-    cpu->gpr[12] = cpu->gpr[12] + cpu->gpr[14];     /* t4 += t6 (56) */
+    cpu->gpr[12] = cpu->gpr[12] + cpu->gpr[14];     /* t4 += t6 */
   /* CPS fallthrough into 0x8018B76C — direct clean call on live regs. */
   return prim_persp_ot_emit(cpu->gpr[4], cpu->gpr[5], cpu->gpr[7],
                             cpu->gpr[12], cpu->gpr[15], cpu->gpr[24]);
+}
+
+uint32_t prim_persp_ot_emit_var(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_ot_emit_var_entry(24, 80, 4);   /* 0x8018b738 */
+}
+
+uint32_t prim_persp_ot_emit_var_112(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+  (void)a0; (void)a1; (void)a2; (void)a3;
+  return prim_persp_ot_emit_var_entry(40, 112, 8);  /* 0x8018b748 */
 }
 
 /* ======== 0x8018B88C ======== */
