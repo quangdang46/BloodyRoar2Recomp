@@ -2132,3 +2132,23 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   cpst_8019b308 (8 rows — no generated coverage for embedded entry).
 - **Verify**: RelWithDebInfo build clean; arcade_fight_mash port 19875 —
   FIGHT frame 4268, sustained 38k+ frames, gs 8↔9 cycling.
+
+### Session update 48 (devin-ag — CD/dev_cmd CPS-band audit: 86 rows retired, 1 kept)
+
+- **Audited all 14 clusters devin-af left + cpst_8019b308 (87 rows)** —
+  commit `2daca1b4`, proof `proof/cd_band_cps_audit.md`.
+- **Disposition**: every `cpst_*` body is a transliteration of the same
+  `br2eu_func_*` generated body; generated dispatch has continuation
+  entries for every piece addr → retirement is coverage-equivalent.
+  Post-retire targets: generated for self-delegate/indirect-delegate
+  skips (10 clusters), flag-0 clean ports for cd_dir_entry_finalize,
+  cd_dispatch_tbl4, dev_cmd_seq, dev_cmd_round_dispatch (all synchronous,
+  no yield escape; dev_cmd ports already WRAP_OK_DELEGATE-listed).
+- **Kept**: only `0x8019B310` row — sole coverage for the embedded
+  cd_dma_chan_init entry (no generated dispatch entry; FAIL-FAST
+  otherwise).
+- **Verify**: two soaks — batch A 58k+ frames, batch B (dev_cmd ports
+  live on hot SIO path) **75k+ frames**, gs 8↔9 cycling. clean_table.c
+  3681 → 3599 wrappers.
+- **Residual**: memcard-specific dev_cmd paths not exercised by the mash;
+  cpst_* bodies remain as dead code except cpst_8019b308.
