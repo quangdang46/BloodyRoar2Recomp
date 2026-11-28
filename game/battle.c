@@ -10013,12 +10013,12 @@ void xform_accum_tick(uint32_t *rec)
 
 }
 
-/* impact_fx_update_cps — clean port of the cps_80138cec cluster in
+/* impact_fx_update_impl — clean port of the cps_80138cec cluster in
  * game/recon_8013.c (guest 0x80138CEC head + inline type cases; the
  * computed-goto type continuations still tail-dispatch via cpu->pc into
  * the sibling CPS pieces / generated alias body, which stay authoritative
  * for them). Guest jal sets a0=rec; a1..a3 are live caller leftovers. */
-extern void impact_fx_update_cps(void);
+extern void impact_fx_update_impl(void);
 
 /* impact_fx_update @0x80138cec — per-tick update for an impact FX record. */
 void impact_fx_update(int rec)
@@ -10027,7 +10027,7 @@ void impact_fx_update(int rec)
    * transliterated body on the live CPUState (a1..a3 already live). */
   CPUState *c_ = clean_cpu_state();
   if (c_ != NULL) c_->gpr[4] = (uint32_t)rec;
-  impact_fx_update_cps();
+  impact_fx_update_impl();
 }
 
 /* impact_fx_emit_tick @0x80139e0c — emit pass for an impact FX record. */

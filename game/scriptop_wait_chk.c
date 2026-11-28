@@ -71,7 +71,7 @@ static uint32_t ao_jal(uint32_t fn, uint32_t link)
 #define fp   cpu->gpr[30]
 #define ra   cpu->gpr[31]
 
-/* scriptop_wait_cps_body — faithful clean CPS transliteration of the
+/* scriptop_wait_body — faithful clean CPS transliteration of the
  * generated br2eu_func_80183664 body (guest 0x80183664-0x80183BB4,
  * "scriptop_wait"), produced by game/gen_cps_clean.py and hand-checked
  * block-for-block. The six guest addresses below are NOT standalone
@@ -91,7 +91,7 @@ static uint32_t ao_jal(uint32_t fn, uint32_t link)
  * stream, ctx[110] mode halfword. ~70 blocks: operand fetches from
  * the stream select wait-until conditions (frame count / flag /
  * timer); 5 sprintf_core_guest calls format trace strings. */
-static void scriptop_wait_cps_body(CPUState *cpu)
+static void scriptop_wait_body(CPUState *cpu)
 {
 
     /* Atomic port: cpu->pc selects only the six fnmap piece entries
@@ -926,7 +926,7 @@ block_80183BB4:
     cpu->pc = jr_target_2; return;  /* CPS: jr $ra */
 }
 
-/* scriptop_chk_cps_body — faithful clean CPS transliteration of the
+/* scriptop_chk_body — faithful clean CPS transliteration of the
  * generated br2eu_func_80183C30 body (guest 0x80183C30-0x80184378,
  * "scriptop_chk"), produced by game/gen_cps_clean.py and hand-checked
  * block-for-block. 0x80183CE4 and 0x80183CF0 are NOT standalone
@@ -941,7 +941,7 @@ block_80183BB4:
  * CPS body. Same ctx convention (s0=ctx, s2=owner, s3=ctx[36]
  * stream). Condition-eval opcode: tests script flags/vars and
  * branches the stream; 2 sprintf_core_guest trace calls. */
-static void scriptop_chk_cps_body(CPUState *cpu)
+static void scriptop_chk_body(CPUState *cpu)
 {
 
         /* Atomic port: cpu->pc selects only the two fnmap piece entries
@@ -2004,73 +2004,73 @@ block_80184358:
 /* CPS piece-entry wrappers — each resumes the shared body at its
  * own block via cpu->pc (set by the CLEAN_ENT_CPS dispatch). */
 
-uint32_t scriptop_wait_cps_80183964(void)
+uint32_t scriptop_wait_80183964(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
-  scriptop_wait_cps_body(cpu);
+  scriptop_wait_body(cpu);
   return cpu->gpr[2];
 }
 
-/* scriptop_wait_cps_8018397c — CPS piece-entry wrapper: resume scriptop_wait_cps_body at guest 0x8018397c */
-uint32_t scriptop_wait_cps_8018397c(void)
+/* scriptop_wait_8018397c — CPS piece-entry wrapper: resume scriptop_wait_body at guest 0x8018397c */
+uint32_t scriptop_wait_8018397c(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
-  scriptop_wait_cps_body(cpu);
+  scriptop_wait_body(cpu);
   return cpu->gpr[2];
 }
 
-/* scriptop_wait_cps_80183988 — CPS piece-entry wrapper: resume scriptop_wait_cps_body at guest 0x80183988 */
-uint32_t scriptop_wait_cps_80183988(void)
+/* scriptop_wait_80183988 — CPS piece-entry wrapper: resume scriptop_wait_body at guest 0x80183988 */
+uint32_t scriptop_wait_80183988(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
-  scriptop_wait_cps_body(cpu);
+  scriptop_wait_body(cpu);
   return cpu->gpr[2];
 }
 
-/* scriptop_wait_cps_80183a48 — CPS piece-entry wrapper: resume scriptop_wait_cps_body at guest 0x80183a48 */
-uint32_t scriptop_wait_cps_80183a48(void)
+/* scriptop_wait_80183a48 — CPS piece-entry wrapper: resume scriptop_wait_body at guest 0x80183a48 */
+uint32_t scriptop_wait_80183a48(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
-  scriptop_wait_cps_body(cpu);
+  scriptop_wait_body(cpu);
   return cpu->gpr[2];
 }
 
-/* scriptop_wait_cps_80183a74 — CPS piece-entry wrapper: resume scriptop_wait_cps_body at guest 0x80183a74 */
-uint32_t scriptop_wait_cps_80183a74(void)
+/* scriptop_wait_80183a74 — CPS piece-entry wrapper: resume scriptop_wait_body at guest 0x80183a74 */
+uint32_t scriptop_wait_80183a74(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
-  scriptop_wait_cps_body(cpu);
+  scriptop_wait_body(cpu);
   return cpu->gpr[2];
 }
 
-/* scriptop_wait_cps_80183aa4 — CPS piece-entry wrapper: resume scriptop_wait_cps_body at guest 0x80183aa4 */
-uint32_t scriptop_wait_cps_80183aa4(void)
+/* scriptop_wait_80183aa4 — CPS piece-entry wrapper: resume scriptop_wait_body at guest 0x80183aa4 */
+uint32_t scriptop_wait_80183aa4(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
-  scriptop_wait_cps_body(cpu);
+  scriptop_wait_body(cpu);
   return cpu->gpr[2];
 }
 
-/* scriptop_chk_cps_80183ce4 — CPS piece-entry wrapper: resume scriptop_chk_cps_body at guest 0x80183ce4 */
-uint32_t scriptop_chk_cps_80183ce4(void)
+/* scriptop_chk_80183ce4 — CPS piece-entry wrapper: resume scriptop_chk_body at guest 0x80183ce4 */
+uint32_t scriptop_chk_80183ce4(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
-  scriptop_chk_cps_body(cpu);
+  scriptop_chk_body(cpu);
   return cpu->gpr[2];
 }
 
-/* scriptop_chk_cps_80183cf0 — CPS piece-entry wrapper: resume scriptop_chk_cps_body at guest 0x80183cf0 */
-uint32_t scriptop_chk_cps_80183cf0(void)
+/* scriptop_chk_80183cf0 — CPS piece-entry wrapper: resume scriptop_chk_body at guest 0x80183cf0 */
+uint32_t scriptop_chk_80183cf0(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
-  scriptop_chk_cps_body(cpu);
+  scriptop_chk_body(cpu);
   return cpu->gpr[2];
 }

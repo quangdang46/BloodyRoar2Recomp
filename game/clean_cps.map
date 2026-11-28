@@ -273,7 +273,7 @@
 # --- impact_fx_update cluster + op_cb ctx8 callbacks ---
 # RETIRED 2026-11-29 (devin-aq): the 61 cps_80138cec-cluster rows were
 # mid-function continuations of impact_fx_update @0x80138CEC. The function
-# is now ONE atomic clean body — impact_fx_run() in game/w3_e01.c (prologue
+# is now ONE atomic clean body — impact_fx_run() in game/battle_fx.c (prologue
 # head + the former br2eu_psx_alias_body transliteration, plain gotos for
 # guest edges, 15-case switches for both type-dispatch jr $v0 sites, jr $ra
 # epilogue). Every retired addr keeps faithful generated br2eu_func_*/alias
@@ -4071,7 +4071,7 @@
 
 
 
-# scriptop_chk_state_bits (game/w2_e08.c) — scriptop_chk cond cases 2-9
+# scriptop_chk_state_bits (game/scriptop_chk_state.c) — scriptop_chk cond cases 2-9
 
 80122170 ptr_table_80122170
 

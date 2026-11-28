@@ -1,4 +1,4 @@
-/* w2_e09.c — clean CPS ports of scriptop_chk (guest 0x80183C30, op04 Chk)
+/* scriptop_chk_atk.c — clean CPS ports of scriptop_chk (guest 0x80183C30, op04 Chk)
  * case piece-entries 0x80183DC8-0x80183EFC (SLES_017.22_full_39.c,
  * br2eu_psx_alias_body_80183C30).
  *

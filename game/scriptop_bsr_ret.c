@@ -1,4 +1,4 @@
-/* w2_e05.c — clean CPS ports for the 0x80183430-0x80183618 script-VM
+/* scriptop_bsr_ret.c — clean CPS ports for the 0x80183430-0x80183618 script-VM
  * piece entries (generated/SLES_017.22_full_38.c). Faithful CPS transliterations
  * of the shared bodies br2eu_func_80183248 (op02 Bsr), br2eu_func_80183558
  * (op03 Ret pop) and br2eu_func_801835D0 (op03 conditional return select).
@@ -81,7 +81,7 @@ static uint32_t ao_jal(uint32_t fn, uint32_t link)
 /* scriptop_bsr shared body (guest 0x80183248, op02 Bsr) —
  * branch-to-subroutine: ctx stack bounds check, push return pc,
  * commit branch target; sprintf trace calls. */
-static void scriptop_bsr_cps_impl(void)
+static void scriptop_bsr_body(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
@@ -551,7 +551,7 @@ block_8018353C:
 
 /* scriptop_ret shared body (guest 0x80183558, op03 Ret) —
  * pop return pc from ctx stack, resume caller script. */
-static void scriptop_ret_cps_impl(void)
+static void scriptop_ret_body(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
@@ -620,7 +620,7 @@ block_801835A4:
 /* scriptop_ret_cond shared body (guest 0x801835D0, op03
  * conditional return) — conditionally pop return pc based on
  * script flag/operand. */
-static void scriptop_ret_cond_cps_impl(void)
+static void scriptop_ret_cond_body(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
@@ -761,11 +761,11 @@ block_8018365C:;
 
 /* CPS piece-entry wrappers — clean_try_dispatch sets cpu->pc = dispatched addr
  * before calling, so the shared impl's continuation switch selects the block. */
-void scriptop_bsr_0x80183430(void) { scriptop_bsr_cps_impl(); }
-void scriptop_bsr_0x8018344c(void) { scriptop_bsr_cps_impl(); }
-void scriptop_bsr_0x80183514(void) { scriptop_bsr_cps_impl(); }
-void scriptop_ret_pop_0x80183594(void) { scriptop_ret_cps_impl(); }
-void scriptop_ret_cond_0x801835d0(void) { scriptop_ret_cond_cps_impl(); }
-void scriptop_ret_cond_0x801835e8(void) { scriptop_ret_cond_cps_impl(); }
-void scriptop_ret_cond_0x80183600(void) { scriptop_ret_cond_cps_impl(); }
-void scriptop_ret_cond_0x80183618(void) { scriptop_ret_cond_cps_impl(); }
+void scriptop_bsr_0x80183430(void) { scriptop_bsr_body(); }
+void scriptop_bsr_0x8018344c(void) { scriptop_bsr_body(); }
+void scriptop_bsr_0x80183514(void) { scriptop_bsr_body(); }
+void scriptop_ret_pop_0x80183594(void) { scriptop_ret_body(); }
+void scriptop_ret_cond_0x801835d0(void) { scriptop_ret_cond_body(); }
+void scriptop_ret_cond_0x801835e8(void) { scriptop_ret_cond_body(); }
+void scriptop_ret_cond_0x80183600(void) { scriptop_ret_cond_body(); }
+void scriptop_ret_cond_0x80183618(void) { scriptop_ret_cond_body(); }

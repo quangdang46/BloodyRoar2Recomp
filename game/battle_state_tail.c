@@ -1,4 +1,4 @@
-/* w3_e04.c — clean CPS piece-entry ports (orch-w3-e04 batch).
+/* battle_state_tail.c — clean CPS piece-entry ports (orch-w3-e04 batch).
  *
  * All eleven guest addrs below are OVERLAPPING-ALIAS / jump-table piece
  * entries inside already-clean-ported parent functions (the parents are

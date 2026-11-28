@@ -526,7 +526,7 @@ extern void condition_word_dispatch(void);
 extern void confetti_burst_spawn(void);
 extern void confetti_burst_update(void);
 extern void confirm_bookkeeping(void);
-extern void confirm_bookkeeping_cps(void);
+extern void confirm_bookkeeping_alt(void);
 extern void confirm_code_select(void);
 extern void console_emit(void);
 extern void console_pct(void);
@@ -1009,7 +1009,7 @@ extern void keyframe_blend_apply(void);
 extern void keyframe_cursor_search(void);
 extern void ko_count_announce(void);
 extern void ko_count_announce_alt_1014(void);
-extern void ko_count_announce_cps(void);
+extern void ko_count_announce_b(void);
 extern void launch_vel_update(void);
 extern void lazy_node_wrap(void);
 extern void lut_cos_q12(void);
@@ -1502,18 +1502,18 @@ extern void printf_core_piece_e904(void);
 extern void printf_core_piece_e910(void);
 extern void printf_core_piece_ebc0(void);
 extern void printf_core_piece_ebd4(void);
-extern void printf_cps_8018e63c(void);
-extern void printf_cps_8018e64c(void);
-extern void printf_cps_8018e654(void);
-extern void printf_cps_8018e670(void);
-extern void printf_cps_8018e678(void);
-extern void printf_cps_8018e680(void);
-extern void printf_cps_8018e708(void);
-extern void printf_cps_8018e710(void);
-extern void printf_cps_8018e76c(void);
 extern void printf_flags_h_set(void);
 extern void printf_flags_l_set(void);
 extern void printf_forward_guest(void);
+extern void printf_piece_8018e63c(void);
+extern void printf_piece_8018e64c(void);
+extern void printf_piece_8018e654(void);
+extern void printf_piece_8018e670(void);
+extern void printf_piece_8018e678(void);
+extern void printf_piece_8018e680(void);
+extern void printf_piece_8018e708(void);
+extern void printf_piece_8018e710(void);
+extern void printf_piece_8018e76c(void);
 extern void proj_coord_gte_emit(void);
 extern void pt_box_radius_test(void);
 extern void qbyte_take(void);
@@ -1638,18 +1638,18 @@ extern void script_stream_tick(void);
 extern void scriptop_add(void);
 extern void scriptop_add_src_cases(void);
 extern void scriptop_bra(void);
-extern void scriptop_bra_cps(void);
 extern void scriptop_bra_pc_commit(void);
+extern void scriptop_bra_piece(void);
 extern void scriptop_bra_subops(void);
 extern void scriptop_bsr(void);
 extern void scriptop_bsr_0x80183430(void);
 extern void scriptop_bsr_0x8018344c(void);
 extern void scriptop_bsr_0x80183514(void);
-extern void scriptop_bsr_cps(void);
+extern void scriptop_bsr_entry(void);
 extern void scriptop_camera(void);
 extern void scriptop_chk(void);
-extern void scriptop_chk_cps_80183ce4(void);
-extern void scriptop_chk_cps_80183cf0(void);
+extern void scriptop_chk_80183ce4(void);
+extern void scriptop_chk_80183cf0(void);
 extern void scriptop_chk_state_bits(void);
 extern void scriptop_cmp(void);
 extern void scriptop_div(void);
@@ -1667,14 +1667,14 @@ extern void scriptop_ret_pop_0x80183594(void);
 extern void scriptop_sflag(void);
 extern void scriptop_sub(void);
 extern void scriptop_wait(void);
+extern void scriptop_wait_80183964(void);
+extern void scriptop_wait_8018397c(void);
+extern void scriptop_wait_80183988(void);
+extern void scriptop_wait_80183a48(void);
+extern void scriptop_wait_80183a74(void);
+extern void scriptop_wait_80183aa4(void);
 extern void scriptop_wait_atk3_foe(void);
 extern void scriptop_wait_atk3_self(void);
-extern void scriptop_wait_cps_80183964(void);
-extern void scriptop_wait_cps_8018397c(void);
-extern void scriptop_wait_cps_80183988(void);
-extern void scriptop_wait_cps_80183a48(void);
-extern void scriptop_wait_cps_80183a74(void);
-extern void scriptop_wait_cps_80183aa4(void);
 extern void scriptop_wait_fragment_8018371c(void);
 extern void scriptop_wait_fragment_801837b0(void);
 extern void scriptop_wait_fragment_801838b0(void);
@@ -2259,9 +2259,9 @@ const Br2FnEnt fn_table[] = {
   { 0x801506d0, (void *)battle_init },
   { 0x80150f04, (void *)ko_count_announce },
   { 0x80151014, (void *)ko_count_announce_alt_1014 },
-  { 0x80151074, (void *)ko_count_announce_cps },
+  { 0x80151074, (void *)ko_count_announce_b },
   { 0x8015113c, (void *)confirm_bookkeeping },
-  { 0x80151300, (void *)confirm_bookkeeping_cps },
+  { 0x80151300, (void *)confirm_bookkeeping_alt },
   { 0x80151328, (void *)battle_state_init },
   { 0x801513c8, (void *)s16_dec_with_floor },
   { 0x801513fc, (void *)slot_name_measure },
@@ -2750,9 +2750,9 @@ const Br2FnEnt fn_table[] = {
   { 0x80182f48, (void *)scriptop_bra },
   { 0x80182ff0, (void *)scriptop_bra_pc_commit },
   { 0x80183008, (void *)scriptop_bra_subops },
-  { 0x801831e0, (void *)scriptop_bra_cps },
+  { 0x801831e0, (void *)scriptop_bra_piece },
   { 0x80183248, (void *)scriptop_bsr },
-  { 0x80183418, (void *)scriptop_bsr_cps },
+  { 0x80183418, (void *)scriptop_bsr_entry },
   { 0x80183430, (void *)scriptop_bsr_0x80183430 },
   { 0x8018344c, (void *)scriptop_bsr_0x8018344c },
   { 0x80183514, (void *)scriptop_bsr_0x80183514 },
@@ -2770,16 +2770,16 @@ const Br2FnEnt fn_table[] = {
   { 0x801838e8, (void *)scriptop_wait_fragment_801838e8 },
   { 0x80183920, (void *)scriptop_wait_atk3_self },
   { 0x80183948, (void *)scriptop_wait_atk3_foe },
-  { 0x80183964, (void *)scriptop_wait_cps_80183964 },
-  { 0x8018397c, (void *)scriptop_wait_cps_8018397c },
-  { 0x80183988, (void *)scriptop_wait_cps_80183988 },
-  { 0x80183a48, (void *)scriptop_wait_cps_80183a48 },
-  { 0x80183a74, (void *)scriptop_wait_cps_80183a74 },
-  { 0x80183aa4, (void *)scriptop_wait_cps_80183aa4 },
+  { 0x80183964, (void *)scriptop_wait_80183964 },
+  { 0x8018397c, (void *)scriptop_wait_8018397c },
+  { 0x80183988, (void *)scriptop_wait_80183988 },
+  { 0x80183a48, (void *)scriptop_wait_80183a48 },
+  { 0x80183a74, (void *)scriptop_wait_80183a74 },
+  { 0x80183aa4, (void *)scriptop_wait_80183aa4 },
   { 0x80183bd0, (void *)scriptop_sflag },
   { 0x80183c30, (void *)scriptop_chk },
-  { 0x80183ce4, (void *)scriptop_chk_cps_80183ce4 },
-  { 0x80183cf0, (void *)scriptop_chk_cps_80183cf0 },
+  { 0x80183ce4, (void *)scriptop_chk_80183ce4 },
+  { 0x80183cf0, (void *)scriptop_chk_80183cf0 },
   { 0x80183d0c, (void *)scriptop_chk_state_bits },
   { 0x80183dc8, (void *)chk_atk2_self },
   { 0x80183df4, (void *)chk_atk2_foe },
@@ -3058,15 +3058,15 @@ const Br2FnEnt fn_table[] = {
   { 0x8018e510, (void *)str_len },
   { 0x8018e550, (void *)printf_forward_guest },
   { 0x8018e590, (void *)printf_core },
-  { 0x8018e63c, (void *)printf_cps_8018e63c },
-  { 0x8018e64c, (void *)printf_cps_8018e64c },
-  { 0x8018e654, (void *)printf_cps_8018e654 },
-  { 0x8018e670, (void *)printf_cps_8018e670 },
-  { 0x8018e678, (void *)printf_cps_8018e678 },
-  { 0x8018e680, (void *)printf_cps_8018e680 },
-  { 0x8018e708, (void *)printf_cps_8018e708 },
-  { 0x8018e710, (void *)printf_cps_8018e710 },
-  { 0x8018e76c, (void *)printf_cps_8018e76c },
+  { 0x8018e63c, (void *)printf_piece_8018e63c },
+  { 0x8018e64c, (void *)printf_piece_8018e64c },
+  { 0x8018e654, (void *)printf_piece_8018e654 },
+  { 0x8018e670, (void *)printf_piece_8018e670 },
+  { 0x8018e678, (void *)printf_piece_8018e678 },
+  { 0x8018e680, (void *)printf_piece_8018e680 },
+  { 0x8018e708, (void *)printf_piece_8018e708 },
+  { 0x8018e710, (void *)printf_piece_8018e710 },
+  { 0x8018e76c, (void *)printf_piece_8018e76c },
   { 0x8018e774, (void *)printf_flags_h_set },
   { 0x8018e77c, (void *)printf_flags_l_set },
   { 0x8018e784, (void *)printf_arg_byte },

@@ -1,4 +1,4 @@
-/* w3_e00.c — clean ports for leftover generated coverage in the
+/* display_modes.c — clean ports for leftover generated coverage in the
  * 0x80122170 / 0x80126344 / 0x801271xx range (boot/init + display setup).
  *
  * All ten guest addrs are CPS piece-entries / alternate entries, not

@@ -1,4 +1,4 @@
-/* w2_e02.c — clean CPS ports of fighter_script_fsm / scriptop_bra
+/* fighter_fsm.c — clean CPS ports of fighter_script_fsm / scriptop_bra
  * piece-entries (guest 0x80182A58-0x80182FF0, SLES_017.22_full_38.c).
  *
  * All eight addrs are CPS piece-entries of the fighter AI/script FSM
@@ -11,8 +11,7 @@
  * br2eu_func_* piece: same guest ops, same order, same yield/continuation
  * points, minus cycle/icache/cosim/debug instrumentation.
  *
- * Shared ctx convention (same script-VM ctx as w2_e01's
- * fighter_script_fsm decode): s0=script ctx (+36 stream pc, +40
+ * Shared ctx convention (fighter_script_fsm decode): s0=script ctx (+36 stream pc, +40
  * state halfword, +6/+10 flag halfwords, +42 sub-state), s1=script
  * descriptor (+88/+92 params, +204 ext ptr), t0=fighter/anim state
  * (+88/+100/+118). The fsm_mode* bodies are the mode-dispatch arms:

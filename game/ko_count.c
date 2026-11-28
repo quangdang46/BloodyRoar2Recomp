@@ -1,4 +1,4 @@
-/* w3_e02.c — clean CPS ports of shared psx_alias_body regions
+/* ko_count.c — clean CPS ports of shared psx_alias_body regions
  * (worktree orch/w3/e02).
  *
  * The recompiler merged several guest entry points into one CPS body per
@@ -10,7 +10,7 @@
  *
  * Dispatch: the 11 task addrs are registered in game/clean_cps.map to the
  * named wrappers below; every CPS continuation/branch-target addr of each
- * body is registered to the family *_cps symbol so coroutine yields resume
+ * body is registered to the family wrapper symbol so coroutine yields resume
  * inside clean C. Each wrapper hands the body cpu->pc == the dispatched addr
  * (or an explicit entry for fresh entries) so the body's _cont/entry
  * switches pick the right block — identical to the generated contract.
@@ -89,7 +89,7 @@ static uint32_t ao_jal(uint32_t fn, uint32_t link)
 }
 
 /* ======== ko_count_announce_body — clean CPS transliteration of br2eu_psx_alias_body_80150F04
- * (shared alias body; entry + ko_count_announce_cps continuation blocks). */
+ * (shared alias body; entry + ko_count_announce_b continuation blocks). */
 static void ko_count_announce_body(CPUState *cpu, uint32_t entry)
 {
 
@@ -381,9 +381,9 @@ block_80151128:
     psx_check_interrupts_at(cpu, jr_target);
     cpu->pc = jr_target; return;  /* CPS: jr $ra */
 }
-/* ko_count_announce_cps — CPS re-entry symbol for every continuation/branch-target addr of
+/* ko_count_announce_b — CPS re-entry symbol for every continuation/branch-target addr of
  * the ko_count_announce_body region (game/clean_cps.map). cpu->pc == dispatched addr. */
-void ko_count_announce_cps(void)
+void ko_count_announce_b(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;

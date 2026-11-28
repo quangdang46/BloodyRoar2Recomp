@@ -1,4 +1,4 @@
-/* w2_e04.c — clean CPS ports of ScriptVM bra/bsr piece-entries
+/* scriptop_branch.c — clean CPS ports of ScriptVM bra/bsr piece-entries
  * (guest 0x801831E0 + 0x801832F0-0x80183418, SLES_017.22_full_38.c).
  *
  * All eight addrs are CPS split-piece entries / IRQ-resume PCs of the
@@ -87,14 +87,14 @@ static uint32_t ao_jal(uint32_t fn, uint32_t link)
 #define fp   cpu->gpr[30]
 #define ra   cpu->gpr[31]
 
-/* ======== scriptop_bra_cps — ScriptVM BRA opcode CPS body ========
+/* ======== scriptop_bra — ScriptVM BRA opcode CPS body ========
  * Faithful CPS transliteration of generated br2eu_func_80182F48
  * (guest scriptop_bra, 0x80182F48, 768 bytes / 40 blocks). Covers the
  * piece-entry 0x801831E0 plus every continuation/resume block of the
  * body (the _cont switch also lists sibling piece entries owned by
  * other ports — they simply never dispatch here). Primary entry
  * 0x80182F48 remains routed to game/vm.c scriptop_bra. */
-void scriptop_bra_cps(void)
+void scriptop_bra_piece(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
@@ -559,7 +559,7 @@ block_8018322C:
     cpu->pc = jr_target_2; return;  /* CPS: jr $ra */
 }
 
-/* ======== scriptop_bsr_cps — ScriptVM BSR opcode CPS body ========
+/* ======== scriptop_bsr_entry — ScriptVM BSR opcode CPS body ========
  * Faithful CPS transliteration of generated br2eu_func_80183248
  * (guest scriptop_bsr, 0x80183248). Covers piece-entries
  * 0x801832F0/0x80183338/0x801833B8/0x801833D0/0x801833E8/0x80183400/
@@ -567,14 +567,14 @@ block_8018322C:
  * also lists sibling piece entries 0x80183430/0x8018344C/0x80183514
  * owned by other ports). Primary entry 0x80183248 remains routed to
  * game/vm.c scriptop_bsr. */
-void scriptop_bsr_cps(void)
+void scriptop_bsr_entry(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
     /* Atomic port: cpu->pc selects only the fnmap piece entry
      * 0x80183418; continuation PCs and sibling piece entries
-     * (0x80183430/0x8018344C/0x80183514, owned by w2_e05) are covered
+     * (0x80183430/0x8018344C/0x80183514, owned by scriptop_bsr_ret.c) are covered
      * by generated dispatch. cpu->pc==0 falls through to the
      * 0x80183248 head block. */
     if (cpu->pc == 0x80183418u) goto block_80183418;
