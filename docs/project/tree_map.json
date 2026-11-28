@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-11-28T17:04:07+00:00",
+  "generated_at": "2026-11-28T17:07:20+00:00",
   "coverage": {
-    "done": 2028,
-    "todo": 717,
-    "total": 2745,
-    "percent": 73.88,
+    "done": 2010,
+    "todo": 708,
+    "total": 2718,
+    "percent": 73.95,
     "cps_rows_remaining": 879
   },
   "inventory": {
     "game_files": 66,
-    "game_functions": 2219,
+    "game_functions": 2192,
     "renames_entries": 1822,
     "fnmap_entries": 1843,
     "clean_table_wrappers": 2609,
@@ -6337,9 +6337,9 @@
     },
     {
       "file": "cd.c",
-      "loc": 9101,
-      "functions": 317,
-      "done": 315,
+      "loc": 9096,
+      "functions": 316,
+      "done": 314,
       "todo": 28,
       "clean_cps_rows": 80,
       "transliteration_file": false,
@@ -6560,9 +6560,9 @@
     },
     {
       "file": "gfx.c",
-      "loc": 12136,
-      "functions": 244,
-      "done": 244,
+      "loc": 12131,
+      "functions": 243,
+      "done": 243,
       "todo": 0,
       "clean_cps_rows": 12,
       "transliteration_file": false,
@@ -6713,21 +6713,6 @@
       "top_cps_symbols": []
     },
     {
-      "file": "w3_e04.c",
-      "loc": 212,
-      "functions": 5,
-      "done": 0,
-      "todo": 5,
-      "clean_cps_rows": 1,
-      "transliteration_file": true,
-      "top_cps_symbols": [
-        {
-          "symbol": "post_battle_dispatch_sel",
-          "rows": 1
-        }
-      ]
-    },
-    {
       "file": "w3_e08.c",
       "loc": 326,
       "functions": 4,
@@ -6786,16 +6771,6 @@
       "top_cps_symbols": []
     },
     {
-      "file": "w5_e01.c",
-      "loc": 921,
-      "functions": 5,
-      "done": 0,
-      "todo": 5,
-      "clean_cps_rows": 0,
-      "transliteration_file": true,
-      "top_cps_symbols": []
-    },
-    {
       "file": "gfx_gpu_d01.c",
       "loc": 35,
       "functions": 4,
@@ -6806,8 +6781,18 @@
       "top_cps_symbols": []
     },
     {
-      "file": "w3_e03.c",
-      "loc": 711,
+      "file": "w5_e01.c",
+      "loc": 491,
+      "functions": 4,
+      "done": 0,
+      "todo": 4,
+      "clean_cps_rows": 0,
+      "transliteration_file": true,
+      "top_cps_symbols": []
+    },
+    {
+      "file": "w3_e04.c",
+      "loc": 128,
       "functions": 2,
       "done": 0,
       "todo": 2,
@@ -6815,7 +6800,7 @@
       "transliteration_file": true,
       "top_cps_symbols": [
         {
-          "symbol": "confirm_bookkeeping_cps",
+          "symbol": "post_battle_dispatch_sel",
           "rows": 1
         }
       ]
@@ -6832,9 +6817,9 @@
     },
     {
       "file": "desc_leaf.c",
-      "loc": 405,
-      "functions": 17,
-      "done": 17,
+      "loc": 358,
+      "functions": 16,
+      "done": 16,
       "todo": 0,
       "clean_cps_rows": 2,
       "transliteration_file": false,
@@ -6856,14 +6841,19 @@
       "top_cps_symbols": []
     },
     {
-      "file": "w3_e05.c",
-      "loc": 193,
-      "functions": 2,
+      "file": "w3_e03.c",
+      "loc": 371,
+      "functions": 1,
       "done": 0,
-      "todo": 2,
-      "clean_cps_rows": 0,
+      "todo": 1,
+      "clean_cps_rows": 1,
       "transliteration_file": true,
-      "top_cps_symbols": []
+      "top_cps_symbols": [
+        {
+          "symbol": "confirm_bookkeeping_cps",
+          "rows": 1
+        }
+      ]
     },
     {
       "file": "w3_e06.c",
@@ -6921,16 +6911,6 @@
       ]
     },
     {
-      "file": "w2_e01.c",
-      "loc": 2873,
-      "functions": 1,
-      "done": 0,
-      "todo": 1,
-      "clean_cps_rows": 0,
-      "transliteration_file": true,
-      "top_cps_symbols": []
-    },
-    {
       "file": "w2_e03.c",
       "loc": 430,
       "functions": 1,
@@ -6951,16 +6931,6 @@
       "top_cps_symbols": []
     },
     {
-      "file": "w3_e09.c",
-      "loc": 241,
-      "functions": 1,
-      "done": 0,
-      "todo": 1,
-      "clean_cps_rows": 0,
-      "transliteration_file": true,
-      "top_cps_symbols": []
-    },
-    {
       "file": "action.c",
       "loc": 1041,
       "functions": 25,
@@ -6972,9 +6942,9 @@
     },
     {
       "file": "action_table.c",
-      "loc": 99,
-      "functions": 11,
-      "done": 11,
+      "loc": 66,
+      "functions": 5,
+      "done": 5,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -6982,9 +6952,9 @@
     },
     {
       "file": "ani.c",
-      "loc": 348,
-      "functions": 19,
-      "done": 19,
+      "loc": 298,
+      "functions": 15,
+      "done": 15,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -6992,7 +6962,7 @@
     },
     {
       "file": "battle.c",
-      "loc": 19448,
+      "loc": 19447,
       "functions": 280,
       "done": 280,
       "todo": 0,
@@ -7002,9 +6972,9 @@
     },
     {
       "file": "bind.c",
-      "loc": 2737,
-      "functions": 74,
-      "done": 74,
+      "loc": 2723,
+      "functions": 73,
+      "done": 73,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -7012,9 +6982,9 @@
     },
     {
       "file": "ev.c",
-      "loc": 2992,
-      "functions": 36,
-      "done": 36,
+      "loc": 2952,
+      "functions": 35,
+      "done": 35,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -7102,9 +7072,9 @@
     },
     {
       "file": "gfx_gpu_d07.c",
-      "loc": 71,
-      "functions": 4,
-      "done": 4,
+      "loc": 49,
+      "functions": 2,
+      "done": 2,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -7162,12 +7132,42 @@
     },
     {
       "file": "vm.c",
-      "loc": 2152,
-      "functions": 62,
-      "done": 62,
+      "loc": 2140,
+      "functions": 61,
+      "done": 61,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
+      "top_cps_symbols": []
+    },
+    {
+      "file": "w2_e01.c",
+      "loc": 58,
+      "functions": 0,
+      "done": 0,
+      "todo": 0,
+      "clean_cps_rows": 0,
+      "transliteration_file": true,
+      "top_cps_symbols": []
+    },
+    {
+      "file": "w3_e05.c",
+      "loc": 65,
+      "functions": 0,
+      "done": 0,
+      "todo": 0,
+      "clean_cps_rows": 0,
+      "transliteration_file": true,
+      "top_cps_symbols": []
+    },
+    {
+      "file": "w3_e09.c",
+      "loc": 44,
+      "functions": 0,
+      "done": 0,
+      "todo": 0,
+      "clean_cps_rows": 0,
+      "transliteration_file": true,
       "top_cps_symbols": []
     }
   ],

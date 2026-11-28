@@ -1,6 +1,6 @@
 # Full source / function tree map — br2-recomp
 
-Generated: 2026-11-28T17:04:07+00:00 by `tools/tree_map.py`.
+Generated: 2026-11-28T17:07:20+00:00 by `tools/tree_map.py`.
 
 This is the coverage map for the clean-room reconstruction. `game/*.c` is the deliverable clean source; `generated/` is the read-only recompiler oracle/fallback; `src/clean_table.c` is the regenerated guest-address dispatch table.
 
@@ -8,12 +8,12 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 
 | Metric | Value |
 |---|---|
-| Clean-port units done | 2028 |
-| Clean-port units todo | 717 |
-| Coverage | 73.88% |
+| Clean-port units done | 2010 |
+| Clean-port units todo | 708 |
+| Coverage | 73.95% |
 | Load-bearing clean_cps.map rows | 879 |
 | game/*.c files | 66 |
-| game/*.c functions | 2219 |
+| game/*.c functions | 2192 |
 | renames.map entries | 1822 |
 | fnmap.c entries | 1843 |
 | clean_table wrappers | 2609 |
@@ -55,7 +55,7 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 |---|---|---|---|---|---|---|
 | recon_8019.c | 13081 | 27 | 14 | 417 | 573 | cd_response_process_cps 70; cd_mc_state_machine_cps 65; cd_cmd_issue_cps 53; cd_read_step_cb_cps 39 |
 | cps_clean.c | 4733 | 11 | 0 | 67 | 61 | cps_801393b8 34; cps_80139a0c 17; cps_80139954 7; cps_80139834 2 |
-| cd.c | 9101 | 317 | 315 | 28 | 80 | cd_intc_dispatch 20; cd_chan_slot_set 20; cd_timer_read_cps 19; cd_response_pump 12 |
+| cd.c | 9096 | 316 | 314 | 28 | 80 | cd_intc_dispatch 20; cd_chan_slot_set 20; cd_timer_read_cps 19; cd_response_pump 12 |
 | w3_e01.c | 2522 | 3 | 0 | 26 | 26 | battle_intro_fsm_alias 23; impact_fx_type_alias 2; ev24_fx_spawn_alias 1 |
 | fx_record_update.c | 380 | 1 | 1 | 0 | 26 | fx_record_update 26 |
 | task_packet_transform.c | 635 | 6 | 6 | 0 | 25 | task_packet_transform 25 |
@@ -64,7 +64,7 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | w3_e00.c | 124 | 10 | 0 | 10 | 10 | ptr_table_80122170 1; main_state_byte_gate 1; display_mode_w320_hf0 1; display_mode_w320_h1e0 1 |
 | gfx_emit_p00.c | 835 | 10 | 10 | 0 | 14 | prim_xform3_task_run_b 14 |
 | cd_irq_probe.c | 7478 | 10 | 0 | 10 | 2 | cpst_8019d508 1; cpst_8019b308 1 |
-| gfx.c | 12136 | 244 | 244 | 0 | 12 | prim_xform3_task_run 12 |
+| gfx.c | 12131 | 243 | 243 | 0 | 12 | prim_xform3_task_run 12 |
 | recon_80138.c | 1243 | 7 | 6 | 6 | 6 | popup_field_update_cps 6 |
 | w2_e05.c | 781 | 11 | 0 | 11 | 0 |  |
 | gfx_emit_p05.c | 1497 | 10 | 0 | 10 | 0 |  |
@@ -77,33 +77,30 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | w4_e00.c | 595 | 7 | 0 | 7 | 0 |  |
 | recon_80137.c | 59 | 1 | 0 | 3 | 3 | battle_intro_fsm_tail_cps 3 |
 | w2_e06.c | 76 | 6 | 0 | 6 | 0 |  |
-| w3_e04.c | 212 | 5 | 0 | 5 | 1 | post_battle_dispatch_sel 1 |
 | w3_e08.c | 326 | 4 | 0 | 4 | 2 | mc_op_result_poll_alt 1; mc_file_cmd_stable_poll_alt 1 |
 | gfx_emit_p01.c | 214 | 9 | 4 | 5 | 0 |  |
 | w3_e02.c | 376 | 3 | 0 | 3 | 2 | ko_count_announce_alt_1014 1; ko_count_announce_cps 1 |
 | w5_e00.c | 341 | 5 | 0 | 5 | 0 |  |
-| w5_e01.c | 921 | 5 | 0 | 5 | 0 |  |
 | gfx_gpu_d01.c | 35 | 4 | 0 | 4 | 0 |  |
-| w3_e03.c | 711 | 2 | 0 | 2 | 1 | confirm_bookkeeping_cps 1 |
+| w5_e01.c | 491 | 4 | 0 | 4 | 0 |  |
+| w3_e04.c | 128 | 2 | 0 | 2 | 1 | post_battle_dispatch_sel 1 |
 | w4_e02.c | 127 | 3 | 0 | 3 | 0 |  |
-| desc_leaf.c | 405 | 17 | 17 | 0 | 2 | desc_ret_a2p6_c 2 |
+| desc_leaf.c | 358 | 16 | 16 | 0 | 2 | desc_ret_a2p6_c 2 |
 | w2_e04.c | 1079 | 2 | 0 | 2 | 0 |  |
-| w3_e05.c | 193 | 2 | 0 | 2 | 0 |  |
+| w3_e03.c | 371 | 1 | 0 | 1 | 1 | confirm_bookkeeping_cps 1 |
 | w3_e06.c | 1786 | 2 | 0 | 2 | 0 |  |
 | w4_e01.c | 291 | 2 | 0 | 2 | 0 |  |
 | gfx_emit_p06.c | 242 | 10 | 9 | 1 | 0 |  |
 | recon_8013.c | 4532 | 10 | 9 | 1 | 0 |  |
 | recon_8016.c | 751 | 1 | 1 | 0 | 1 | battle_slot_draw 1 |
-| w2_e01.c | 2873 | 1 | 0 | 1 | 0 |  |
 | w2_e03.c | 430 | 1 | 0 | 1 | 0 |  |
 | w2_e08.c | 210 | 1 | 0 | 1 | 0 |  |
-| w3_e09.c | 241 | 1 | 0 | 1 | 0 |  |
 | action.c | 1041 | 25 | 25 | 0 | 0 |  |
-| action_table.c | 99 | 11 | 11 | 0 | 0 |  |
-| ani.c | 348 | 19 | 19 | 0 | 0 |  |
-| battle.c | 19448 | 280 | 280 | 0 | 0 |  |
-| bind.c | 2737 | 74 | 74 | 0 | 0 |  |
-| ev.c | 2992 | 36 | 36 | 0 | 0 |  |
+| action_table.c | 66 | 5 | 5 | 0 | 0 |  |
+| ani.c | 298 | 15 | 15 | 0 | 0 |  |
+| battle.c | 19447 | 280 | 280 | 0 | 0 |  |
+| bind.c | 2723 | 73 | 73 | 0 | 0 |  |
+| ev.c | 2952 | 35 | 35 | 0 | 0 |  |
 | fight.c | 365 | 13 | 13 | 0 | 0 |  |
 | gfx_emit_p02.c | 116 | 9 | 9 | 0 | 0 |  |
 | gfx_emit_p03.c | 333 | 9 | 9 | 0 | 0 |  |
@@ -112,13 +109,13 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | gfx_gpu_d02.c | 376 | 4 | 4 | 0 | 0 |  |
 | gfx_gpu_d03.c | 395 | 4 | 4 | 0 | 0 |  |
 | gfx_gpu_d06.c | 463 | 4 | 4 | 0 | 0 |  |
-| gfx_gpu_d07.c | 71 | 4 | 4 | 0 | 0 |  |
+| gfx_gpu_d07.c | 49 | 2 | 2 | 0 | 0 |  |
 | menu.c | 18429 | 311 | 311 | 0 | 0 |  |
 | recon_8015.c | 7542 | 35 | 35 | 0 | 0 |  |
 | recon_8017b.c | 458 | 3 | 3 | 0 | 0 |  |
 | resolve.c | 3459 | 41 | 41 | 0 | 0 |  |
 | save.c | 11401 | 338 | 338 | 0 | 0 |  |
-| vm.c | 2152 | 62 | 62 | 0 | 0 |  |
+| vm.c | 2140 | 61 | 61 | 0 | 0 |  |
 
 ## Top remaining CPS clusters
 
