@@ -134,48 +134,88 @@ static uint32_t ao_jal(uint32_t fn, uint32_t link)
  * mc_session / cd_cmd_issue_async jals are kernel+device boundaries that
  * need the generated CPS live-resume contract. */
 
+enum CD_INIT_SESSION_state {
+  CD_INIT_SESSION_ENTRY = 0,   /* 0x80198AF0 — fresh dispatch entry / default */
+  CD_INIT_SESSION_B80198AF0,
+  CD_INIT_SESSION_B80198B10,
+  CD_INIT_SESSION_B80198B18,
+  CD_INIT_SESSION_B80198B34,
+  CD_INIT_SESSION_B80198B3C,
+  CD_INIT_SESSION_B80198B50,
+  CD_INIT_SESSION_B80198B5C,
+  CD_INIT_SESSION_B80198B70,
+  CD_INIT_SESSION_B80198B7C,
+  CD_INIT_SESSION_B80198B84,
+  CD_INIT_SESSION_B80198B94,
+  CD_INIT_SESSION_B80198B98,
+  CD_INIT_SESSION_B80198BA0,
+  CD_INIT_SESSION_B80198BB0,
+  CD_INIT_SESSION_B80198BC0,
+  CD_INIT_SESSION_B80198BC4,
+  CD_INIT_SESSION_B80198BCC,
+  CD_INIT_SESSION_B80198BE0,
+  CD_INIT_SESSION_B80198BF8,
+  CD_INIT_SESSION_B80198C04,
+  CD_INIT_SESSION_B80198C10,
+  CD_INIT_SESSION_B80198C1C,
+  CD_INIT_SESSION_B80198C38,
+  CD_INIT_SESSION_B80198C40,
+  CD_INIT_SESSION_B80198C50,
+  CD_INIT_SESSION_B80198C54,
+  CD_INIT_SESSION_B80198C5C,
+  CD_INIT_SESSION_B80198C6C,
+  CD_INIT_SESSION_B80198C7C,
+};
+
+static enum CD_INIT_SESSION_state CD_INIT_SESSION_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80198B18u: return CD_INIT_SESSION_B80198B18;
+  case 0x80198B50u: return CD_INIT_SESSION_B80198B50;
+  case 0x80198B70u: return CD_INIT_SESSION_B80198B70;
+  case 0x80198B84u: return CD_INIT_SESSION_B80198B84;
+  case 0x80198BA0u: return CD_INIT_SESSION_B80198BA0;
+  case 0x80198BE0u: return CD_INIT_SESSION_B80198BE0;
+  case 0x80198C04u: return CD_INIT_SESSION_B80198C04;
+  case 0x80198C10u: return CD_INIT_SESSION_B80198C10;
+  case 0x80198C1Cu: return CD_INIT_SESSION_B80198C1C;
+  case 0x80198C40u: return CD_INIT_SESSION_B80198C40;
+  case 0x80198C5Cu: return CD_INIT_SESSION_B80198C5C;
+  case 0x80198B10u: return CD_INIT_SESSION_B80198B10;
+  case 0x80198B34u: return CD_INIT_SESSION_B80198B34;
+  case 0x80198B3Cu: return CD_INIT_SESSION_B80198B3C;
+  case 0x80198B5Cu: return CD_INIT_SESSION_B80198B5C;
+  case 0x80198B7Cu: return CD_INIT_SESSION_B80198B7C;
+  case 0x80198B94u: return CD_INIT_SESSION_B80198B94;
+  case 0x80198B98u: return CD_INIT_SESSION_B80198B98;
+  case 0x80198BB0u: return CD_INIT_SESSION_B80198BB0;
+  case 0x80198BC0u: return CD_INIT_SESSION_B80198BC0;
+  case 0x80198BC4u: return CD_INIT_SESSION_B80198BC4;
+  case 0x80198BCCu: return CD_INIT_SESSION_B80198BCC;
+  case 0x80198BF8u: return CD_INIT_SESSION_B80198BF8;
+  case 0x80198C38u: return CD_INIT_SESSION_B80198C38;
+  case 0x80198C50u: return CD_INIT_SESSION_B80198C50;
+  case 0x80198C54u: return CD_INIT_SESSION_B80198C54;
+  case 0x80198C6Cu: return CD_INIT_SESSION_B80198C6C;
+  case 0x80198C7Cu: return CD_INIT_SESSION_B80198C7C;
+  default: return CD_INIT_SESSION_ENTRY;
+  }
+}
+
 void cd_init_session(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80198B18u: goto block_80198B18;
-            case 0x80198B50u: goto block_80198B50;
-            case 0x80198B70u: goto block_80198B70;
-            case 0x80198B84u: goto block_80198B84;
-            case 0x80198BA0u: goto block_80198BA0;
-            case 0x80198BE0u: goto block_80198BE0;
-            case 0x80198C04u: goto block_80198C04;
-            case 0x80198C10u: goto block_80198C10;
-            case 0x80198C1Cu: goto block_80198C1C;
-            case 0x80198C40u: goto block_80198C40;
-            case 0x80198C5Cu: goto block_80198C5C;
-            case 0x80198B10u: goto block_80198B10;
-            case 0x80198B34u: goto block_80198B34;
-            case 0x80198B3Cu: goto block_80198B3C;
-            case 0x80198B5Cu: goto block_80198B5C;
-            case 0x80198B7Cu: goto block_80198B7C;
-            case 0x80198B94u: goto block_80198B94;
-            case 0x80198B98u: goto block_80198B98;
-            case 0x80198BB0u: goto block_80198BB0;
-            case 0x80198BC0u: goto block_80198BC0;
-            case 0x80198BC4u: goto block_80198BC4;
-            case 0x80198BCCu: goto block_80198BCC;
-            case 0x80198BF8u: goto block_80198BF8;
-            case 0x80198C38u: goto block_80198C38;
-            case 0x80198C50u: goto block_80198C50;
-            case 0x80198C54u: goto block_80198C54;
-            case 0x80198C6Cu: goto block_80198C6C;
-            case 0x80198C7Cu: goto block_80198C7C;
-            default: break;
-        }
-    }
     /* Address: 0x80198AF0, Size: 416 bytes, Blocks: 29 */
 
-block_80198AF0:
+  enum CD_INIT_SESSION_state st;
+  st = CD_INIT_SESSION_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+    case CD_INIT_SESSION_ENTRY:
+    case CD_INIT_SESSION_B80198AF0:
     if (psx_slice_block(cpu, 0x80198AF0u, 8u, 0)) return;
     psx_icache_fetch(cpu, 0x80198AF0u);
     psx_cyc_step(cpu, 0x4u);
@@ -197,12 +237,13 @@ block_80198AF0:
     cpu->write_word(sp + 16, s0);  /* 0x80198B0C: 0xAFB00010 */
     if (cond_80198B08) {
         psx_check_interrupts_at(cpu, 0x80198B18u);
-        goto block_80198B18;  /* taken */
+        st = CD_INIT_SESSION_B80198B18; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198B10u);
     }
 
-block_80198B10:
+    st = CD_INIT_SESSION_B80198B10; break;
+    case CD_INIT_SESSION_B80198B10:
     if (psx_slice_block(cpu, 0x80198B10u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198B10u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -213,7 +254,7 @@ block_80198B10:
     psx_check_interrupts_at(cpu, 0x801961CCu);
     cpu->pc = 0x801961CCu; return;  /* CPS jal -> cd_busy_wait_fwd (0x801961CC) */
 
-block_80198B18:
+    case CD_INIT_SESSION_B80198B18:
     if (psx_slice_block(cpu, 0x80198B18u, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x80198B18u);
     psx_cyc_step(cpu, 0x10000u);
@@ -234,12 +275,13 @@ block_80198B18:
     v0 = 1;  /* 0x80198B30: 0x24020001 */
     if (cond_80198B2C) {
         psx_check_interrupts_at(cpu, 0x80198B7Cu);
-        goto block_80198B7C;  /* taken */
+        st = CD_INIT_SESSION_B80198B7C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198B34u);
     }
 
-block_80198B34:
+    st = CD_INIT_SESSION_B80198B34; break;
+    case CD_INIT_SESSION_B80198B34:
     if (psx_slice_block(cpu, 0x80198B34u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198B34u);
     psx_cyc_step(cpu, 0x0u);
@@ -247,9 +289,9 @@ block_80198B34:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x80198B38: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x80198BC4u);
-    goto block_80198BC4;  /* j */
+    st = CD_INIT_SESSION_B80198BC4; break;  /* j */
 
-block_80198B3C:
+    case CD_INIT_SESSION_B80198B3C:
     if (psx_slice_block(cpu, 0x80198B3Cu, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x80198B3Cu);
     psx_cyc_step(cpu, 0x10000u);
@@ -266,7 +308,7 @@ block_80198B3C:
     psx_check_interrupts_at(cpu, 0x80195D64u);
     cpu->pc = 0x80195D64u; return;  /* CPS jal -> mc_session (0x80195D64) */
 
-block_80198B50:
+    case CD_INIT_SESSION_B80198B50:
     if (psx_slice_block(cpu, 0x80198B50u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198B50u);
     psx_cyc_step(cpu, 0x5u);
@@ -276,9 +318,9 @@ block_80198B50:
     psx_cyc_step(cpu, 0x10001u);
     cpu->write_word(s0 + 36, zero);  /* 0x80198B58: 0xAE000024 */
     psx_check_interrupts_at(cpu, 0x80198BC4u);
-    goto block_80198BC4;  /* j */
+    st = CD_INIT_SESSION_B80198BC4; break;  /* j */
 
-block_80198B5C:
+    case CD_INIT_SESSION_B80198B5C:
     if (psx_slice_block(cpu, 0x80198B5Cu, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x80198B5Cu);
     psx_cyc_step(cpu, 0x10000u);
@@ -295,7 +337,7 @@ block_80198B5C:
     psx_check_interrupts_at(cpu, 0x80195D64u);
     cpu->pc = 0x80195D64u; return;  /* CPS jal -> mc_session (0x80195D64) */
 
-block_80198B70:
+    case CD_INIT_SESSION_B80198B70:
     if (psx_slice_block(cpu, 0x80198B70u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198B70u);
     psx_cyc_step(cpu, 0x10001u);
@@ -305,9 +347,9 @@ block_80198B70:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x80198B78: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x80198C7Cu);
-    goto block_80198C7C;  /* j */
+    st = CD_INIT_SESSION_B80198C7C; break;  /* j */
 
-block_80198B7C:
+    case CD_INIT_SESSION_B80198B7C:
     if (psx_slice_block(cpu, 0x80198B7Cu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198B7Cu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -319,7 +361,7 @@ block_80198B7C:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return;  /* CPS jal -> cpst_8019a460 */
 
-block_80198B84:
+    case CD_INIT_SESSION_B80198B84:
     if (psx_slice_block(cpu, 0x80198B84u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198B84u);
     v1 = psx_cyc_load_word(cpu, s0 + 36, 3, 0x10000u);  /* 0x80198B84: 0x8E030024 */
@@ -333,19 +375,21 @@ block_80198B84:
     s1 = v0;  /* 0x80198B90: 0x00408821 */
     if (cond_80198B8C) {
         psx_check_interrupts_at(cpu, 0x80198BC0u);
-        goto block_80198BC0;  /* taken */
+        st = CD_INIT_SESSION_B80198BC0; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198B94u);
     }
 
-block_80198B94:
+    st = CD_INIT_SESSION_B80198B94; break;
+    case CD_INIT_SESSION_B80198B94:
     if (psx_slice_block(cpu, 0x80198B94u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80198B94u);
     psx_cyc_step(cpu, 0x10000u);
     s0 += 36;  /* 0x80198B94: 0x26100024 */
     /* fall through to block_80198B98 */
 
-block_80198B98:
+    st = CD_INIT_SESSION_B80198B98; break;
+    case CD_INIT_SESSION_B80198B98:
     if (psx_slice_block(cpu, 0x80198B98u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198B98u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -356,7 +400,7 @@ block_80198B98:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return;  /* CPS jal -> cpst_8019a460 */
 
-block_80198BA0:
+    case CD_INIT_SESSION_B80198BA0:
     if (psx_slice_block(cpu, 0x80198BA0u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198BA0u);
     psx_cyc_step(cpu, 0x20004u);
@@ -370,12 +414,13 @@ block_80198BA0:
     /* nop */  /* 0x80198BAC: 0x00000000 */
     if (cond_80198BA8) {
         psx_check_interrupts_at(cpu, 0x80198B3Cu);
-        goto block_80198B3C;  /* taken */
+        st = CD_INIT_SESSION_B80198B3C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198BB0u);
     }
 
-block_80198BB0:
+    st = CD_INIT_SESSION_B80198BB0; break;
+    case CD_INIT_SESSION_B80198BB0:
     if (psx_slice_block(cpu, 0x80198BB0u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198BB0u);
     v0 = psx_cyc_load_word(cpu, s0, 2, 0x10000u);  /* 0x80198BB0: 0x8E020000 */
@@ -388,19 +433,21 @@ block_80198BB0:
     /* nop */  /* 0x80198BBC: 0x00000000 */
     if (cond_80198BB8) {
         psx_check_interrupts_at(cpu, 0x80198B98u);
-        goto block_80198B98;  /* taken */
+        st = CD_INIT_SESSION_B80198B98; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198BC0u);
     }
 
-block_80198BC0:
+    st = CD_INIT_SESSION_B80198BC0; break;
+    case CD_INIT_SESSION_B80198BC0:
     if (psx_slice_block(cpu, 0x80198BC0u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80198BC0u);
     psx_cyc_step(cpu, 0x5u);
     v0 = zero;  /* 0x80198BC0: 0x00001021 */
     /* fall through to block_80198BC4 */
 
-block_80198BC4:
+    st = CD_INIT_SESSION_B80198BC4; break;
+    case CD_INIT_SESSION_B80198BC4:
     if (psx_slice_block(cpu, 0x80198BC4u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198BC4u);
     psx_cyc_step(cpu, 0x5u);
@@ -410,12 +457,13 @@ block_80198BC4:
     /* nop */  /* 0x80198BC8: 0x00000000 */
     if (cond_80198BC4) {
         psx_check_interrupts_at(cpu, 0x80198C7Cu);
-        goto block_80198C7C;  /* taken */
+        st = CD_INIT_SESSION_B80198C7C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198BCCu);
     }
 
-block_80198BCC:
+    st = CD_INIT_SESSION_B80198BCC; break;
+    case CD_INIT_SESSION_B80198BCC:
     if (psx_slice_block(cpu, 0x80198BCCu, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x80198BCCu);
     psx_cyc_step(cpu, 0x20000u);
@@ -432,7 +480,7 @@ block_80198BCC:
     psx_check_interrupts_at(cpu, 0x80195D78u);
     cpu->pc = 0x80195D78u; return;  /* CPS jal -> mc_session_b (0x80195D78) */
 
-block_80198BE0:
+    case CD_INIT_SESSION_B80198BE0:
     if (psx_slice_block(cpu, 0x80198BE0u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x80198BE0u);
     psx_cyc_step(cpu, 0x4u);
@@ -450,12 +498,13 @@ block_80198BE0:
     /* nop */  /* 0x80198BF4: 0x00000000 */
     if (cond_80198BF0) {
         psx_check_interrupts_at(cpu, 0x80198C04u);
-        goto block_80198C04;  /* taken */
+        st = CD_INIT_SESSION_B80198C04; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198BF8u);
     }
 
-block_80198BF8:
+    st = CD_INIT_SESSION_B80198BF8; break;
+    case CD_INIT_SESSION_B80198BF8:
     if (psx_slice_block(cpu, 0x80198BF8u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198BF8u);
     a0 = psx_cyc_load_word(cpu, s1 + 4, 4, 0x20000u);  /* 0x80198BF8: 0x8E240004 */
@@ -468,7 +517,7 @@ block_80198BF8:
     psx_check_interrupts_at(cpu, 0x801961A8u);
     cpu->pc = 0x801961A8u; return;  /* CPS jal -> cd_cmd_dispatch3 (0x801961A8) */
 
-block_80198C04:
+    case CD_INIT_SESSION_B80198C04:
     if (psx_slice_block(cpu, 0x80198C04u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198C04u);
     psx_cyc_step(cpu, 0x10u);
@@ -481,7 +530,7 @@ block_80198C04:
     psx_check_interrupts_at(cpu, 0x80195D64u);
     cpu->pc = 0x80195D64u; return;  /* CPS jal -> mc_session (0x80195D64) */
 
-block_80198C10:
+    case CD_INIT_SESSION_B80198C10:
     if (psx_slice_block(cpu, 0x80198C10u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198C10u);
     psx_cyc_step(cpu, 0x11u);
@@ -494,7 +543,7 @@ block_80198C10:
     psx_check_interrupts_at(cpu, 0x80195EC8u);
     cpu->pc = 0x80195EC8u; return;  /* CPS jal -> cd_cmd_issue_async (0x80195EC8) */
 
-block_80198C1C:
+    case CD_INIT_SESSION_B80198C1C:
     if (psx_slice_block(cpu, 0x80198C1Cu, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x80198C1Cu);
     psx_cyc_step(cpu, 0x20004u);
@@ -515,12 +564,13 @@ block_80198C1C:
     /* nop */  /* 0x80198C34: 0x00000000 */
     if (cond_80198C30) {
         psx_check_interrupts_at(cpu, 0x80198C7Cu);
-        goto block_80198C7C;  /* taken */
+        st = CD_INIT_SESSION_B80198C7C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198C38u);
     }
 
-block_80198C38:
+    st = CD_INIT_SESSION_B80198C38; break;
+    case CD_INIT_SESSION_B80198C38:
     if (psx_slice_block(cpu, 0x80198C38u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198C38u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -531,7 +581,7 @@ block_80198C38:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return;  /* CPS jal -> cpst_8019a460 */
 
-block_80198C40:
+    case CD_INIT_SESSION_B80198C40:
     if (psx_slice_block(cpu, 0x80198C40u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198C40u);
     v1 = psx_cyc_load_word(cpu, s1 + -8, 3, 0x20000u);  /* 0x80198C40: 0x8E23FFF8 */
@@ -544,19 +594,21 @@ block_80198C40:
     s0 = v0;  /* 0x80198C4C: 0x00408021 */
     if (cond_80198C48) {
         psx_check_interrupts_at(cpu, 0x80198C7Cu);
-        goto block_80198C7C;  /* taken */
+        st = CD_INIT_SESSION_B80198C7C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198C50u);
     }
 
-block_80198C50:
+    st = CD_INIT_SESSION_B80198C50; break;
+    case CD_INIT_SESSION_B80198C50:
     if (psx_slice_block(cpu, 0x80198C50u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80198C50u);
     psx_cyc_step(cpu, 0x20000u);
     s1 -= 8;  /* 0x80198C50: 0x2631FFF8 */
     /* fall through to block_80198C54 */
 
-block_80198C54:
+    st = CD_INIT_SESSION_B80198C54; break;
+    case CD_INIT_SESSION_B80198C54:
     if (psx_slice_block(cpu, 0x80198C54u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198C54u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -567,7 +619,7 @@ block_80198C54:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return;  /* CPS jal -> cpst_8019a460 */
 
-block_80198C5C:
+    case CD_INIT_SESSION_B80198C5C:
     if (psx_slice_block(cpu, 0x80198C5Cu, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198C5Cu);
     psx_cyc_step(cpu, 0x10004u);
@@ -582,12 +634,13 @@ block_80198C5C:
     /* nop */  /* 0x80198C68: 0x00000000 */
     if (cond_80198C64) {
         psx_check_interrupts_at(cpu, 0x80198B5Cu);
-        goto block_80198B5C;  /* taken */
+        st = CD_INIT_SESSION_B80198B5C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198C6Cu);
     }
 
-block_80198C6C:
+    st = CD_INIT_SESSION_B80198C6C; break;
+    case CD_INIT_SESSION_B80198C6C:
     if (psx_slice_block(cpu, 0x80198C6Cu, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198C6Cu);
     v0 = psx_cyc_load_word(cpu, s1, 2, 0x20000u);  /* 0x80198C6C: 0x8E220000 */
@@ -601,12 +654,13 @@ block_80198C6C:
     /* nop */  /* 0x80198C78: 0x00000000 */
     if (cond_80198C74) {
         psx_check_interrupts_at(cpu, 0x80198C54u);
-        goto block_80198C54;  /* taken */
+        st = CD_INIT_SESSION_B80198C54; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198C7Cu);
     }
 
-block_80198C7C:
+    st = CD_INIT_SESSION_B80198C7C; break;
+    case CD_INIT_SESSION_B80198C7C:
     if (psx_slice_block(cpu, 0x80198C7Cu, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x80198C7Cu);
     ra = psx_cyc_load_word(cpu, sp + 24, 31, 0x20000000u);  /* 0x80198C7C: 0x8FBF0018 */
@@ -620,6 +674,8 @@ block_80198C7C:
     sp += 32;  /* 0x80198C8C: 0x27BD0020 */
     psx_check_interrupts_at(cpu, jt_80198C88);
     cpu->pc = jt_80198C88; return;  /* CPS: jr $ra */
+    }
+  }
 }
 /* ======== cd_read_setup_cps (guest 0x80198C90) ========
  * CD read-setup entry (25 CPS blocks). Reads the pending command block,
@@ -628,44 +684,80 @@ block_80198C7C:
  * cd_read_setup(count,pos,mode) 3-arg host wrapper is unchanged — it
  * forwards through call_guest4 into this body. */
 
+enum CD_READ_SETUP_CPS_state {
+  CD_READ_SETUP_CPS_ENTRY = 0,   /* 0x80198C90 — fresh dispatch entry / default */
+  CD_READ_SETUP_CPS_B80198C90,
+  CD_READ_SETUP_CPS_B80198CCC,
+  CD_READ_SETUP_CPS_B80198CD4,
+  CD_READ_SETUP_CPS_B80198CE4,
+  CD_READ_SETUP_CPS_B80198CEC,
+  CD_READ_SETUP_CPS_B80198CFC,
+  CD_READ_SETUP_CPS_B80198D0C,
+  CD_READ_SETUP_CPS_B80198D2C,
+  CD_READ_SETUP_CPS_B80198D34,
+  CD_READ_SETUP_CPS_B80198D3C,
+  CD_READ_SETUP_CPS_B80198D50,
+  CD_READ_SETUP_CPS_B80198D5C,
+  CD_READ_SETUP_CPS_B80198D68,
+  CD_READ_SETUP_CPS_B80198D74,
+  CD_READ_SETUP_CPS_B80198D80,
+  CD_READ_SETUP_CPS_B80198DA4,
+  CD_READ_SETUP_CPS_B80198DB0,
+  CD_READ_SETUP_CPS_B80198DC8,
+  CD_READ_SETUP_CPS_B80198DD0,
+  CD_READ_SETUP_CPS_B80198DD4,
+  CD_READ_SETUP_CPS_B80198DDC,
+  CD_READ_SETUP_CPS_B80198DE8,
+  CD_READ_SETUP_CPS_B80198DF4,
+  CD_READ_SETUP_CPS_B80198E00,
+  CD_READ_SETUP_CPS_B80198E08,
+};
+
+static enum CD_READ_SETUP_CPS_state CD_READ_SETUP_CPS_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80198CD4u: return CD_READ_SETUP_CPS_B80198CD4;
+  case 0x80198CECu: return CD_READ_SETUP_CPS_B80198CEC;
+  case 0x80198D50u: return CD_READ_SETUP_CPS_B80198D50;
+  case 0x80198DA4u: return CD_READ_SETUP_CPS_B80198DA4;
+  case 0x80198DB0u: return CD_READ_SETUP_CPS_B80198DB0;
+  case 0x80198DD0u: return CD_READ_SETUP_CPS_B80198DD0;
+  case 0x80198DDCu: return CD_READ_SETUP_CPS_B80198DDC;
+  case 0x80198DE8u: return CD_READ_SETUP_CPS_B80198DE8;
+  case 0x80198E00u: return CD_READ_SETUP_CPS_B80198E00;
+  case 0x80198E08u: return CD_READ_SETUP_CPS_B80198E08;
+  case 0x80198CCCu: return CD_READ_SETUP_CPS_B80198CCC;
+  case 0x80198CE4u: return CD_READ_SETUP_CPS_B80198CE4;
+  case 0x80198CFCu: return CD_READ_SETUP_CPS_B80198CFC;
+  case 0x80198D0Cu: return CD_READ_SETUP_CPS_B80198D0C;
+  case 0x80198D2Cu: return CD_READ_SETUP_CPS_B80198D2C;
+  case 0x80198D34u: return CD_READ_SETUP_CPS_B80198D34;
+  case 0x80198D3Cu: return CD_READ_SETUP_CPS_B80198D3C;
+  case 0x80198D5Cu: return CD_READ_SETUP_CPS_B80198D5C;
+  case 0x80198D68u: return CD_READ_SETUP_CPS_B80198D68;
+  case 0x80198D74u: return CD_READ_SETUP_CPS_B80198D74;
+  case 0x80198D80u: return CD_READ_SETUP_CPS_B80198D80;
+  case 0x80198DC8u: return CD_READ_SETUP_CPS_B80198DC8;
+  case 0x80198DD4u: return CD_READ_SETUP_CPS_B80198DD4;
+  case 0x80198DF4u: return CD_READ_SETUP_CPS_B80198DF4;
+  default: return CD_READ_SETUP_CPS_ENTRY;
+  }
+}
+
 void cd_read_setup_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80198CD4u: goto block_80198CD4;
-            case 0x80198CECu: goto block_80198CEC;
-            case 0x80198D50u: goto block_80198D50;
-            case 0x80198DA4u: goto block_80198DA4;
-            case 0x80198DB0u: goto block_80198DB0;
-            case 0x80198DD0u: goto block_80198DD0;
-            case 0x80198DDCu: goto block_80198DDC;
-            case 0x80198DE8u: goto block_80198DE8;
-            case 0x80198E00u: goto block_80198E00;
-            case 0x80198E08u: goto block_80198E08;
-            case 0x80198CCCu: goto block_80198CCC;
-            case 0x80198CE4u: goto block_80198CE4;
-            case 0x80198CFCu: goto block_80198CFC;
-            case 0x80198D0Cu: goto block_80198D0C;
-            case 0x80198D2Cu: goto block_80198D2C;
-            case 0x80198D34u: goto block_80198D34;
-            case 0x80198D3Cu: goto block_80198D3C;
-            case 0x80198D5Cu: goto block_80198D5C;
-            case 0x80198D68u: goto block_80198D68;
-            case 0x80198D74u: goto block_80198D74;
-            case 0x80198D80u: goto block_80198D80;
-            case 0x80198DC8u: goto block_80198DC8;
-            case 0x80198DD4u: goto block_80198DD4;
-            case 0x80198DF4u: goto block_80198DF4;
-            default: break;
-        }
-    }
     /* Address: 0x80198C90, Size: 412 bytes, Blocks: 25 */
 
-block_80198C90:
+  enum CD_READ_SETUP_CPS_state st;
+  st = CD_READ_SETUP_CPS_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+    case CD_READ_SETUP_CPS_ENTRY:
+    case CD_READ_SETUP_CPS_B80198C90:
     if (psx_slice_block(cpu, 0x80198C90u, 15u, 0)) return;
     psx_icache_fetch(cpu, 0x80198C90u);
     psx_cyc_step(cpu, 0x20000000u);
@@ -703,12 +795,13 @@ block_80198C90:
     s2 = a2;  /* 0x80198CC8: 0x00C09021 */
     if (cond_80198CC4) {
         psx_check_interrupts_at(cpu, 0x80198D0Cu);
-        goto block_80198D0C;  /* taken */
+        st = CD_READ_SETUP_CPS_B80198D0C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198CCCu);
     }
 
-block_80198CCC:
+    st = CD_READ_SETUP_CPS_B80198CCC; break;
+    case CD_READ_SETUP_CPS_B80198CCC:
     if (psx_slice_block(cpu, 0x80198CCCu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198CCCu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -720,7 +813,7 @@ block_80198CCC:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return;  /* CPS jal -> cpst_8019a460 */
 
-block_80198CD4:
+    case CD_READ_SETUP_CPS_B80198CD4:
     if (psx_slice_block(cpu, 0x80198CD4u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198CD4u);
     v1 = psx_cyc_load_word(cpu, s0, 3, 0x10000u);  /* 0x80198CD4: 0x8E030000 */
@@ -734,12 +827,13 @@ block_80198CD4:
     s1 = v0;  /* 0x80198CE0: 0x00408821 */
     if (cond_80198CDC) {
         psx_check_interrupts_at(cpu, 0x80198D0Cu);
-        goto block_80198D0C;  /* taken */
+        st = CD_READ_SETUP_CPS_B80198D0C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198CE4u);
     }
 
-block_80198CE4:
+    st = CD_READ_SETUP_CPS_B80198CE4; break;
+    case CD_READ_SETUP_CPS_B80198CE4:
     if (psx_slice_block(cpu, 0x80198CE4u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198CE4u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -750,7 +844,7 @@ block_80198CE4:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return;  /* CPS jal -> cpst_8019a460 */
 
-block_80198CEC:
+    case CD_READ_SETUP_CPS_B80198CEC:
     if (psx_slice_block(cpu, 0x80198CECu, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198CECu);
     psx_cyc_step(cpu, 0x20004u);
@@ -765,12 +859,13 @@ block_80198CEC:
     /* nop */  /* 0x80198CF8: 0x00000000 */
     if (cond_80198CF4) {
         psx_check_interrupts_at(cpu, 0x80198D3Cu);
-        goto block_80198D3C;  /* taken */
+        st = CD_READ_SETUP_CPS_B80198D3C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198CFCu);
     }
 
-block_80198CFC:
+    st = CD_READ_SETUP_CPS_B80198CFC; break;
+    case CD_READ_SETUP_CPS_B80198CFC:
     if (psx_slice_block(cpu, 0x80198CFCu, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198CFCu);
     v0 = psx_cyc_load_word(cpu, s0, 2, 0x10000u);  /* 0x80198CFC: 0x8E020000 */
@@ -784,12 +879,13 @@ block_80198CFC:
     /* nop */  /* 0x80198D08: 0x00000000 */
     if (cond_80198D04) {
         psx_check_interrupts_at(cpu, 0x80198CE4u);
-        goto block_80198CE4;  /* taken */
+        st = CD_READ_SETUP_CPS_B80198CE4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198D0Cu);
     }
 
-block_80198D0C:
+    st = CD_READ_SETUP_CPS_B80198D0C; break;
+    case CD_READ_SETUP_CPS_B80198D0C:
     if (psx_slice_block(cpu, 0x80198D0Cu, 8u, 0)) return;
     psx_icache_fetch(cpu, 0x80198D0Cu);
     psx_cyc_step(cpu, 0x10u);
@@ -812,12 +908,13 @@ block_80198D0C:
     v0 = 32;  /* 0x80198D28: 0x24020020 */
     if (cond_80198D24) {
         psx_check_interrupts_at(cpu, 0x80198D5Cu);
-        goto block_80198D5C;  /* taken */
+        st = CD_READ_SETUP_CPS_B80198D5C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198D2Cu);
     }
 
-block_80198D2C:
+    st = CD_READ_SETUP_CPS_B80198D2C; break;
+    case CD_READ_SETUP_CPS_B80198D2C:
     if (psx_slice_block(cpu, 0x80198D2Cu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198D2Cu);
     psx_cyc_step(cpu, 0xCu);
@@ -828,12 +925,13 @@ block_80198D2C:
     v0 = 582;  /* 0x80198D30: 0x24020246 */
     if (cond_80198D2C) {
         psx_check_interrupts_at(cpu, 0x80198D68u);
-        goto block_80198D68;  /* taken */
+        st = CD_READ_SETUP_CPS_B80198D68; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198D34u);
     }
 
-block_80198D34:
+    st = CD_READ_SETUP_CPS_B80198D34; break;
+    case CD_READ_SETUP_CPS_B80198D34:
     if (psx_slice_block(cpu, 0x80198D34u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198D34u);
     psx_cyc_step(cpu, 0x0u);
@@ -841,9 +939,9 @@ block_80198D34:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x80198D38: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x80198D74u);
-    goto block_80198D74;  /* j */
+    st = CD_READ_SETUP_CPS_B80198D74; break;  /* j */
 
-block_80198D3C:
+    case CD_READ_SETUP_CPS_B80198D3C:
     if (psx_slice_block(cpu, 0x80198D3Cu, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x80198D3Cu);
     psx_cyc_step(cpu, 0x10000u);
@@ -860,7 +958,7 @@ block_80198D3C:
     psx_check_interrupts_at(cpu, 0x80195D64u);
     cpu->pc = 0x80195D64u; return;  /* CPS jal -> mc_session (0x80195D64) */
 
-block_80198D50:
+    case CD_READ_SETUP_CPS_B80198D50:
     if (psx_slice_block(cpu, 0x80198D50u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198D50u);
     psx_cyc_step(cpu, 0x10001u);
@@ -870,9 +968,9 @@ block_80198D50:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x80198D58: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x80198D0Cu);
-    goto block_80198D0C;  /* j */
+    st = CD_READ_SETUP_CPS_B80198D0C; break;  /* j */
 
-block_80198D5C:
+    case CD_READ_SETUP_CPS_B80198D5C:
     if (psx_slice_block(cpu, 0x80198D5Cu, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198D5Cu);
     psx_cyc_step(cpu, 0x5u);
@@ -883,9 +981,9 @@ block_80198D5C:
     psx_cyc_step(cpu, 0x14u);
     cpu->write_word(a0 + 16, v0);  /* 0x80198D64: 0xAC820010 */
     psx_check_interrupts_at(cpu, 0x80198D80u);
-    goto block_80198D80;  /* j */
+    st = CD_READ_SETUP_CPS_B80198D80; break;  /* j */
 
-block_80198D68:
+    case CD_READ_SETUP_CPS_B80198D68:
     if (psx_slice_block(cpu, 0x80198D68u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198D68u);
     psx_cyc_step(cpu, 0x5u);
@@ -896,9 +994,9 @@ block_80198D68:
     psx_cyc_step(cpu, 0x14u);
     cpu->write_word(a0 + 16, v0);  /* 0x80198D70: 0xAC820010 */
     psx_check_interrupts_at(cpu, 0x80198D80u);
-    goto block_80198D80;  /* j */
+    st = CD_READ_SETUP_CPS_B80198D80; break;  /* j */
 
-block_80198D74:
+    case CD_READ_SETUP_CPS_B80198D74:
     if (psx_slice_block(cpu, 0x80198D74u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198D74u);
     psx_cyc_step(cpu, 0x8u);
@@ -909,7 +1007,8 @@ block_80198D74:
     cpu->write_word(v1 + 16, v0);  /* 0x80198D7C: 0xAC620010 */
     /* fall through to block_80198D80 */
 
-block_80198D80:
+    st = CD_READ_SETUP_CPS_B80198D80; break;
+    case CD_READ_SETUP_CPS_B80198D80:
     if (psx_slice_block(cpu, 0x80198D80u, 9u, 0)) return;
     psx_icache_fetch(cpu, 0x80198D80u);
     psx_cyc_step(cpu, 0x10000u);
@@ -935,7 +1034,7 @@ block_80198D80:
     psx_check_interrupts_at(cpu, 0x80195D64u);
     cpu->pc = 0x80195D64u; return;  /* CPS jal -> mc_session (0x80195D64) */
 
-block_80198DA4:
+    case CD_READ_SETUP_CPS_B80198DA4:
     if (psx_slice_block(cpu, 0x80198DA4u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198DA4u);
     psx_cyc_step(cpu, 0x11u);
@@ -948,7 +1047,7 @@ block_80198DA4:
     psx_check_interrupts_at(cpu, 0x80195D78u);
     cpu->pc = 0x80195D78u; return;  /* CPS jal -> mc_session_b (0x80195D78) */
 
-block_80198DB0:
+    case CD_READ_SETUP_CPS_B80198DB0:
     if (psx_slice_block(cpu, 0x80198DB0u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x80198DB0u);
     psx_cyc_step(cpu, 0x8u);
@@ -966,12 +1065,13 @@ block_80198DB0:
     /* nop */  /* 0x80198DC4: 0x00000000 */
     if (cond_80198DC0) {
         psx_check_interrupts_at(cpu, 0x80198DD4u);
-        goto block_80198DD4;  /* taken */
+        st = CD_READ_SETUP_CPS_B80198DD4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198DC8u);
     }
 
-block_80198DC8:
+    st = CD_READ_SETUP_CPS_B80198DC8; break;
+    case CD_READ_SETUP_CPS_B80198DC8:
     if (psx_slice_block(cpu, 0x80198DC8u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198DC8u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -982,14 +1082,15 @@ block_80198DC8:
     psx_check_interrupts_at(cpu, 0x801961A8u);
     cpu->pc = 0x801961A8u; return;  /* CPS jal -> cd_cmd_dispatch3 (0x801961A8) */
 
-block_80198DD0:
+    case CD_READ_SETUP_CPS_B80198DD0:
     if (psx_slice_block(cpu, 0x80198DD0u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80198DD0u);
     psx_cyc_step(cpu, 0x10004u);
     cpu->write_word(s0 + 48, v0);  /* 0x80198DD0: 0xAE020030 */
     /* fall through to block_80198DD4 */
 
-block_80198DD4:
+    st = CD_READ_SETUP_CPS_B80198DD4; break;
+    case CD_READ_SETUP_CPS_B80198DD4:
     if (psx_slice_block(cpu, 0x80198DD4u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198DD4u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -1000,7 +1101,7 @@ block_80198DD4:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return;  /* CPS jal -> cpst_8019a460 */
 
-block_80198DDC:
+    case CD_READ_SETUP_CPS_B80198DDC:
     if (psx_slice_block(cpu, 0x80198DDCu, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198DDCu);
     psx_cyc_step(cpu, 0x10004u);
@@ -1014,7 +1115,7 @@ block_80198DDC:
     psx_check_interrupts_at(cpu, 0x80195BE0u);
     cpu->pc = 0x80195BE0u; return;  /* CPS jal -> cd_status_raw (0x80195BE0) */
 
-block_80198DE8:
+    case CD_READ_SETUP_CPS_B80198DE8:
     if (psx_slice_block(cpu, 0x80198DE8u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198DE8u);
     psx_cyc_step(cpu, 0x4u);
@@ -1027,12 +1128,13 @@ block_80198DE8:
     a0 = 9;  /* 0x80198DF0: 0x24040009 */
     if (cond_80198DEC) {
         psx_check_interrupts_at(cpu, 0x80198E00u);
-        goto block_80198E00;  /* taken */
+        st = CD_READ_SETUP_CPS_B80198E00; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198DF4u);
     }
 
-block_80198DF4:
+    st = CD_READ_SETUP_CPS_B80198DF4; break;
+    case CD_READ_SETUP_CPS_B80198DF4:
     if (psx_slice_block(cpu, 0x80198DF4u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198DF4u);
     psx_cyc_step(cpu, 0x21u);
@@ -1045,7 +1147,7 @@ block_80198DF4:
     psx_check_interrupts_at(cpu, 0x80195FFCu);
     cpu->pc = 0x80195FFCu; return;  /* CPS jal -> cd_cmd_issue_sync (0x80195FFC) */
 
-block_80198E00:
+    case CD_READ_SETUP_CPS_B80198E00:
     if (psx_slice_block(cpu, 0x80198E00u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198E00u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -1056,7 +1158,7 @@ block_80198E00:
     psx_check_interrupts_at(cpu, 0x80198908u);
     cpu->pc = 0x80198908u; return;  /* CPS jal -> cd_read_open (0x80198908) */
 
-block_80198E08:
+    case CD_READ_SETUP_CPS_B80198E08:
     if (psx_slice_block(cpu, 0x80198E08u, 9u, 0)) return;
     psx_icache_fetch(cpu, 0x80198E08u);
     psx_cyc_step(cpu, 0x5u);
@@ -1076,6 +1178,8 @@ block_80198E08:
     sp += 40;  /* 0x80198E28: 0x27BD0028 */
     psx_check_interrupts_at(cpu, jt_80198E24);
     cpu->pc = jt_80198E24; return;  /* CPS: jr $ra */
+    }
+  }
 }
 /* ======== cd_chan_cmd_pump_cps (guest 0x801A0660) ========
  * CD command pump, up to 8 retries (22 CPS blocks / 324 bytes): XOR
@@ -1084,41 +1188,74 @@ block_80198E08:
  * The cd.c cd_chan_cmd_pump(a0,a1,a2) 3-arg host wrapper is unchanged —
  * it forwards through call_guest4 into this body. */
 
+enum CD_CHAN_CMD_PUMP_CPS_state {
+  CD_CHAN_CMD_PUMP_CPS_ENTRY = 0,   /* 0x801A0660 — fresh dispatch entry / default */
+  CD_CHAN_CMD_PUMP_CPS_B801A0660,
+  CD_CHAN_CMD_PUMP_CPS_B801A069C,
+  CD_CHAN_CMD_PUMP_CPS_B801A06B4,
+  CD_CHAN_CMD_PUMP_CPS_B801A06C0,
+  CD_CHAN_CMD_PUMP_CPS_B801A06CC,
+  CD_CHAN_CMD_PUMP_CPS_B801A06D4,
+  CD_CHAN_CMD_PUMP_CPS_B801A06E4,
+  CD_CHAN_CMD_PUMP_CPS_B801A06EC,
+  CD_CHAN_CMD_PUMP_CPS_B801A06F4,
+  CD_CHAN_CMD_PUMP_CPS_B801A0700,
+  CD_CHAN_CMD_PUMP_CPS_B801A0708,
+  CD_CHAN_CMD_PUMP_CPS_B801A0710,
+  CD_CHAN_CMD_PUMP_CPS_B801A0720,
+  CD_CHAN_CMD_PUMP_CPS_B801A0728,
+  CD_CHAN_CMD_PUMP_CPS_B801A0734,
+  CD_CHAN_CMD_PUMP_CPS_B801A073C,
+  CD_CHAN_CMD_PUMP_CPS_B801A0744,
+  CD_CHAN_CMD_PUMP_CPS_B801A0750,
+  CD_CHAN_CMD_PUMP_CPS_B801A0758,
+  CD_CHAN_CMD_PUMP_CPS_B801A076C,
+  CD_CHAN_CMD_PUMP_CPS_B801A077C,
+  CD_CHAN_CMD_PUMP_CPS_B801A0780,
+};
+
+static enum CD_CHAN_CMD_PUMP_CPS_state CD_CHAN_CMD_PUMP_CPS_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x801A06D4u: return CD_CHAN_CMD_PUMP_CPS_B801A06D4;
+  case 0x801A06E4u: return CD_CHAN_CMD_PUMP_CPS_B801A06E4;
+  case 0x801A06F4u: return CD_CHAN_CMD_PUMP_CPS_B801A06F4;
+  case 0x801A0708u: return CD_CHAN_CMD_PUMP_CPS_B801A0708;
+  case 0x801A0710u: return CD_CHAN_CMD_PUMP_CPS_B801A0710;
+  case 0x801A0720u: return CD_CHAN_CMD_PUMP_CPS_B801A0720;
+  case 0x801A0734u: return CD_CHAN_CMD_PUMP_CPS_B801A0734;
+  case 0x801A0744u: return CD_CHAN_CMD_PUMP_CPS_B801A0744;
+  case 0x801A069Cu: return CD_CHAN_CMD_PUMP_CPS_B801A069C;
+  case 0x801A06B4u: return CD_CHAN_CMD_PUMP_CPS_B801A06B4;
+  case 0x801A06C0u: return CD_CHAN_CMD_PUMP_CPS_B801A06C0;
+  case 0x801A06CCu: return CD_CHAN_CMD_PUMP_CPS_B801A06CC;
+  case 0x801A06ECu: return CD_CHAN_CMD_PUMP_CPS_B801A06EC;
+  case 0x801A0700u: return CD_CHAN_CMD_PUMP_CPS_B801A0700;
+  case 0x801A0728u: return CD_CHAN_CMD_PUMP_CPS_B801A0728;
+  case 0x801A073Cu: return CD_CHAN_CMD_PUMP_CPS_B801A073C;
+  case 0x801A0750u: return CD_CHAN_CMD_PUMP_CPS_B801A0750;
+  case 0x801A0758u: return CD_CHAN_CMD_PUMP_CPS_B801A0758;
+  case 0x801A076Cu: return CD_CHAN_CMD_PUMP_CPS_B801A076C;
+  case 0x801A077Cu: return CD_CHAN_CMD_PUMP_CPS_B801A077C;
+  case 0x801A0780u: return CD_CHAN_CMD_PUMP_CPS_B801A0780;
+  default: return CD_CHAN_CMD_PUMP_CPS_ENTRY;
+  }
+}
+
 void cd_chan_cmd_pump_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x801A06D4u: goto block_801A06D4;
-            case 0x801A06E4u: goto block_801A06E4;
-            case 0x801A06F4u: goto block_801A06F4;
-            case 0x801A0708u: goto block_801A0708;
-            case 0x801A0710u: goto block_801A0710;
-            case 0x801A0720u: goto block_801A0720;
-            case 0x801A0734u: goto block_801A0734;
-            case 0x801A0744u: goto block_801A0744;
-            case 0x801A069Cu: goto block_801A069C;
-            case 0x801A06B4u: goto block_801A06B4;
-            case 0x801A06C0u: goto block_801A06C0;
-            case 0x801A06CCu: goto block_801A06CC;
-            case 0x801A06ECu: goto block_801A06EC;
-            case 0x801A0700u: goto block_801A0700;
-            case 0x801A0728u: goto block_801A0728;
-            case 0x801A073Cu: goto block_801A073C;
-            case 0x801A0750u: goto block_801A0750;
-            case 0x801A0758u: goto block_801A0758;
-            case 0x801A076Cu: goto block_801A076C;
-            case 0x801A077Cu: goto block_801A077C;
-            case 0x801A0780u: goto block_801A0780;
-            default: break;
-        }
-    }
     /* Address: 0x801A0660, Size: 324 bytes, Blocks: 22 */
 
-block_801A0660:
+  enum CD_CHAN_CMD_PUMP_CPS_state st;
+  st = CD_CHAN_CMD_PUMP_CPS_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+    case CD_CHAN_CMD_PUMP_CPS_ENTRY:
+    case CD_CHAN_CMD_PUMP_CPS_B801A0660:
     if (psx_slice_block(cpu, 0x801A0660u, 15u, 0)) return;
     psx_icache_fetch(cpu, 0x801A0660u);
     psx_cyc_step(cpu, 0x20000000u);
@@ -1156,7 +1293,8 @@ block_801A0660:
     cpu->write_word(sp + 152, s2);  /* 0x801A0698: 0xAFB20098 */
     /* fall through to block_801A069C */
 
-block_801A069C:
+    st = CD_CHAN_CMD_PUMP_CPS_B801A069C; break;
+    case CD_CHAN_CMD_PUMP_CPS_B801A069C:
     if (psx_slice_block(cpu, 0x801A069Cu, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x801A069Cu);
     v0 = psx_cyc_load_byte(cpu, v1, 2, 0x8u);  /* 0x801A069C: 0x90620000 */
@@ -1175,12 +1313,13 @@ block_801A069C:
     a1 = v0;  /* 0x801A06B0: 0x00402821 */
     if (cond_801A06AC) {
         psx_check_interrupts_at(cpu, 0x801A069Cu);
-        goto block_801A069C;  /* taken */
+        st = CD_CHAN_CMD_PUMP_CPS_B801A069C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A06B4u);
     }
 
-block_801A06B4:
+    st = CD_CHAN_CMD_PUMP_CPS_B801A06B4; break;
+    case CD_CHAN_CMD_PUMP_CPS_B801A06B4:
     if (psx_slice_block(cpu, 0x801A06B4u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x801A06B4u);
     psx_cyc_step(cpu, 0xCu);
@@ -1191,7 +1330,8 @@ block_801A06B4:
     s2 = sp + 16;  /* 0x801A06BC: 0x27B20010 */
     /* fall through to block_801A06C0 */
 
-block_801A06C0:
+    st = CD_CHAN_CMD_PUMP_CPS_B801A06C0; break;
+    case CD_CHAN_CMD_PUMP_CPS_B801A06C0:
     if (psx_slice_block(cpu, 0x801A06C0u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x801A06C0u);
     psx_cyc_step(cpu, 0x20004u);
@@ -1203,12 +1343,13 @@ block_801A06C0:
     v0 = zero;  /* 0x801A06C8: 0x00001021 */
     if (cond_801A06C4) {
         psx_check_interrupts_at(cpu, 0x801A0780u);
-        goto block_801A0780;  /* taken */
+        st = CD_CHAN_CMD_PUMP_CPS_B801A0780; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A06CCu);
     }
 
-block_801A06CC:
+    st = CD_CHAN_CMD_PUMP_CPS_B801A06CC; break;
+    case CD_CHAN_CMD_PUMP_CPS_B801A06CC:
     if (psx_slice_block(cpu, 0x801A06CCu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x801A06CCu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -1220,7 +1361,7 @@ block_801A06CC:
     psx_check_interrupts_at(cpu, 0x801A0610u);
     cpu->pc = 0x801A0610u; return;  /* CPS jal -> cd_svc_50 (0x801A0610) */
 
-block_801A06D4:
+    case CD_CHAN_CMD_PUMP_CPS_B801A06D4:
     if (psx_slice_block(cpu, 0x801A06D4u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x801A06D4u);
     psx_cyc_step(cpu, 0x10011u);
@@ -1236,7 +1377,7 @@ block_801A06D4:
     psx_check_interrupts_at(cpu, 0x801A0600u);
     cpu->pc = 0x801A0600u; return;  /* CPS jal -> cd_svc_4e (0x801A0600) */
 
-block_801A06E4:
+    case CD_CHAN_CMD_PUMP_CPS_B801A06E4:
     if (psx_slice_block(cpu, 0x801A06E4u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x801A06E4u);
     psx_cyc_step(cpu, 0x200004u);
@@ -1246,12 +1387,13 @@ block_801A06E4:
     v0 = zero;  /* 0x801A06E8: 0x00001021 */
     if (cond_801A06E4) {
         psx_check_interrupts_at(cpu, 0x801A0780u);
-        goto block_801A0780;  /* taken */
+        st = CD_CHAN_CMD_PUMP_CPS_B801A0780; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A06ECu);
     }
 
-block_801A06EC:
+    st = CD_CHAN_CMD_PUMP_CPS_B801A06EC; break;
+    case CD_CHAN_CMD_PUMP_CPS_B801A06EC:
     if (psx_slice_block(cpu, 0x801A06ECu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x801A06ECu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -1263,7 +1405,7 @@ block_801A06EC:
     psx_check_interrupts_at(cpu, 0x801A09F0u);
     cpu->pc = 0x801A09F0u; return;  /* CPS jal -> cd_svc_5c (0x801A09F0) */
 
-block_801A06F4:
+    case CD_CHAN_CMD_PUMP_CPS_B801A06F4:
     if (psx_slice_block(cpu, 0x801A06F4u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x801A06F4u);
     psx_cyc_step(cpu, 0x4u);
@@ -1275,12 +1417,13 @@ block_801A06F4:
     a0 = s2;  /* 0x801A06FC: 0x02402021 */
     if (cond_801A06F8) {
         psx_check_interrupts_at(cpu, 0x801A06ECu);
-        goto block_801A06EC;  /* taken */
+        st = CD_CHAN_CMD_PUMP_CPS_B801A06EC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A0700u);
     }
 
-block_801A0700:
+    st = CD_CHAN_CMD_PUMP_CPS_B801A0700; break;
+    case CD_CHAN_CMD_PUMP_CPS_B801A0700:
     if (psx_slice_block(cpu, 0x801A0700u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x801A0700u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -1291,7 +1434,7 @@ block_801A0700:
     psx_check_interrupts_at(cpu, 0x801A09B0u);
     cpu->pc = 0x801A09B0u; return;  /* CPS jal -> cd_bzero (0x801A09B0) */
 
-block_801A0708:
+    case CD_CHAN_CMD_PUMP_CPS_B801A0708:
     if (psx_slice_block(cpu, 0x801A0708u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x801A0708u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -1302,7 +1445,7 @@ block_801A0708:
     psx_check_interrupts_at(cpu, 0x801A0610u);
     cpu->pc = 0x801A0610u; return;  /* CPS jal -> cd_svc_50 (0x801A0610) */
 
-block_801A0710:
+    case CD_CHAN_CMD_PUMP_CPS_B801A0710:
     if (psx_slice_block(cpu, 0x801A0710u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x801A0710u);
     psx_cyc_step(cpu, 0x10011u);
@@ -1317,7 +1460,7 @@ block_801A0710:
     psx_check_interrupts_at(cpu, 0x801A09E0u);
     cpu->pc = 0x801A09E0u; return;  /* CPS jal -> cd_svc_4f (0x801A09E0) */
 
-block_801A0720:
+    case CD_CHAN_CMD_PUMP_CPS_B801A0720:
     if (psx_slice_block(cpu, 0x801A0720u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x801A0720u);
     psx_cyc_step(cpu, 0x200004u);
@@ -1327,12 +1470,13 @@ block_801A0720:
     /* nop */  /* 0x801A0724: 0x00000000 */
     if (cond_801A0720) {
         psx_check_interrupts_at(cpu, 0x801A073Cu);
-        goto block_801A073C;  /* taken */
+        st = CD_CHAN_CMD_PUMP_CPS_B801A073C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A0728u);
     }
 
-block_801A0728:
+    st = CD_CHAN_CMD_PUMP_CPS_B801A0728; break;
+    case CD_CHAN_CMD_PUMP_CPS_B801A0728:
     if (psx_slice_block(cpu, 0x801A0728u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x801A0728u);
     psx_cyc_step(cpu, 0x10u);
@@ -1346,7 +1490,7 @@ block_801A0728:
     psx_check_interrupts_at(cpu, 0x8018E550u);
     cpu->pc = 0x8018E550u; return;  /* CPS jal -> printf_forward_guest (0x8018E550) */
 
-block_801A0734:
+    case CD_CHAN_CMD_PUMP_CPS_B801A0734:
     if (psx_slice_block(cpu, 0x801A0734u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x801A0734u);
     psx_cyc_step(cpu, 0x0u);
@@ -1354,9 +1498,9 @@ block_801A0734:
     psx_cyc_step(cpu, 0x20000010u);
     a0 = sp + 16;  /* 0x801A0738: 0x27A40010 */
     psx_check_interrupts_at(cpu, 0x801A0750u);
-    goto block_801A0750;  /* j */
+    st = CD_CHAN_CMD_PUMP_CPS_B801A0750; break;  /* j */
 
-block_801A073C:
+    case CD_CHAN_CMD_PUMP_CPS_B801A073C:
     if (psx_slice_block(cpu, 0x801A073Cu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x801A073Cu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -1368,7 +1512,7 @@ block_801A073C:
     psx_check_interrupts_at(cpu, 0x801A09F0u);
     cpu->pc = 0x801A09F0u; return;  /* CPS jal -> cd_svc_5c (0x801A09F0) */
 
-block_801A0744:
+    case CD_CHAN_CMD_PUMP_CPS_B801A0744:
     if (psx_slice_block(cpu, 0x801A0744u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x801A0744u);
     psx_cyc_step(cpu, 0x4u);
@@ -1380,12 +1524,13 @@ block_801A0744:
     a0 = sp + 16;  /* 0x801A074C: 0x27A40010 */
     if (cond_801A0748) {
         psx_check_interrupts_at(cpu, 0x801A073Cu);
-        goto block_801A073C;  /* taken */
+        st = CD_CHAN_CMD_PUMP_CPS_B801A073C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A0750u);
     }
 
-block_801A0750:
+    st = CD_CHAN_CMD_PUMP_CPS_B801A0750; break;
+    case CD_CHAN_CMD_PUMP_CPS_B801A0750:
     if (psx_slice_block(cpu, 0x801A0750u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x801A0750u);
     psx_cyc_step(cpu, 0x21u);
@@ -1394,7 +1539,8 @@ block_801A0750:
     v1 = 126;  /* 0x801A0754: 0x2403007E */
     /* fall through to block_801A0758 */
 
-block_801A0758:
+    st = CD_CHAN_CMD_PUMP_CPS_B801A0758; break;
+    case CD_CHAN_CMD_PUMP_CPS_B801A0758:
     if (psx_slice_block(cpu, 0x801A0758u, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x801A0758u);
     v0 = psx_cyc_load_byte(cpu, a0, 2, 0x10u);  /* 0x801A0758: 0x90820000 */
@@ -1410,12 +1556,13 @@ block_801A0758:
     a1 ^= v0;  /* 0x801A0768: 0x00A22826 */
     if (cond_801A0764) {
         psx_check_interrupts_at(cpu, 0x801A0758u);
-        goto block_801A0758;  /* taken */
+        st = CD_CHAN_CMD_PUMP_CPS_B801A0758; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A076Cu);
     }
 
-block_801A076C:
+    st = CD_CHAN_CMD_PUMP_CPS_B801A076C; break;
+    case CD_CHAN_CMD_PUMP_CPS_B801A076C:
     if (psx_slice_block(cpu, 0x801A076Cu, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x801A076Cu);
     v1 = psx_cyc_load_byte(cpu, s3 + 127, 3, 0x80000u);  /* 0x801A076C: 0x9263007F */
@@ -1429,19 +1576,21 @@ block_801A076C:
     s1++;  /* 0x801A0778: 0x26310001 */
     if (cond_801A0774) {
         psx_check_interrupts_at(cpu, 0x801A06C0u);
-        goto block_801A06C0;  /* taken */
+        st = CD_CHAN_CMD_PUMP_CPS_B801A06C0; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A077Cu);
     }
 
-block_801A077C:
+    st = CD_CHAN_CMD_PUMP_CPS_B801A077C; break;
+    case CD_CHAN_CMD_PUMP_CPS_B801A077C:
     if (psx_slice_block(cpu, 0x801A077Cu, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x801A077Cu);
     psx_cyc_step(cpu, 0x5u);
     v0 = 1;  /* 0x801A077C: 0x24020001 */
     /* fall through to block_801A0780 */
 
-block_801A0780:
+    st = CD_CHAN_CMD_PUMP_CPS_B801A0780; break;
+    case CD_CHAN_CMD_PUMP_CPS_B801A0780:
     if (psx_slice_block(cpu, 0x801A0780u, 9u, 0)) return;
     psx_icache_fetch(cpu, 0x801A0780u);
     ra = psx_cyc_load_word(cpu, sp + 168, 31, 0x20000000u);  /* 0x801A0780: 0x8FBF00A8 */
@@ -1460,6 +1609,8 @@ block_801A0780:
     sp += 176;  /* 0x801A07A0: 0x27BD00B0 */
     psx_check_interrupts_at(cpu, jt_801A079C);
     cpu->pc = jt_801A079C; return;  /* CPS: jr $ra */
+    }
+  }
 }
 /* ======== op_verts sequence (guest 0x801AA558-0x801AA968) ========
  * Unnamed vertex-op sequence function (between tween_seq_step and
@@ -5987,52 +6138,96 @@ block_80190DA0:
  *
  * Guest frame: sp-=64, saves s0-s7+fp+ra; all state in gpr[]/guest RAM.
  * 32 continuation addrs registered in clean_cps.map. */
+enum CD_RESULT_WAIT_A_CPS_state {
+  CD_RESULT_WAIT_A_CPS_ENTRY = 0,   /* 0x801968CC — fresh dispatch entry / default */
+  CD_RESULT_WAIT_A_CPS_B801968CC,
+  CD_RESULT_WAIT_A_CPS_B80196908,
+  CD_RESULT_WAIT_A_CPS_B8019694C,
+  CD_RESULT_WAIT_A_CPS_B80196954,
+  CD_RESULT_WAIT_A_CPS_B8019696C,
+  CD_RESULT_WAIT_A_CPS_B80196998,
+  CD_RESULT_WAIT_A_CPS_B801969A4,
+  CD_RESULT_WAIT_A_CPS_B801969F0,
+  CD_RESULT_WAIT_A_CPS_B801969F8,
+  CD_RESULT_WAIT_A_CPS_B80196A00,
+  CD_RESULT_WAIT_A_CPS_B80196A04,
+  CD_RESULT_WAIT_A_CPS_B80196A0C,
+  CD_RESULT_WAIT_A_CPS_B80196A14,
+  CD_RESULT_WAIT_A_CPS_B80196A1C,
+  CD_RESULT_WAIT_A_CPS_B80196A34,
+  CD_RESULT_WAIT_A_CPS_B80196A3C,
+  CD_RESULT_WAIT_A_CPS_B80196A48,
+  CD_RESULT_WAIT_A_CPS_B80196A50,
+  CD_RESULT_WAIT_A_CPS_B80196A64,
+  CD_RESULT_WAIT_A_CPS_B80196A74,
+  CD_RESULT_WAIT_A_CPS_B80196A78,
+  CD_RESULT_WAIT_A_CPS_B80196A80,
+  CD_RESULT_WAIT_A_CPS_B80196A94,
+  CD_RESULT_WAIT_A_CPS_B80196AA4,
+  CD_RESULT_WAIT_A_CPS_B80196AAC,
+  CD_RESULT_WAIT_A_CPS_B80196ABC,
+  CD_RESULT_WAIT_A_CPS_B80196AD0,
+  CD_RESULT_WAIT_A_CPS_B80196AD8,
+  CD_RESULT_WAIT_A_CPS_B80196AF0,
+  CD_RESULT_WAIT_A_CPS_B80196AF4,
+  CD_RESULT_WAIT_A_CPS_B80196B0C,
+  CD_RESULT_WAIT_A_CPS_B80196B14,
+  CD_RESULT_WAIT_A_CPS_B80196B1C,
+};
+
+static enum CD_RESULT_WAIT_A_CPS_state CD_RESULT_WAIT_A_CPS_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80196908u: return CD_RESULT_WAIT_A_CPS_B80196908;
+  case 0x80196954u: return CD_RESULT_WAIT_A_CPS_B80196954;
+  case 0x801969A4u: return CD_RESULT_WAIT_A_CPS_B801969A4;
+  case 0x801969F0u: return CD_RESULT_WAIT_A_CPS_B801969F0;
+  case 0x801969F8u: return CD_RESULT_WAIT_A_CPS_B801969F8;
+  case 0x80196A14u: return CD_RESULT_WAIT_A_CPS_B80196A14;
+  case 0x80196A3Cu: return CD_RESULT_WAIT_A_CPS_B80196A3C;
+  case 0x80196A74u: return CD_RESULT_WAIT_A_CPS_B80196A74;
+  case 0x80196AA4u: return CD_RESULT_WAIT_A_CPS_B80196AA4;
+  case 0x8019694Cu: return CD_RESULT_WAIT_A_CPS_B8019694C;
+  case 0x8019696Cu: return CD_RESULT_WAIT_A_CPS_B8019696C;
+  case 0x80196998u: return CD_RESULT_WAIT_A_CPS_B80196998;
+  case 0x80196A00u: return CD_RESULT_WAIT_A_CPS_B80196A00;
+  case 0x80196A04u: return CD_RESULT_WAIT_A_CPS_B80196A04;
+  case 0x80196A0Cu: return CD_RESULT_WAIT_A_CPS_B80196A0C;
+  case 0x80196A1Cu: return CD_RESULT_WAIT_A_CPS_B80196A1C;
+  case 0x80196A34u: return CD_RESULT_WAIT_A_CPS_B80196A34;
+  case 0x80196A48u: return CD_RESULT_WAIT_A_CPS_B80196A48;
+  case 0x80196A50u: return CD_RESULT_WAIT_A_CPS_B80196A50;
+  case 0x80196A64u: return CD_RESULT_WAIT_A_CPS_B80196A64;
+  case 0x80196A78u: return CD_RESULT_WAIT_A_CPS_B80196A78;
+  case 0x80196A80u: return CD_RESULT_WAIT_A_CPS_B80196A80;
+  case 0x80196A94u: return CD_RESULT_WAIT_A_CPS_B80196A94;
+  case 0x80196AACu: return CD_RESULT_WAIT_A_CPS_B80196AAC;
+  case 0x80196ABCu: return CD_RESULT_WAIT_A_CPS_B80196ABC;
+  case 0x80196AD0u: return CD_RESULT_WAIT_A_CPS_B80196AD0;
+  case 0x80196AD8u: return CD_RESULT_WAIT_A_CPS_B80196AD8;
+  case 0x80196AF0u: return CD_RESULT_WAIT_A_CPS_B80196AF0;
+  case 0x80196AF4u: return CD_RESULT_WAIT_A_CPS_B80196AF4;
+  case 0x80196B0Cu: return CD_RESULT_WAIT_A_CPS_B80196B0C;
+  case 0x80196B14u: return CD_RESULT_WAIT_A_CPS_B80196B14;
+  case 0x80196B1Cu: return CD_RESULT_WAIT_A_CPS_B80196B1C;
+  default: return CD_RESULT_WAIT_A_CPS_ENTRY;
+  }
+}
+
 uint32_t cd_result_wait_a_cps(void)
 {
     CPUState *cpu = clean_cpu_state();
     if (!cpu) return 0;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80196908u: goto block_80196908;
-            case 0x80196954u: goto block_80196954;
-            case 0x801969A4u: goto block_801969A4;
-            case 0x801969F0u: goto block_801969F0;
-            case 0x801969F8u: goto block_801969F8;
-            case 0x80196A14u: goto block_80196A14;
-            case 0x80196A3Cu: goto block_80196A3C;
-            case 0x80196A74u: goto block_80196A74;
-            case 0x80196AA4u: goto block_80196AA4;
-            case 0x8019694Cu: goto block_8019694C;
-            case 0x8019696Cu: goto block_8019696C;
-            case 0x80196998u: goto block_80196998;
-            case 0x80196A00u: goto block_80196A00;
-            case 0x80196A04u: goto block_80196A04;
-            case 0x80196A0Cu: goto block_80196A0C;
-            case 0x80196A1Cu: goto block_80196A1C;
-            case 0x80196A34u: goto block_80196A34;
-            case 0x80196A48u: goto block_80196A48;
-            case 0x80196A50u: goto block_80196A50;
-            case 0x80196A64u: goto block_80196A64;
-            case 0x80196A78u: goto block_80196A78;
-            case 0x80196A80u: goto block_80196A80;
-            case 0x80196A94u: goto block_80196A94;
-            case 0x80196AACu: goto block_80196AAC;
-            case 0x80196ABCu: goto block_80196ABC;
-            case 0x80196AD0u: goto block_80196AD0;
-            case 0x80196AD8u: goto block_80196AD8;
-            case 0x80196AF0u: goto block_80196AF0;
-            case 0x80196AF4u: goto block_80196AF4;
-            case 0x80196B0Cu: goto block_80196B0C;
-            case 0x80196B14u: goto block_80196B14;
-            case 0x80196B1Cu: goto block_80196B1C;
-            default: break;
-        }
-    }
     /* Address: 0x801968CC, Size: 640 bytes, Blocks: 33 */
 
-block_801968CC:
+  enum CD_RESULT_WAIT_A_CPS_state st;
+  st = CD_RESULT_WAIT_A_CPS_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+    case CD_RESULT_WAIT_A_CPS_ENTRY:
+    case CD_RESULT_WAIT_A_CPS_B801968CC:
     /* entry: build 0x40 frame, save s0-s7/fp/ra, arm a0=-1 for the
      * cd_timer_read tail-call (jal link = block_80196908). */
     sp -= 64;
@@ -6054,7 +6249,7 @@ block_801968CC:
     cpu->pc = 0x8019A460u;                  /* tail-call cd_timer_read */
     return cpu->gpr[2];
 
-block_80196908:
+    case CD_RESULT_WAIT_A_CPS_B80196908:
     /* cd_timer_read(-1) returned v0 = now. Arm the busy-wait triple and
      * precompute the cell/table base registers. */
     fp = 0x801BC86Cu;                       /* 0x801C0000-14228: name tbl2 base */
@@ -6068,7 +6263,8 @@ block_80196908:
     cpu->write_word(0x801FC6E8, 0x8012582Cu); /* message ptr */
     /* fall through */
 
-block_8019694C:
+    st = CD_RESULT_WAIT_A_CPS_B8019694C; break;
+    case CD_RESULT_WAIT_A_CPS_B8019694C:
     /* outer wait-loop head: re-arm a0=-1 and tail-call cd_timer_read. */
     a0 = 0xFFFFFFFFu;
     ra = 0x80196954u;
@@ -6076,17 +6272,18 @@ block_8019694C:
     cpu->pc = 0x8019A460u;                  /* tail-call cd_timer_read */
     return cpu->gpr[2];
 
-block_80196954:
+    case CD_RESULT_WAIT_A_CPS_B80196954:
     /* deadline < now ? (signed slt) -> timeout */
     v1 = cpu->read_word(0x801FC6E0);        /* deadline */
     v1 = (uint32_t)((int32_t)v1 < (int32_t)v0);
     if (v1 != zero) {
         psx_check_interrupts_at(cpu, 0x80196998u);
-        goto block_80196998;                /* taken: timeout */
+        st = CD_RESULT_WAIT_A_CPS_B80196998; break;                /* taken: timeout */
     }
     psx_check_interrupts_at(cpu, 0x8019696Cu);
 
-block_8019696C:
+    st = CD_RESULT_WAIT_A_CPS_B8019696C; break;
+    case CD_RESULT_WAIT_A_CPS_B8019696C:
     /* iteration counter++ ; cap 0x3C0000 exceeded -> timeout */
     v0 = cpu->read_word(0x801FC6E4);
     v1 = v0;
@@ -6096,12 +6293,12 @@ block_8019696C:
     v0 = (uint32_t)((int32_t)v0 < (int32_t)v1);
     if (v0 == zero) {                       /* cnt <= cap: continue */
         psx_check_interrupts_at(cpu, 0x80196A00u);
-        goto block_80196A00;
+        st = CD_RESULT_WAIT_A_CPS_B80196A00; break;
     }
     psx_check_interrupts_at(cpu, 0x80196998u);
-    goto block_80196998;                    /* timeout */
+    st = CD_RESULT_WAIT_A_CPS_B80196998; break;                    /* timeout */
 
-block_80196998:
+    case CD_RESULT_WAIT_A_CPS_B80196998:
     /* timeout: cd_str_print("CD timeout"-class msg 0x801257A4) */
     a0 = 0x801257A4u;
     ra = 0x801969A4u;
@@ -6109,7 +6306,7 @@ block_80196998:
     cpu->pc = 0x80197AD0u;                  /* tail-call cd_str_print */
     return cpu->gpr[2];
 
-block_801969A4:
+    case CD_RESULT_WAIT_A_CPS_B801969A4:
     /* printf args: fmt 0x801257B4, a1=*0x801FC6E8, a2=name-tbl1[resp],
      * a3=name-tbl2[mode], stack arg = name-tbl1[byte2]. */
     a0 = cpu->read_byte(s2);                /* response byte */
@@ -6132,97 +6329,104 @@ block_801969A4:
     cpu->pc = 0x8018E550u;                  /* tail-call printf_forward_guest */
     return cpu->gpr[2];
 
-block_801969F0:
+    case CD_RESULT_WAIT_A_CPS_B801969F0:
     /* cd_cmd_state_reset() then return -1 via block_80196A04. */
     ra = 0x801969F8u;
     psx_check_interrupts_at(cpu, 0x801972A8u);
     cpu->pc = 0x801972A8u;                  /* tail-call cd_cmd_state_reset */
     return cpu->gpr[2];
 
-block_801969F8:
+    case CD_RESULT_WAIT_A_CPS_B801969F8:
     /* j block_80196A04 with delay-slot v0 = -1 -> return -1. */
     v0 = 0xFFFFFFFFu;
     psx_check_interrupts_at(cpu, 0x80196A04u);
-    goto block_80196A04;
+    st = CD_RESULT_WAIT_A_CPS_B80196A04; break;
 
-block_80196A00:
+    case CD_RESULT_WAIT_A_CPS_B80196A00:
     /* counter-under-cap path marker: v0 = 0 -> continue at 80196A04. */
     v0 = zero;
     /* fall through */
 
-block_80196A04:
+    st = CD_RESULT_WAIT_A_CPS_B80196A04; break;
+    case CD_RESULT_WAIT_A_CPS_B80196A04:
     /* v0 != 0 -> epilogue (return v0=-1); else -> intc busy check. */
     { int _bc = (v0 != zero);
       v0 = 0xFFFFFFFFu;                     /* delay slot */
       if (_bc) {
           psx_check_interrupts_at(cpu, 0x80196B1Cu);
-          goto block_80196B1C;
+          st = CD_RESULT_WAIT_A_CPS_B80196B1C; break;
       }
       psx_check_interrupts_at(cpu, 0x80196A0Cu);
     }
 
-block_80196A0C:
+    st = CD_RESULT_WAIT_A_CPS_B80196A0C; break;
+    case CD_RESULT_WAIT_A_CPS_B80196A0C:
     /* cd_intc_busy_read() -> v0 */
     ra = 0x80196A14u;
     psx_check_interrupts_at(cpu, 0x8019A7D4u);
     cpu->pc = 0x8019A7D4u;                  /* tail-call cd_intc_busy_read */
     return cpu->gpr[2];
 
-block_80196A14:
+    case CD_RESULT_WAIT_A_CPS_B80196A14:
     /* not busy -> check response byte; busy -> snapshot state&3 + pump. */
     if (v0 == zero) {
         psx_check_interrupts_at(cpu, 0x80196ABCu);
-        goto block_80196ABC;
+        st = CD_RESULT_WAIT_A_CPS_B80196ABC; break;
     }
     psx_check_interrupts_at(cpu, 0x80196A1Cu);
 
-block_80196A1C:
+    st = CD_RESULT_WAIT_A_CPS_B80196A1C; break;
+    case CD_RESULT_WAIT_A_CPS_B80196A1C:
     /* s1 = *(*0x801BCB0C) & 3 — saved low bits of the CD state byte. */
     v0 = cpu->read_word(0x801BCB0Cu);
     v0 = cpu->read_byte(v0);
     s1 = v0 & 3u;
     /* fall through */
 
-block_80196A34:
+    st = CD_RESULT_WAIT_A_CPS_B80196A34; break;
+    case CD_RESULT_WAIT_A_CPS_B80196A34:
     /* response-pump loop head: cd_response_process() -> status in v0. */
     ra = 0x80196A3Cu;
     psx_check_interrupts_at(cpu, 0x80196370u);
     cpu->pc = 0x80196370u;                  /* tail-call cd_response_process */
     return cpu->gpr[2];
 
-block_80196A3C:
+    case CD_RESULT_WAIT_A_CPS_B80196A3C:
     /* status dispatch: 0 -> commit state byte; else bits 4/2 -> handlers. */
     s0 = v0;
     { int _bc = (s0 == zero);
       v0 = s0 & 4u;                         /* delay slot */
       if (_bc) {
           psx_check_interrupts_at(cpu, 0x80196AACu);
-          goto block_80196AAC;
+          st = CD_RESULT_WAIT_A_CPS_B80196AAC; break;
       }
       psx_check_interrupts_at(cpu, 0x80196A48u);
     }
 
-block_80196A48:
+    st = CD_RESULT_WAIT_A_CPS_B80196A48; break;
+    case CD_RESULT_WAIT_A_CPS_B80196A48:
     /* status & 4 ? -> handlerA arm check */
     { int _bc = (v0 == zero);               /* (s0&4)==0 */
       v0 = s0 & 2u;                         /* delay slot */
       if (_bc) {
           psx_check_interrupts_at(cpu, 0x80196A78u);
-          goto block_80196A78;
+          st = CD_RESULT_WAIT_A_CPS_B80196A78; break;
       }
       psx_check_interrupts_at(cpu, 0x80196A50u);
     }
 
-block_80196A50:
+    st = CD_RESULT_WAIT_A_CPS_B80196A50; break;
+    case CD_RESULT_WAIT_A_CPS_B80196A50:
     /* handlerA cell @0x801BC84C (0x801C0000-14260) null ? -> bit-2 test */
     v0 = cpu->read_word(0x801BC84Cu);
     if (v0 == zero) {
         psx_check_interrupts_at(cpu, 0x80196A74u);
-        goto block_80196A74;
+        st = CD_RESULT_WAIT_A_CPS_B80196A74; break;
     }
     psx_check_interrupts_at(cpu, 0x80196A64u);
 
-block_80196A64:
+    st = CD_RESULT_WAIT_A_CPS_B80196A64; break;
+    case CD_RESULT_WAIT_A_CPS_B80196A64:
     /* jalr handlerA(state@0x801BCB25, 0x801FC6D0) -> ret 0x80196A74 */
     a0 = cpu->read_byte(s5);
     a1 = 0x801FC6D0u;
@@ -6231,28 +6435,31 @@ block_80196A64:
       psx_check_interrupts_at(cpu, _jt);
       cpu->pc = _jt; return cpu->gpr[2]; }
 
-block_80196A74:
+    case CD_RESULT_WAIT_A_CPS_B80196A74:
     v0 = s0 & 2u;
     /* fall through */
 
-block_80196A78:
+    st = CD_RESULT_WAIT_A_CPS_B80196A78; break;
+    case CD_RESULT_WAIT_A_CPS_B80196A78:
     /* status & 2 clear -> pump again; set -> handlerB arm check */
     if (v0 == zero) {
         psx_check_interrupts_at(cpu, 0x80196A34u);
-        goto block_80196A34;                /* loop: response_process */
+        st = CD_RESULT_WAIT_A_CPS_B80196A34; break;                /* loop: response_process */
     }
     psx_check_interrupts_at(cpu, 0x80196A80u);
 
-block_80196A80:
+    st = CD_RESULT_WAIT_A_CPS_B80196A80; break;
+    case CD_RESULT_WAIT_A_CPS_B80196A80:
     /* handlerB cell @0x801BC848 (0x801C0000-14264) null ? -> pump again */
     v0 = cpu->read_word(0x801BC848u);
     if (v0 == zero) {
         psx_check_interrupts_at(cpu, 0x80196A34u);
-        goto block_80196A34;                /* loop */
+        st = CD_RESULT_WAIT_A_CPS_B80196A34; break;                /* loop */
     }
     psx_check_interrupts_at(cpu, 0x80196A94u);
 
-block_80196A94:
+    st = CD_RESULT_WAIT_A_CPS_B80196A94; break;
+    case CD_RESULT_WAIT_A_CPS_B80196A94:
     /* jalr handlerB(state@0x801BCB24, 0x801FC6C8) -> ret 0x80196AA4 */
     a0 = cpu->read_byte(s2);
     a1 = 0x801FC6C8u;
@@ -6261,39 +6468,41 @@ block_80196A94:
       psx_check_interrupts_at(cpu, _jt);
       cpu->pc = _jt; return cpu->gpr[2]; }
 
-block_80196AA4:
+    case CD_RESULT_WAIT_A_CPS_B80196AA4:
     /* j block_80196A34 — pump loop. */
     psx_check_interrupts_at(cpu, 0x80196A34u);
-    goto block_80196A34;
+    st = CD_RESULT_WAIT_A_CPS_B80196A34; break;
 
-block_80196AAC:
+    case CD_RESULT_WAIT_A_CPS_B80196AAC:
     /* response_process returned 0: commit saved low bits s1 back to
      * *(*0x801BCB0C), then check the response byte. */
     v0 = cpu->read_word(0x801BCB0Cu);
     cpu->write_byte(v0, (uint8_t)s1);
     /* fall through */
 
-block_80196ABC:
+    st = CD_RESULT_WAIT_A_CPS_B80196ABC; break;
+    case CD_RESULT_WAIT_A_CPS_B80196ABC:
     /* response byte @0x801BCB24 in {2,5} -> success; else give-up test. */
     v0 = cpu->read_byte(s2);
     a2 = v0 & 0x00FFu;
     v0 = 5;
     if (a2 == s3) {                         /* == 2 */
         psx_check_interrupts_at(cpu, 0x80196AD8u);
-        goto block_80196AD8;
+        st = CD_RESULT_WAIT_A_CPS_B80196AD8; break;
     }
     psx_check_interrupts_at(cpu, 0x80196AD0u);
 
-block_80196AD0:
+    st = CD_RESULT_WAIT_A_CPS_B80196AD0; break;
+    case CD_RESULT_WAIT_A_CPS_B80196AD0:
     /* == 5 ? -> success; else mode test */
     if (a2 != v0) {                         /* != 5 */
         psx_check_interrupts_at(cpu, 0x80196B14u);
-        goto block_80196B14;
+        st = CD_RESULT_WAIT_A_CPS_B80196B14; break;
     }
     psx_check_interrupts_at(cpu, 0x80196AD8u);
-    goto block_80196AD8;
+    st = CD_RESULT_WAIT_A_CPS_B80196AD8; break;
 
-block_80196AD8:
+    case CD_RESULT_WAIT_A_CPS_B80196AD8:
     /* success: mark resp=2, copy 8-byte result 0x801FC6C8 -> out_buf
      * when a1 != 0, return the response byte in v0 (=a2). */
     cpu->write_byte(s2, (uint8_t)s3);       /* *0x801BCB24 = 2 */
@@ -6302,16 +6511,17 @@ block_80196AD8:
     v1 = 7;                                 /* delay slot: count = 7 */
     if (a1 == zero) {
         psx_check_interrupts_at(cpu, 0x80196B0Cu);
-        goto block_80196B0C;
+        st = CD_RESULT_WAIT_A_CPS_B80196B0C; break;
     }
     psx_check_interrupts_at(cpu, 0x80196AF0u);
-    goto block_80196AF0;
+    st = CD_RESULT_WAIT_A_CPS_B80196AF0; break;
 
-block_80196AF0:
+    case CD_RESULT_WAIT_A_CPS_B80196AF0:
     a3 = 0xFFFFFFFFu;                       /* loop sentinel -1 */
     /* fall through */
 
-block_80196AF4:
+    st = CD_RESULT_WAIT_A_CPS_B80196AF4; break;
+    case CD_RESULT_WAIT_A_CPS_B80196AF4:
     /* 8-byte copy loop: *a1++ = *a0++ while --v1 != -1. */
     v0 = cpu->read_byte(a0);
     a0 = a0 + 1;
@@ -6320,27 +6530,27 @@ block_80196AF4:
     a1 = a1 + 1;                            /* delay slot */
     if (v1 != a3) {
         psx_check_interrupts_at(cpu, 0x80196AF4u);
-        goto block_80196AF4;
+        st = CD_RESULT_WAIT_A_CPS_B80196AF4; break;
     }
     psx_check_interrupts_at(cpu, 0x80196B0Cu);
-    goto block_80196B0C;
+    st = CD_RESULT_WAIT_A_CPS_B80196B0C; break;
 
-block_80196B0C:
+    case CD_RESULT_WAIT_A_CPS_B80196B0C:
     v0 = a2;                                /* return response byte */
     psx_check_interrupts_at(cpu, 0x80196B1Cu);
-    goto block_80196B1C;
+    st = CD_RESULT_WAIT_A_CPS_B80196B1C; break;
 
-block_80196B14:
+    case CD_RESULT_WAIT_A_CPS_B80196B14:
     /* response byte unexpected: mode==0 -> outer wait loop; else ret 0. */
     v0 = zero;                              /* delay slot */
     if (s6 == zero) {
         psx_check_interrupts_at(cpu, 0x8019694Cu);
-        goto block_8019694C;
+        st = CD_RESULT_WAIT_A_CPS_B8019694C; break;
     }
     psx_check_interrupts_at(cpu, 0x80196B1Cu);
-    goto block_80196B1C;
+    st = CD_RESULT_WAIT_A_CPS_B80196B1C; break;
 
-block_80196B1C:
+    case CD_RESULT_WAIT_A_CPS_B80196B1C:
     /* epilogue: restore s0-s7/fp/ra, sp+=64, jr ra. */
     ra = cpu->read_word(sp + 60);
     fp = cpu->read_word(sp + 56);
@@ -6356,6 +6566,8 @@ block_80196B1C:
     { uint32_t _jt = ra;
       psx_check_interrupts_at(cpu, _jt);
       cpu->pc = _jt; return cpu->gpr[2]; }
+    }
+  }
 }
 
 /* ======== cd_result_wait_b_cps (guest 0x80196B4C) ========
@@ -6375,56 +6587,104 @@ block_80196B1C:
  * wait_a (cd_str_print + printf_forward_guest + cd_cmd_state_reset,
  * return -1).
  * Guest frame sp-=64 saves s0-s7+fp+ra; 36 continuation addrs. */
+enum CD_RESULT_WAIT_B_CPS_state {
+  CD_RESULT_WAIT_B_CPS_ENTRY = 0,   /* 0x80196B4C — fresh dispatch entry / default */
+  CD_RESULT_WAIT_B_CPS_B80196B4C,
+  CD_RESULT_WAIT_B_CPS_B80196B88,
+  CD_RESULT_WAIT_B_CPS_B80196BCC,
+  CD_RESULT_WAIT_B_CPS_B80196BD4,
+  CD_RESULT_WAIT_B_CPS_B80196BEC,
+  CD_RESULT_WAIT_B_CPS_B80196C18,
+  CD_RESULT_WAIT_B_CPS_B80196C24,
+  CD_RESULT_WAIT_B_CPS_B80196C70,
+  CD_RESULT_WAIT_B_CPS_B80196C78,
+  CD_RESULT_WAIT_B_CPS_B80196C80,
+  CD_RESULT_WAIT_B_CPS_B80196C84,
+  CD_RESULT_WAIT_B_CPS_B80196C8C,
+  CD_RESULT_WAIT_B_CPS_B80196C94,
+  CD_RESULT_WAIT_B_CPS_B80196C9C,
+  CD_RESULT_WAIT_B_CPS_B80196CB4,
+  CD_RESULT_WAIT_B_CPS_B80196CBC,
+  CD_RESULT_WAIT_B_CPS_B80196CC8,
+  CD_RESULT_WAIT_B_CPS_B80196CD0,
+  CD_RESULT_WAIT_B_CPS_B80196CE4,
+  CD_RESULT_WAIT_B_CPS_B80196CF4,
+  CD_RESULT_WAIT_B_CPS_B80196CF8,
+  CD_RESULT_WAIT_B_CPS_B80196D00,
+  CD_RESULT_WAIT_B_CPS_B80196D14,
+  CD_RESULT_WAIT_B_CPS_B80196D24,
+  CD_RESULT_WAIT_B_CPS_B80196D2C,
+  CD_RESULT_WAIT_B_CPS_B80196D3C,
+  CD_RESULT_WAIT_B_CPS_B80196D50,
+  CD_RESULT_WAIT_B_CPS_B80196D64,
+  CD_RESULT_WAIT_B_CPS_B80196D6C,
+  CD_RESULT_WAIT_B_CPS_B80196D84,
+  CD_RESULT_WAIT_B_CPS_B80196D8C,
+  CD_RESULT_WAIT_B_CPS_B80196DA0,
+  CD_RESULT_WAIT_B_CPS_B80196DB8,
+  CD_RESULT_WAIT_B_CPS_B80196DBC,
+  CD_RESULT_WAIT_B_CPS_B80196DD4,
+  CD_RESULT_WAIT_B_CPS_B80196DDC,
+  CD_RESULT_WAIT_B_CPS_B80196DE4,
+};
+
+static enum CD_RESULT_WAIT_B_CPS_state CD_RESULT_WAIT_B_CPS_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80196B88u: return CD_RESULT_WAIT_B_CPS_B80196B88;
+  case 0x80196BD4u: return CD_RESULT_WAIT_B_CPS_B80196BD4;
+  case 0x80196C24u: return CD_RESULT_WAIT_B_CPS_B80196C24;
+  case 0x80196C70u: return CD_RESULT_WAIT_B_CPS_B80196C70;
+  case 0x80196C78u: return CD_RESULT_WAIT_B_CPS_B80196C78;
+  case 0x80196C94u: return CD_RESULT_WAIT_B_CPS_B80196C94;
+  case 0x80196CBCu: return CD_RESULT_WAIT_B_CPS_B80196CBC;
+  case 0x80196CF4u: return CD_RESULT_WAIT_B_CPS_B80196CF4;
+  case 0x80196D24u: return CD_RESULT_WAIT_B_CPS_B80196D24;
+  case 0x80196BCCu: return CD_RESULT_WAIT_B_CPS_B80196BCC;
+  case 0x80196BECu: return CD_RESULT_WAIT_B_CPS_B80196BEC;
+  case 0x80196C18u: return CD_RESULT_WAIT_B_CPS_B80196C18;
+  case 0x80196C80u: return CD_RESULT_WAIT_B_CPS_B80196C80;
+  case 0x80196C84u: return CD_RESULT_WAIT_B_CPS_B80196C84;
+  case 0x80196C8Cu: return CD_RESULT_WAIT_B_CPS_B80196C8C;
+  case 0x80196C9Cu: return CD_RESULT_WAIT_B_CPS_B80196C9C;
+  case 0x80196CB4u: return CD_RESULT_WAIT_B_CPS_B80196CB4;
+  case 0x80196CC8u: return CD_RESULT_WAIT_B_CPS_B80196CC8;
+  case 0x80196CD0u: return CD_RESULT_WAIT_B_CPS_B80196CD0;
+  case 0x80196CE4u: return CD_RESULT_WAIT_B_CPS_B80196CE4;
+  case 0x80196CF8u: return CD_RESULT_WAIT_B_CPS_B80196CF8;
+  case 0x80196D00u: return CD_RESULT_WAIT_B_CPS_B80196D00;
+  case 0x80196D14u: return CD_RESULT_WAIT_B_CPS_B80196D14;
+  case 0x80196D2Cu: return CD_RESULT_WAIT_B_CPS_B80196D2C;
+  case 0x80196D3Cu: return CD_RESULT_WAIT_B_CPS_B80196D3C;
+  case 0x80196D50u: return CD_RESULT_WAIT_B_CPS_B80196D50;
+  case 0x80196D64u: return CD_RESULT_WAIT_B_CPS_B80196D64;
+  case 0x80196D6Cu: return CD_RESULT_WAIT_B_CPS_B80196D6C;
+  case 0x80196D84u: return CD_RESULT_WAIT_B_CPS_B80196D84;
+  case 0x80196D8Cu: return CD_RESULT_WAIT_B_CPS_B80196D8C;
+  case 0x80196DA0u: return CD_RESULT_WAIT_B_CPS_B80196DA0;
+  case 0x80196DB8u: return CD_RESULT_WAIT_B_CPS_B80196DB8;
+  case 0x80196DBCu: return CD_RESULT_WAIT_B_CPS_B80196DBC;
+  case 0x80196DD4u: return CD_RESULT_WAIT_B_CPS_B80196DD4;
+  case 0x80196DDCu: return CD_RESULT_WAIT_B_CPS_B80196DDC;
+  case 0x80196DE4u: return CD_RESULT_WAIT_B_CPS_B80196DE4;
+  default: return CD_RESULT_WAIT_B_CPS_ENTRY;
+  }
+}
+
 uint32_t cd_result_wait_b_cps(void)
 {
     CPUState *cpu = clean_cpu_state();
     if (!cpu) return 0;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80196B88u: goto block_80196B88;
-            case 0x80196BD4u: goto block_80196BD4;
-            case 0x80196C24u: goto block_80196C24;
-            case 0x80196C70u: goto block_80196C70;
-            case 0x80196C78u: goto block_80196C78;
-            case 0x80196C94u: goto block_80196C94;
-            case 0x80196CBCu: goto block_80196CBC;
-            case 0x80196CF4u: goto block_80196CF4;
-            case 0x80196D24u: goto block_80196D24;
-            case 0x80196BCCu: goto block_80196BCC;
-            case 0x80196BECu: goto block_80196BEC;
-            case 0x80196C18u: goto block_80196C18;
-            case 0x80196C80u: goto block_80196C80;
-            case 0x80196C84u: goto block_80196C84;
-            case 0x80196C8Cu: goto block_80196C8C;
-            case 0x80196C9Cu: goto block_80196C9C;
-            case 0x80196CB4u: goto block_80196CB4;
-            case 0x80196CC8u: goto block_80196CC8;
-            case 0x80196CD0u: goto block_80196CD0;
-            case 0x80196CE4u: goto block_80196CE4;
-            case 0x80196CF8u: goto block_80196CF8;
-            case 0x80196D00u: goto block_80196D00;
-            case 0x80196D14u: goto block_80196D14;
-            case 0x80196D2Cu: goto block_80196D2C;
-            case 0x80196D3Cu: goto block_80196D3C;
-            case 0x80196D50u: goto block_80196D50;
-            case 0x80196D64u: goto block_80196D64;
-            case 0x80196D6Cu: goto block_80196D6C;
-            case 0x80196D84u: goto block_80196D84;
-            case 0x80196D8Cu: goto block_80196D8C;
-            case 0x80196DA0u: goto block_80196DA0;
-            case 0x80196DB8u: goto block_80196DB8;
-            case 0x80196DBCu: goto block_80196DBC;
-            case 0x80196DD4u: goto block_80196DD4;
-            case 0x80196DDCu: goto block_80196DDC;
-            case 0x80196DE4u: goto block_80196DE4;
-            default: break;
-        }
-    }
     /* Address: 0x80196B4C, Size: 712 bytes, Blocks: 37 */
 
-block_80196B4C:
+  enum CD_RESULT_WAIT_B_CPS_state st;
+  st = CD_RESULT_WAIT_B_CPS_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+    case CD_RESULT_WAIT_B_CPS_ENTRY:
+    case CD_RESULT_WAIT_B_CPS_B80196B4C:
     /* entry: frame + save s0-s7/fp/ra; s7=a0 mode, s3=a1 out_buf. */
     sp -= 64;
     cpu->write_word(sp + 52, s7);
@@ -6445,7 +6705,7 @@ block_80196B4C:
     cpu->pc = 0x8019A460u;                  /* tail-call cd_timer_read */
     return cpu->gpr[2];
 
-block_80196B88:
+    case CD_RESULT_WAIT_B_CPS_B80196B88:
     /* arm wait triple; s2=resp base 0x801BCB24, s6=+1, s4=+2,
      * s5=name tbl1 0x801BC8EC, fp=name tbl2 0x801BC86C. */
     fp = 0x801BC86Cu;
@@ -6459,7 +6719,8 @@ block_80196B88:
     cpu->write_word(0x801FC6E8, 0x80125834u); /* message ptr */
     /* fall through */
 
-block_80196BCC:
+    st = CD_RESULT_WAIT_B_CPS_B80196BCC; break;
+    case CD_RESULT_WAIT_B_CPS_B80196BCC:
     /* outer wait-loop head: cd_timer_read(-1). */
     a0 = 0xFFFFFFFFu;
     ra = 0x80196BD4u;
@@ -6467,17 +6728,18 @@ block_80196BCC:
     cpu->pc = 0x8019A460u;
     return cpu->gpr[2];
 
-block_80196BD4:
+    case CD_RESULT_WAIT_B_CPS_B80196BD4:
     /* deadline < now -> timeout */
     v1 = cpu->read_word(0x801FC6E0);
     v1 = (uint32_t)((int32_t)v1 < (int32_t)v0);
     if (v1 != zero) {
         psx_check_interrupts_at(cpu, 0x80196C18u);
-        goto block_80196C18;
+        st = CD_RESULT_WAIT_B_CPS_B80196C18; break;
     }
     psx_check_interrupts_at(cpu, 0x80196BECu);
 
-block_80196BEC:
+    st = CD_RESULT_WAIT_B_CPS_B80196BEC; break;
+    case CD_RESULT_WAIT_B_CPS_B80196BEC:
     /* counter++ ; cap -> timeout */
     v0 = cpu->read_word(0x801FC6E4);
     v1 = v0;
@@ -6487,12 +6749,12 @@ block_80196BEC:
     v0 = (uint32_t)((int32_t)v0 < (int32_t)v1);
     if (v0 == zero) {
         psx_check_interrupts_at(cpu, 0x80196C80u);
-        goto block_80196C80;
+        st = CD_RESULT_WAIT_B_CPS_B80196C80; break;
     }
     psx_check_interrupts_at(cpu, 0x80196C18u);
-    goto block_80196C18;
+    st = CD_RESULT_WAIT_B_CPS_B80196C18; break;
 
-block_80196C18:
+    case CD_RESULT_WAIT_B_CPS_B80196C18:
     /* timeout: cd_str_print(0x801257A4) */
     a0 = 0x801257A4u;
     ra = 0x80196C24u;
@@ -6500,7 +6762,7 @@ block_80196C18:
     cpu->pc = 0x80197AD0u;
     return cpu->gpr[2];
 
-block_80196C24:
+    case CD_RESULT_WAIT_B_CPS_B80196C24:
     /* printf args (same shape as wait_a; tbl1 base = s5). */
     a0 = cpu->read_byte(s2);
     v0 = cpu->read_byte(s2 + 1);
@@ -6522,94 +6784,101 @@ block_80196C24:
     cpu->pc = 0x8018E550u;
     return cpu->gpr[2];
 
-block_80196C70:
+    case CD_RESULT_WAIT_B_CPS_B80196C70:
     /* cd_cmd_state_reset() then return -1 via 0x80196C84. */
     ra = 0x80196C78u;
     psx_check_interrupts_at(cpu, 0x801972A8u);
     cpu->pc = 0x801972A8u;
     return cpu->gpr[2];
 
-block_80196C78:
+    case CD_RESULT_WAIT_B_CPS_B80196C78:
     v0 = 0xFFFFFFFFu;                       /* j 0x80196C84, v0=-1 */
     psx_check_interrupts_at(cpu, 0x80196C84u);
-    goto block_80196C84;
+    st = CD_RESULT_WAIT_B_CPS_B80196C84; break;
 
-block_80196C80:
+    case CD_RESULT_WAIT_B_CPS_B80196C80:
     v0 = zero;                              /* continue marker */
     /* fall through */
 
-block_80196C84:
+    st = CD_RESULT_WAIT_B_CPS_B80196C84; break;
+    case CD_RESULT_WAIT_B_CPS_B80196C84:
     /* v0 != 0 -> epilogue (ret -1); else intc busy check. */
     { int _bc = (v0 != zero);
       v0 = 0xFFFFFFFFu;
       if (_bc) {
           psx_check_interrupts_at(cpu, 0x80196DE4u);
-          goto block_80196DE4;
+          st = CD_RESULT_WAIT_B_CPS_B80196DE4; break;
       }
       psx_check_interrupts_at(cpu, 0x80196C8Cu);
     }
 
-block_80196C8C:
+    st = CD_RESULT_WAIT_B_CPS_B80196C8C; break;
+    case CD_RESULT_WAIT_B_CPS_B80196C8C:
     /* cd_intc_busy_read() */
     ra = 0x80196C94u;
     psx_check_interrupts_at(cpu, 0x8019A7D4u);
     cpu->pc = 0x8019A7D4u;
     return cpu->gpr[2];
 
-block_80196C94:
+    case CD_RESULT_WAIT_B_CPS_B80196C94:
     /* not busy -> poll result slots; busy -> snapshot + pump. */
     if (v0 == zero) {
         psx_check_interrupts_at(cpu, 0x80196D3Cu);
-        goto block_80196D3C;
+        st = CD_RESULT_WAIT_B_CPS_B80196D3C; break;
     }
     psx_check_interrupts_at(cpu, 0x80196C9Cu);
 
-block_80196C9C:
+    st = CD_RESULT_WAIT_B_CPS_B80196C9C; break;
+    case CD_RESULT_WAIT_B_CPS_B80196C9C:
     /* s1 = *(*0x801BCB0C) & 3 */
     v0 = cpu->read_word(0x801BCB0Cu);
     v0 = cpu->read_byte(v0);
     s1 = v0 & 3u;
     /* fall through */
 
-block_80196CB4:
+    st = CD_RESULT_WAIT_B_CPS_B80196CB4; break;
+    case CD_RESULT_WAIT_B_CPS_B80196CB4:
     /* pump head: cd_response_process() */
     ra = 0x80196CBCu;
     psx_check_interrupts_at(cpu, 0x80196370u);
     cpu->pc = 0x80196370u;
     return cpu->gpr[2];
 
-block_80196CBC:
+    case CD_RESULT_WAIT_B_CPS_B80196CBC:
     /* status dispatch (same bit layout as wait_a). */
     s0 = v0;
     { int _bc = (s0 == zero);
       v0 = s0 & 4u;
       if (_bc) {
           psx_check_interrupts_at(cpu, 0x80196D2Cu);
-          goto block_80196D2C;
+          st = CD_RESULT_WAIT_B_CPS_B80196D2C; break;
       }
       psx_check_interrupts_at(cpu, 0x80196CC8u);
     }
 
-block_80196CC8:
+    st = CD_RESULT_WAIT_B_CPS_B80196CC8; break;
+    case CD_RESULT_WAIT_B_CPS_B80196CC8:
     { int _bc = (v0 == zero);               /* (s0&4)==0 */
       v0 = s0 & 2u;
       if (_bc) {
           psx_check_interrupts_at(cpu, 0x80196CF8u);
-          goto block_80196CF8;
+          st = CD_RESULT_WAIT_B_CPS_B80196CF8; break;
       }
       psx_check_interrupts_at(cpu, 0x80196CD0u);
     }
 
-block_80196CD0:
+    st = CD_RESULT_WAIT_B_CPS_B80196CD0; break;
+    case CD_RESULT_WAIT_B_CPS_B80196CD0:
     /* handlerA cell @0x801BC84C (0x801C0000-14260) */
     v0 = cpu->read_word(0x801BC84Cu);
     if (v0 == zero) {
         psx_check_interrupts_at(cpu, 0x80196CF4u);
-        goto block_80196CF4;
+        st = CD_RESULT_WAIT_B_CPS_B80196CF4; break;
     }
     psx_check_interrupts_at(cpu, 0x80196CE4u);
 
-block_80196CE4:
+    st = CD_RESULT_WAIT_B_CPS_B80196CE4; break;
+    case CD_RESULT_WAIT_B_CPS_B80196CE4:
     /* jalr handlerA(*0x801BCB25, 0x801FC6D0) -> ret 0x80196CF4 */
     a0 = cpu->read_byte(s6);
     a1 = 0x801FC6D0u;
@@ -6618,27 +6887,30 @@ block_80196CE4:
       psx_check_interrupts_at(cpu, _jt);
       cpu->pc = _jt; return cpu->gpr[2]; }
 
-block_80196CF4:
+    case CD_RESULT_WAIT_B_CPS_B80196CF4:
     v0 = s0 & 2u;
     /* fall through */
 
-block_80196CF8:
+    st = CD_RESULT_WAIT_B_CPS_B80196CF8; break;
+    case CD_RESULT_WAIT_B_CPS_B80196CF8:
     if (v0 == zero) {                       /* (s0&2)==0 -> pump again */
         psx_check_interrupts_at(cpu, 0x80196CB4u);
-        goto block_80196CB4;
+        st = CD_RESULT_WAIT_B_CPS_B80196CB4; break;
     }
     psx_check_interrupts_at(cpu, 0x80196D00u);
 
-block_80196D00:
+    st = CD_RESULT_WAIT_B_CPS_B80196D00; break;
+    case CD_RESULT_WAIT_B_CPS_B80196D00:
     /* handlerB cell @0x801BC848 (0x801C0000-14264) */
     v0 = cpu->read_word(0x801BC848u);
     if (v0 == zero) {
         psx_check_interrupts_at(cpu, 0x80196CB4u);
-        goto block_80196CB4;
+        st = CD_RESULT_WAIT_B_CPS_B80196CB4; break;
     }
     psx_check_interrupts_at(cpu, 0x80196D14u);
 
-block_80196D14:
+    st = CD_RESULT_WAIT_B_CPS_B80196D14; break;
+    case CD_RESULT_WAIT_B_CPS_B80196D14:
     /* jalr handlerB(*0x801BCB24, 0x801FC6C8) -> ret 0x80196D24 */
     a0 = cpu->read_byte(s2);
     a1 = 0x801FC6C8u;
@@ -6647,44 +6919,47 @@ block_80196D14:
       psx_check_interrupts_at(cpu, _jt);
       cpu->pc = _jt; return cpu->gpr[2]; }
 
-block_80196D24:
+    case CD_RESULT_WAIT_B_CPS_B80196D24:
     psx_check_interrupts_at(cpu, 0x80196CB4u);
-    goto block_80196CB4;                    /* pump loop */
+    st = CD_RESULT_WAIT_B_CPS_B80196CB4; break;                    /* pump loop */
 
-block_80196D2C:
+    case CD_RESULT_WAIT_B_CPS_B80196D2C:
     /* status==0: commit s1 -> *(*0x801BCB0C), then poll slots. */
     v0 = cpu->read_word(0x801BCB0Cu);
     cpu->write_byte(v0, (uint8_t)s1);
     /* fall through */
 
-block_80196D3C:
+    st = CD_RESULT_WAIT_B_CPS_B80196D3C; break;
+    case CD_RESULT_WAIT_B_CPS_B80196D3C:
     /* slot2 *0x801BCB26 nonzero? -> consume + copy 0x801FC6D8 */
     v0 = cpu->read_byte(s4);
     a2 = v0 & 0x00FFu;
     if (a2 == zero) {
         psx_check_interrupts_at(cpu, 0x80196D8Cu);
-        goto block_80196D8C;
+        st = CD_RESULT_WAIT_B_CPS_B80196D8C; break;
     }
     psx_check_interrupts_at(cpu, 0x80196D50u);
 
-block_80196D50:
+    st = CD_RESULT_WAIT_B_CPS_B80196D50; break;
+    case CD_RESULT_WAIT_B_CPS_B80196D50:
     /* consume slot2, copy 8B 0x801FC6D8 -> s3 (if s3 != 0). */
     cpu->write_byte(s2 + 2, (uint8_t)zero); /* *0x801BCB26 = 0 */
     a0 = 0x801FC6D8u;
     a1 = s3;
     if (s3 == zero) {
         psx_check_interrupts_at(cpu, 0x80196DD4u);
-        goto block_80196DD4;
+        st = CD_RESULT_WAIT_B_CPS_B80196DD4; break;
     }
     psx_check_interrupts_at(cpu, 0x80196D64u);
-    goto block_80196D64;
+    st = CD_RESULT_WAIT_B_CPS_B80196D64; break;
 
-block_80196D64:
+    case CD_RESULT_WAIT_B_CPS_B80196D64:
     v1 = 7;                                 /* 0x80196D64: count = 7 */
     a3 = 0xFFFFFFFFu;                       /* 0x80196D68: sentinel -1 */
     /* fall through */
 
-block_80196D6C:
+    st = CD_RESULT_WAIT_B_CPS_B80196D6C; break;
+    case CD_RESULT_WAIT_B_CPS_B80196D6C:
     /* 8-byte copy loop: *a1++ = *a0++ while --v1 != -1. */
     v0 = cpu->read_byte(a0);
     a0 = a0 + 1;
@@ -6693,27 +6968,28 @@ block_80196D6C:
     a1 = a1 + 1;                            /* delay slot */
     if (v1 != a3) {
         psx_check_interrupts_at(cpu, 0x80196D6Cu);
-        goto block_80196D6C;
+        st = CD_RESULT_WAIT_B_CPS_B80196D6C; break;
     }
     psx_check_interrupts_at(cpu, 0x80196D84u);
-    goto block_80196D84;
+    st = CD_RESULT_WAIT_B_CPS_B80196D84; break;
 
-block_80196D84:
+    case CD_RESULT_WAIT_B_CPS_B80196D84:
     v0 = a2;                                /* return slot byte */
     psx_check_interrupts_at(cpu, 0x80196DE4u);
-    goto block_80196DE4;
+    st = CD_RESULT_WAIT_B_CPS_B80196DE4; break;
 
-block_80196D8C:
+    case CD_RESULT_WAIT_B_CPS_B80196D8C:
     /* slot1 *0x801BCB25 nonzero? -> consume + copy 0x801FC6D0 */
     v0 = cpu->read_byte(s4 - 1);
     a2 = v0 & 0x00FFu;
     if (a2 == zero) {
         psx_check_interrupts_at(cpu, 0x80196DDCu);
-        goto block_80196DDC;
+        st = CD_RESULT_WAIT_B_CPS_B80196DDC; break;
     }
     psx_check_interrupts_at(cpu, 0x80196DA0u);
 
-block_80196DA0:
+    st = CD_RESULT_WAIT_B_CPS_B80196DA0; break;
+    case CD_RESULT_WAIT_B_CPS_B80196DA0:
     /* consume slot1, copy 8B 0x801FC6D0 -> s3 (if s3 != 0). */
     cpu->write_byte(s2 + 1, (uint8_t)zero); /* *0x801BCB25 = 0 */
     a1 = s3;
@@ -6721,16 +6997,17 @@ block_80196DA0:
     v1 = 7;                                 /* delay slot */
     if (a1 == zero) {
         psx_check_interrupts_at(cpu, 0x80196DD4u);
-        goto block_80196DD4;
+        st = CD_RESULT_WAIT_B_CPS_B80196DD4; break;
     }
     psx_check_interrupts_at(cpu, 0x80196DB8u);
-    goto block_80196DB8;
+    st = CD_RESULT_WAIT_B_CPS_B80196DB8; break;
 
-block_80196DB8:
+    case CD_RESULT_WAIT_B_CPS_B80196DB8:
     a3 = 0xFFFFFFFFu;
     /* fall through */
 
-block_80196DBC:
+    st = CD_RESULT_WAIT_B_CPS_B80196DBC; break;
+    case CD_RESULT_WAIT_B_CPS_B80196DBC:
     /* 8-byte copy loop: *a1++ = *a0++ while --v1 != -1. */
     v0 = cpu->read_byte(a0);
     a0 = a0 + 1;
@@ -6739,27 +7016,27 @@ block_80196DBC:
     a1 = a1 + 1;                            /* delay slot */
     if (v1 != a3) {
         psx_check_interrupts_at(cpu, 0x80196DBCu);
-        goto block_80196DBC;
+        st = CD_RESULT_WAIT_B_CPS_B80196DBC; break;
     }
     psx_check_interrupts_at(cpu, 0x80196DD4u);
-    goto block_80196DD4;
+    st = CD_RESULT_WAIT_B_CPS_B80196DD4; break;
 
-block_80196DD4:
+    case CD_RESULT_WAIT_B_CPS_B80196DD4:
     v0 = a2;                                /* return slot byte */
     psx_check_interrupts_at(cpu, 0x80196DE4u);
-    goto block_80196DE4;
+    st = CD_RESULT_WAIT_B_CPS_B80196DE4; break;
 
-block_80196DDC:
+    case CD_RESULT_WAIT_B_CPS_B80196DDC:
     /* no slot pending: mode==0 -> outer wait loop; else ret 0. */
     v0 = zero;                              /* delay slot */
     if (s7 == zero) {
         psx_check_interrupts_at(cpu, 0x80196BCCu);
-        goto block_80196BCC;
+        st = CD_RESULT_WAIT_B_CPS_B80196BCC; break;
     }
     psx_check_interrupts_at(cpu, 0x80196DE4u);
-    goto block_80196DE4;
+    st = CD_RESULT_WAIT_B_CPS_B80196DE4; break;
 
-block_80196DE4:
+    case CD_RESULT_WAIT_B_CPS_B80196DE4:
     /* epilogue: restore s0-s7/fp/ra, sp+=64, jr ra. */
     ra = cpu->read_word(sp + 60);
     fp = cpu->read_word(sp + 56);
@@ -6775,6 +7052,8 @@ block_80196DE4:
     { uint32_t _jt = ra;
       psx_check_interrupts_at(cpu, _jt);
       cpu->pc = _jt; return cpu->gpr[2]; }
+    }
+  }
 }
 
 /* ======== cd_read_step_cb_cps (guest 0x801985C4) ========
@@ -6791,58 +7070,108 @@ block_80196DE4:
  * 0x801BC7B4 bit0 selects sync_wait_c vs sync_wait_b, tail jalr through
  * *0x801BC7B0 cb(a0=5|2, s1). Guest frame sp-=48 saves s0/s1/ra;
  * 38 continuation addrs. */
+enum CD_READ_STEP_CB_CPS_state {
+  CD_READ_STEP_CB_CPS_ENTRY = 0,   /* 0x801985C4 — fresh dispatch entry / default */
+  CD_READ_STEP_CB_CPS_B801985C4,
+  CD_READ_STEP_CB_CPS_B801985F4,
+  CD_READ_STEP_CB_CPS_B80198604,
+  CD_READ_STEP_CB_CPS_B80198614,
+  CD_READ_STEP_CB_CPS_B8019862C,
+  CD_READ_STEP_CB_CPS_B80198634,
+  CD_READ_STEP_CB_CPS_B80198640,
+  CD_READ_STEP_CB_CPS_B80198648,
+  CD_READ_STEP_CB_CPS_B80198654,
+  CD_READ_STEP_CB_CPS_B8019865C,
+  CD_READ_STEP_CB_CPS_B80198664,
+  CD_READ_STEP_CB_CPS_B8019866C,
+  CD_READ_STEP_CB_CPS_B80198684,
+  CD_READ_STEP_CB_CPS_B80198690,
+  CD_READ_STEP_CB_CPS_B8019869C,
+  CD_READ_STEP_CB_CPS_B801986B4,
+  CD_READ_STEP_CB_CPS_B801986CC,
+  CD_READ_STEP_CB_CPS_B801986D4,
+  CD_READ_STEP_CB_CPS_B801986EC,
+  CD_READ_STEP_CB_CPS_B80198728,
+  CD_READ_STEP_CB_CPS_B8019872C,
+  CD_READ_STEP_CB_CPS_B80198734,
+  CD_READ_STEP_CB_CPS_B80198750,
+  CD_READ_STEP_CB_CPS_B80198758,
+  CD_READ_STEP_CB_CPS_B80198760,
+  CD_READ_STEP_CB_CPS_B80198778,
+  CD_READ_STEP_CB_CPS_B8019877C,
+  CD_READ_STEP_CB_CPS_B8019878C,
+  CD_READ_STEP_CB_CPS_B80198794,
+  CD_READ_STEP_CB_CPS_B801987AC,
+  CD_READ_STEP_CB_CPS_B801987B8,
+  CD_READ_STEP_CB_CPS_B801987D0,
+  CD_READ_STEP_CB_CPS_B801987DC,
+  CD_READ_STEP_CB_CPS_B801987E8,
+  CD_READ_STEP_CB_CPS_B801987F4,
+  CD_READ_STEP_CB_CPS_B80198808,
+  CD_READ_STEP_CB_CPS_B80198818,
+  CD_READ_STEP_CB_CPS_B8019881C,
+  CD_READ_STEP_CB_CPS_B80198824,
+};
+
+static enum CD_READ_STEP_CB_CPS_state CD_READ_STEP_CB_CPS_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80198634u: return CD_READ_STEP_CB_CPS_B80198634;
+  case 0x80198640u: return CD_READ_STEP_CB_CPS_B80198640;
+  case 0x80198648u: return CD_READ_STEP_CB_CPS_B80198648;
+  case 0x80198654u: return CD_READ_STEP_CB_CPS_B80198654;
+  case 0x80198664u: return CD_READ_STEP_CB_CPS_B80198664;
+  case 0x8019866Cu: return CD_READ_STEP_CB_CPS_B8019866C;
+  case 0x80198690u: return CD_READ_STEP_CB_CPS_B80198690;
+  case 0x801986CCu: return CD_READ_STEP_CB_CPS_B801986CC;
+  case 0x801986ECu: return CD_READ_STEP_CB_CPS_B801986EC;
+  case 0x80198734u: return CD_READ_STEP_CB_CPS_B80198734;
+  case 0x80198758u: return CD_READ_STEP_CB_CPS_B80198758;
+  case 0x80198760u: return CD_READ_STEP_CB_CPS_B80198760;
+  case 0x80198794u: return CD_READ_STEP_CB_CPS_B80198794;
+  case 0x801987B8u: return CD_READ_STEP_CB_CPS_B801987B8;
+  case 0x801987DCu: return CD_READ_STEP_CB_CPS_B801987DC;
+  case 0x801987E8u: return CD_READ_STEP_CB_CPS_B801987E8;
+  case 0x801987F4u: return CD_READ_STEP_CB_CPS_B801987F4;
+  case 0x80198824u: return CD_READ_STEP_CB_CPS_B80198824;
+  case 0x801985F4u: return CD_READ_STEP_CB_CPS_B801985F4;
+  case 0x80198604u: return CD_READ_STEP_CB_CPS_B80198604;
+  case 0x80198614u: return CD_READ_STEP_CB_CPS_B80198614;
+  case 0x8019862Cu: return CD_READ_STEP_CB_CPS_B8019862C;
+  case 0x8019865Cu: return CD_READ_STEP_CB_CPS_B8019865C;
+  case 0x80198684u: return CD_READ_STEP_CB_CPS_B80198684;
+  case 0x8019869Cu: return CD_READ_STEP_CB_CPS_B8019869C;
+  case 0x801986B4u: return CD_READ_STEP_CB_CPS_B801986B4;
+  case 0x801986D4u: return CD_READ_STEP_CB_CPS_B801986D4;
+  case 0x80198728u: return CD_READ_STEP_CB_CPS_B80198728;
+  case 0x8019872Cu: return CD_READ_STEP_CB_CPS_B8019872C;
+  case 0x80198750u: return CD_READ_STEP_CB_CPS_B80198750;
+  case 0x80198778u: return CD_READ_STEP_CB_CPS_B80198778;
+  case 0x8019877Cu: return CD_READ_STEP_CB_CPS_B8019877C;
+  case 0x8019878Cu: return CD_READ_STEP_CB_CPS_B8019878C;
+  case 0x801987ACu: return CD_READ_STEP_CB_CPS_B801987AC;
+  case 0x801987D0u: return CD_READ_STEP_CB_CPS_B801987D0;
+  case 0x80198808u: return CD_READ_STEP_CB_CPS_B80198808;
+  case 0x80198818u: return CD_READ_STEP_CB_CPS_B80198818;
+  case 0x8019881Cu: return CD_READ_STEP_CB_CPS_B8019881C;
+  default: return CD_READ_STEP_CB_CPS_ENTRY;
+  }
+}
+
 uint32_t cd_read_step_cb_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80198634u: goto block_80198634;
-            case 0x80198640u: goto block_80198640;
-            case 0x80198648u: goto block_80198648;
-            case 0x80198654u: goto block_80198654;
-            case 0x80198664u: goto block_80198664;
-            case 0x8019866Cu: goto block_8019866C;
-            case 0x80198690u: goto block_80198690;
-            case 0x801986CCu: goto block_801986CC;
-            case 0x801986ECu: goto block_801986EC;
-            case 0x80198734u: goto block_80198734;
-            case 0x80198758u: goto block_80198758;
-            case 0x80198760u: goto block_80198760;
-            case 0x80198794u: goto block_80198794;
-            case 0x801987B8u: goto block_801987B8;
-            case 0x801987DCu: goto block_801987DC;
-            case 0x801987E8u: goto block_801987E8;
-            case 0x801987F4u: goto block_801987F4;
-            case 0x80198824u: goto block_80198824;
-            case 0x801985F4u: goto block_801985F4;
-            case 0x80198604u: goto block_80198604;
-            case 0x80198614u: goto block_80198614;
-            case 0x8019862Cu: goto block_8019862C;
-            case 0x8019865Cu: goto block_8019865C;
-            case 0x80198684u: goto block_80198684;
-            case 0x8019869Cu: goto block_8019869C;
-            case 0x801986B4u: goto block_801986B4;
-            case 0x801986D4u: goto block_801986D4;
-            case 0x80198728u: goto block_80198728;
-            case 0x8019872Cu: goto block_8019872C;
-            case 0x80198750u: goto block_80198750;
-            case 0x80198778u: goto block_80198778;
-            case 0x8019877Cu: goto block_8019877C;
-            case 0x8019878Cu: goto block_8019878C;
-            case 0x801987ACu: goto block_801987AC;
-            case 0x801987D0u: goto block_801987D0;
-            case 0x80198808u: goto block_80198808;
-            case 0x80198818u: goto block_80198818;
-            case 0x8019881Cu: goto block_8019881C;
-            default: break;
-        }
-    }
     /* Address: 0x801985C4, Size: 628 bytes, Blocks: 39 */
 
-block_801985C4:
+  enum CD_READ_STEP_CB_CPS_state st;
+  st = CD_READ_STEP_CB_CPS_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+    case CD_READ_STEP_CB_CPS_ENTRY:
+    case CD_READ_STEP_CB_CPS_B801985C4:
     if (psx_slice_block(cpu, 0x801985C4u, 12u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801985C4u);
     psx_cyc_step(cpu, 0x20000000u);
@@ -6875,12 +7204,13 @@ block_801985C4:
     v0 = -1;  /* 0x801985F0: 0x2402FFFF */
     if (cond_801985EC) {
         psx_check_interrupts_at(cpu, 0x80198728u);
-        goto block_80198728;  /* taken */
+        st = CD_READ_STEP_CB_CPS_B80198728; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801985F4u);
     }
 
-block_801985F4:
+    st = CD_READ_STEP_CB_CPS_B801985F4; break;
+    case CD_READ_STEP_CB_CPS_B801985F4:
     if (psx_slice_block(cpu, 0x801985F4u, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801985F4u);
     v0 = psx_cyc_load_word(cpu, v1 + 20, 2, 0x8u);  /* 0x801985F4: 0x8C620014 */
@@ -6894,12 +7224,13 @@ block_801985F4:
     /* nop */  /* 0x80198600: 0x00000000 */
     if (cond_801985FC) {
         psx_check_interrupts_at(cpu, 0x8019872Cu);
-        goto block_8019872C;  /* taken */
+        st = CD_READ_STEP_CB_CPS_B8019872C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198604u);
     }
 
-block_80198604:
+    st = CD_READ_STEP_CB_CPS_B80198604; break;
+    case CD_READ_STEP_CB_CPS_B80198604:
     if (psx_slice_block(cpu, 0x80198604u, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198604u);
     v1 = psx_cyc_load_word(cpu, v1 + 16, 3, 0x8u);  /* 0x80198604: 0x8C630010 */
@@ -6913,12 +7244,13 @@ block_80198604:
     /* nop */  /* 0x80198610: 0x00000000 */
     if (cond_8019860C) {
         psx_check_interrupts_at(cpu, 0x8019869Cu);
-        goto block_8019869C;  /* taken */
+        st = CD_READ_STEP_CB_CPS_B8019869C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198614u);
     }
 
-block_80198614:
+    st = CD_READ_STEP_CB_CPS_B80198614; break;
+    case CD_READ_STEP_CB_CPS_B80198614:
     if (psx_slice_block(cpu, 0x80198614u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198614u);
     psx_cyc_step(cpu, 0x4u);
@@ -6936,12 +7268,13 @@ block_80198614:
     a0 = sp + 16;  /* 0x80198628: 0x27A40010 */
     if (cond_80198624) {
         psx_check_interrupts_at(cpu, 0x8019865Cu);
-        goto block_8019865C;  /* taken */
+        st = CD_READ_STEP_CB_CPS_B8019865C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x8019862Cu);
     }
 
-block_8019862C:
+    st = CD_READ_STEP_CB_CPS_B8019862C; break;
+    case CD_READ_STEP_CB_CPS_B8019862C:
     if (psx_slice_block(cpu, 0x8019862Cu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019862Cu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -6953,7 +7286,7 @@ block_8019862C:
     psx_check_interrupts_at(cpu, 0x801961A8u);
     cpu->pc = 0x801961A8u; return cpu->gpr[2];  /* CPS jal -> cd_cmd_dispatch3 (0x801961A8) */
 
-block_80198634:
+    case CD_READ_STEP_CB_CPS_B80198634:
     if (psx_slice_block(cpu, 0x80198634u, 3u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198634u);
     psx_cyc_step(cpu, 0x20000010u);
@@ -6966,7 +7299,7 @@ block_80198634:
     psx_check_interrupts_at(cpu, 0x80196188u);
     cpu->pc = 0x80196188u; return cpu->gpr[2];  /* CPS jal -> cd_sync_wait_c (0x80196188) */
 
-block_80198640:
+    case CD_READ_STEP_CB_CPS_B80198640:
     if (psx_slice_block(cpu, 0x80198640u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198640u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -6977,7 +7310,7 @@ block_80198640:
     psx_check_interrupts_at(cpu, 0x801961CCu);
     cpu->pc = 0x801961CCu; return cpu->gpr[2];  /* CPS jal -> cd_busy_wait_fwd (0x801961CC) */
 
-block_80198648:
+    case CD_READ_STEP_CB_CPS_B80198648:
     if (psx_slice_block(cpu, 0x80198648u, 3u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198648u);
     psx_cyc_step(cpu, 0x10u);
@@ -6991,7 +7324,7 @@ block_80198648:
     psx_check_interrupts_at(cpu, 0x801961A8u);
     cpu->pc = 0x801961A8u; return cpu->gpr[2];  /* CPS jal -> cd_cmd_dispatch3 (0x801961A8) */
 
-block_80198654:
+    case CD_READ_STEP_CB_CPS_B80198654:
     if (psx_slice_block(cpu, 0x80198654u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198654u);
     psx_cyc_step(cpu, 0x0u);
@@ -6999,9 +7332,9 @@ block_80198654:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x80198658: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x80198664u);
-    goto block_80198664;  /* j */
+    st = CD_READ_STEP_CB_CPS_B80198664; break;  /* j */
 
-block_8019865C:
+    case CD_READ_STEP_CB_CPS_B8019865C:
     if (psx_slice_block(cpu, 0x8019865Cu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019865Cu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -7013,7 +7346,7 @@ block_8019865C:
     psx_check_interrupts_at(cpu, 0x80196168u);
     cpu->pc = 0x80196168u; return cpu->gpr[2];  /* CPS jal -> cd_sync_wait_b (0x80196168) */
 
-block_80198664:
+    case CD_READ_STEP_CB_CPS_B80198664:
     if (psx_slice_block(cpu, 0x80198664u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198664u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -7024,7 +7357,7 @@ block_80198664:
     psx_check_interrupts_at(cpu, 0x801962F0u);
     cpu->pc = 0x801962F0u; return cpu->gpr[2];  /* CPS jal -> cd_stamp_to_sector (0x801962F0) */
 
-block_8019866C:
+    case CD_READ_STEP_CB_CPS_B8019866C:
     if (psx_slice_block(cpu, 0x8019866Cu, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019866Cu);
     psx_cyc_step(cpu, 0x10000u);
@@ -7043,12 +7376,13 @@ block_8019866C:
     /* nop */  /* 0x80198680: 0x00000000 */
     if (cond_8019867C) {
         psx_check_interrupts_at(cpu, 0x8019869Cu);
-        goto block_8019869C;  /* taken */
+        st = CD_READ_STEP_CB_CPS_B8019869C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198684u);
     }
 
-block_80198684:
+    st = CD_READ_STEP_CB_CPS_B80198684; break;
+    case CD_READ_STEP_CB_CPS_B80198684:
     if (psx_slice_block(cpu, 0x80198684u, 3u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198684u);
     psx_cyc_step(cpu, 0x10u);
@@ -7061,7 +7395,7 @@ block_80198684:
     psx_check_interrupts_at(cpu, 0x80197AD0u);
     cpu->pc = 0x80197AD0u; return cpu->gpr[2];  /* CPS jal -> cd_str_print (0x80197AD0) */
 
-block_80198690:
+    case CD_READ_STEP_CB_CPS_B80198690:
     if (psx_slice_block(cpu, 0x80198690u, 3u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198690u);
     psx_cyc_step(cpu, 0x10008u);
@@ -7072,7 +7406,8 @@ block_80198690:
     cpu->write_word(v1 + 20, v0);  /* 0x80198698: 0xAC620014 */
     /* fall through to block_8019869C */
 
-block_8019869C:
+    st = CD_READ_STEP_CB_CPS_B8019869C; break;
+    case CD_READ_STEP_CB_CPS_B8019869C:
     if (psx_slice_block(cpu, 0x8019869Cu, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019869Cu);
     psx_cyc_step(cpu, 0x4u);
@@ -7091,12 +7426,13 @@ block_8019869C:
     /* nop */  /* 0x801986B0: 0x00000000 */
     if (cond_801986AC) {
         psx_check_interrupts_at(cpu, 0x801986D4u);
-        goto block_801986D4;  /* taken */
+        st = CD_READ_STEP_CB_CPS_B801986D4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801986B4u);
     }
 
-block_801986B4:
+    st = CD_READ_STEP_CB_CPS_B801986B4; break;
+    case CD_READ_STEP_CB_CPS_B801986B4:
     if (psx_slice_block(cpu, 0x801986B4u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801986B4u);
     psx_cyc_step(cpu, 0x4u);
@@ -7114,7 +7450,7 @@ block_801986B4:
     psx_check_interrupts_at(cpu, 0x80196188u);
     cpu->pc = 0x80196188u; return cpu->gpr[2];  /* CPS jal -> cd_sync_wait_c (0x80196188) */
 
-block_801986CC:
+    case CD_READ_STEP_CB_CPS_B801986CC:
     if (psx_slice_block(cpu, 0x801986CCu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801986CCu);
     psx_cyc_step(cpu, 0x0u);
@@ -7123,9 +7459,9 @@ block_801986CC:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x801986D0: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8019872Cu);
-    goto block_8019872C;  /* j */
+    st = CD_READ_STEP_CB_CPS_B8019872C; break;  /* j */
 
-block_801986D4:
+    case CD_READ_STEP_CB_CPS_B801986D4:
     if (psx_slice_block(cpu, 0x801986D4u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801986D4u);
     psx_cyc_step(cpu, 0x10000u);
@@ -7143,7 +7479,7 @@ block_801986D4:
     psx_check_interrupts_at(cpu, 0x80196168u);
     cpu->pc = 0x80196168u; return cpu->gpr[2];  /* CPS jal -> cd_sync_wait_b (0x80196168) */
 
-block_801986EC:
+    case CD_READ_STEP_CB_CPS_B801986EC:
     if (psx_slice_block(cpu, 0x801986ECu, 15u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801986ECu);
     psx_cyc_step(cpu, 0x10010u);
@@ -7177,16 +7513,17 @@ block_801986EC:
     psx_cyc_step(cpu, 0x14u);
     cpu->write_word(a0 + 32, v0);  /* 0x80198724: 0xAC820020 */
     psx_check_interrupts_at(cpu, 0x8019872Cu);
-    goto block_8019872C;  /* j */
+    st = CD_READ_STEP_CB_CPS_B8019872C; break;  /* j */
 
-block_80198728:
+    case CD_READ_STEP_CB_CPS_B80198728:
     if (psx_slice_block(cpu, 0x80198728u, 1u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198728u);
     psx_cyc_step(cpu, 0xCu);
     cpu->write_word(v1 + 20, v0);  /* 0x80198728: 0xAC620014 */
     /* fall through to block_8019872C */
 
-block_8019872C:
+    st = CD_READ_STEP_CB_CPS_B8019872C; break;
+    case CD_READ_STEP_CB_CPS_B8019872C:
     if (psx_slice_block(cpu, 0x8019872Cu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019872Cu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -7198,7 +7535,7 @@ block_8019872C:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return cpu->gpr[2];  /* CPS jal -> cpst_8019a460 */
 
-block_80198734:
+    case CD_READ_STEP_CB_CPS_B80198734:
     if (psx_slice_block(cpu, 0x80198734u, 7u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198734u);
     psx_cyc_step(cpu, 0x10000u);
@@ -7218,12 +7555,13 @@ block_80198734:
     /* nop */  /* 0x8019874C: 0x00000000 */
     if (cond_80198748) {
         psx_check_interrupts_at(cpu, 0x80198758u);
-        goto block_80198758;  /* taken */
+        st = CD_READ_STEP_CB_CPS_B80198758; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198750u);
     }
 
-block_80198750:
+    st = CD_READ_STEP_CB_CPS_B80198750; break;
+    case CD_READ_STEP_CB_CPS_B80198750:
     if (psx_slice_block(cpu, 0x80198750u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198750u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -7234,7 +7572,7 @@ block_80198750:
     psx_check_interrupts_at(cpu, 0x80198908u);
     cpu->pc = 0x80198908u; return cpu->gpr[2];  /* CPS jal -> cd_read_open (0x80198908) */
 
-block_80198758:
+    case CD_READ_STEP_CB_CPS_B80198758:
     if (psx_slice_block(cpu, 0x80198758u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198758u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -7245,7 +7583,7 @@ block_80198758:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return cpu->gpr[2];  /* CPS jal -> cpst_8019a460 */
 
-block_80198760:
+    case CD_READ_STEP_CB_CPS_B80198760:
     if (psx_slice_block(cpu, 0x80198760u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198760u);
     v1 = psx_cyc_load_word(cpu, s0 + 28, 3, 0x10000u);  /* 0x80198760: 0x8E03001C */
@@ -7263,19 +7601,21 @@ block_80198760:
     v0 = -1;  /* 0x80198774: 0x2402FFFF */
     if (cond_80198770) {
         psx_check_interrupts_at(cpu, 0x8019877Cu);
-        goto block_8019877C;  /* taken */
+        st = CD_READ_STEP_CB_CPS_B8019877C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198778u);
     }
 
-block_80198778:
+    st = CD_READ_STEP_CB_CPS_B80198778; break;
+    case CD_READ_STEP_CB_CPS_B80198778:
     if (psx_slice_block(cpu, 0x80198778u, 1u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198778u);
     psx_cyc_step(cpu, 0x10004u);
     cpu->write_word(s0 + 20, v0);  /* 0x80198778: 0xAE020014 */
     /* fall through to block_8019877C */
 
-block_8019877C:
+    st = CD_READ_STEP_CB_CPS_B8019877C; break;
+    case CD_READ_STEP_CB_CPS_B8019877C:
     if (psx_slice_block(cpu, 0x8019877Cu, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019877Cu);
     v0 = psx_cyc_load_word(cpu, s0 + 20, 2, 0x10000u);  /* 0x8019877C: 0x8E020014 */
@@ -7289,12 +7629,13 @@ block_8019877C:
     /* nop */  /* 0x80198788: 0x00000000 */
     if (cond_80198784) {
         psx_check_interrupts_at(cpu, 0x801987ACu);
-        goto block_801987AC;  /* taken */
+        st = CD_READ_STEP_CB_CPS_B801987AC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x8019878Cu);
     }
 
-block_8019878C:
+    st = CD_READ_STEP_CB_CPS_B8019878C; break;
+    case CD_READ_STEP_CB_CPS_B8019878C:
     if (psx_slice_block(cpu, 0x8019878Cu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019878Cu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -7306,7 +7647,7 @@ block_8019878C:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return cpu->gpr[2];  /* CPS jal -> cpst_8019a460 */
 
-block_80198794:
+    case CD_READ_STEP_CB_CPS_B80198794:
     if (psx_slice_block(cpu, 0x80198794u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198794u);
     v1 = psx_cyc_load_word(cpu, s0 + 28, 3, 0x10000u);  /* 0x80198794: 0x8E03001C */
@@ -7324,12 +7665,13 @@ block_80198794:
     /* nop */  /* 0x801987A8: 0x00000000 */
     if (cond_801987A4) {
         psx_check_interrupts_at(cpu, 0x80198824u);
-        goto block_80198824;  /* taken */
+        st = CD_READ_STEP_CB_CPS_B80198824; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801987ACu);
     }
 
-block_801987AC:
+    st = CD_READ_STEP_CB_CPS_B801987AC; break;
+    case CD_READ_STEP_CB_CPS_B801987AC:
     if (psx_slice_block(cpu, 0x801987ACu, 3u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801987ACu);
     a0 = psx_cyc_load_word(cpu, s0 + 44, 4, 0x10000u);  /* 0x801987AC: 0x8E04002C */
@@ -7342,7 +7684,7 @@ block_801987AC:
     psx_check_interrupts_at(cpu, 0x80195D78u);
     cpu->pc = 0x80195D78u; return cpu->gpr[2];  /* CPS jal -> mc_session_b (0x80195D78) */
 
-block_801987B8:
+    case CD_READ_STEP_CB_CPS_B801987B8:
     if (psx_slice_block(cpu, 0x801987B8u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801987B8u);
     psx_cyc_step(cpu, 0x4u);
@@ -7360,12 +7702,13 @@ block_801987B8:
     /* nop */  /* 0x801987CC: 0x00000000 */
     if (cond_801987C8) {
         psx_check_interrupts_at(cpu, 0x801987DCu);
-        goto block_801987DC;  /* taken */
+        st = CD_READ_STEP_CB_CPS_B801987DC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801987D0u);
     }
 
-block_801987D0:
+    st = CD_READ_STEP_CB_CPS_B801987D0; break;
+    case CD_READ_STEP_CB_CPS_B801987D0:
     if (psx_slice_block(cpu, 0x801987D0u, 3u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801987D0u);
     a0 = psx_cyc_load_word(cpu, s0 + 48, 4, 0x10000u);  /* 0x801987D0: 0x8E040030 */
@@ -7377,7 +7720,7 @@ block_801987D0:
     psx_check_interrupts_at(cpu, 0x801961A8u);
     cpu->pc = 0x801961A8u; return cpu->gpr[2];  /* CPS jal -> cd_cmd_dispatch3 (0x801961A8) */
 
-block_801987DC:
+    case CD_READ_STEP_CB_CPS_B801987DC:
     if (psx_slice_block(cpu, 0x801987DCu, 3u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801987DCu);
     psx_cyc_step(cpu, 0x10u);
@@ -7391,7 +7734,7 @@ block_801987DC:
     psx_check_interrupts_at(cpu, 0x80195D64u);
     cpu->pc = 0x80195D64u; return cpu->gpr[2];  /* CPS jal -> mc_session (0x80195D64) */
 
-block_801987E8:
+    case CD_READ_STEP_CB_CPS_B801987E8:
     if (psx_slice_block(cpu, 0x801987E8u, 3u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801987E8u);
     psx_cyc_step(cpu, 0x11u);
@@ -7405,7 +7748,7 @@ block_801987E8:
     psx_check_interrupts_at(cpu, 0x80195EC8u);
     cpu->pc = 0x80195EC8u; return cpu->gpr[2];  /* CPS jal -> cd_cmd_issue_async (0x80195EC8) */
 
-block_801987F4:
+    case CD_READ_STEP_CB_CPS_B801987F4:
     if (psx_slice_block(cpu, 0x801987F4u, 5u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801987F4u);
     psx_cyc_step(cpu, 0x8u);
@@ -7421,12 +7764,13 @@ block_801987F4:
     cpu->write_word(s0 + 36, v0);  /* 0x80198804: 0xAE020024 */
     if (cond_80198800) {
         psx_check_interrupts_at(cpu, 0x80198824u);
-        goto block_80198824;  /* taken */
+        st = CD_READ_STEP_CB_CPS_B80198824; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198808u);
     }
 
-block_80198808:
+    st = CD_READ_STEP_CB_CPS_B80198808; break;
+    case CD_READ_STEP_CB_CPS_B80198808:
     if (psx_slice_block(cpu, 0x80198808u, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198808u);
     v0 = psx_cyc_load_word(cpu, s0 + 20, 2, 0x10000u);  /* 0x80198808: 0x8E020014 */
@@ -7440,19 +7784,21 @@ block_80198808:
     a0 = 5;  /* 0x80198814: 0x24040005 */
     if (cond_80198810) {
         psx_check_interrupts_at(cpu, 0x8019881Cu);
-        goto block_8019881C;  /* taken */
+        st = CD_READ_STEP_CB_CPS_B8019881C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198818u);
     }
 
-block_80198818:
+    st = CD_READ_STEP_CB_CPS_B80198818; break;
+    case CD_READ_STEP_CB_CPS_B80198818:
     if (psx_slice_block(cpu, 0x80198818u, 1u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198818u);
     psx_cyc_step(cpu, 0x11u);
     a0 = 2;  /* 0x80198818: 0x24040002 */
     /* fall through to block_8019881C */
 
-block_8019881C:
+    st = CD_READ_STEP_CB_CPS_B8019881C; break;
+    case CD_READ_STEP_CB_CPS_B8019881C:
     if (psx_slice_block(cpu, 0x8019881Cu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019881Cu);
     psx_cyc_step(cpu, 0x80000008u);
@@ -7465,7 +7811,7 @@ block_8019881C:
     psx_check_interrupts_at(cpu, jt_8019881C);
     cpu->pc = jt_8019881C; return cpu->gpr[2];  /* CPS jalr */
 
-block_80198824:
+    case CD_READ_STEP_CB_CPS_B80198824:
     if (psx_slice_block(cpu, 0x80198824u, 5u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80198824u);
     ra = psx_cyc_load_word(cpu, sp + 40, 31, 0x20000000u);  /* 0x80198824: 0x8FBF0028 */
@@ -7479,6 +7825,8 @@ block_80198824:
     sp += 48;  /* 0x80198834: 0x27BD0030 */
     psx_check_interrupts_at(cpu, jt_80198830);
     cpu->pc = jt_80198830; return cpu->gpr[2];  /* CPS: jr $ra */
+    }
+  }
 }
 /* ======== cd_response_process_cps (guest 0x80196370) ========
  * CD response-int8_t state machine — IRQ2-context leaf pumped by
@@ -7490,89 +7838,170 @@ block_80198824:
  * wrapper still forwards here via call_guest4 -> clean dispatch.
  * 70 CPS continuation addrs registered in clean_cps.map. */
 
+enum CD_RESPONSE_PROCESS_CPS_state {
+  CD_RESPONSE_PROCESS_CPS_ENTRY = 0,   /* 0x80196370 — fresh dispatch entry / default */
+  CD_RESPONSE_PROCESS_CPS_B80196370,
+  CD_RESPONSE_PROCESS_CPS_B801963BC,
+  CD_RESPONSE_PROCESS_CPS_B801963C4,
+  CD_RESPONSE_PROCESS_CPS_B801963D4,
+  CD_RESPONSE_PROCESS_CPS_B801963E8,
+  CD_RESPONSE_PROCESS_CPS_B801963EC,
+  CD_RESPONSE_PROCESS_CPS_B8019640C,
+  CD_RESPONSE_PROCESS_CPS_B80196430,
+  CD_RESPONSE_PROCESS_CPS_B8019643C,
+  CD_RESPONSE_PROCESS_CPS_B80196444,
+  CD_RESPONSE_PROCESS_CPS_B80196458,
+  CD_RESPONSE_PROCESS_CPS_B80196498,
+  CD_RESPONSE_PROCESS_CPS_B801964C0,
+  CD_RESPONSE_PROCESS_CPS_B801964D8,
+  CD_RESPONSE_PROCESS_CPS_B801964EC,
+  CD_RESPONSE_PROCESS_CPS_B80196504,
+  CD_RESPONSE_PROCESS_CPS_B80196524,
+  CD_RESPONSE_PROCESS_CPS_B80196534,
+  CD_RESPONSE_PROCESS_CPS_B80196548,
+  CD_RESPONSE_PROCESS_CPS_B80196554,
+  CD_RESPONSE_PROCESS_CPS_B80196568,
+  CD_RESPONSE_PROCESS_CPS_B8019659C,
+  CD_RESPONSE_PROCESS_CPS_B801965B4,
+  CD_RESPONSE_PROCESS_CPS_B801965CC,
+  CD_RESPONSE_PROCESS_CPS_B801965D4,
+  CD_RESPONSE_PROCESS_CPS_B801965F0,
+  CD_RESPONSE_PROCESS_CPS_B801965F8,
+  CD_RESPONSE_PROCESS_CPS_B80196610,
+  CD_RESPONSE_PROCESS_CPS_B80196618,
+  CD_RESPONSE_PROCESS_CPS_B80196640,
+  CD_RESPONSE_PROCESS_CPS_B8019665C,
+  CD_RESPONSE_PROCESS_CPS_B80196664,
+  CD_RESPONSE_PROCESS_CPS_B8019667C,
+  CD_RESPONSE_PROCESS_CPS_B80196684,
+  CD_RESPONSE_PROCESS_CPS_B801966A4,
+  CD_RESPONSE_PROCESS_CPS_B801966AC,
+  CD_RESPONSE_PROCESS_CPS_B801966C4,
+  CD_RESPONSE_PROCESS_CPS_B801966CC,
+  CD_RESPONSE_PROCESS_CPS_B801966D4,
+  CD_RESPONSE_PROCESS_CPS_B801966D8,
+  CD_RESPONSE_PROCESS_CPS_B801966F0,
+  CD_RESPONSE_PROCESS_CPS_B801966F8,
+  CD_RESPONSE_PROCESS_CPS_B80196710,
+  CD_RESPONSE_PROCESS_CPS_B80196718,
+  CD_RESPONSE_PROCESS_CPS_B80196720,
+  CD_RESPONSE_PROCESS_CPS_B80196728,
+  CD_RESPONSE_PROCESS_CPS_B8019672C,
+  CD_RESPONSE_PROCESS_CPS_B80196734,
+  CD_RESPONSE_PROCESS_CPS_B80196738,
+  CD_RESPONSE_PROCESS_CPS_B80196754,
+  CD_RESPONSE_PROCESS_CPS_B8019675C,
+  CD_RESPONSE_PROCESS_CPS_B80196774,
+  CD_RESPONSE_PROCESS_CPS_B80196798,
+  CD_RESPONSE_PROCESS_CPS_B801967C4,
+  CD_RESPONSE_PROCESS_CPS_B801967C8,
+  CD_RESPONSE_PROCESS_CPS_B801967E0,
+  CD_RESPONSE_PROCESS_CPS_B801967F0,
+  CD_RESPONSE_PROCESS_CPS_B801967F8,
+  CD_RESPONSE_PROCESS_CPS_B80196810,
+  CD_RESPONSE_PROCESS_CPS_B80196818,
+  CD_RESPONSE_PROCESS_CPS_B80196844,
+  CD_RESPONSE_PROCESS_CPS_B80196848,
+  CD_RESPONSE_PROCESS_CPS_B80196860,
+  CD_RESPONSE_PROCESS_CPS_B80196870,
+  CD_RESPONSE_PROCESS_CPS_B80196878,
+  CD_RESPONSE_PROCESS_CPS_B80196890,
+  CD_RESPONSE_PROCESS_CPS_B80196898,
+  CD_RESPONSE_PROCESS_CPS_B801968A4,
+  CD_RESPONSE_PROCESS_CPS_B801968B4,
+  CD_RESPONSE_PROCESS_CPS_B801968B8,
+};
+
+static enum CD_RESPONSE_PROCESS_CPS_state CD_RESPONSE_PROCESS_CPS_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80196554u: return CD_RESPONSE_PROCESS_CPS_B80196554;
+  case 0x8019659Cu: return CD_RESPONSE_PROCESS_CPS_B8019659C;
+  case 0x801968A4u: return CD_RESPONSE_PROCESS_CPS_B801968A4;
+  case 0x801968B4u: return CD_RESPONSE_PROCESS_CPS_B801968B4;
+  case 0x801963BCu: return CD_RESPONSE_PROCESS_CPS_B801963BC;
+  case 0x801963C4u: return CD_RESPONSE_PROCESS_CPS_B801963C4;
+  case 0x801963D4u: return CD_RESPONSE_PROCESS_CPS_B801963D4;
+  case 0x801963E8u: return CD_RESPONSE_PROCESS_CPS_B801963E8;
+  case 0x801963ECu: return CD_RESPONSE_PROCESS_CPS_B801963EC;
+  case 0x8019640Cu: return CD_RESPONSE_PROCESS_CPS_B8019640C;
+  case 0x80196430u: return CD_RESPONSE_PROCESS_CPS_B80196430;
+  case 0x8019643Cu: return CD_RESPONSE_PROCESS_CPS_B8019643C;
+  case 0x80196444u: return CD_RESPONSE_PROCESS_CPS_B80196444;
+  case 0x80196458u: return CD_RESPONSE_PROCESS_CPS_B80196458;
+  case 0x80196498u: return CD_RESPONSE_PROCESS_CPS_B80196498;
+  case 0x801964C0u: return CD_RESPONSE_PROCESS_CPS_B801964C0;
+  case 0x801964D8u: return CD_RESPONSE_PROCESS_CPS_B801964D8;
+  case 0x801964ECu: return CD_RESPONSE_PROCESS_CPS_B801964EC;
+  case 0x80196504u: return CD_RESPONSE_PROCESS_CPS_B80196504;
+  case 0x80196524u: return CD_RESPONSE_PROCESS_CPS_B80196524;
+  case 0x80196534u: return CD_RESPONSE_PROCESS_CPS_B80196534;
+  case 0x80196548u: return CD_RESPONSE_PROCESS_CPS_B80196548;
+  case 0x80196568u: return CD_RESPONSE_PROCESS_CPS_B80196568;
+  case 0x801965B4u: return CD_RESPONSE_PROCESS_CPS_B801965B4;
+  case 0x801965CCu: return CD_RESPONSE_PROCESS_CPS_B801965CC;
+  case 0x801965D4u: return CD_RESPONSE_PROCESS_CPS_B801965D4;
+  case 0x801965F0u: return CD_RESPONSE_PROCESS_CPS_B801965F0;
+  case 0x801965F8u: return CD_RESPONSE_PROCESS_CPS_B801965F8;
+  case 0x80196610u: return CD_RESPONSE_PROCESS_CPS_B80196610;
+  case 0x80196618u: return CD_RESPONSE_PROCESS_CPS_B80196618;
+  case 0x80196640u: return CD_RESPONSE_PROCESS_CPS_B80196640;
+  case 0x8019665Cu: return CD_RESPONSE_PROCESS_CPS_B8019665C;
+  case 0x80196664u: return CD_RESPONSE_PROCESS_CPS_B80196664;
+  case 0x8019667Cu: return CD_RESPONSE_PROCESS_CPS_B8019667C;
+  case 0x80196684u: return CD_RESPONSE_PROCESS_CPS_B80196684;
+  case 0x801966A4u: return CD_RESPONSE_PROCESS_CPS_B801966A4;
+  case 0x801966ACu: return CD_RESPONSE_PROCESS_CPS_B801966AC;
+  case 0x801966C4u: return CD_RESPONSE_PROCESS_CPS_B801966C4;
+  case 0x801966CCu: return CD_RESPONSE_PROCESS_CPS_B801966CC;
+  case 0x801966D4u: return CD_RESPONSE_PROCESS_CPS_B801966D4;
+  case 0x801966D8u: return CD_RESPONSE_PROCESS_CPS_B801966D8;
+  case 0x801966F0u: return CD_RESPONSE_PROCESS_CPS_B801966F0;
+  case 0x801966F8u: return CD_RESPONSE_PROCESS_CPS_B801966F8;
+  case 0x80196710u: return CD_RESPONSE_PROCESS_CPS_B80196710;
+  case 0x80196718u: return CD_RESPONSE_PROCESS_CPS_B80196718;
+  case 0x80196720u: return CD_RESPONSE_PROCESS_CPS_B80196720;
+  case 0x80196728u: return CD_RESPONSE_PROCESS_CPS_B80196728;
+  case 0x8019672Cu: return CD_RESPONSE_PROCESS_CPS_B8019672C;
+  case 0x80196734u: return CD_RESPONSE_PROCESS_CPS_B80196734;
+  case 0x80196738u: return CD_RESPONSE_PROCESS_CPS_B80196738;
+  case 0x80196754u: return CD_RESPONSE_PROCESS_CPS_B80196754;
+  case 0x8019675Cu: return CD_RESPONSE_PROCESS_CPS_B8019675C;
+  case 0x80196774u: return CD_RESPONSE_PROCESS_CPS_B80196774;
+  case 0x80196798u: return CD_RESPONSE_PROCESS_CPS_B80196798;
+  case 0x801967C4u: return CD_RESPONSE_PROCESS_CPS_B801967C4;
+  case 0x801967C8u: return CD_RESPONSE_PROCESS_CPS_B801967C8;
+  case 0x801967E0u: return CD_RESPONSE_PROCESS_CPS_B801967E0;
+  case 0x801967F0u: return CD_RESPONSE_PROCESS_CPS_B801967F0;
+  case 0x801967F8u: return CD_RESPONSE_PROCESS_CPS_B801967F8;
+  case 0x80196810u: return CD_RESPONSE_PROCESS_CPS_B80196810;
+  case 0x80196818u: return CD_RESPONSE_PROCESS_CPS_B80196818;
+  case 0x80196844u: return CD_RESPONSE_PROCESS_CPS_B80196844;
+  case 0x80196848u: return CD_RESPONSE_PROCESS_CPS_B80196848;
+  case 0x80196860u: return CD_RESPONSE_PROCESS_CPS_B80196860;
+  case 0x80196870u: return CD_RESPONSE_PROCESS_CPS_B80196870;
+  case 0x80196878u: return CD_RESPONSE_PROCESS_CPS_B80196878;
+  case 0x80196890u: return CD_RESPONSE_PROCESS_CPS_B80196890;
+  case 0x80196898u: return CD_RESPONSE_PROCESS_CPS_B80196898;
+  case 0x801968B8u: return CD_RESPONSE_PROCESS_CPS_B801968B8;
+  default: return CD_RESPONSE_PROCESS_CPS_ENTRY;
+  }
+}
+
 uint32_t cd_response_process_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80196554u: goto block_80196554;
-            case 0x8019659Cu: goto block_8019659C;
-            case 0x801968A4u: goto block_801968A4;
-            case 0x801968B4u: goto block_801968B4;
-            case 0x801963BCu: goto block_801963BC;
-            case 0x801963C4u: goto block_801963C4;
-            case 0x801963D4u: goto block_801963D4;
-            case 0x801963E8u: goto block_801963E8;
-            case 0x801963ECu: goto block_801963EC;
-            case 0x8019640Cu: goto block_8019640C;
-            case 0x80196430u: goto block_80196430;
-            case 0x8019643Cu: goto block_8019643C;
-            case 0x80196444u: goto block_80196444;
-            case 0x80196458u: goto block_80196458;
-            case 0x80196498u: goto block_80196498;
-            case 0x801964C0u: goto block_801964C0;
-            case 0x801964D8u: goto block_801964D8;
-            case 0x801964ECu: goto block_801964EC;
-            case 0x80196504u: goto block_80196504;
-            case 0x80196524u: goto block_80196524;
-            case 0x80196534u: goto block_80196534;
-            case 0x80196548u: goto block_80196548;
-            case 0x80196568u: goto block_80196568;
-            case 0x801965B4u: goto block_801965B4;
-            case 0x801965CCu: goto block_801965CC;
-            case 0x801965D4u: goto block_801965D4;
-            case 0x801965F0u: goto block_801965F0;
-            case 0x801965F8u: goto block_801965F8;
-            case 0x80196610u: goto block_80196610;
-            case 0x80196618u: goto block_80196618;
-            case 0x80196640u: goto block_80196640;
-            case 0x8019665Cu: goto block_8019665C;
-            case 0x80196664u: goto block_80196664;
-            case 0x8019667Cu: goto block_8019667C;
-            case 0x80196684u: goto block_80196684;
-            case 0x801966A4u: goto block_801966A4;
-            case 0x801966ACu: goto block_801966AC;
-            case 0x801966C4u: goto block_801966C4;
-            case 0x801966CCu: goto block_801966CC;
-            case 0x801966D4u: goto block_801966D4;
-            case 0x801966D8u: goto block_801966D8;
-            case 0x801966F0u: goto block_801966F0;
-            case 0x801966F8u: goto block_801966F8;
-            case 0x80196710u: goto block_80196710;
-            case 0x80196718u: goto block_80196718;
-            case 0x80196720u: goto block_80196720;
-            case 0x80196728u: goto block_80196728;
-            case 0x8019672Cu: goto block_8019672C;
-            case 0x80196734u: goto block_80196734;
-            case 0x80196738u: goto block_80196738;
-            case 0x80196754u: goto block_80196754;
-            case 0x8019675Cu: goto block_8019675C;
-            case 0x80196774u: goto block_80196774;
-            case 0x80196798u: goto block_80196798;
-            case 0x801967C4u: goto block_801967C4;
-            case 0x801967C8u: goto block_801967C8;
-            case 0x801967E0u: goto block_801967E0;
-            case 0x801967F0u: goto block_801967F0;
-            case 0x801967F8u: goto block_801967F8;
-            case 0x80196810u: goto block_80196810;
-            case 0x80196818u: goto block_80196818;
-            case 0x80196844u: goto block_80196844;
-            case 0x80196848u: goto block_80196848;
-            case 0x80196860u: goto block_80196860;
-            case 0x80196870u: goto block_80196870;
-            case 0x80196878u: goto block_80196878;
-            case 0x80196890u: goto block_80196890;
-            case 0x80196898u: goto block_80196898;
-            case 0x801968B8u: goto block_801968B8;
-            default: break;
-        }
-    }
     /* Address: 0x80196370, Size: 1372 bytes, Blocks: 70 */
 
-block_80196370:
+  enum CD_RESPONSE_PROCESS_CPS_state st;
+  st = CD_RESPONSE_PROCESS_CPS_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+    case CD_RESPONSE_PROCESS_CPS_ENTRY:
+    case CD_RESPONSE_PROCESS_CPS_B80196370:
     if (psx_slice_block(cpu, 0x80196370u, 19u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196370u);
     psx_cyc_step(cpu, 0x20000000u);
@@ -7616,12 +8045,13 @@ block_80196370:
     s1 = zero;  /* 0x801963B8: 0x00008821 */
     if (cond_801963B4) {
         psx_check_interrupts_at(cpu, 0x801968B4u);
-        goto block_801968B4;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B801968B4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801963BCu);
     }
 
-block_801963BC:
+    st = CD_RESPONSE_PROCESS_CPS_B801963BC; break;
+    case CD_RESPONSE_PROCESS_CPS_B801963BC:
     if (psx_slice_block(cpu, 0x801963BCu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801963BCu);
     psx_cyc_step(cpu, 0x0u);
@@ -7630,9 +8060,9 @@ block_801963BC:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x801963C0: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x801963D4u);
-    goto block_801963D4;  /* j */
+    st = CD_RESPONSE_PROCESS_CPS_B801963D4; break;  /* j */
 
-block_801963C4:
+    case CD_RESPONSE_PROCESS_CPS_B801963C4:
     if (psx_slice_block(cpu, 0x801963C4u, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801963C4u);
     v0 = psx_cyc_load_byte(cpu, a0, 2, 0x10u);  /* 0x801963C4: 0x90820000 */
@@ -7645,7 +8075,8 @@ block_801963C4:
     cpu->write_byte(sp + 16, (uint8_t)v0);  /* 0x801963D0: 0xA3A20010 */
     /* fall through to block_801963D4 */
 
-block_801963D4:
+    st = CD_RESPONSE_PROCESS_CPS_B801963D4; break;
+    case CD_RESPONSE_PROCESS_CPS_B801963D4:
     if (psx_slice_block(cpu, 0x801963D4u, 5u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801963D4u);
     v0 = psx_cyc_load_byte(cpu, a0, 2, 0x10u);  /* 0x801963D4: 0x90820000 */
@@ -7660,19 +8091,21 @@ block_801963D4:
     s0 = zero;  /* 0x801963E4: 0x00008021 */
     if (cond_801963E0) {
         psx_check_interrupts_at(cpu, 0x801963C4u);
-        goto block_801963C4;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B801963C4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801963E8u);
     }
 
-block_801963E8:
+    st = CD_RESPONSE_PROCESS_CPS_B801963E8; break;
+    case CD_RESPONSE_PROCESS_CPS_B801963E8:
     if (psx_slice_block(cpu, 0x801963E8u, 1u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801963E8u);
     psx_cyc_step(cpu, 0x20000010u);
     a0 = sp + 24;  /* 0x801963E8: 0x27A40018 */
     /* fall through to block_801963EC */
 
-block_801963EC:
+    st = CD_RESPONSE_PROCESS_CPS_B801963EC; break;
+    case CD_RESPONSE_PROCESS_CPS_B801963EC:
     if (psx_slice_block(cpu, 0x801963ECu, 8u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801963ECu);
     psx_cyc_step(cpu, 0x4u);
@@ -7694,12 +8127,13 @@ block_801963EC:
     v1 = a0 + s0;  /* 0x80196408: 0x00901821 */
     if (cond_80196404) {
         psx_check_interrupts_at(cpu, 0x80196430u);
-        goto block_80196430;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196430; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x8019640Cu);
     }
 
-block_8019640C:
+    st = CD_RESPONSE_PROCESS_CPS_B8019640C; break;
+    case CD_RESPONSE_PROCESS_CPS_B8019640C:
     if (psx_slice_block(cpu, 0x8019640Cu, 9u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019640Cu);
     psx_cyc_step(cpu, 0x4u);
@@ -7723,12 +8157,13 @@ block_8019640C:
     /* nop */  /* 0x8019642C: 0x00000000 */
     if (cond_80196428) {
         psx_check_interrupts_at(cpu, 0x801963ECu);
-        goto block_801963EC;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B801963EC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196430u);
     }
 
-block_80196430:
+    st = CD_RESPONSE_PROCESS_CPS_B80196430; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196430:
     if (psx_slice_block(cpu, 0x80196430u, 3u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196430u);
     psx_cyc_step(cpu, 0x10004u);
@@ -7740,12 +8175,13 @@ block_80196430:
     v1 = s0;  /* 0x80196438: 0x02001821 */
     if (cond_80196434) {
         psx_check_interrupts_at(cpu, 0x80196458u);
-        goto block_80196458;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196458; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x8019643Cu);
     }
 
-block_8019643C:
+    st = CD_RESPONSE_PROCESS_CPS_B8019643C; break;
+    case CD_RESPONSE_PROCESS_CPS_B8019643C:
     if (psx_slice_block(cpu, 0x8019643Cu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019643Cu);
     psx_cyc_step(cpu, 0x20000010u);
@@ -7755,7 +8191,8 @@ block_8019643C:
     v0 = a0 + v1;  /* 0x80196440: 0x00831021 */
     /* fall through to block_80196444 */
 
-block_80196444:
+    st = CD_RESPONSE_PROCESS_CPS_B80196444; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196444:
     if (psx_slice_block(cpu, 0x80196444u, 5u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196444u);
     psx_cyc_step(cpu, 0x5u);
@@ -7772,12 +8209,13 @@ block_80196444:
     v0 = a0 + v1;  /* 0x80196454: 0x00831021 */
     if (cond_80196450) {
         psx_check_interrupts_at(cpu, 0x80196444u);
-        goto block_80196444;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196444; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196458u);
     }
 
-block_80196458:
+    st = CD_RESPONSE_PROCESS_CPS_B80196458; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196458:
     if (psx_slice_block(cpu, 0x80196458u, 16u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196458u);
     psx_cyc_step(cpu, 0x8u);
@@ -7815,12 +8253,13 @@ block_80196458:
     /* nop */  /* 0x80196494: 0x00000000 */
     if (cond_80196490) {
         psx_check_interrupts_at(cpu, 0x801964C0u);
-        goto block_801964C0;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B801964C0; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196498u);
     }
 
-block_80196498:
+    st = CD_RESPONSE_PROCESS_CPS_B80196498; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196498:
     if (psx_slice_block(cpu, 0x80196498u, 10u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196498u);
     psx_cyc_step(cpu, 0x4u);
@@ -7846,12 +8285,13 @@ block_80196498:
     /* nop */  /* 0x801964BC: 0x00000000 */
     if (cond_801964B8) {
         psx_check_interrupts_at(cpu, 0x80196524u);
-        goto block_80196524;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196524; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801964C0u);
     }
 
-block_801964C0:
+    st = CD_RESPONSE_PROCESS_CPS_B801964C0; break;
+    case CD_RESPONSE_PROCESS_CPS_B801964C0:
     if (psx_slice_block(cpu, 0x801964C0u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801964C0u);
     psx_cyc_step(cpu, 0x4u);
@@ -7869,12 +8309,13 @@ block_801964C0:
     /* nop */  /* 0x801964D4: 0x00000000 */
     if (cond_801964D0) {
         psx_check_interrupts_at(cpu, 0x80196504u);
-        goto block_80196504;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196504; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801964D8u);
     }
 
-block_801964D8:
+    st = CD_RESPONSE_PROCESS_CPS_B801964D8; break;
+    case CD_RESPONSE_PROCESS_CPS_B801964D8:
     if (psx_slice_block(cpu, 0x801964D8u, 5u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801964D8u);
     v0 = psx_cyc_load_byte(cpu, sp + 24, 2, 0x20000000u);  /* 0x801964D8: 0x93A20018 */
@@ -7890,12 +8331,13 @@ block_801964D8:
     /* nop */  /* 0x801964E8: 0x00000000 */
     if (cond_801964E4) {
         psx_check_interrupts_at(cpu, 0x80196504u);
-        goto block_80196504;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196504; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801964ECu);
     }
 
-block_801964EC:
+    st = CD_RESPONSE_PROCESS_CPS_B801964EC; break;
+    case CD_RESPONSE_PROCESS_CPS_B801964EC:
     if (psx_slice_block(cpu, 0x801964ECu, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801964ECu);
     psx_cyc_step(cpu, 0x4u);
@@ -7913,7 +8355,8 @@ block_801964EC:
     cpu->write_word(at + -14244, v0);  /* 0x80196500: 0xAC22C85C */
     /* fall through to block_80196504 */
 
-block_80196504:
+    st = CD_RESPONSE_PROCESS_CPS_B80196504; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196504:
     if (psx_slice_block(cpu, 0x80196504u, 8u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196504u);
     v0 = psx_cyc_load_byte(cpu, sp + 24, 2, 0x20000000u);  /* 0x80196504: 0x93A20018 */
@@ -7934,7 +8377,8 @@ block_80196504:
     cpu->write_word(at + -14248, v1);  /* 0x80196520: 0xAC23C858 */
     /* fall through to block_80196524 */
 
-block_80196524:
+    st = CD_RESPONSE_PROCESS_CPS_B80196524; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196524:
     if (psx_slice_block(cpu, 0x80196524u, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196524u);
     v1 = psx_cyc_load_byte(cpu, sp + 16, 3, 0x20000000u);  /* 0x80196524: 0x93A30010 */
@@ -7948,12 +8392,13 @@ block_80196524:
     /* nop */  /* 0x80196530: 0x00000000 */
     if (cond_8019652C) {
         psx_check_interrupts_at(cpu, 0x8019659Cu);
-        goto block_8019659C;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B8019659C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196534u);
     }
 
-block_80196534:
+    st = CD_RESPONSE_PROCESS_CPS_B80196534; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196534:
     if (psx_slice_block(cpu, 0x80196534u, 5u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196534u);
     psx_cyc_step(cpu, 0x4u);
@@ -7969,12 +8414,13 @@ block_80196534:
     /* nop */  /* 0x80196544: 0x00000000 */
     if (cond_80196540) {
         psx_check_interrupts_at(cpu, 0x8019659Cu);
-        goto block_8019659C;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B8019659C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196548u);
     }
 
-block_80196548:
+    st = CD_RESPONSE_PROCESS_CPS_B80196548; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196548:
     if (psx_slice_block(cpu, 0x80196548u, 3u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196548u);
     psx_cyc_step(cpu, 0x10u);
@@ -7988,7 +8434,7 @@ block_80196548:
     psx_check_interrupts_at(cpu, 0x8018E550u);
     cpu->pc = 0x8018E550u; return cpu->gpr[2];  /* CPS jal -> printf_forward_guest (0x8018E550) */
 
-block_80196554:
+    case CD_RESPONSE_PROCESS_CPS_B80196554:
     if (psx_slice_block(cpu, 0x80196554u, 5u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196554u);
     psx_cyc_step(cpu, 0x4u);
@@ -8004,12 +8450,13 @@ block_80196554:
     /* nop */  /* 0x80196564: 0x00000000 */
     if (cond_80196560) {
         psx_check_interrupts_at(cpu, 0x8019659Cu);
-        goto block_8019659C;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B8019659C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196568u);
     }
 
-block_80196568:
+    st = CD_RESPONSE_PROCESS_CPS_B80196568; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196568:
     if (psx_slice_block(cpu, 0x80196568u, 13u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196568u);
     psx_cyc_step(cpu, 0x4u);
@@ -8041,7 +8488,7 @@ block_80196568:
     psx_check_interrupts_at(cpu, 0x8018E550u);
     cpu->pc = 0x8018E550u; return cpu->gpr[2];  /* CPS jal -> printf_forward_guest (0x8018E550) */
 
-block_8019659C:
+    case CD_RESPONSE_PROCESS_CPS_B8019659C:
     if (psx_slice_block(cpu, 0x8019659Cu, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019659Cu);
     v0 = psx_cyc_load_byte(cpu, sp + 16, 2, 0x20000000u);  /* 0x8019659C: 0x93A20010 */
@@ -8060,12 +8507,13 @@ block_8019659C:
     v0 = v1 << 2;  /* 0x801965B0: 0x00031080 */
     if (cond_801965AC) {
         psx_check_interrupts_at(cpu, 0x80196898u);
-        goto block_80196898;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196898; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801965B4u);
     }
 
-block_801965B4:
+    st = CD_RESPONSE_PROCESS_CPS_B801965B4; break;
+    case CD_RESPONSE_PROCESS_CPS_B801965B4:
     if (psx_slice_block(cpu, 0x801965B4u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801965B4u);
     psx_cyc_step(cpu, 0x2u);
@@ -8084,7 +8532,7 @@ block_801965B4:
     psx_check_interrupts_at(cpu, jt_801965C4);
     cpu->pc = jt_801965C4; return cpu->gpr[2];  /* CPS: jr v0 */
 
-block_801965CC:
+    case CD_RESPONSE_PROCESS_CPS_B801965CC:
     if (psx_slice_block(cpu, 0x801965CCu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801965CCu);
     psx_cyc_step(cpu, 0x20001u);
@@ -8095,12 +8543,13 @@ block_801965CC:
     v0 = 5;  /* 0x801965D0: 0x24020005 */
     if (cond_801965CC) {
         psx_check_interrupts_at(cpu, 0x80196618u);
-        goto block_80196618;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196618; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801965D4u);
     }
 
-block_801965D4:
+    st = CD_RESPONSE_PROCESS_CPS_B801965D4; break;
+    case CD_RESPONSE_PROCESS_CPS_B801965D4:
     if (psx_slice_block(cpu, 0x801965D4u, 7u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801965D4u);
     psx_cyc_step(cpu, 0x8u);
@@ -8121,12 +8570,13 @@ block_801965D4:
     a1 = sp + 24;  /* 0x801965EC: 0x27A50018 */
     if (cond_801965E8) {
         psx_check_interrupts_at(cpu, 0x80196710u);
-        goto block_80196710;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196710; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801965F0u);
     }
 
-block_801965F0:
+    st = CD_RESPONSE_PROCESS_CPS_B801965F0; break;
+    case CD_RESPONSE_PROCESS_CPS_B801965F0:
     if (psx_slice_block(cpu, 0x801965F0u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801965F0u);
     psx_cyc_step(cpu, 0x11u);
@@ -8135,7 +8585,8 @@ block_801965F0:
     a2 = -1;  /* 0x801965F4: 0x2406FFFF */
     /* fall through to block_801965F8 */
 
-block_801965F8:
+    st = CD_RESPONSE_PROCESS_CPS_B801965F8; break;
+    case CD_RESPONSE_PROCESS_CPS_B801965F8:
     if (psx_slice_block(cpu, 0x801965F8u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801965F8u);
     v0 = psx_cyc_load_byte(cpu, a1, 2, 0x20u);  /* 0x801965F8: 0x90A20000 */
@@ -8153,12 +8604,13 @@ block_801965F8:
     v1++;  /* 0x8019660C: 0x24630001 */
     if (cond_80196608) {
         psx_check_interrupts_at(cpu, 0x801965F8u);
-        goto block_801965F8;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B801965F8; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196610u);
     }
 
-block_80196610:
+    st = CD_RESPONSE_PROCESS_CPS_B80196610; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196610:
     if (psx_slice_block(cpu, 0x80196610u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196610u);
     psx_cyc_step(cpu, 0x0u);
@@ -8166,9 +8618,9 @@ block_80196610:
     psx_cyc_step(cpu, 0x5u);
     v0 = 2;  /* 0x80196614: 0x24020002 */
     psx_check_interrupts_at(cpu, 0x801968B8u);
-    goto block_801968B8;  /* j */
+    st = CD_RESPONSE_PROCESS_CPS_B801968B8; break;  /* j */
 
-block_80196618:
+    case CD_RESPONSE_PROCESS_CPS_B80196618:
     if (psx_slice_block(cpu, 0x80196618u, 10u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196618u);
     psx_cyc_step(cpu, 0x4u);
@@ -8194,12 +8646,13 @@ block_80196618:
     v0 = 3;  /* 0x8019663C: 0x24020003 */
     if (cond_80196638) {
         psx_check_interrupts_at(cpu, 0x80196684u);
-        goto block_80196684;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196684; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196640u);
     }
 
-block_80196640:
+    st = CD_RESPONSE_PROCESS_CPS_B80196640; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196640:
     if (psx_slice_block(cpu, 0x80196640u, 7u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196640u);
     psx_cyc_step(cpu, 0x8u);
@@ -8220,12 +8673,13 @@ block_80196640:
     a1 = sp + 24;  /* 0x80196658: 0x27A50018 */
     if (cond_80196654) {
         psx_check_interrupts_at(cpu, 0x8019667Cu);
-        goto block_8019667C;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B8019667C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x8019665Cu);
     }
 
-block_8019665C:
+    st = CD_RESPONSE_PROCESS_CPS_B8019665C; break;
+    case CD_RESPONSE_PROCESS_CPS_B8019665C:
     if (psx_slice_block(cpu, 0x8019665Cu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019665Cu);
     psx_cyc_step(cpu, 0x11u);
@@ -8235,7 +8689,8 @@ block_8019665C:
     a2 = -1;  /* 0x80196660: 0x2406FFFF */
     /* fall through to block_80196664 */
 
-block_80196664:
+    st = CD_RESPONSE_PROCESS_CPS_B80196664; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196664:
     if (psx_slice_block(cpu, 0x80196664u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196664u);
     v0 = psx_cyc_load_byte(cpu, a1, 2, 0x20u);  /* 0x80196664: 0x90A20000 */
@@ -8253,12 +8708,13 @@ block_80196664:
     v1++;  /* 0x80196678: 0x24630001 */
     if (cond_80196674) {
         psx_check_interrupts_at(cpu, 0x80196664u);
-        goto block_80196664;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196664; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x8019667Cu);
     }
 
-block_8019667C:
+    st = CD_RESPONSE_PROCESS_CPS_B8019667C; break;
+    case CD_RESPONSE_PROCESS_CPS_B8019667C:
     if (psx_slice_block(cpu, 0x8019667Cu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019667Cu);
     psx_cyc_step(cpu, 0x0u);
@@ -8267,9 +8723,9 @@ block_8019667C:
     psx_cyc_step(cpu, 0x5u);
     v0 = 1;  /* 0x80196680: 0x24020001 */
     psx_check_interrupts_at(cpu, 0x801968B8u);
-    goto block_801968B8;  /* j */
+    st = CD_RESPONSE_PROCESS_CPS_B801968B8; break;  /* j */
 
-block_80196684:
+    case CD_RESPONSE_PROCESS_CPS_B80196684:
     if (psx_slice_block(cpu, 0x80196684u, 8u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196684u);
     psx_cyc_step(cpu, 0x8u);
@@ -8293,12 +8749,13 @@ block_80196684:
     a1 = sp + 24;  /* 0x801966A0: 0x27A50018 */
     if (cond_8019669C) {
         psx_check_interrupts_at(cpu, 0x80196710u);
-        goto block_80196710;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196710; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801966A4u);
     }
 
-block_801966A4:
+    st = CD_RESPONSE_PROCESS_CPS_B801966A4; break;
+    case CD_RESPONSE_PROCESS_CPS_B801966A4:
     if (psx_slice_block(cpu, 0x801966A4u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801966A4u);
     psx_cyc_step(cpu, 0x11u);
@@ -8307,7 +8764,8 @@ block_801966A4:
     a2 = -1;  /* 0x801966A8: 0x2406FFFF */
     /* fall through to block_801966AC */
 
-block_801966AC:
+    st = CD_RESPONSE_PROCESS_CPS_B801966AC; break;
+    case CD_RESPONSE_PROCESS_CPS_B801966AC:
     if (psx_slice_block(cpu, 0x801966ACu, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801966ACu);
     v0 = psx_cyc_load_byte(cpu, a1, 2, 0x20u);  /* 0x801966AC: 0x90A20000 */
@@ -8326,12 +8784,13 @@ block_801966AC:
     v1++;  /* 0x801966C0: 0x24630001 */
     if (cond_801966BC) {
         psx_check_interrupts_at(cpu, 0x801966ACu);
-        goto block_801966AC;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B801966AC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801966C4u);
     }
 
-block_801966C4:
+    st = CD_RESPONSE_PROCESS_CPS_B801966C4; break;
+    case CD_RESPONSE_PROCESS_CPS_B801966C4:
     if (psx_slice_block(cpu, 0x801966C4u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801966C4u);
     psx_cyc_step(cpu, 0x0u);
@@ -8339,9 +8798,9 @@ block_801966C4:
     psx_cyc_step(cpu, 0x5u);
     v0 = 2;  /* 0x801966C8: 0x24020002 */
     psx_check_interrupts_at(cpu, 0x801968B8u);
-    goto block_801968B8;  /* j */
+    st = CD_RESPONSE_PROCESS_CPS_B801968B8; break;  /* j */
 
-block_801966CC:
+    case CD_RESPONSE_PROCESS_CPS_B801966CC:
     if (psx_slice_block(cpu, 0x801966CCu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801966CCu);
     psx_cyc_step(cpu, 0x20001u);
@@ -8352,19 +8811,21 @@ block_801966CC:
     v0 = 2;  /* 0x801966D0: 0x24020002 */
     if (cond_801966CC) {
         psx_check_interrupts_at(cpu, 0x801966D8u);
-        goto block_801966D8;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B801966D8; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801966D4u);
     }
 
-block_801966D4:
+    st = CD_RESPONSE_PROCESS_CPS_B801966D4; break;
+    case CD_RESPONSE_PROCESS_CPS_B801966D4:
     if (psx_slice_block(cpu, 0x801966D4u, 1u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801966D4u);
     psx_cyc_step(cpu, 0x5u);
     v0 = 5;  /* 0x801966D4: 0x24020005 */
     /* fall through to block_801966D8 */
 
-block_801966D8:
+    st = CD_RESPONSE_PROCESS_CPS_B801966D8; break;
+    case CD_RESPONSE_PROCESS_CPS_B801966D8:
     if (psx_slice_block(cpu, 0x801966D8u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801966D8u);
     psx_cyc_step(cpu, 0x2u);
@@ -8383,12 +8844,13 @@ block_801966D8:
     a1 = sp + 24;  /* 0x801966EC: 0x27A50018 */
     if (cond_801966E8) {
         psx_check_interrupts_at(cpu, 0x80196710u);
-        goto block_80196710;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196710; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801966F0u);
     }
 
-block_801966F0:
+    st = CD_RESPONSE_PROCESS_CPS_B801966F0; break;
+    case CD_RESPONSE_PROCESS_CPS_B801966F0:
     if (psx_slice_block(cpu, 0x801966F0u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801966F0u);
     psx_cyc_step(cpu, 0x11u);
@@ -8397,7 +8859,8 @@ block_801966F0:
     a2 = -1;  /* 0x801966F4: 0x2406FFFF */
     /* fall through to block_801966F8 */
 
-block_801966F8:
+    st = CD_RESPONSE_PROCESS_CPS_B801966F8; break;
+    case CD_RESPONSE_PROCESS_CPS_B801966F8:
     if (psx_slice_block(cpu, 0x801966F8u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801966F8u);
     v0 = psx_cyc_load_byte(cpu, a1, 2, 0x20u);  /* 0x801966F8: 0x90A20000 */
@@ -8415,12 +8878,13 @@ block_801966F8:
     v1++;  /* 0x8019670C: 0x24630001 */
     if (cond_80196708) {
         psx_check_interrupts_at(cpu, 0x801966F8u);
-        goto block_801966F8;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B801966F8; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196710u);
     }
 
-block_80196710:
+    st = CD_RESPONSE_PROCESS_CPS_B80196710; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196710:
     if (psx_slice_block(cpu, 0x80196710u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196710u);
     psx_cyc_step(cpu, 0x0u);
@@ -8428,9 +8892,9 @@ block_80196710:
     psx_cyc_step(cpu, 0x5u);
     v0 = 2;  /* 0x80196714: 0x24020002 */
     psx_check_interrupts_at(cpu, 0x801968B8u);
-    goto block_801968B8;  /* j */
+    st = CD_RESPONSE_PROCESS_CPS_B801968B8; break;  /* j */
 
-block_80196718:
+    case CD_RESPONSE_PROCESS_CPS_B80196718:
     if (psx_slice_block(cpu, 0x80196718u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196718u);
     psx_cyc_step(cpu, 0x20001u);
@@ -8440,12 +8904,13 @@ block_80196718:
     v0 = 1;  /* 0x8019671C: 0x24020001 */
     if (cond_80196718) {
         psx_check_interrupts_at(cpu, 0x8019672Cu);
-        goto block_8019672C;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B8019672C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196720u);
     }
 
-block_80196720:
+    st = CD_RESPONSE_PROCESS_CPS_B80196720; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196720:
     if (psx_slice_block(cpu, 0x80196720u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196720u);
     psx_cyc_step(cpu, 0x10004u);
@@ -8455,19 +8920,21 @@ block_80196720:
     /* nop */  /* 0x80196724: 0x00000000 */
     if (cond_80196720) {
         psx_check_interrupts_at(cpu, 0x8019672Cu);
-        goto block_8019672C;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B8019672C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196728u);
     }
 
-block_80196728:
+    st = CD_RESPONSE_PROCESS_CPS_B80196728; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196728:
     if (psx_slice_block(cpu, 0x80196728u, 1u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196728u);
     psx_cyc_step(cpu, 0x20001u);
     s1 = zero;  /* 0x80196728: 0x00008821 */
     /* fall through to block_8019672C */
 
-block_8019672C:
+    st = CD_RESPONSE_PROCESS_CPS_B8019672C; break;
+    case CD_RESPONSE_PROCESS_CPS_B8019672C:
     if (psx_slice_block(cpu, 0x8019672Cu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019672Cu);
     psx_cyc_step(cpu, 0x20001u);
@@ -8478,19 +8945,21 @@ block_8019672C:
     v1 = 1;  /* 0x80196730: 0x24030001 */
     if (cond_8019672C) {
         psx_check_interrupts_at(cpu, 0x80196738u);
-        goto block_80196738;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196738; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196734u);
     }
 
-block_80196734:
+    st = CD_RESPONSE_PROCESS_CPS_B80196734; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196734:
     if (psx_slice_block(cpu, 0x80196734u, 1u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196734u);
     psx_cyc_step(cpu, 0x9u);
     v1 = 5;  /* 0x80196734: 0x24030005 */
     /* fall through to block_80196738 */
 
-block_80196738:
+    st = CD_RESPONSE_PROCESS_CPS_B80196738; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196738:
     if (psx_slice_block(cpu, 0x80196738u, 7u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196738u);
     psx_cyc_step(cpu, 0x4u);
@@ -8512,12 +8981,13 @@ block_80196738:
     a1 = sp + 24;  /* 0x80196750: 0x27A50018 */
     if (cond_8019674C) {
         psx_check_interrupts_at(cpu, 0x80196774u);
-        goto block_80196774;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196774; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196754u);
     }
 
-block_80196754:
+    st = CD_RESPONSE_PROCESS_CPS_B80196754; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196754:
     if (psx_slice_block(cpu, 0x80196754u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196754u);
     psx_cyc_step(cpu, 0x11u);
@@ -8526,7 +8996,8 @@ block_80196754:
     a2 = -1;  /* 0x80196758: 0x2406FFFF */
     /* fall through to block_8019675C */
 
-block_8019675C:
+    st = CD_RESPONSE_PROCESS_CPS_B8019675C; break;
+    case CD_RESPONSE_PROCESS_CPS_B8019675C:
     if (psx_slice_block(cpu, 0x8019675Cu, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019675Cu);
     v0 = psx_cyc_load_byte(cpu, a1, 2, 0x20u);  /* 0x8019675C: 0x90A20000 */
@@ -8545,12 +9016,13 @@ block_8019675C:
     v1++;  /* 0x80196770: 0x24630001 */
     if (cond_8019676C) {
         psx_check_interrupts_at(cpu, 0x8019675Cu);
-        goto block_8019675C;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B8019675C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196774u);
     }
 
-block_80196774:
+    st = CD_RESPONSE_PROCESS_CPS_B80196774; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196774:
     if (psx_slice_block(cpu, 0x80196774u, 9u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196774u);
     psx_cyc_step(cpu, 0x4u);
@@ -8572,9 +9044,9 @@ block_80196774:
     psx_cyc_step(cpu, 0x9u);
     cpu->write_byte(v1, (uint8_t)zero);  /* 0x80196794: 0xA0600000 */
     psx_check_interrupts_at(cpu, 0x801968B8u);
-    goto block_801968B8;  /* j */
+    st = CD_RESPONSE_PROCESS_CPS_B801968B8; break;  /* j */
 
-block_80196798:
+    case CD_RESPONSE_PROCESS_CPS_B80196798:
     if (psx_slice_block(cpu, 0x80196798u, 11u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196798u);
     psx_cyc_step(cpu, 0x10u);
@@ -8604,19 +9076,21 @@ block_80196798:
     v1 = 7;  /* 0x801967C0: 0x24030007 */
     if (cond_801967BC) {
         psx_check_interrupts_at(cpu, 0x801967E0u);
-        goto block_801967E0;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B801967E0; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801967C4u);
     }
 
-block_801967C4:
+    st = CD_RESPONSE_PROCESS_CPS_B801967C4; break;
+    case CD_RESPONSE_PROCESS_CPS_B801967C4:
     if (psx_slice_block(cpu, 0x801967C4u, 1u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801967C4u);
     psx_cyc_step(cpu, 0x41u);
     a2 = -1;  /* 0x801967C4: 0x2406FFFF */
     /* fall through to block_801967C8 */
 
-block_801967C8:
+    st = CD_RESPONSE_PROCESS_CPS_B801967C8; break;
+    case CD_RESPONSE_PROCESS_CPS_B801967C8:
     if (psx_slice_block(cpu, 0x801967C8u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801967C8u);
     v0 = psx_cyc_load_byte(cpu, a1, 2, 0x20u);  /* 0x801967C8: 0x90A20000 */
@@ -8634,12 +9108,13 @@ block_801967C8:
     a0++;  /* 0x801967DC: 0x24840001 */
     if (cond_801967D8) {
         psx_check_interrupts_at(cpu, 0x801967C8u);
-        goto block_801967C8;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B801967C8; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801967E0u);
     }
 
-block_801967E0:
+    st = CD_RESPONSE_PROCESS_CPS_B801967E0; break;
+    case CD_RESPONSE_PROCESS_CPS_B801967E0:
     if (psx_slice_block(cpu, 0x801967E0u, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801967E0u);
     psx_cyc_step(cpu, 0x8u);
@@ -8653,12 +9128,13 @@ block_801967E0:
     a1 = sp + 24;  /* 0x801967EC: 0x27A50018 */
     if (cond_801967E8) {
         psx_check_interrupts_at(cpu, 0x80196810u);
-        goto block_80196810;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196810; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801967F0u);
     }
 
-block_801967F0:
+    st = CD_RESPONSE_PROCESS_CPS_B801967F0; break;
+    case CD_RESPONSE_PROCESS_CPS_B801967F0:
     if (psx_slice_block(cpu, 0x801967F0u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801967F0u);
     psx_cyc_step(cpu, 0x11u);
@@ -8667,7 +9143,8 @@ block_801967F0:
     a2 = -1;  /* 0x801967F4: 0x2406FFFF */
     /* fall through to block_801967F8 */
 
-block_801967F8:
+    st = CD_RESPONSE_PROCESS_CPS_B801967F8; break;
+    case CD_RESPONSE_PROCESS_CPS_B801967F8:
     if (psx_slice_block(cpu, 0x801967F8u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801967F8u);
     v0 = psx_cyc_load_byte(cpu, a1, 2, 0x20u);  /* 0x801967F8: 0x90A20000 */
@@ -8685,12 +9162,13 @@ block_801967F8:
     v1++;  /* 0x8019680C: 0x24630001 */
     if (cond_80196808) {
         psx_check_interrupts_at(cpu, 0x801967F8u);
-        goto block_801967F8;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B801967F8; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196810u);
     }
 
-block_80196810:
+    st = CD_RESPONSE_PROCESS_CPS_B80196810; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196810:
     if (psx_slice_block(cpu, 0x80196810u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196810u);
     psx_cyc_step(cpu, 0x0u);
@@ -8698,9 +9176,9 @@ block_80196810:
     psx_cyc_step(cpu, 0x5u);
     v0 = 4;  /* 0x80196814: 0x24020004 */
     psx_check_interrupts_at(cpu, 0x801968B8u);
-    goto block_801968B8;  /* j */
+    st = CD_RESPONSE_PROCESS_CPS_B801968B8; break;  /* j */
 
-block_80196818:
+    case CD_RESPONSE_PROCESS_CPS_B80196818:
     if (psx_slice_block(cpu, 0x80196818u, 11u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196818u);
     psx_cyc_step(cpu, 0x10u);
@@ -8730,19 +9208,21 @@ block_80196818:
     v1 = 7;  /* 0x80196840: 0x24030007 */
     if (cond_8019683C) {
         psx_check_interrupts_at(cpu, 0x80196860u);
-        goto block_80196860;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196860; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196844u);
     }
 
-block_80196844:
+    st = CD_RESPONSE_PROCESS_CPS_B80196844; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196844:
     if (psx_slice_block(cpu, 0x80196844u, 1u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196844u);
     psx_cyc_step(cpu, 0x41u);
     a2 = -1;  /* 0x80196844: 0x2406FFFF */
     /* fall through to block_80196848 */
 
-block_80196848:
+    st = CD_RESPONSE_PROCESS_CPS_B80196848; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196848:
     if (psx_slice_block(cpu, 0x80196848u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196848u);
     v0 = psx_cyc_load_byte(cpu, a1, 2, 0x20u);  /* 0x80196848: 0x90A20000 */
@@ -8760,12 +9240,13 @@ block_80196848:
     a0++;  /* 0x8019685C: 0x24840001 */
     if (cond_80196858) {
         psx_check_interrupts_at(cpu, 0x80196848u);
-        goto block_80196848;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196848; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196860u);
     }
 
-block_80196860:
+    st = CD_RESPONSE_PROCESS_CPS_B80196860; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196860:
     if (psx_slice_block(cpu, 0x80196860u, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196860u);
     psx_cyc_step(cpu, 0x8u);
@@ -8779,12 +9260,13 @@ block_80196860:
     a1 = sp + 24;  /* 0x8019686C: 0x27A50018 */
     if (cond_80196868) {
         psx_check_interrupts_at(cpu, 0x80196890u);
-        goto block_80196890;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196890; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196870u);
     }
 
-block_80196870:
+    st = CD_RESPONSE_PROCESS_CPS_B80196870; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196870:
     if (psx_slice_block(cpu, 0x80196870u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196870u);
     psx_cyc_step(cpu, 0x11u);
@@ -8793,7 +9275,8 @@ block_80196870:
     a2 = -1;  /* 0x80196874: 0x2406FFFF */
     /* fall through to block_80196878 */
 
-block_80196878:
+    st = CD_RESPONSE_PROCESS_CPS_B80196878; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196878:
     if (psx_slice_block(cpu, 0x80196878u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196878u);
     v0 = psx_cyc_load_byte(cpu, a1, 2, 0x20u);  /* 0x80196878: 0x90A20000 */
@@ -8811,12 +9294,13 @@ block_80196878:
     v1++;  /* 0x8019688C: 0x24630001 */
     if (cond_80196888) {
         psx_check_interrupts_at(cpu, 0x80196878u);
-        goto block_80196878;  /* taken */
+        st = CD_RESPONSE_PROCESS_CPS_B80196878; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196890u);
     }
 
-block_80196890:
+    st = CD_RESPONSE_PROCESS_CPS_B80196890; break;
+    case CD_RESPONSE_PROCESS_CPS_B80196890:
     if (psx_slice_block(cpu, 0x80196890u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196890u);
     psx_cyc_step(cpu, 0x0u);
@@ -8824,9 +9308,9 @@ block_80196890:
     psx_cyc_step(cpu, 0x5u);
     v0 = 6;  /* 0x80196894: 0x24020006 */
     psx_check_interrupts_at(cpu, 0x801968B8u);
-    goto block_801968B8;  /* j */
+    st = CD_RESPONSE_PROCESS_CPS_B801968B8; break;  /* j */
 
-block_80196898:
+    case CD_RESPONSE_PROCESS_CPS_B80196898:
     if (psx_slice_block(cpu, 0x80196898u, 3u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196898u);
     psx_cyc_step(cpu, 0x10u);
@@ -8840,7 +9324,7 @@ block_80196898:
     psx_check_interrupts_at(cpu, 0x80197AD0u);
     cpu->pc = 0x80197AD0u; return cpu->gpr[2];  /* CPS jal -> cd_str_print (0x80197AD0) */
 
-block_801968A4:
+    case CD_RESPONSE_PROCESS_CPS_B801968A4:
     if (psx_slice_block(cpu, 0x801968A4u, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801968A4u);
     a1 = psx_cyc_load_byte(cpu, sp + 16, 5, 0x20000000u);  /* 0x801968A4: 0x93A50010 */
@@ -8855,14 +9339,15 @@ block_801968A4:
     psx_check_interrupts_at(cpu, 0x8018E550u);
     cpu->pc = 0x8018E550u; return cpu->gpr[2];  /* CPS jal -> printf_forward_guest (0x8018E550) */
 
-block_801968B4:
+    case CD_RESPONSE_PROCESS_CPS_B801968B4:
     if (psx_slice_block(cpu, 0x801968B4u, 1u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801968B4u);
     psx_cyc_step(cpu, 0x5u);
     v0 = zero;  /* 0x801968B4: 0x00001021 */
     /* fall through to block_801968B8 */
 
-block_801968B8:
+    st = CD_RESPONSE_PROCESS_CPS_B801968B8; break;
+    case CD_RESPONSE_PROCESS_CPS_B801968B8:
     if (psx_slice_block(cpu, 0x801968B8u, 5u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801968B8u);
     ra = psx_cyc_load_word(cpu, sp + 40, 31, 0x20000000u);  /* 0x801968B8: 0x8FBF0028 */
@@ -8876,6 +9361,8 @@ block_801968B8:
     sp += 48;  /* 0x801968C8: 0x27BD0030 */
     psx_check_interrupts_at(cpu, jt_801968C4);
     cpu->pc = jt_801968C4; return cpu->gpr[2];  /* CPS: jr $ra */
+    }
+  }
 }
 
 
@@ -8888,72 +9375,136 @@ block_801968B8:
  * resume-switch contract preserved. 53 CPS continuation addrs
  * registered in clean_cps.map. */
 
+enum CD_CMD_ISSUE_CPS_state {
+  CD_CMD_ISSUE_CPS_ENTRY = 0,   /* 0x80196E14 — fresh dispatch entry / default */
+  CD_CMD_ISSUE_CPS_B80196E14,
+  CD_CMD_ISSUE_CPS_B80196E58,
+  CD_CMD_ISSUE_CPS_B80196E78,
+  CD_CMD_ISSUE_CPS_B80196E98,
+  CD_CMD_ISSUE_CPS_B80196EA0,
+  CD_CMD_ISSUE_CPS_B80196EB4,
+  CD_CMD_ISSUE_CPS_B80196ECC,
+  CD_CMD_ISSUE_CPS_B80196ED4,
+  CD_CMD_ISSUE_CPS_B80196EDC,
+  CD_CMD_ISSUE_CPS_B80196EEC,
+  CD_CMD_ISSUE_CPS_B80196EF4,
+  CD_CMD_ISSUE_CPS_B80196F14,
+  CD_CMD_ISSUE_CPS_B80196F1C,
+  CD_CMD_ISSUE_CPS_B80196F24,
+  CD_CMD_ISSUE_CPS_B80196F30,
+  CD_CMD_ISSUE_CPS_B80196F58,
+  CD_CMD_ISSUE_CPS_B80196F5C,
+  CD_CMD_ISSUE_CPS_B80196F84,
+  CD_CMD_ISSUE_CPS_B80196F8C,
+  CD_CMD_ISSUE_CPS_B80196FB4,
+  CD_CMD_ISSUE_CPS_B80196FD0,
+  CD_CMD_ISSUE_CPS_B80196FD8,
+  CD_CMD_ISSUE_CPS_B80197010,
+  CD_CMD_ISSUE_CPS_B80197028,
+  CD_CMD_ISSUE_CPS_B80197030,
+  CD_CMD_ISSUE_CPS_B80197048,
+  CD_CMD_ISSUE_CPS_B80197074,
+  CD_CMD_ISSUE_CPS_B80197080,
+  CD_CMD_ISSUE_CPS_B801970CC,
+  CD_CMD_ISSUE_CPS_B801970D4,
+  CD_CMD_ISSUE_CPS_B801970DC,
+  CD_CMD_ISSUE_CPS_B801970E0,
+  CD_CMD_ISSUE_CPS_B801970E8,
+  CD_CMD_ISSUE_CPS_B801970F0,
+  CD_CMD_ISSUE_CPS_B801970F8,
+  CD_CMD_ISSUE_CPS_B80197110,
+  CD_CMD_ISSUE_CPS_B80197118,
+  CD_CMD_ISSUE_CPS_B80197124,
+  CD_CMD_ISSUE_CPS_B8019712C,
+  CD_CMD_ISSUE_CPS_B80197140,
+  CD_CMD_ISSUE_CPS_B80197150,
+  CD_CMD_ISSUE_CPS_B80197154,
+  CD_CMD_ISSUE_CPS_B8019715C,
+  CD_CMD_ISSUE_CPS_B80197170,
+  CD_CMD_ISSUE_CPS_B80197180,
+  CD_CMD_ISSUE_CPS_B80197188,
+  CD_CMD_ISSUE_CPS_B80197198,
+  CD_CMD_ISSUE_CPS_B801971A8,
+  CD_CMD_ISSUE_CPS_B801971B8,
+  CD_CMD_ISSUE_CPS_B801971BC,
+  CD_CMD_ISSUE_CPS_B801971D4,
+  CD_CMD_ISSUE_CPS_B801971F0,
+  CD_CMD_ISSUE_CPS_B801971F8,
+};
+
+static enum CD_CMD_ISSUE_CPS_state CD_CMD_ISSUE_CPS_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80196E78u: return CD_CMD_ISSUE_CPS_B80196E78;
+  case 0x80196ECCu: return CD_CMD_ISSUE_CPS_B80196ECC;
+  case 0x80196EDCu: return CD_CMD_ISSUE_CPS_B80196EDC;
+  case 0x80196FD8u: return CD_CMD_ISSUE_CPS_B80196FD8;
+  case 0x80197030u: return CD_CMD_ISSUE_CPS_B80197030;
+  case 0x80197080u: return CD_CMD_ISSUE_CPS_B80197080;
+  case 0x801970CCu: return CD_CMD_ISSUE_CPS_B801970CC;
+  case 0x801970D4u: return CD_CMD_ISSUE_CPS_B801970D4;
+  case 0x801970F0u: return CD_CMD_ISSUE_CPS_B801970F0;
+  case 0x80197118u: return CD_CMD_ISSUE_CPS_B80197118;
+  case 0x80197150u: return CD_CMD_ISSUE_CPS_B80197150;
+  case 0x80197180u: return CD_CMD_ISSUE_CPS_B80197180;
+  case 0x80196E58u: return CD_CMD_ISSUE_CPS_B80196E58;
+  case 0x80196E98u: return CD_CMD_ISSUE_CPS_B80196E98;
+  case 0x80196EA0u: return CD_CMD_ISSUE_CPS_B80196EA0;
+  case 0x80196EB4u: return CD_CMD_ISSUE_CPS_B80196EB4;
+  case 0x80196ED4u: return CD_CMD_ISSUE_CPS_B80196ED4;
+  case 0x80196EECu: return CD_CMD_ISSUE_CPS_B80196EEC;
+  case 0x80196EF4u: return CD_CMD_ISSUE_CPS_B80196EF4;
+  case 0x80196F14u: return CD_CMD_ISSUE_CPS_B80196F14;
+  case 0x80196F1Cu: return CD_CMD_ISSUE_CPS_B80196F1C;
+  case 0x80196F24u: return CD_CMD_ISSUE_CPS_B80196F24;
+  case 0x80196F30u: return CD_CMD_ISSUE_CPS_B80196F30;
+  case 0x80196F58u: return CD_CMD_ISSUE_CPS_B80196F58;
+  case 0x80196F5Cu: return CD_CMD_ISSUE_CPS_B80196F5C;
+  case 0x80196F84u: return CD_CMD_ISSUE_CPS_B80196F84;
+  case 0x80196F8Cu: return CD_CMD_ISSUE_CPS_B80196F8C;
+  case 0x80196FB4u: return CD_CMD_ISSUE_CPS_B80196FB4;
+  case 0x80196FD0u: return CD_CMD_ISSUE_CPS_B80196FD0;
+  case 0x80197010u: return CD_CMD_ISSUE_CPS_B80197010;
+  case 0x80197028u: return CD_CMD_ISSUE_CPS_B80197028;
+  case 0x80197048u: return CD_CMD_ISSUE_CPS_B80197048;
+  case 0x80197074u: return CD_CMD_ISSUE_CPS_B80197074;
+  case 0x801970DCu: return CD_CMD_ISSUE_CPS_B801970DC;
+  case 0x801970E0u: return CD_CMD_ISSUE_CPS_B801970E0;
+  case 0x801970E8u: return CD_CMD_ISSUE_CPS_B801970E8;
+  case 0x801970F8u: return CD_CMD_ISSUE_CPS_B801970F8;
+  case 0x80197110u: return CD_CMD_ISSUE_CPS_B80197110;
+  case 0x80197124u: return CD_CMD_ISSUE_CPS_B80197124;
+  case 0x8019712Cu: return CD_CMD_ISSUE_CPS_B8019712C;
+  case 0x80197140u: return CD_CMD_ISSUE_CPS_B80197140;
+  case 0x80197154u: return CD_CMD_ISSUE_CPS_B80197154;
+  case 0x8019715Cu: return CD_CMD_ISSUE_CPS_B8019715C;
+  case 0x80197170u: return CD_CMD_ISSUE_CPS_B80197170;
+  case 0x80197188u: return CD_CMD_ISSUE_CPS_B80197188;
+  case 0x80197198u: return CD_CMD_ISSUE_CPS_B80197198;
+  case 0x801971A8u: return CD_CMD_ISSUE_CPS_B801971A8;
+  case 0x801971B8u: return CD_CMD_ISSUE_CPS_B801971B8;
+  case 0x801971BCu: return CD_CMD_ISSUE_CPS_B801971BC;
+  case 0x801971D4u: return CD_CMD_ISSUE_CPS_B801971D4;
+  case 0x801971F0u: return CD_CMD_ISSUE_CPS_B801971F0;
+  case 0x801971F8u: return CD_CMD_ISSUE_CPS_B801971F8;
+  default: return CD_CMD_ISSUE_CPS_ENTRY;
+  }
+}
+
 uint32_t cd_cmd_issue_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80196E78u: goto block_80196E78;
-            case 0x80196ECCu: goto block_80196ECC;
-            case 0x80196EDCu: goto block_80196EDC;
-            case 0x80196FD8u: goto block_80196FD8;
-            case 0x80197030u: goto block_80197030;
-            case 0x80197080u: goto block_80197080;
-            case 0x801970CCu: goto block_801970CC;
-            case 0x801970D4u: goto block_801970D4;
-            case 0x801970F0u: goto block_801970F0;
-            case 0x80197118u: goto block_80197118;
-            case 0x80197150u: goto block_80197150;
-            case 0x80197180u: goto block_80197180;
-            case 0x80196E58u: goto block_80196E58;
-            case 0x80196E98u: goto block_80196E98;
-            case 0x80196EA0u: goto block_80196EA0;
-            case 0x80196EB4u: goto block_80196EB4;
-            case 0x80196ED4u: goto block_80196ED4;
-            case 0x80196EECu: goto block_80196EEC;
-            case 0x80196EF4u: goto block_80196EF4;
-            case 0x80196F14u: goto block_80196F14;
-            case 0x80196F1Cu: goto block_80196F1C;
-            case 0x80196F24u: goto block_80196F24;
-            case 0x80196F30u: goto block_80196F30;
-            case 0x80196F58u: goto block_80196F58;
-            case 0x80196F5Cu: goto block_80196F5C;
-            case 0x80196F84u: goto block_80196F84;
-            case 0x80196F8Cu: goto block_80196F8C;
-            case 0x80196FB4u: goto block_80196FB4;
-            case 0x80196FD0u: goto block_80196FD0;
-            case 0x80197010u: goto block_80197010;
-            case 0x80197028u: goto block_80197028;
-            case 0x80197048u: goto block_80197048;
-            case 0x80197074u: goto block_80197074;
-            case 0x801970DCu: goto block_801970DC;
-            case 0x801970E0u: goto block_801970E0;
-            case 0x801970E8u: goto block_801970E8;
-            case 0x801970F8u: goto block_801970F8;
-            case 0x80197110u: goto block_80197110;
-            case 0x80197124u: goto block_80197124;
-            case 0x8019712Cu: goto block_8019712C;
-            case 0x80197140u: goto block_80197140;
-            case 0x80197154u: goto block_80197154;
-            case 0x8019715Cu: goto block_8019715C;
-            case 0x80197170u: goto block_80197170;
-            case 0x80197188u: goto block_80197188;
-            case 0x80197198u: goto block_80197198;
-            case 0x801971A8u: goto block_801971A8;
-            case 0x801971B8u: goto block_801971B8;
-            case 0x801971BCu: goto block_801971BC;
-            case 0x801971D4u: goto block_801971D4;
-            case 0x801971F0u: goto block_801971F0;
-            case 0x801971F8u: goto block_801971F8;
-            default: break;
-        }
-    }
     /* Address: 0x80196E14, Size: 1036 bytes, Blocks: 53 */
 
-block_80196E14:
+  enum CD_CMD_ISSUE_CPS_state st;
+  st = CD_CMD_ISSUE_CPS_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+    case CD_CMD_ISSUE_CPS_ENTRY:
+    case CD_CMD_ISSUE_CPS_B80196E14:
     if (psx_slice_block(cpu, 0x80196E14u, 17u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196E14u);
     psx_cyc_step(cpu, 0x4u);
@@ -8996,12 +9547,13 @@ block_80196E14:
     cpu->write_word(sp + 36, s3);  /* 0x80196E54: 0xAFB30024 */
     if (cond_80196E50) {
         psx_check_interrupts_at(cpu, 0x80196E78u);
-        goto block_80196E78;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80196E78; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196E58u);
     }
 
-block_80196E58:
+    st = CD_CMD_ISSUE_CPS_B80196E58; break;
+    case CD_CMD_ISSUE_CPS_B80196E58:
     if (psx_slice_block(cpu, 0x80196E58u, 8u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196E58u);
     psx_cyc_step(cpu, 0x20004u);
@@ -9025,7 +9577,7 @@ block_80196E58:
     psx_check_interrupts_at(cpu, 0x8018E550u);
     cpu->pc = 0x8018E550u; return cpu->gpr[2];  /* CPS jal -> printf_forward_guest (0x8018E550) */
 
-block_80196E78:
+    case CD_CMD_ISSUE_CPS_B80196E78:
     if (psx_slice_block(cpu, 0x80196E78u, 8u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196E78u);
     psx_cyc_step(cpu, 0x20004u);
@@ -9048,12 +9600,13 @@ block_80196E78:
     a0 = zero;  /* 0x80196E94: 0x00002021 */
     if (cond_80196E90) {
         psx_check_interrupts_at(cpu, 0x80196ED4u);
-        goto block_80196ED4;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80196ED4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196E98u);
     }
 
-block_80196E98:
+    st = CD_CMD_ISSUE_CPS_B80196E98; break;
+    case CD_CMD_ISSUE_CPS_B80196E98:
     if (psx_slice_block(cpu, 0x80196E98u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196E98u);
     psx_cyc_step(cpu, 0x10001u);
@@ -9063,12 +9616,13 @@ block_80196E98:
     /* nop */  /* 0x80196E9C: 0x00000000 */
     if (cond_80196E98) {
         psx_check_interrupts_at(cpu, 0x80196ED4u);
-        goto block_80196ED4;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80196ED4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196EA0u);
     }
 
-block_80196EA0:
+    st = CD_CMD_ISSUE_CPS_B80196EA0; break;
+    case CD_CMD_ISSUE_CPS_B80196EA0:
     if (psx_slice_block(cpu, 0x80196EA0u, 5u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196EA0u);
     psx_cyc_step(cpu, 0x4u);
@@ -9084,12 +9638,13 @@ block_80196EA0:
     v0 = -2;  /* 0x80196EB0: 0x2402FFFE */
     if (cond_80196EAC) {
         psx_check_interrupts_at(cpu, 0x801971F8u);
-        goto block_801971F8;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B801971F8; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196EB4u);
     }
 
-block_80196EB4:
+    st = CD_CMD_ISSUE_CPS_B80196EB4; break;
+    case CD_CMD_ISSUE_CPS_B80196EB4:
     if (psx_slice_block(cpu, 0x80196EB4u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196EB4u);
     psx_cyc_step(cpu, 0x20u);
@@ -9108,7 +9663,7 @@ block_80196EB4:
     psx_check_interrupts_at(cpu, 0x8018E550u);
     cpu->pc = 0x8018E550u; return cpu->gpr[2];  /* CPS jal -> printf_forward_guest (0x8018E550) */
 
-block_80196ECC:
+    case CD_CMD_ISSUE_CPS_B80196ECC:
     if (psx_slice_block(cpu, 0x80196ECCu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196ECCu);
     psx_cyc_step(cpu, 0x0u);
@@ -9117,9 +9672,9 @@ block_80196ECC:
     psx_cyc_step(cpu, 0x5u);
     v0 = -2;  /* 0x80196ED0: 0x2402FFFE */
     psx_check_interrupts_at(cpu, 0x801971F8u);
-    goto block_801971F8;  /* j */
+    st = CD_CMD_ISSUE_CPS_B801971F8; break;  /* j */
 
-block_80196ED4:
+    case CD_CMD_ISSUE_CPS_B80196ED4:
     if (psx_slice_block(cpu, 0x80196ED4u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196ED4u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -9130,7 +9685,7 @@ block_80196ED4:
     psx_check_interrupts_at(cpu, 0x801968CCu);
     cpu->pc = 0x801968CCu; return cpu->gpr[2];  /* CPS jal -> cpst_801968cc */
 
-block_80196EDC:
+    case CD_CMD_ISSUE_CPS_B80196EDC:
     if (psx_slice_block(cpu, 0x80196EDCu, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196EDCu);
     psx_cyc_step(cpu, 0x20008u);
@@ -9145,12 +9700,13 @@ block_80196EDC:
     v0 = 14;  /* 0x80196EE8: 0x2402000E */
     if (cond_80196EE4) {
         psx_check_interrupts_at(cpu, 0x80196F1Cu);
-        goto block_80196F1C;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80196F1C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196EECu);
     }
 
-block_80196EEC:
+    st = CD_CMD_ISSUE_CPS_B80196EEC; break;
+    case CD_CMD_ISSUE_CPS_B80196EEC:
     if (psx_slice_block(cpu, 0x80196EECu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196EECu);
     psx_cyc_step(cpu, 0x11u);
@@ -9160,7 +9716,8 @@ block_80196EEC:
     v0 = s0 + a0;  /* 0x80196EF0: 0x02041021 */
     /* fall through to block_80196EF4 */
 
-block_80196EF4:
+    st = CD_CMD_ISSUE_CPS_B80196EF4; break;
+    case CD_CMD_ISSUE_CPS_B80196EF4:
     if (psx_slice_block(cpu, 0x80196EF4u, 8u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196EF4u);
     v0 = psx_cyc_load_byte(cpu, v0, 2, 0x4u);  /* 0x80196EF4: 0x90420000 */
@@ -9183,12 +9740,13 @@ block_80196EF4:
     v0 = s0 + a0;  /* 0x80196F10: 0x02041021 */
     if (cond_80196F0C) {
         psx_check_interrupts_at(cpu, 0x80196EF4u);
-        goto block_80196EF4;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80196EF4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196F14u);
     }
 
-block_80196F14:
+    st = CD_CMD_ISSUE_CPS_B80196F14; break;
+    case CD_CMD_ISSUE_CPS_B80196F14:
     if (psx_slice_block(cpu, 0x80196F14u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196F14u);
     psx_cyc_step(cpu, 0x20008u);
@@ -9197,7 +9755,8 @@ block_80196F14:
     v0 = 14;  /* 0x80196F18: 0x2402000E */
     /* fall through to block_80196F1C */
 
-block_80196F1C:
+    st = CD_CMD_ISSUE_CPS_B80196F1C; break;
+    case CD_CMD_ISSUE_CPS_B80196F1C:
     if (psx_slice_block(cpu, 0x80196F1Cu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196F1Cu);
     psx_cyc_step(cpu, 0xCu);
@@ -9208,12 +9767,13 @@ block_80196F1C:
     /* nop */  /* 0x80196F20: 0x00000000 */
     if (cond_80196F1C) {
         psx_check_interrupts_at(cpu, 0x80196F30u);
-        goto block_80196F30;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80196F30; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196F24u);
     }
 
-block_80196F24:
+    st = CD_CMD_ISSUE_CPS_B80196F24; break;
+    case CD_CMD_ISSUE_CPS_B80196F24:
     if (psx_slice_block(cpu, 0x80196F24u, 3u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196F24u);
     v0 = psx_cyc_load_byte(cpu, s0, 2, 0x10000u);  /* 0x80196F24: 0x92020000 */
@@ -9223,7 +9783,8 @@ block_80196F24:
     cpu->write_byte(at + -14236, (uint8_t)v0);  /* 0x80196F2C: 0xA022C864 */
     /* fall through to block_80196F30 */
 
-block_80196F30:
+    st = CD_CMD_ISSUE_CPS_B80196F30; break;
+    case CD_CMD_ISSUE_CPS_B80196F30:
     if (psx_slice_block(cpu, 0x80196F30u, 10u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196F30u);
     psx_cyc_step(cpu, 0x20u);
@@ -9250,19 +9811,21 @@ block_80196F30:
     v1 -= 13940;  /* 0x80196F54: 0x2463C98C */
     if (cond_80196F50) {
         psx_check_interrupts_at(cpu, 0x80196F5Cu);
-        goto block_80196F5C;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80196F5C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196F58u);
     }
 
-block_80196F58:
+    st = CD_CMD_ISSUE_CPS_B80196F58; break;
+    case CD_CMD_ISSUE_CPS_B80196F58:
     if (psx_slice_block(cpu, 0x80196F58u, 1u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196F58u);
     psx_cyc_step(cpu, 0x21u);
     cpu->write_byte(a1 + 1, (uint8_t)zero);  /* 0x80196F58: 0xA0A00001 */
     /* fall through to block_80196F5C */
 
-block_80196F5C:
+    st = CD_CMD_ISSUE_CPS_B80196F5C; break;
+    case CD_CMD_ISSUE_CPS_B80196F5C:
     if (psx_slice_block(cpu, 0x80196F5Cu, 10u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196F5Cu);
     psx_cyc_step(cpu, 0x4u);
@@ -9289,12 +9852,13 @@ block_80196F5C:
     a0 = zero;  /* 0x80196F80: 0x00002021 */
     if (cond_80196F7C) {
         psx_check_interrupts_at(cpu, 0x80196FB4u);
-        goto block_80196FB4;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80196FB4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196F84u);
     }
 
-block_80196F84:
+    st = CD_CMD_ISSUE_CPS_B80196F84; break;
+    case CD_CMD_ISSUE_CPS_B80196F84:
     if (psx_slice_block(cpu, 0x80196F84u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196F84u);
     psx_cyc_step(cpu, 0x29u);
@@ -9303,7 +9867,8 @@ block_80196F84:
     v0 = s0 + a0;  /* 0x80196F88: 0x02041021 */
     /* fall through to block_80196F8C */
 
-block_80196F8C:
+    st = CD_CMD_ISSUE_CPS_B80196F8C; break;
+    case CD_CMD_ISSUE_CPS_B80196F8C:
     if (psx_slice_block(cpu, 0x80196F8Cu, 10u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196F8Cu);
     psx_cyc_step(cpu, 0x8u);
@@ -9329,12 +9894,13 @@ block_80196F8C:
     v0 = s0 + a0;  /* 0x80196FB0: 0x02041021 */
     if (cond_80196FAC) {
         psx_check_interrupts_at(cpu, 0x80196F8Cu);
-        goto block_80196F8C;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80196F8C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196FB4u);
     }
 
-block_80196FB4:
+    st = CD_CMD_ISSUE_CPS_B80196FB4; break;
+    case CD_CMD_ISSUE_CPS_B80196FB4:
     if (psx_slice_block(cpu, 0x80196FB4u, 7u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196FB4u);
     psx_cyc_step(cpu, 0x4u);
@@ -9354,12 +9920,13 @@ block_80196FB4:
     v0 = zero;  /* 0x80196FCC: 0x00001021 */
     if (cond_80196FC8) {
         psx_check_interrupts_at(cpu, 0x801971F8u);
-        goto block_801971F8;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B801971F8; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80196FD0u);
     }
 
-block_80196FD0:
+    st = CD_CMD_ISSUE_CPS_B80196FD0; break;
+    case CD_CMD_ISSUE_CPS_B80196FD0:
     if (psx_slice_block(cpu, 0x80196FD0u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196FD0u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -9370,7 +9937,7 @@ block_80196FD0:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return cpu->gpr[2];  /* CPS jal -> cpst_8019a460 */
 
-block_80196FD8:
+    case CD_CMD_ISSUE_CPS_B80196FD8:
     if (psx_slice_block(cpu, 0x80196FD8u, 14u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80196FD8u);
     psx_cyc_step(cpu, 0x4u);
@@ -9406,12 +9973,13 @@ block_80196FD8:
     a2 = s6;  /* 0x8019700C: 0x02C03021 */
     if (cond_80197008) {
         psx_check_interrupts_at(cpu, 0x801971A8u);
-        goto block_801971A8;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B801971A8; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80197010u);
     }
 
-block_80197010:
+    st = CD_CMD_ISSUE_CPS_B80197010; break;
+    case CD_CMD_ISSUE_CPS_B80197010:
     if (psx_slice_block(cpu, 0x80197010u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197010u);
     psx_cyc_step(cpu, 0x200000u);
@@ -9429,7 +9997,8 @@ block_80197010:
     s4 = s2 + 1;  /* 0x80197024: 0x26540001 */
     /* fall through to block_80197028 */
 
-block_80197028:
+    st = CD_CMD_ISSUE_CPS_B80197028; break;
+    case CD_CMD_ISSUE_CPS_B80197028:
     if (psx_slice_block(cpu, 0x80197028u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197028u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -9440,7 +10009,7 @@ block_80197028:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return cpu->gpr[2];  /* CPS jal -> cpst_8019a460 */
 
-block_80197030:
+    case CD_CMD_ISSUE_CPS_B80197030:
     if (psx_slice_block(cpu, 0x80197030u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197030u);
     psx_cyc_step(cpu, 0x8u);
@@ -9458,12 +10027,13 @@ block_80197030:
     /* nop */  /* 0x80197044: 0x00000000 */
     if (cond_80197040) {
         psx_check_interrupts_at(cpu, 0x80197074u);
-        goto block_80197074;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80197074; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80197048u);
     }
 
-block_80197048:
+    st = CD_CMD_ISSUE_CPS_B80197048; break;
+    case CD_CMD_ISSUE_CPS_B80197048:
     if (psx_slice_block(cpu, 0x80197048u, 11u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197048u);
     psx_cyc_step(cpu, 0x4u);
@@ -9493,12 +10063,13 @@ block_80197048:
     /* nop */  /* 0x80197070: 0x00000000 */
     if (cond_8019706C) {
         psx_check_interrupts_at(cpu, 0x801970DCu);
-        goto block_801970DC;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B801970DC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80197074u);
     }
 
-block_80197074:
+    st = CD_CMD_ISSUE_CPS_B80197074; break;
+    case CD_CMD_ISSUE_CPS_B80197074:
     if (psx_slice_block(cpu, 0x80197074u, 3u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197074u);
     psx_cyc_step(cpu, 0x10u);
@@ -9511,7 +10082,7 @@ block_80197074:
     psx_check_interrupts_at(cpu, 0x80197AD0u);
     cpu->pc = 0x80197AD0u; return cpu->gpr[2];  /* CPS jal -> cd_str_print (0x80197AD0) */
 
-block_80197080:
+    case CD_CMD_ISSUE_CPS_B80197080:
     if (psx_slice_block(cpu, 0x80197080u, 19u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197080u);
     a0 = psx_cyc_load_byte(cpu, s2, 4, 0x40000u);  /* 0x80197080: 0x92440000 */
@@ -9553,7 +10124,7 @@ block_80197080:
     psx_check_interrupts_at(cpu, 0x8018E550u);
     cpu->pc = 0x8018E550u; return cpu->gpr[2];  /* CPS jal -> printf_forward_guest (0x8018E550) */
 
-block_801970CC:
+    case CD_CMD_ISSUE_CPS_B801970CC:
     if (psx_slice_block(cpu, 0x801970CCu, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801970CCu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -9565,7 +10136,7 @@ block_801970CC:
     psx_check_interrupts_at(cpu, 0x801972A8u);
     cpu->pc = 0x801972A8u; return cpu->gpr[2];  /* CPS jal -> cd_cmd_state_reset (0x801972A8) */
 
-block_801970D4:
+    case CD_CMD_ISSUE_CPS_B801970D4:
     if (psx_slice_block(cpu, 0x801970D4u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801970D4u);
     psx_cyc_step(cpu, 0x0u);
@@ -9573,16 +10144,17 @@ block_801970D4:
     psx_cyc_step(cpu, 0x5u);
     v0 = -1;  /* 0x801970D8: 0x2402FFFF */
     psx_check_interrupts_at(cpu, 0x801970E0u);
-    goto block_801970E0;  /* j */
+    st = CD_CMD_ISSUE_CPS_B801970E0; break;  /* j */
 
-block_801970DC:
+    case CD_CMD_ISSUE_CPS_B801970DC:
     if (psx_slice_block(cpu, 0x801970DCu, 1u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801970DCu);
     psx_cyc_step(cpu, 0x5u);
     v0 = zero;  /* 0x801970DC: 0x00001021 */
     /* fall through to block_801970E0 */
 
-block_801970E0:
+    st = CD_CMD_ISSUE_CPS_B801970E0; break;
+    case CD_CMD_ISSUE_CPS_B801970E0:
     if (psx_slice_block(cpu, 0x801970E0u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801970E0u);
     psx_cyc_step(cpu, 0x5u);
@@ -9592,12 +10164,13 @@ block_801970E0:
     v0 = -1;  /* 0x801970E4: 0x2402FFFF */
     if (cond_801970E0) {
         psx_check_interrupts_at(cpu, 0x801971F8u);
-        goto block_801971F8;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B801971F8; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801970E8u);
     }
 
-block_801970E8:
+    st = CD_CMD_ISSUE_CPS_B801970E8; break;
+    case CD_CMD_ISSUE_CPS_B801970E8:
     if (psx_slice_block(cpu, 0x801970E8u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801970E8u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -9608,7 +10181,7 @@ block_801970E8:
     psx_check_interrupts_at(cpu, 0x8019A7D4u);
     cpu->pc = 0x8019A7D4u; return cpu->gpr[2];  /* CPS jal -> cd_intc_busy_read (0x8019A7D4) */
 
-block_801970F0:
+    case CD_CMD_ISSUE_CPS_B801970F0:
     if (psx_slice_block(cpu, 0x801970F0u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801970F0u);
     psx_cyc_step(cpu, 0x5u);
@@ -9618,12 +10191,13 @@ block_801970F0:
     /* nop */  /* 0x801970F4: 0x00000000 */
     if (cond_801970F0) {
         psx_check_interrupts_at(cpu, 0x80197198u);
-        goto block_80197198;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80197198; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801970F8u);
     }
 
-block_801970F8:
+    st = CD_CMD_ISSUE_CPS_B801970F8; break;
+    case CD_CMD_ISSUE_CPS_B801970F8:
     if (psx_slice_block(cpu, 0x801970F8u, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801970F8u);
     psx_cyc_step(cpu, 0x4u);
@@ -9639,7 +10213,8 @@ block_801970F8:
     s1 = v0 & 0x0003;  /* 0x8019710C: 0x30510003 */
     /* fall through to block_80197110 */
 
-block_80197110:
+    st = CD_CMD_ISSUE_CPS_B80197110; break;
+    case CD_CMD_ISSUE_CPS_B80197110:
     if (psx_slice_block(cpu, 0x80197110u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197110u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -9650,7 +10225,7 @@ block_80197110:
     psx_check_interrupts_at(cpu, 0x80196370u);
     cpu->pc = 0x80196370u; return cpu->gpr[2];  /* CPS jal -> cpst_80196370 */
 
-block_80197118:
+    case CD_CMD_ISSUE_CPS_B80197118:
     if (psx_slice_block(cpu, 0x80197118u, 3u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197118u);
     psx_cyc_step(cpu, 0x10005u);
@@ -9663,12 +10238,13 @@ block_80197118:
     v0 = s0 & 0x0004;  /* 0x80197120: 0x32020004 */
     if (cond_8019711C) {
         psx_check_interrupts_at(cpu, 0x80197188u);
-        goto block_80197188;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80197188; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80197124u);
     }
 
-block_80197124:
+    st = CD_CMD_ISSUE_CPS_B80197124; break;
+    case CD_CMD_ISSUE_CPS_B80197124:
     if (psx_slice_block(cpu, 0x80197124u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197124u);
     psx_cyc_step(cpu, 0x5u);
@@ -9678,12 +10254,13 @@ block_80197124:
     v0 = s0 & 0x0002;  /* 0x80197128: 0x32020002 */
     if (cond_80197124) {
         psx_check_interrupts_at(cpu, 0x80197154u);
-        goto block_80197154;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80197154; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x8019712Cu);
     }
 
-block_8019712C:
+    st = CD_CMD_ISSUE_CPS_B8019712C; break;
+    case CD_CMD_ISSUE_CPS_B8019712C:
     if (psx_slice_block(cpu, 0x8019712Cu, 5u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019712Cu);
     psx_cyc_step(cpu, 0x4u);
@@ -9699,12 +10276,13 @@ block_8019712C:
     /* nop */  /* 0x8019713C: 0x00000000 */
     if (cond_80197138) {
         psx_check_interrupts_at(cpu, 0x80197150u);
-        goto block_80197150;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80197150; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80197140u);
     }
 
-block_80197140:
+    st = CD_CMD_ISSUE_CPS_B80197140; break;
+    case CD_CMD_ISSUE_CPS_B80197140:
     if (psx_slice_block(cpu, 0x80197140u, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197140u);
     a0 = psx_cyc_load_byte(cpu, s4, 4, 0x100000u);  /* 0x80197140: 0x92840000 */
@@ -9719,14 +10297,15 @@ block_80197140:
     psx_check_interrupts_at(cpu, jt_80197148);
     cpu->pc = jt_80197148; return cpu->gpr[2];  /* CPS jalr */
 
-block_80197150:
+    case CD_CMD_ISSUE_CPS_B80197150:
     if (psx_slice_block(cpu, 0x80197150u, 1u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197150u);
     psx_cyc_step(cpu, 0x10004u);
     v0 = s0 & 0x0002;  /* 0x80197150: 0x32020002 */
     /* fall through to block_80197154 */
 
-block_80197154:
+    st = CD_CMD_ISSUE_CPS_B80197154; break;
+    case CD_CMD_ISSUE_CPS_B80197154:
     if (psx_slice_block(cpu, 0x80197154u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197154u);
     psx_cyc_step(cpu, 0x5u);
@@ -9736,12 +10315,13 @@ block_80197154:
     /* nop */  /* 0x80197158: 0x00000000 */
     if (cond_80197154) {
         psx_check_interrupts_at(cpu, 0x80197110u);
-        goto block_80197110;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80197110; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x8019715Cu);
     }
 
-block_8019715C:
+    st = CD_CMD_ISSUE_CPS_B8019715C; break;
+    case CD_CMD_ISSUE_CPS_B8019715C:
     if (psx_slice_block(cpu, 0x8019715Cu, 5u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x8019715Cu);
     psx_cyc_step(cpu, 0x4u);
@@ -9757,12 +10337,13 @@ block_8019715C:
     /* nop */  /* 0x8019716C: 0x00000000 */
     if (cond_80197168) {
         psx_check_interrupts_at(cpu, 0x80197110u);
-        goto block_80197110;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80197110; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80197170u);
     }
 
-block_80197170:
+    st = CD_CMD_ISSUE_CPS_B80197170; break;
+    case CD_CMD_ISSUE_CPS_B80197170:
     if (psx_slice_block(cpu, 0x80197170u, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197170u);
     a0 = psx_cyc_load_byte(cpu, s2, 4, 0x40000u);  /* 0x80197170: 0x92440000 */
@@ -9777,7 +10358,7 @@ block_80197170:
     psx_check_interrupts_at(cpu, jt_80197178);
     cpu->pc = jt_80197178; return cpu->gpr[2];  /* CPS jalr */
 
-block_80197180:
+    case CD_CMD_ISSUE_CPS_B80197180:
     if (psx_slice_block(cpu, 0x80197180u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197180u);
     psx_cyc_step(cpu, 0x0u);
@@ -9785,9 +10366,9 @@ block_80197180:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x80197184: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x80197110u);
-    goto block_80197110;  /* j */
+    st = CD_CMD_ISSUE_CPS_B80197110; break;  /* j */
 
-block_80197188:
+    case CD_CMD_ISSUE_CPS_B80197188:
     if (psx_slice_block(cpu, 0x80197188u, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197188u);
     psx_cyc_step(cpu, 0x4u);
@@ -9800,7 +10381,8 @@ block_80197188:
     cpu->write_byte(v0, (uint8_t)s1);  /* 0x80197194: 0xA0510000 */
     /* fall through to block_80197198 */
 
-block_80197198:
+    st = CD_CMD_ISSUE_CPS_B80197198; break;
+    case CD_CMD_ISSUE_CPS_B80197198:
     if (psx_slice_block(cpu, 0x80197198u, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x80197198u);
     v0 = psx_cyc_load_byte(cpu, s2, 2, 0x40000u);  /* 0x80197198: 0x92420000 */
@@ -9814,12 +10396,13 @@ block_80197198:
     a2 = s6;  /* 0x801971A4: 0x02C03021 */
     if (cond_801971A0) {
         psx_check_interrupts_at(cpu, 0x80197028u);
-        goto block_80197028;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B80197028; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801971A8u);
     }
 
-block_801971A8:
+    st = CD_CMD_ISSUE_CPS_B801971A8; break;
+    case CD_CMD_ISSUE_CPS_B801971A8:
     if (psx_slice_block(cpu, 0x801971A8u, 4u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801971A8u);
     psx_cyc_step(cpu, 0x10u);
@@ -9834,19 +10417,21 @@ block_801971A8:
     v1 = 7;  /* 0x801971B4: 0x24030007 */
     if (cond_801971B0) {
         psx_check_interrupts_at(cpu, 0x801971D4u);
-        goto block_801971D4;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B801971D4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801971B8u);
     }
 
-block_801971B8:
+    st = CD_CMD_ISSUE_CPS_B801971B8; break;
+    case CD_CMD_ISSUE_CPS_B801971B8:
     if (psx_slice_block(cpu, 0x801971B8u, 1u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801971B8u);
     psx_cyc_step(cpu, 0x21u);
     a1 = -1;  /* 0x801971B8: 0x2405FFFF */
     /* fall through to block_801971BC */
 
-block_801971BC:
+    st = CD_CMD_ISSUE_CPS_B801971BC; break;
+    case CD_CMD_ISSUE_CPS_B801971BC:
     if (psx_slice_block(cpu, 0x801971BCu, 6u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801971BCu);
     v0 = psx_cyc_load_byte(cpu, a0, 2, 0x10u);  /* 0x801971BC: 0x90820000 */
@@ -9865,12 +10450,13 @@ block_801971BC:
     a2++;  /* 0x801971D0: 0x24C60001 */
     if (cond_801971CC) {
         psx_check_interrupts_at(cpu, 0x801971BCu);
-        goto block_801971BC;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B801971BC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801971D4u);
     }
 
-block_801971D4:
+    st = CD_CMD_ISSUE_CPS_B801971D4; break;
+    case CD_CMD_ISSUE_CPS_B801971D4:
     if (psx_slice_block(cpu, 0x801971D4u, 7u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801971D4u);
     psx_cyc_step(cpu, 0x11u);
@@ -9890,12 +10476,13 @@ block_801971D4:
     v0 = a0;  /* 0x801971EC: 0x00801021 */
     if (cond_801971E8) {
         psx_check_interrupts_at(cpu, 0x801971F8u);
-        goto block_801971F8;  /* taken */
+        st = CD_CMD_ISSUE_CPS_B801971F8; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801971F0u);
     }
 
-block_801971F0:
+    st = CD_CMD_ISSUE_CPS_B801971F0; break;
+    case CD_CMD_ISSUE_CPS_B801971F0:
     if (psx_slice_block(cpu, 0x801971F0u, 2u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801971F0u);
     psx_cyc_step(cpu, 0x11u);
@@ -9904,7 +10491,8 @@ block_801971F0:
     v0 = a0;  /* 0x801971F4: 0x00801021 */
     /* fall through to block_801971F8 */
 
-block_801971F8:
+    st = CD_CMD_ISSUE_CPS_B801971F8; break;
+    case CD_CMD_ISSUE_CPS_B801971F8:
     if (psx_slice_block(cpu, 0x801971F8u, 10u, 0)) return cpu->gpr[2];
     psx_icache_fetch(cpu, 0x801971F8u);
     ra = psx_cyc_load_word(cpu, sp + 52, 31, 0x20000000u);  /* 0x801971F8: 0x8FBF0034 */
@@ -9924,6 +10512,8 @@ block_801971F8:
     sp += 56;  /* 0x8019721C: 0x27BD0038 */
     psx_check_interrupts_at(cpu, jt_80197218);
     cpu->pc = jt_80197218; return cpu->gpr[2];  /* CPS: jr $ra */
+    }
+  }
 }/* ======== cd_mc_state_machine_cps (guest 0x80199440) ========
  * Memory-card state machine / mc-session coroutine (65 CPS blocks /
  * 1640 bytes). Timing-faithful 1:1 port of cpst_80199440
@@ -9987,84 +10577,160 @@ static inline void rs_swr(CPUState *cpu, uint32_t addr, uint32_t rt_value) {
     cpu->write_word(aligned, word);
 }
 
+enum CD_MC_STATE_MACHINE_CPS_state {
+  CD_MC_STATE_MACHINE_CPS_ENTRY = 0,   /* 0x80199440 — fresh dispatch entry / default */
+  CD_MC_STATE_MACHINE_CPS_B80199440,
+  CD_MC_STATE_MACHINE_CPS_B80199458,
+  CD_MC_STATE_MACHINE_CPS_B8019946C,
+  CD_MC_STATE_MACHINE_CPS_B8019948C,
+  CD_MC_STATE_MACHINE_CPS_B801994A0,
+  CD_MC_STATE_MACHINE_CPS_B801994B8,
+  CD_MC_STATE_MACHINE_CPS_B801994C4,
+  CD_MC_STATE_MACHINE_CPS_B801994CC,
+  CD_MC_STATE_MACHINE_CPS_B801994D8,
+  CD_MC_STATE_MACHINE_CPS_B801994FC,
+  CD_MC_STATE_MACHINE_CPS_B80199508,
+  CD_MC_STATE_MACHINE_CPS_B80199538,
+  CD_MC_STATE_MACHINE_CPS_B8019954C,
+  CD_MC_STATE_MACHINE_CPS_B80199568,
+  CD_MC_STATE_MACHINE_CPS_B80199574,
+  CD_MC_STATE_MACHINE_CPS_B801995E8,
+  CD_MC_STATE_MACHINE_CPS_B801995EC,
+  CD_MC_STATE_MACHINE_CPS_B80199610,
+  CD_MC_STATE_MACHINE_CPS_B80199620,
+  CD_MC_STATE_MACHINE_CPS_B80199634,
+  CD_MC_STATE_MACHINE_CPS_B80199648,
+  CD_MC_STATE_MACHINE_CPS_B8019966C,
+  CD_MC_STATE_MACHINE_CPS_B80199674,
+  CD_MC_STATE_MACHINE_CPS_B80199698,
+  CD_MC_STATE_MACHINE_CPS_B801996B8,
+  CD_MC_STATE_MACHINE_CPS_B801996BC,
+  CD_MC_STATE_MACHINE_CPS_B801996D0,
+  CD_MC_STATE_MACHINE_CPS_B80199724,
+  CD_MC_STATE_MACHINE_CPS_B80199738,
+  CD_MC_STATE_MACHINE_CPS_B80199754,
+  CD_MC_STATE_MACHINE_CPS_B8019976C,
+  CD_MC_STATE_MACHINE_CPS_B80199788,
+  CD_MC_STATE_MACHINE_CPS_B80199790,
+  CD_MC_STATE_MACHINE_CPS_B801997AC,
+  CD_MC_STATE_MACHINE_CPS_B801997C8,
+  CD_MC_STATE_MACHINE_CPS_B801997DC,
+  CD_MC_STATE_MACHINE_CPS_B801997E8,
+  CD_MC_STATE_MACHINE_CPS_B801997EC,
+  CD_MC_STATE_MACHINE_CPS_B80199808,
+  CD_MC_STATE_MACHINE_CPS_B80199820,
+  CD_MC_STATE_MACHINE_CPS_B80199834,
+  CD_MC_STATE_MACHINE_CPS_B80199844,
+  CD_MC_STATE_MACHINE_CPS_B8019986C,
+  CD_MC_STATE_MACHINE_CPS_B8019989C,
+  CD_MC_STATE_MACHINE_CPS_B801998B8,
+  CD_MC_STATE_MACHINE_CPS_B801998C4,
+  CD_MC_STATE_MACHINE_CPS_B801998E0,
+  CD_MC_STATE_MACHINE_CPS_B80199908,
+  CD_MC_STATE_MACHINE_CPS_B80199910,
+  CD_MC_STATE_MACHINE_CPS_B80199938,
+  CD_MC_STATE_MACHINE_CPS_B8019996C,
+  CD_MC_STATE_MACHINE_CPS_B80199974,
+  CD_MC_STATE_MACHINE_CPS_B80199988,
+  CD_MC_STATE_MACHINE_CPS_B801999A4,
+  CD_MC_STATE_MACHINE_CPS_B801999B0,
+  CD_MC_STATE_MACHINE_CPS_B801999E0,
+  CD_MC_STATE_MACHINE_CPS_B801999F4,
+  CD_MC_STATE_MACHINE_CPS_B80199A10,
+  CD_MC_STATE_MACHINE_CPS_B80199A18,
+  CD_MC_STATE_MACHINE_CPS_B80199A2C,
+  CD_MC_STATE_MACHINE_CPS_B80199A48,
+  CD_MC_STATE_MACHINE_CPS_B80199A54,
+  CD_MC_STATE_MACHINE_CPS_B80199A70,
+  CD_MC_STATE_MACHINE_CPS_B80199A88,
+  CD_MC_STATE_MACHINE_CPS_B80199AA4,
+};
+
+static enum CD_MC_STATE_MACHINE_CPS_state CD_MC_STATE_MACHINE_CPS_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x801994CCu: return CD_MC_STATE_MACHINE_CPS_B801994CC;
+  case 0x8019966Cu: return CD_MC_STATE_MACHINE_CPS_B8019966C;
+  case 0x80199698u: return CD_MC_STATE_MACHINE_CPS_B80199698;
+  case 0x8019986Cu: return CD_MC_STATE_MACHINE_CPS_B8019986C;
+  case 0x80199938u: return CD_MC_STATE_MACHINE_CPS_B80199938;
+  case 0x80199974u: return CD_MC_STATE_MACHINE_CPS_B80199974;
+  case 0x80199A18u: return CD_MC_STATE_MACHINE_CPS_B80199A18;
+  case 0x80199458u: return CD_MC_STATE_MACHINE_CPS_B80199458;
+  case 0x8019946Cu: return CD_MC_STATE_MACHINE_CPS_B8019946C;
+  case 0x8019948Cu: return CD_MC_STATE_MACHINE_CPS_B8019948C;
+  case 0x801994A0u: return CD_MC_STATE_MACHINE_CPS_B801994A0;
+  case 0x801994B8u: return CD_MC_STATE_MACHINE_CPS_B801994B8;
+  case 0x801994C4u: return CD_MC_STATE_MACHINE_CPS_B801994C4;
+  case 0x801994D8u: return CD_MC_STATE_MACHINE_CPS_B801994D8;
+  case 0x801994FCu: return CD_MC_STATE_MACHINE_CPS_B801994FC;
+  case 0x80199508u: return CD_MC_STATE_MACHINE_CPS_B80199508;
+  case 0x80199538u: return CD_MC_STATE_MACHINE_CPS_B80199538;
+  case 0x8019954Cu: return CD_MC_STATE_MACHINE_CPS_B8019954C;
+  case 0x80199568u: return CD_MC_STATE_MACHINE_CPS_B80199568;
+  case 0x80199574u: return CD_MC_STATE_MACHINE_CPS_B80199574;
+  case 0x801995E8u: return CD_MC_STATE_MACHINE_CPS_B801995E8;
+  case 0x801995ECu: return CD_MC_STATE_MACHINE_CPS_B801995EC;
+  case 0x80199610u: return CD_MC_STATE_MACHINE_CPS_B80199610;
+  case 0x80199620u: return CD_MC_STATE_MACHINE_CPS_B80199620;
+  case 0x80199634u: return CD_MC_STATE_MACHINE_CPS_B80199634;
+  case 0x80199648u: return CD_MC_STATE_MACHINE_CPS_B80199648;
+  case 0x80199674u: return CD_MC_STATE_MACHINE_CPS_B80199674;
+  case 0x801996B8u: return CD_MC_STATE_MACHINE_CPS_B801996B8;
+  case 0x801996BCu: return CD_MC_STATE_MACHINE_CPS_B801996BC;
+  case 0x801996D0u: return CD_MC_STATE_MACHINE_CPS_B801996D0;
+  case 0x80199724u: return CD_MC_STATE_MACHINE_CPS_B80199724;
+  case 0x80199738u: return CD_MC_STATE_MACHINE_CPS_B80199738;
+  case 0x80199754u: return CD_MC_STATE_MACHINE_CPS_B80199754;
+  case 0x8019976Cu: return CD_MC_STATE_MACHINE_CPS_B8019976C;
+  case 0x80199788u: return CD_MC_STATE_MACHINE_CPS_B80199788;
+  case 0x80199790u: return CD_MC_STATE_MACHINE_CPS_B80199790;
+  case 0x801997ACu: return CD_MC_STATE_MACHINE_CPS_B801997AC;
+  case 0x801997C8u: return CD_MC_STATE_MACHINE_CPS_B801997C8;
+  case 0x801997DCu: return CD_MC_STATE_MACHINE_CPS_B801997DC;
+  case 0x801997E8u: return CD_MC_STATE_MACHINE_CPS_B801997E8;
+  case 0x801997ECu: return CD_MC_STATE_MACHINE_CPS_B801997EC;
+  case 0x80199808u: return CD_MC_STATE_MACHINE_CPS_B80199808;
+  case 0x80199820u: return CD_MC_STATE_MACHINE_CPS_B80199820;
+  case 0x80199834u: return CD_MC_STATE_MACHINE_CPS_B80199834;
+  case 0x80199844u: return CD_MC_STATE_MACHINE_CPS_B80199844;
+  case 0x8019989Cu: return CD_MC_STATE_MACHINE_CPS_B8019989C;
+  case 0x801998B8u: return CD_MC_STATE_MACHINE_CPS_B801998B8;
+  case 0x801998C4u: return CD_MC_STATE_MACHINE_CPS_B801998C4;
+  case 0x801998E0u: return CD_MC_STATE_MACHINE_CPS_B801998E0;
+  case 0x80199908u: return CD_MC_STATE_MACHINE_CPS_B80199908;
+  case 0x80199910u: return CD_MC_STATE_MACHINE_CPS_B80199910;
+  case 0x8019996Cu: return CD_MC_STATE_MACHINE_CPS_B8019996C;
+  case 0x80199988u: return CD_MC_STATE_MACHINE_CPS_B80199988;
+  case 0x801999A4u: return CD_MC_STATE_MACHINE_CPS_B801999A4;
+  case 0x801999B0u: return CD_MC_STATE_MACHINE_CPS_B801999B0;
+  case 0x801999E0u: return CD_MC_STATE_MACHINE_CPS_B801999E0;
+  case 0x801999F4u: return CD_MC_STATE_MACHINE_CPS_B801999F4;
+  case 0x80199A10u: return CD_MC_STATE_MACHINE_CPS_B80199A10;
+  case 0x80199A2Cu: return CD_MC_STATE_MACHINE_CPS_B80199A2C;
+  case 0x80199A48u: return CD_MC_STATE_MACHINE_CPS_B80199A48;
+  case 0x80199A54u: return CD_MC_STATE_MACHINE_CPS_B80199A54;
+  case 0x80199A70u: return CD_MC_STATE_MACHINE_CPS_B80199A70;
+  case 0x80199A88u: return CD_MC_STATE_MACHINE_CPS_B80199A88;
+  case 0x80199AA4u: return CD_MC_STATE_MACHINE_CPS_B80199AA4;
+  default: return CD_MC_STATE_MACHINE_CPS_ENTRY;
+  }
+}
+
 void cd_mc_state_machine_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x801994CCu: goto block_801994CC;
-            case 0x8019966Cu: goto block_8019966C;
-            case 0x80199698u: goto block_80199698;
-            case 0x8019986Cu: goto block_8019986C;
-            case 0x80199938u: goto block_80199938;
-            case 0x80199974u: goto block_80199974;
-            case 0x80199A18u: goto block_80199A18;
-            case 0x80199458u: goto block_80199458;
-            case 0x8019946Cu: goto block_8019946C;
-            case 0x8019948Cu: goto block_8019948C;
-            case 0x801994A0u: goto block_801994A0;
-            case 0x801994B8u: goto block_801994B8;
-            case 0x801994C4u: goto block_801994C4;
-            case 0x801994D8u: goto block_801994D8;
-            case 0x801994FCu: goto block_801994FC;
-            case 0x80199508u: goto block_80199508;
-            case 0x80199538u: goto block_80199538;
-            case 0x8019954Cu: goto block_8019954C;
-            case 0x80199568u: goto block_80199568;
-            case 0x80199574u: goto block_80199574;
-            case 0x801995E8u: goto block_801995E8;
-            case 0x801995ECu: goto block_801995EC;
-            case 0x80199610u: goto block_80199610;
-            case 0x80199620u: goto block_80199620;
-            case 0x80199634u: goto block_80199634;
-            case 0x80199648u: goto block_80199648;
-            case 0x80199674u: goto block_80199674;
-            case 0x801996B8u: goto block_801996B8;
-            case 0x801996BCu: goto block_801996BC;
-            case 0x801996D0u: goto block_801996D0;
-            case 0x80199724u: goto block_80199724;
-            case 0x80199738u: goto block_80199738;
-            case 0x80199754u: goto block_80199754;
-            case 0x8019976Cu: goto block_8019976C;
-            case 0x80199788u: goto block_80199788;
-            case 0x80199790u: goto block_80199790;
-            case 0x801997ACu: goto block_801997AC;
-            case 0x801997C8u: goto block_801997C8;
-            case 0x801997DCu: goto block_801997DC;
-            case 0x801997E8u: goto block_801997E8;
-            case 0x801997ECu: goto block_801997EC;
-            case 0x80199808u: goto block_80199808;
-            case 0x80199820u: goto block_80199820;
-            case 0x80199834u: goto block_80199834;
-            case 0x80199844u: goto block_80199844;
-            case 0x8019989Cu: goto block_8019989C;
-            case 0x801998B8u: goto block_801998B8;
-            case 0x801998C4u: goto block_801998C4;
-            case 0x801998E0u: goto block_801998E0;
-            case 0x80199908u: goto block_80199908;
-            case 0x80199910u: goto block_80199910;
-            case 0x8019996Cu: goto block_8019996C;
-            case 0x80199988u: goto block_80199988;
-            case 0x801999A4u: goto block_801999A4;
-            case 0x801999B0u: goto block_801999B0;
-            case 0x801999E0u: goto block_801999E0;
-            case 0x801999F4u: goto block_801999F4;
-            case 0x80199A10u: goto block_80199A10;
-            case 0x80199A2Cu: goto block_80199A2C;
-            case 0x80199A48u: goto block_80199A48;
-            case 0x80199A54u: goto block_80199A54;
-            case 0x80199A70u: goto block_80199A70;
-            case 0x80199A88u: goto block_80199A88;
-            case 0x80199AA4u: goto block_80199AA4;
-            default: break;
-        }
-    }
     /* Address: 0x80199440, Size: 1640 bytes, Blocks: 65 */
 
-block_80199440:
+  enum CD_MC_STATE_MACHINE_CPS_state st;
+  st = CD_MC_STATE_MACHINE_CPS_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+    case CD_MC_STATE_MACHINE_CPS_ENTRY:
+    case CD_MC_STATE_MACHINE_CPS_B80199440:
     if (psx_slice_block(cpu, 0x80199440u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x80199440u);
     psx_cyc_step(cpu, 0x20000000u);
@@ -10087,7 +10753,8 @@ block_80199440:
         psx_check_interrupts_at(cpu, 0x80199458u);
     }
 
-block_80199458:
+    st = CD_MC_STATE_MACHINE_CPS_B80199458; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199458:
     if (psx_slice_block(cpu, 0x80199458u, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x80199458u);
     psx_cyc_step(cpu, 0x4u);
@@ -10103,12 +10770,13 @@ block_80199458:
     /* nop */  /* 0x80199468: 0x00000000 */
     if (cond_80199464) {
         psx_check_interrupts_at(cpu, 0x801994C4u);
-        goto block_801994C4;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B801994C4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x8019946Cu);
     }
 
-block_8019946C:
+    st = CD_MC_STATE_MACHINE_CPS_B8019946C; break;
+    case CD_MC_STATE_MACHINE_CPS_B8019946C:
     if (psx_slice_block(cpu, 0x8019946Cu, 8u, 0)) return;
     psx_icache_fetch(cpu, 0x8019946Cu);
     psx_cyc_step(cpu, 0x4u);
@@ -10130,12 +10798,13 @@ block_8019946C:
     /* nop */  /* 0x80199488: 0x00000000 */
     if (cond_80199484) {
         psx_check_interrupts_at(cpu, 0x801994C4u);
-        goto block_801994C4;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B801994C4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x8019948Cu);
     }
 
-block_8019948C:
+    st = CD_MC_STATE_MACHINE_CPS_B8019948C; break;
+    case CD_MC_STATE_MACHINE_CPS_B8019948C:
     if (psx_slice_block(cpu, 0x8019948Cu, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x8019948Cu);
     psx_cyc_step(cpu, 0x4u);
@@ -10151,12 +10820,13 @@ block_8019948C:
     cpu->write_word(at + -14708, a0);  /* 0x8019949C: 0xAC24C68C */
     if (cond_80199498) {
         psx_check_interrupts_at(cpu, 0x801994B8u);
-        goto block_801994B8;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B801994B8; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801994A0u);
     }
 
-block_801994A0:
+    st = CD_MC_STATE_MACHINE_CPS_B801994A0; break;
+    case CD_MC_STATE_MACHINE_CPS_B801994A0:
     if (psx_slice_block(cpu, 0x801994A0u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x801994A0u);
     psx_cyc_step(cpu, 0x4u);
@@ -10173,7 +10843,8 @@ block_801994A0:
     cpu->write_word(at + -14688, v0);  /* 0x801994B4: 0xAC22C6A0 */
     /* fall through to block_801994B8 */
 
-block_801994B8:
+    st = CD_MC_STATE_MACHINE_CPS_B801994B8; break;
+    case CD_MC_STATE_MACHINE_CPS_B801994B8:
     if (psx_slice_block(cpu, 0x801994B8u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x801994B8u);
     psx_cyc_step(cpu, 0x2u);
@@ -10186,7 +10857,7 @@ block_801994B8:
     psx_check_interrupts_at(cpu, 0x80199D4Cu);
     cpu->pc = 0x80199D4Cu; return;  /* CPS j: split -> cpst_80199d4c */
 
-block_801994C4:
+    case CD_MC_STATE_MACHINE_CPS_B801994C4:
     if (psx_slice_block(cpu, 0x801994C4u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x801994C4u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -10197,7 +10868,7 @@ block_801994C4:
     psx_check_interrupts_at(cpu, 0x80195D44u);
     cpu->pc = 0x80195D44u; return;  /* CPS jal -> cd_result_wait_b_fwd (0x80195D44) */
 
-block_801994CC:
+    case CD_MC_STATE_MACHINE_CPS_B801994CC:
     if (psx_slice_block(cpu, 0x801994CCu, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x801994CCu);
     psx_cyc_step(cpu, 0x9u);
@@ -10215,7 +10886,8 @@ block_801994CC:
         psx_check_interrupts_at(cpu, 0x801994D8u);
     }
 
-block_801994D8:
+    st = CD_MC_STATE_MACHINE_CPS_B801994D8; break;
+    case CD_MC_STATE_MACHINE_CPS_B801994D8:
     if (psx_slice_block(cpu, 0x801994D8u, 9u, 0)) return;
     psx_icache_fetch(cpu, 0x801994D8u);
     v0 = psx_cyc_load_byte(cpu, sp + 48, 2, 0x20000000u);  /* 0x801994D8: 0x93A20030 */
@@ -10238,12 +10910,13 @@ block_801994D8:
     v0 = 3;  /* 0x801994F8: 0x24020003 */
     if (cond_801994F4) {
         psx_check_interrupts_at(cpu, 0x80199508u);
-        goto block_80199508;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199508; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801994FCu);
     }
 
-block_801994FC:
+    st = CD_MC_STATE_MACHINE_CPS_B801994FC; break;
+    case CD_MC_STATE_MACHINE_CPS_B801994FC:
     if (psx_slice_block(cpu, 0x801994FCu, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x801994FCu);
     psx_cyc_step(cpu, 0x2u);
@@ -10256,7 +10929,7 @@ block_801994FC:
     psx_check_interrupts_at(cpu, 0x80199D4Cu);
     cpu->pc = 0x80199D4Cu; return;  /* CPS j: split -> cpst_80199d4c */
 
-block_80199508:
+    case CD_MC_STATE_MACHINE_CPS_B80199508:
     if (psx_slice_block(cpu, 0x80199508u, 12u, 0)) return;
     psx_icache_fetch(cpu, 0x80199508u);
     psx_cyc_step(cpu, 0x4u);
@@ -10286,12 +10959,13 @@ block_80199508:
     /* nop */  /* 0x80199534: 0x00000000 */
     if (cond_80199530) {
         psx_check_interrupts_at(cpu, 0x80199574u);
-        goto block_80199574;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199574; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199538u);
     }
 
-block_80199538:
+    st = CD_MC_STATE_MACHINE_CPS_B80199538; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199538:
     if (psx_slice_block(cpu, 0x80199538u, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x80199538u);
     psx_cyc_step(cpu, 0x4u);
@@ -10307,12 +10981,13 @@ block_80199538:
     v0 = 4;  /* 0x80199548: 0x24020004 */
     if (cond_80199544) {
         psx_check_interrupts_at(cpu, 0x80199568u);
-        goto block_80199568;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199568; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x8019954Cu);
     }
 
-block_8019954C:
+    st = CD_MC_STATE_MACHINE_CPS_B8019954C; break;
+    case CD_MC_STATE_MACHINE_CPS_B8019954C:
     if (psx_slice_block(cpu, 0x8019954Cu, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x8019954Cu);
     psx_cyc_step(cpu, 0x4u);
@@ -10332,7 +11007,8 @@ block_8019954C:
     v0 = 4;  /* 0x80199564: 0x24020004 */
     /* fall through to block_80199568 */
 
-block_80199568:
+    st = CD_MC_STATE_MACHINE_CPS_B80199568; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199568:
     if (psx_slice_block(cpu, 0x80199568u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80199568u);
     psx_cyc_step(cpu, 0x2u);
@@ -10345,7 +11021,7 @@ block_80199568:
     psx_check_interrupts_at(cpu, 0x80199D4Cu);
     cpu->pc = 0x80199D4Cu; return;  /* CPS j: split -> cpst_80199d4c */
 
-block_80199574:
+    case CD_MC_STATE_MACHINE_CPS_B80199574:
     if (psx_slice_block(cpu, 0x80199574u, 29u, 0)) return;
     psx_icache_fetch(cpu, 0x80199574u);
     psx_cyc_step(cpu, 0x4u);
@@ -10409,19 +11085,21 @@ block_80199574:
     a0 = zero;  /* 0x801995E4: 0x00002021 */
     if (cond_801995E0) {
         psx_check_interrupts_at(cpu, 0x80199634u);
-        goto block_80199634;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199634; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801995E8u);
     }
 
-block_801995E8:
+    st = CD_MC_STATE_MACHINE_CPS_B801995E8; break;
+    case CD_MC_STATE_MACHINE_CPS_B801995E8:
     if (psx_slice_block(cpu, 0x801995E8u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x801995E8u);
     psx_cyc_step(cpu, 0x20000020u);
     a1 = sp + 40;  /* 0x801995E8: 0x27A50028 */
     /* fall through to block_801995EC */
 
-block_801995EC:
+    st = CD_MC_STATE_MACHINE_CPS_B801995EC; break;
+    case CD_MC_STATE_MACHINE_CPS_B801995EC:
     if (psx_slice_block(cpu, 0x801995ECu, 9u, 0)) return;
     psx_icache_fetch(cpu, 0x801995ECu);
     psx_cyc_step(cpu, 0x4u);
@@ -10445,12 +11123,13 @@ block_801995EC:
     /* nop */  /* 0x8019960C: 0x00000000 */
     if (cond_80199608) {
         psx_check_interrupts_at(cpu, 0x801995ECu);
-        goto block_801995EC;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B801995EC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199610u);
     }
 
-block_80199610:
+    st = CD_MC_STATE_MACHINE_CPS_B80199610; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199610:
     if (psx_slice_block(cpu, 0x80199610u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80199610u);
     psx_cyc_step(cpu, 0x11u);
@@ -10462,7 +11141,8 @@ block_80199610:
     /* nop */  /* 0x8019961C: 0x00000000 */
     /* fall through to block_80199620 */
 
-block_80199620:
+    st = CD_MC_STATE_MACHINE_CPS_B80199620; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199620:
     if (psx_slice_block(cpu, 0x80199620u, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x80199620u);
     v0 = psx_cyc_load_byte(cpu, v1, 2, 0x8u);  /* 0x80199620: 0x90620000 */
@@ -10478,12 +11158,13 @@ block_80199620:
     /* nop */  /* 0x80199630: 0x00000000 */
     if (cond_8019962C) {
         psx_check_interrupts_at(cpu, 0x80199620u);
-        goto block_80199620;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199620; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199634u);
     }
 
-block_80199634:
+    st = CD_MC_STATE_MACHINE_CPS_B80199634; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199634:
     if (psx_slice_block(cpu, 0x80199634u, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x80199634u);
     psx_cyc_step(cpu, 0x4u);
@@ -10499,12 +11180,13 @@ block_80199634:
     t0 = 0x11000000u;  /* 0x11000000 */  /* 0x80199644: 0x3C081100 */
     if (cond_80199640) {
         psx_check_interrupts_at(cpu, 0x80199674u);
-        goto block_80199674;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199674; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199648u);
     }
 
-block_80199648:
+    st = CD_MC_STATE_MACHINE_CPS_B80199648; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199648:
     if (psx_slice_block(cpu, 0x80199648u, 9u, 0)) return;
     psx_icache_fetch(cpu, 0x80199648u);
     psx_cyc_step(cpu, 0x41u);
@@ -10529,7 +11211,7 @@ block_80199648:
     psx_check_interrupts_at(cpu, 0x80199D5Cu);
     cpu->pc = 0x80199D5Cu; return;  /* CPS jal -> cd_copy_u32 (0x80199D5C) */
 
-block_8019966C:
+    case CD_MC_STATE_MACHINE_CPS_B8019966C:
     if (psx_slice_block(cpu, 0x8019966Cu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x8019966Cu);
     psx_cyc_step(cpu, 0x0u);
@@ -10538,9 +11220,9 @@ block_8019966C:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x80199670: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x80199698u);
-    goto block_80199698;  /* j */
+    st = CD_MC_STATE_MACHINE_CPS_B80199698; break;  /* j */
 
-block_80199674:
+    case CD_MC_STATE_MACHINE_CPS_B80199674:
     if (psx_slice_block(cpu, 0x80199674u, 9u, 0)) return;
     psx_icache_fetch(cpu, 0x80199674u);
     psx_cyc_step(cpu, 0x11u);
@@ -10566,7 +11248,7 @@ block_80199674:
     psx_check_interrupts_at(cpu, 0x80199D88u);
     cpu->pc = 0x80199D88u; return;  /* CPS jal -> cd_chan_cmd_submit (0x80199D88) */
 
-block_80199698:
+    case CD_MC_STATE_MACHINE_CPS_B80199698:
     if (psx_slice_block(cpu, 0x80199698u, 8u, 0)) return;
     psx_icache_fetch(cpu, 0x80199698u);
     psx_cyc_step(cpu, 0x10u);
@@ -10588,19 +11270,21 @@ block_80199698:
     v1 = a0;  /* 0x801996B4: 0x00801821 */
     if (cond_801996B0) {
         psx_check_interrupts_at(cpu, 0x801996D0u);
-        goto block_801996D0;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B801996D0; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801996B8u);
     }
 
-block_801996B8:
+    st = CD_MC_STATE_MACHINE_CPS_B801996B8; break;
+    case CD_MC_STATE_MACHINE_CPS_B801996B8:
     if (psx_slice_block(cpu, 0x801996B8u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x801996B8u);
     psx_cyc_step(cpu, 0x10u);
     a0 = 0x01000000u;  /* 0x01000000 */  /* 0x801996B8: 0x3C040100 */
     /* fall through to block_801996BC */
 
-block_801996BC:
+    st = CD_MC_STATE_MACHINE_CPS_B801996BC; break;
+    case CD_MC_STATE_MACHINE_CPS_B801996BC:
     if (psx_slice_block(cpu, 0x801996BCu, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x801996BCu);
     v0 = psx_cyc_load_word(cpu, v1, 2, 0x8u);  /* 0x801996BC: 0x8C620000 */
@@ -10616,12 +11300,13 @@ block_801996BC:
     /* nop */  /* 0x801996CC: 0x00000000 */
     if (cond_801996C8) {
         psx_check_interrupts_at(cpu, 0x801996BCu);
-        goto block_801996BC;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B801996BC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801996D0u);
     }
 
-block_801996D0:
+    st = CD_MC_STATE_MACHINE_CPS_B801996D0; break;
+    case CD_MC_STATE_MACHINE_CPS_B801996D0:
     if (psx_slice_block(cpu, 0x801996D0u, 21u, 0)) return;
     psx_icache_fetch(cpu, 0x801996D0u);
     psx_cyc_step(cpu, 0x10u);
@@ -10668,12 +11353,13 @@ block_801996D0:
     /* nop */  /* 0x80199720: 0x00000000 */
     if (cond_8019971C) {
         psx_check_interrupts_at(cpu, 0x80199790u);
-        goto block_80199790;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199790; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199724u);
     }
 
-block_80199724:
+    st = CD_MC_STATE_MACHINE_CPS_B80199724; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199724:
     if (psx_slice_block(cpu, 0x80199724u, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x80199724u);
     psx_cyc_step(cpu, 0x10u);
@@ -10689,12 +11375,13 @@ block_80199724:
     /* nop */  /* 0x80199734: 0x00000000 */
     if (cond_80199730) {
         psx_check_interrupts_at(cpu, 0x80199790u);
-        goto block_80199790;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199790; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199738u);
     }
 
-block_80199738:
+    st = CD_MC_STATE_MACHINE_CPS_B80199738; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199738:
     if (psx_slice_block(cpu, 0x80199738u, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x80199738u);
     psx_cyc_step(cpu, 0x8u);
@@ -10714,12 +11401,13 @@ block_80199738:
     /* nop */  /* 0x80199750: 0x00000000 */
     if (cond_8019974C) {
         psx_check_interrupts_at(cpu, 0x80199788u);
-        goto block_80199788;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199788; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199754u);
     }
 
-block_80199754:
+    st = CD_MC_STATE_MACHINE_CPS_B80199754; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199754:
     if (psx_slice_block(cpu, 0x80199754u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x80199754u);
     psx_cyc_step(cpu, 0x9u);
@@ -10742,7 +11430,8 @@ block_80199754:
         psx_check_interrupts_at(cpu, 0x8019976Cu);
     }
 
-block_8019976C:
+    st = CD_MC_STATE_MACHINE_CPS_B8019976C; break;
+    case CD_MC_STATE_MACHINE_CPS_B8019976C:
     if (psx_slice_block(cpu, 0x8019976Cu, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x8019976Cu);
     psx_cyc_step(cpu, 0x4u);
@@ -10763,7 +11452,7 @@ block_8019976C:
     psx_check_interrupts_at(cpu, 0x80199D4Cu);
     cpu->pc = 0x80199D4Cu; return;  /* CPS j: split -> cpst_80199d4c */
 
-block_80199788:
+    case CD_MC_STATE_MACHINE_CPS_B80199788:
     if (psx_slice_block(cpu, 0x80199788u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80199788u);
     psx_cyc_step(cpu, 0x2u);
@@ -10772,7 +11461,8 @@ block_80199788:
     cpu->write_word(at + -14664, zero);  /* 0x8019978C: 0xAC20C6B8 */
     /* fall through to block_80199790 */
 
-block_80199790:
+    st = CD_MC_STATE_MACHINE_CPS_B80199790; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199790:
     if (psx_slice_block(cpu, 0x80199790u, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x80199790u);
     psx_cyc_step(cpu, 0x10u);
@@ -10791,12 +11481,13 @@ block_80199790:
     /* nop */  /* 0x801997A8: 0x00000000 */
     if (cond_801997A4) {
         psx_check_interrupts_at(cpu, 0x801997C8u);
-        goto block_801997C8;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B801997C8; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801997ACu);
     }
 
-block_801997AC:
+    st = CD_MC_STATE_MACHINE_CPS_B801997AC; break;
+    case CD_MC_STATE_MACHINE_CPS_B801997AC:
     if (psx_slice_block(cpu, 0x801997ACu, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x801997ACu);
     v0 = psx_cyc_load_half(cpu, a0 + 2, 2, 0x10u);  /* 0x801997AC: 0x94820002 */
@@ -10816,12 +11507,13 @@ block_801997AC:
     /* nop */  /* 0x801997C4: 0x00000000 */
     if (cond_801997C0) {
         psx_check_interrupts_at(cpu, 0x80199808u);
-        goto block_80199808;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199808; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801997C8u);
     }
 
-block_801997C8:
+    st = CD_MC_STATE_MACHINE_CPS_B801997C8; break;
+    case CD_MC_STATE_MACHINE_CPS_B801997C8:
     if (psx_slice_block(cpu, 0x801997C8u, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x801997C8u);
     psx_cyc_step(cpu, 0x4u);
@@ -10837,12 +11529,13 @@ block_801997C8:
     /* nop */  /* 0x801997D8: 0x00000000 */
     if (cond_801997D4) {
         psx_check_interrupts_at(cpu, 0x801997E8u);
-        goto block_801997E8;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B801997E8; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801997DCu);
     }
 
-block_801997DC:
+    st = CD_MC_STATE_MACHINE_CPS_B801997DC; break;
+    case CD_MC_STATE_MACHINE_CPS_B801997DC:
     if (psx_slice_block(cpu, 0x801997DCu, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x801997DCu);
     psx_cyc_step(cpu, 0x2u);
@@ -10853,15 +11546,16 @@ block_801997DC:
     psx_cyc_step(cpu, 0x3u);
     cpu->write_word(at + -14688, zero);  /* 0x801997E4: 0xAC20C6A0 */
     psx_check_interrupts_at(cpu, 0x801997ECu);
-    goto block_801997EC;  /* j */
+    st = CD_MC_STATE_MACHINE_CPS_B801997EC; break;  /* j */
 
-block_801997E8:
+    case CD_MC_STATE_MACHINE_CPS_B801997E8:
     if (psx_slice_block(cpu, 0x801997E8u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x801997E8u);
     v0 = psx_cyc_load_half(cpu, a0, 2, 0x10u);  /* 0x801997E8: 0x94820000 */
     /* fall through to block_801997EC */
 
-block_801997EC:
+    st = CD_MC_STATE_MACHINE_CPS_B801997EC; break;
+    case CD_MC_STATE_MACHINE_CPS_B801997EC:
     if (psx_slice_block(cpu, 0x801997ECu, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x801997ECu);
     psx_cyc_step(cpu, 0x8u);
@@ -10882,7 +11576,7 @@ block_801997EC:
     psx_check_interrupts_at(cpu, 0x80199D4Cu);
     cpu->pc = 0x80199D4Cu; return;  /* CPS j: split -> cpst_80199d4c */
 
-block_80199808:
+    case CD_MC_STATE_MACHINE_CPS_B80199808:
     if (psx_slice_block(cpu, 0x80199808u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x80199808u);
     psx_cyc_step(cpu, 0x8u);
@@ -10899,12 +11593,13 @@ block_80199808:
     /* nop */  /* 0x8019981C: 0x00000000 */
     if (cond_80199818) {
         psx_check_interrupts_at(cpu, 0x80199844u);
-        goto block_80199844;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199844; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199820u);
     }
 
-block_80199820:
+    st = CD_MC_STATE_MACHINE_CPS_B80199820; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199820:
     if (psx_slice_block(cpu, 0x80199820u, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x80199820u);
     psx_cyc_step(cpu, 0x8u);
@@ -10920,12 +11615,13 @@ block_80199820:
     /* nop */  /* 0x80199830: 0x00000000 */
     if (cond_8019982C) {
         psx_check_interrupts_at(cpu, 0x801998C4u);
-        goto block_801998C4;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B801998C4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199834u);
     }
 
-block_80199834:
+    st = CD_MC_STATE_MACHINE_CPS_B80199834; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199834:
     if (psx_slice_block(cpu, 0x80199834u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80199834u);
     v0 = psx_cyc_load_half(cpu, a0 + 8, 2, 0x10u);  /* 0x80199834: 0x94820008 */
@@ -10939,12 +11635,13 @@ block_80199834:
     /* nop */  /* 0x80199840: 0x00000000 */
     if (cond_8019983C) {
         psx_check_interrupts_at(cpu, 0x801998C4u);
-        goto block_801998C4;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B801998C4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199844u);
     }
 
-block_80199844:
+    st = CD_MC_STATE_MACHINE_CPS_B80199844; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199844:
     if (psx_slice_block(cpu, 0x80199844u, 10u, 0)) return;
     psx_icache_fetch(cpu, 0x80199844u);
     psx_cyc_step(cpu, 0x10u);
@@ -10971,7 +11668,7 @@ block_80199844:
     psx_check_interrupts_at(cpu, 0x80199320u);
     cpu->pc = 0x80199320u; return;  /* CPS jal -> cd_dir_clear (0x80199320) */
 
-block_8019986C:
+    case CD_MC_STATE_MACHINE_CPS_B8019986C:
     if (psx_slice_block(cpu, 0x8019986Cu, 12u, 0)) return;
     psx_icache_fetch(cpu, 0x8019986Cu);
     psx_cyc_step(cpu, 0x4u);
@@ -11001,12 +11698,13 @@ block_8019986C:
     v0 = 6;  /* 0x80199898: 0x24020006 */
     if (cond_80199894) {
         psx_check_interrupts_at(cpu, 0x801998B8u);
-        goto block_801998B8;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B801998B8; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x8019989Cu);
     }
 
-block_8019989C:
+    st = CD_MC_STATE_MACHINE_CPS_B8019989C; break;
+    case CD_MC_STATE_MACHINE_CPS_B8019989C:
     if (psx_slice_block(cpu, 0x8019989Cu, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x8019989Cu);
     psx_cyc_step(cpu, 0x4u);
@@ -11026,7 +11724,8 @@ block_8019989C:
     v0 = 6;  /* 0x801998B4: 0x24020006 */
     /* fall through to block_801998B8 */
 
-block_801998B8:
+    st = CD_MC_STATE_MACHINE_CPS_B801998B8; break;
+    case CD_MC_STATE_MACHINE_CPS_B801998B8:
     if (psx_slice_block(cpu, 0x801998B8u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x801998B8u);
     psx_cyc_step(cpu, 0x2u);
@@ -11039,7 +11738,7 @@ block_801998B8:
     psx_check_interrupts_at(cpu, 0x80199D4Cu);
     cpu->pc = 0x80199D4Cu; return;  /* CPS j: split -> cpst_80199d4c */
 
-block_801998C4:
+    case CD_MC_STATE_MACHINE_CPS_B801998C4:
     if (psx_slice_block(cpu, 0x801998C4u, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x801998C4u);
     psx_cyc_step(cpu, 0x8u);
@@ -11063,7 +11762,8 @@ block_801998C4:
         psx_check_interrupts_at(cpu, 0x801998E0u);
     }
 
-block_801998E0:
+    st = CD_MC_STATE_MACHINE_CPS_B801998E0; break;
+    case CD_MC_STATE_MACHINE_CPS_B801998E0:
     if (psx_slice_block(cpu, 0x801998E0u, 10u, 0)) return;
     psx_icache_fetch(cpu, 0x801998E0u);
     v0 = psx_cyc_load_half(cpu, v1 + 8, 2, 0x8u);  /* 0x801998E0: 0x94620008 */
@@ -11089,12 +11789,13 @@ block_801998E0:
     v0 = v0 < v1;  /* 0x80199904: 0x0043102B */
     if (cond_80199900) {
         psx_check_interrupts_at(cpu, 0x801999B0u);
-        goto block_801999B0;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B801999B0; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199908u);
     }
 
-block_80199908:
+    st = CD_MC_STATE_MACHINE_CPS_B80199908; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199908:
     if (psx_slice_block(cpu, 0x80199908u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80199908u);
     psx_cyc_step(cpu, 0x5u);
@@ -11104,12 +11805,13 @@ block_80199908:
     /* nop */  /* 0x8019990C: 0x00000000 */
     if (cond_80199908) {
         psx_check_interrupts_at(cpu, 0x801999B0u);
-        goto block_801999B0;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B801999B0; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199910u);
     }
 
-block_80199910:
+    st = CD_MC_STATE_MACHINE_CPS_B80199910; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199910:
     if (psx_slice_block(cpu, 0x80199910u, 10u, 0)) return;
     psx_icache_fetch(cpu, 0x80199910u);
     psx_cyc_step(cpu, 0x10u);
@@ -11136,7 +11838,7 @@ block_80199910:
     psx_check_interrupts_at(cpu, 0x80199320u);
     cpu->pc = 0x80199320u; return;  /* CPS jal -> cd_dir_clear (0x80199320) */
 
-block_80199938:
+    case CD_MC_STATE_MACHINE_CPS_B80199938:
     if (psx_slice_block(cpu, 0x80199938u, 13u, 0)) return;
     psx_icache_fetch(cpu, 0x80199938u);
     psx_cyc_step(cpu, 0x4u);
@@ -11168,12 +11870,13 @@ block_80199938:
     cpu->write_word(at + -14664, v0);  /* 0x80199968: 0xAC22C6B8 */
     if (cond_80199964) {
         psx_check_interrupts_at(cpu, 0x80199974u);
-        goto block_80199974;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199974; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x8019996Cu);
     }
 
-block_8019996C:
+    st = CD_MC_STATE_MACHINE_CPS_B8019996C; break;
+    case CD_MC_STATE_MACHINE_CPS_B8019996C:
     if (psx_slice_block(cpu, 0x8019996Cu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x8019996Cu);
     psx_cyc_step(cpu, 0x80000008u);
@@ -11186,7 +11889,7 @@ block_8019996C:
     psx_check_interrupts_at(cpu, jt_8019996C);
     cpu->pc = jt_8019996C; return;  /* CPS jalr */
 
-block_80199974:
+    case CD_MC_STATE_MACHINE_CPS_B80199974:
     if (psx_slice_block(cpu, 0x80199974u, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x80199974u);
     psx_cyc_step(cpu, 0x4u);
@@ -11202,12 +11905,13 @@ block_80199974:
     v0 = 7;  /* 0x80199984: 0x24020007 */
     if (cond_80199980) {
         psx_check_interrupts_at(cpu, 0x801999A4u);
-        goto block_801999A4;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B801999A4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199988u);
     }
 
-block_80199988:
+    st = CD_MC_STATE_MACHINE_CPS_B80199988; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199988:
     if (psx_slice_block(cpu, 0x80199988u, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x80199988u);
     psx_cyc_step(cpu, 0x4u);
@@ -11227,7 +11931,8 @@ block_80199988:
     v0 = 7;  /* 0x801999A0: 0x24020007 */
     /* fall through to block_801999A4 */
 
-block_801999A4:
+    st = CD_MC_STATE_MACHINE_CPS_B801999A4; break;
+    case CD_MC_STATE_MACHINE_CPS_B801999A4:
     if (psx_slice_block(cpu, 0x801999A4u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x801999A4u);
     psx_cyc_step(cpu, 0x2u);
@@ -11239,7 +11944,7 @@ block_801999A4:
     psx_check_interrupts_at(cpu, 0x80199D4Cu);
     cpu->pc = 0x80199D4Cu; return;  /* CPS j: split -> cpst_80199d4c */
 
-block_801999B0:
+    case CD_MC_STATE_MACHINE_CPS_B801999B0:
     if (psx_slice_block(cpu, 0x801999B0u, 12u, 0)) return;
     psx_icache_fetch(cpu, 0x801999B0u);
     psx_cyc_step(cpu, 0x4u);
@@ -11272,7 +11977,8 @@ block_801999B0:
         psx_check_interrupts_at(cpu, 0x801999E0u);
     }
 
-block_801999E0:
+    st = CD_MC_STATE_MACHINE_CPS_B801999E0; break;
+    case CD_MC_STATE_MACHINE_CPS_B801999E0:
     if (psx_slice_block(cpu, 0x801999E0u, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x801999E0u);
     psx_cyc_step(cpu, 0x4u);
@@ -11288,12 +11994,13 @@ block_801999E0:
     v0 = 1;  /* 0x801999F0: 0x24020001 */
     if (cond_801999EC) {
         psx_check_interrupts_at(cpu, 0x80199A54u);
-        goto block_80199A54;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199A54; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801999F4u);
     }
 
-block_801999F4:
+    st = CD_MC_STATE_MACHINE_CPS_B801999F4; break;
+    case CD_MC_STATE_MACHINE_CPS_B801999F4:
     if (psx_slice_block(cpu, 0x801999F4u, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x801999F4u);
     psx_cyc_step(cpu, 0x14u);
@@ -11313,12 +12020,13 @@ block_801999F4:
     cpu->write_word(at + -14664, v0);  /* 0x80199A0C: 0xAC22C6B8 */
     if (cond_80199A08) {
         psx_check_interrupts_at(cpu, 0x80199A18u);
-        goto block_80199A18;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199A18; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199A10u);
     }
 
-block_80199A10:
+    st = CD_MC_STATE_MACHINE_CPS_B80199A10; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199A10:
     if (psx_slice_block(cpu, 0x80199A10u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80199A10u);
     psx_cyc_step(cpu, 0x80000008u);
@@ -11330,7 +12038,7 @@ block_80199A10:
     psx_check_interrupts_at(cpu, jt_80199A10);
     cpu->pc = jt_80199A10; return;  /* CPS jalr */
 
-block_80199A18:
+    case CD_MC_STATE_MACHINE_CPS_B80199A18:
     if (psx_slice_block(cpu, 0x80199A18u, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x80199A18u);
     psx_cyc_step(cpu, 0x4u);
@@ -11346,12 +12054,13 @@ block_80199A18:
     v0 = 8;  /* 0x80199A28: 0x24020008 */
     if (cond_80199A24) {
         psx_check_interrupts_at(cpu, 0x80199A48u);
-        goto block_80199A48;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199A48; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199A2Cu);
     }
 
-block_80199A2C:
+    st = CD_MC_STATE_MACHINE_CPS_B80199A2C; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199A2C:
     if (psx_slice_block(cpu, 0x80199A2Cu, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x80199A2Cu);
     psx_cyc_step(cpu, 0x4u);
@@ -11371,7 +12080,8 @@ block_80199A2C:
     v0 = 8;  /* 0x80199A44: 0x24020008 */
     /* fall through to block_80199A48 */
 
-block_80199A48:
+    st = CD_MC_STATE_MACHINE_CPS_B80199A48; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199A48:
     if (psx_slice_block(cpu, 0x80199A48u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80199A48u);
     psx_cyc_step(cpu, 0x2u);
@@ -11384,7 +12094,7 @@ block_80199A48:
     psx_check_interrupts_at(cpu, 0x80199D4Cu);
     cpu->pc = 0x80199D4Cu; return;  /* CPS j: split -> cpst_80199d4c */
 
-block_80199A54:
+    case CD_MC_STATE_MACHINE_CPS_B80199A54:
     if (psx_slice_block(cpu, 0x80199A54u, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x80199A54u);
     psx_cyc_step(cpu, 0x4u);
@@ -11408,7 +12118,8 @@ block_80199A54:
         psx_check_interrupts_at(cpu, 0x80199A70u);
     }
 
-block_80199A70:
+    st = CD_MC_STATE_MACHINE_CPS_B80199A70; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199A70:
     if (psx_slice_block(cpu, 0x80199A70u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x80199A70u);
     psx_cyc_step(cpu, 0x11u);
@@ -11426,12 +12137,13 @@ block_80199A70:
     v0 = 9;  /* 0x80199A84: 0x24020009 */
     if (cond_80199A80) {
         psx_check_interrupts_at(cpu, 0x80199AA4u);
-        goto block_80199AA4;  /* taken */
+        st = CD_MC_STATE_MACHINE_CPS_B80199AA4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80199A88u);
     }
 
-block_80199A88:
+    st = CD_MC_STATE_MACHINE_CPS_B80199A88; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199A88:
     if (psx_slice_block(cpu, 0x80199A88u, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x80199A88u);
     psx_cyc_step(cpu, 0x4u);
@@ -11451,12 +12163,15 @@ block_80199A88:
     v0 = 9;  /* 0x80199AA0: 0x24020009 */
     /* fall through to block_80199AA4 */
 
-block_80199AA4:
+    st = CD_MC_STATE_MACHINE_CPS_B80199AA4; break;
+    case CD_MC_STATE_MACHINE_CPS_B80199AA4:
     if (psx_slice_block(cpu, 0x80199AA4u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80199AA4u);
     psx_cyc_step(cpu, 0x2u);
     at = 0x801C0000u;  /* 0x801C0000 */  /* 0x80199AA4: 0x3C01801C */
     cpu->pc = 0x80199aa8u; return;  /* fallthrough to split piece -> cpst_80199aa8 */
+    }
+  }
 }
 /* ======== gpu_prim_pkt_emit_cps (guest 0x80192714) ======== */
 void gpu_prim_pkt_emit_cps(void)
@@ -12293,37 +13008,66 @@ block_801921A4:
  * psx_slice_block/psx_check_interrupts_at kept; cpu->pc resume-switch
  * and CPS jal tail-dispatch contract preserved. Rows in
  * clean_cps.map route entry + continuations here. */
+enum CD_READ_POLL_CPS_state {
+  CD_READ_POLL_CPS_ENTRY = 0,   /* 0x80198E2C — fresh dispatch entry / default */
+  CD_READ_POLL_CPS_B80198E2C,
+  CD_READ_POLL_CPS_B80198E5C,
+  CD_READ_POLL_CPS_B80198E64,
+  CD_READ_POLL_CPS_B80198E7C,
+  CD_READ_POLL_CPS_B80198E8C,
+  CD_READ_POLL_CPS_B80198E94,
+  CD_READ_POLL_CPS_B80198EAC,
+  CD_READ_POLL_CPS_B80198EB4,
+  CD_READ_POLL_CPS_B80198EC0,
+  CD_READ_POLL_CPS_B80198EC4,
+  CD_READ_POLL_CPS_B80198ECC,
+  CD_READ_POLL_CPS_B80198EDC,
+  CD_READ_POLL_CPS_B80198EE4,
+  CD_READ_POLL_CPS_B80198EEC,
+  CD_READ_POLL_CPS_B80198EF4,
+  CD_READ_POLL_CPS_B80198F04,
+  CD_READ_POLL_CPS_B80198F0C,
+  CD_READ_POLL_CPS_B80198F10,
+};
+
+static enum CD_READ_POLL_CPS_state CD_READ_POLL_CPS_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80198E64u: return CD_READ_POLL_CPS_B80198E64;
+  case 0x80198E94u: return CD_READ_POLL_CPS_B80198E94;
+  case 0x80198EB4u: return CD_READ_POLL_CPS_B80198EB4;
+  case 0x80198EF4u: return CD_READ_POLL_CPS_B80198EF4;
+  case 0x80198E5Cu: return CD_READ_POLL_CPS_B80198E5C;
+  case 0x80198E7Cu: return CD_READ_POLL_CPS_B80198E7C;
+  case 0x80198E8Cu: return CD_READ_POLL_CPS_B80198E8C;
+  case 0x80198EACu: return CD_READ_POLL_CPS_B80198EAC;
+  case 0x80198EC0u: return CD_READ_POLL_CPS_B80198EC0;
+  case 0x80198EC4u: return CD_READ_POLL_CPS_B80198EC4;
+  case 0x80198ECCu: return CD_READ_POLL_CPS_B80198ECC;
+  case 0x80198EDCu: return CD_READ_POLL_CPS_B80198EDC;
+  case 0x80198EE4u: return CD_READ_POLL_CPS_B80198EE4;
+  case 0x80198EECu: return CD_READ_POLL_CPS_B80198EEC;
+  case 0x80198F04u: return CD_READ_POLL_CPS_B80198F04;
+  case 0x80198F0Cu: return CD_READ_POLL_CPS_B80198F0C;
+  case 0x80198F10u: return CD_READ_POLL_CPS_B80198F10;
+  default: return CD_READ_POLL_CPS_ENTRY;
+  }
+}
+
 void cd_read_poll_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80198E64u: goto block_80198E64;
-            case 0x80198E94u: goto block_80198E94;
-            case 0x80198EB4u: goto block_80198EB4;
-            case 0x80198EF4u: goto block_80198EF4;
-            case 0x80198E5Cu: goto block_80198E5C;
-            case 0x80198E7Cu: goto block_80198E7C;
-            case 0x80198E8Cu: goto block_80198E8C;
-            case 0x80198EACu: goto block_80198EAC;
-            case 0x80198EC0u: goto block_80198EC0;
-            case 0x80198EC4u: goto block_80198EC4;
-            case 0x80198ECCu: goto block_80198ECC;
-            case 0x80198EDCu: goto block_80198EDC;
-            case 0x80198EE4u: goto block_80198EE4;
-            case 0x80198EECu: goto block_80198EEC;
-            case 0x80198F04u: goto block_80198F04;
-            case 0x80198F0Cu: goto block_80198F0C;
-            case 0x80198F10u: goto block_80198F10;
-            default: break;
-        }
-    }
     /* Address: 0x80198E2C, Size: 260 bytes, Blocks: 18 */
 
-block_80198E2C:
+  enum CD_READ_POLL_CPS_state st;
+  st = CD_READ_POLL_CPS_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+    case CD_READ_POLL_CPS_ENTRY:
+    case CD_READ_POLL_CPS_B80198E2C:
     if (psx_slice_block(cpu, 0x80198E2Cu, 12u, 0)) return;
     psx_icache_fetch(cpu, 0x80198E2Cu);
     psx_cyc_step(cpu, 0x20000000u);
@@ -12355,7 +13099,8 @@ block_80198E2C:
     cpu->write_word(sp + 16, s0);  /* 0x80198E58: 0xAFB00010 */
     /* fall through to block_80198E5C */
 
-block_80198E5C:
+    st = CD_READ_POLL_CPS_B80198E5C; break;
+    case CD_READ_POLL_CPS_B80198E5C:
     if (psx_slice_block(cpu, 0x80198E5Cu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198E5Cu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -12367,7 +13112,7 @@ block_80198E5C:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return;  /* CPS jal -> cpst_8019a460 */
 
-block_80198E64:
+    case CD_READ_POLL_CPS_B80198E64:
     if (psx_slice_block(cpu, 0x80198E64u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x80198E64u);
     v1 = psx_cyc_load_word(cpu, s1, 3, 0x20000u);  /* 0x80198E64: 0x8E230000 */
@@ -12385,12 +13130,13 @@ block_80198E64:
     s0 = -1;  /* 0x80198E78: 0x2410FFFF */
     if (cond_80198E74) {
         psx_check_interrupts_at(cpu, 0x80198EC4u);
-        goto block_80198EC4;  /* taken */
+        st = CD_READ_POLL_CPS_B80198EC4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198E7Cu);
     }
 
-block_80198E7C:
+    st = CD_READ_POLL_CPS_B80198E7C; break;
+    case CD_READ_POLL_CPS_B80198E7C:
     if (psx_slice_block(cpu, 0x80198E7Cu, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198E7Cu);
     v0 = psx_cyc_load_word(cpu, s1 + -8, 2, 0x20000u);  /* 0x80198E7C: 0x8E22FFF8 */
@@ -12404,12 +13150,13 @@ block_80198E7C:
     /* nop */  /* 0x80198E88: 0x00000000 */
     if (cond_80198E84) {
         psx_check_interrupts_at(cpu, 0x80198EACu);
-        goto block_80198EAC;  /* taken */
+        st = CD_READ_POLL_CPS_B80198EAC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198E8Cu);
     }
 
-block_80198E8C:
+    st = CD_READ_POLL_CPS_B80198E8C; break;
+    case CD_READ_POLL_CPS_B80198E8C:
     if (psx_slice_block(cpu, 0x80198E8Cu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198E8Cu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -12421,7 +13168,7 @@ block_80198E8C:
     psx_check_interrupts_at(cpu, 0x8019A460u);
     cpu->pc = 0x8019A460u; return;  /* CPS jal -> cpst_8019a460 */
 
-block_80198E94:
+    case CD_READ_POLL_CPS_B80198E94:
     if (psx_slice_block(cpu, 0x80198E94u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x80198E94u);
     v1 = psx_cyc_load_word(cpu, s1 + -4, 3, 0x20000u);  /* 0x80198E94: 0x8E23FFFC */
@@ -12439,12 +13186,13 @@ block_80198E94:
     /* nop */  /* 0x80198EA8: 0x00000000 */
     if (cond_80198EA4) {
         psx_check_interrupts_at(cpu, 0x80198EC0u);
-        goto block_80198EC0;  /* taken */
+        st = CD_READ_POLL_CPS_B80198EC0; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198EACu);
     }
 
-block_80198EAC:
+    st = CD_READ_POLL_CPS_B80198EAC; break;
+    case CD_READ_POLL_CPS_B80198EAC:
     if (psx_slice_block(cpu, 0x80198EACu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EACu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -12456,7 +13204,7 @@ block_80198EAC:
     psx_check_interrupts_at(cpu, 0x80198908u);
     cpu->pc = 0x80198908u; return;  /* CPS jal -> cd_read_open (0x80198908) */
 
-block_80198EB4:
+    case CD_READ_POLL_CPS_B80198EB4:
     if (psx_slice_block(cpu, 0x80198EB4u, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EB4u);
     s0 = psx_cyc_load_word(cpu, s1 + -28, 16, 0x20000u);  /* 0x80198EB4: 0x8E30FFE4 */
@@ -12465,15 +13213,16 @@ block_80198EB4:
     psx_cyc_step(cpu, 0x1u);
     /* nop */  /* 0x80198EBC: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x80198EC4u);
-    goto block_80198EC4;  /* j */
+    st = CD_READ_POLL_CPS_B80198EC4; break;  /* j */
 
-block_80198EC0:
+    case CD_READ_POLL_CPS_B80198EC0:
     if (psx_slice_block(cpu, 0x80198EC0u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EC0u);
     s0 = psx_cyc_load_word(cpu, s1 + -8, 16, 0x20000u);  /* 0x80198EC0: 0x8E30FFF8 */
     /* fall through to block_80198EC4 */
 
-block_80198EC4:
+    st = CD_READ_POLL_CPS_B80198EC4; break;
+    case CD_READ_POLL_CPS_B80198EC4:
     if (psx_slice_block(cpu, 0x80198EC4u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EC4u);
     psx_cyc_step(cpu, 0x80001u);
@@ -12483,12 +13232,13 @@ block_80198EC4:
     a0 = 1;  /* 0x80198EC8: 0x24040001 */
     if (cond_80198EC4) {
         psx_check_interrupts_at(cpu, 0x80198EECu);
-        goto block_80198EEC;  /* taken */
+        st = CD_READ_POLL_CPS_B80198EEC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198ECCu);
     }
 
-block_80198ECC:
+    st = CD_READ_POLL_CPS_B80198ECC; break;
+    case CD_READ_POLL_CPS_B80198ECC:
     if (psx_slice_block(cpu, 0x80198ECCu, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198ECCu);
     v0 = psx_cyc_load_word(cpu, s2, 2, 0x40000u);  /* 0x80198ECC: 0x8E420000 */
@@ -12502,12 +13252,13 @@ block_80198ECC:
     /* nop */  /* 0x80198ED8: 0x00000000 */
     if (cond_80198ED4) {
         psx_check_interrupts_at(cpu, 0x80198EE4u);
-        goto block_80198EE4;  /* taken */
+        st = CD_READ_POLL_CPS_B80198EE4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198EDCu);
     }
 
-block_80198EDC:
+    st = CD_READ_POLL_CPS_B80198EDC; break;
+    case CD_READ_POLL_CPS_B80198EDC:
     if (psx_slice_block(cpu, 0x80198EDCu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EDCu);
     psx_cyc_step(cpu, 0x10001u);
@@ -12518,12 +13269,13 @@ block_80198EDC:
     /* nop */  /* 0x80198EE0: 0x00000000 */
     if (cond_80198EDC) {
         psx_check_interrupts_at(cpu, 0x80198E5Cu);
-        goto block_80198E5C;  /* taken */
+        st = CD_READ_POLL_CPS_B80198E5C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198EE4u);
     }
 
-block_80198EE4:
+    st = CD_READ_POLL_CPS_B80198EE4; break;
+    case CD_READ_POLL_CPS_B80198EE4:
     if (psx_slice_block(cpu, 0x80198EE4u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EE4u);
     psx_cyc_step(cpu, 0x10000u);
@@ -12533,12 +13285,13 @@ block_80198EE4:
     a0 = 1;  /* 0x80198EE8: 0x24040001 */
     if (cond_80198EE4) {
         psx_check_interrupts_at(cpu, 0x80198E5Cu);
-        goto block_80198E5C;  /* taken */
+        st = CD_READ_POLL_CPS_B80198E5C; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198EECu);
     }
 
-block_80198EEC:
+    st = CD_READ_POLL_CPS_B80198EEC; break;
+    case CD_READ_POLL_CPS_B80198EEC:
     if (psx_slice_block(cpu, 0x80198EECu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EECu);
     psx_cyc_step(cpu, 0x80000000u);
@@ -12550,7 +13303,7 @@ block_80198EEC:
     psx_check_interrupts_at(cpu, 0x80195D44u);
     cpu->pc = 0x80195D44u; return;  /* CPS jal -> cd_result_wait_b_fwd (0x80195D44) */
 
-block_80198EF4:
+    case CD_READ_POLL_CPS_B80198EF4:
     if (psx_slice_block(cpu, 0x80198EF4u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80198EF4u);
     v0 = psx_cyc_load_word(cpu, s2, 2, 0x40000u);  /* 0x80198EF4: 0x8E420000 */
@@ -12564,12 +13317,13 @@ block_80198EF4:
     v0 = s0;  /* 0x80198F00: 0x02001021 */
     if (cond_80198EFC) {
         psx_check_interrupts_at(cpu, 0x80198F10u);
-        goto block_80198F10;  /* taken */
+        st = CD_READ_POLL_CPS_B80198F10; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198F04u);
     }
 
-block_80198F04:
+    st = CD_READ_POLL_CPS_B80198F04; break;
+    case CD_READ_POLL_CPS_B80198F04:
     if (psx_slice_block(cpu, 0x80198F04u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80198F04u);
     psx_cyc_step(cpu, 0x10001u);
@@ -12579,19 +13333,21 @@ block_80198F04:
     s0 = 1;  /* 0x80198F08: 0x24100001 */
     if (cond_80198F04) {
         psx_check_interrupts_at(cpu, 0x80198F10u);
-        goto block_80198F10;  /* taken */
+        st = CD_READ_POLL_CPS_B80198F10; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80198F0Cu);
     }
 
-block_80198F0C:
+    st = CD_READ_POLL_CPS_B80198F0C; break;
+    case CD_READ_POLL_CPS_B80198F0C:
     if (psx_slice_block(cpu, 0x80198F0Cu, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80198F0Cu);
     psx_cyc_step(cpu, 0x10005u);
     v0 = s0;  /* 0x80198F0C: 0x02001021 */
     /* fall through to block_80198F10 */
 
-block_80198F10:
+    st = CD_READ_POLL_CPS_B80198F10; break;
+    case CD_READ_POLL_CPS_B80198F10:
     if (psx_slice_block(cpu, 0x80198F10u, 8u, 0)) return;
     psx_icache_fetch(cpu, 0x80198F10u);
     ra = psx_cyc_load_word(cpu, sp + 36, 31, 0x20000000u);  /* 0x80198F10: 0x8FBF0024 */
@@ -12608,6 +13364,8 @@ block_80198F10:
     sp += 40;  /* 0x80198F2C: 0x27BD0028 */
     psx_check_interrupts_at(cpu, jt_80198F28);
     cpu->pc = jt_80198F28; return;  /* CPS: jr $ra */
+    }
+  }
 }
 
 /* ======== cd_seek_complete_poll_cps (guest 0x8019d500) ========
@@ -13006,23 +13764,36 @@ block_8019E38C:
  * covers the post-jal continuation exactly like the generated alias
  * dispatch. Faithful op/cycle transcription minus
  * debug/cosim/PGXP instrumentation. */
+enum OP_ROW4_TBL_FETCH_state {
+  OP_ROW4_TBL_FETCH_ENTRY = 0,   /* 0x801AEB24 — fresh dispatch entry / default */
+  OP_ROW4_TBL_FETCH_B801AEB24,
+  OP_ROW4_TBL_FETCH_B801AEB40,
+};
+
+static enum OP_ROW4_TBL_FETCH_state OP_ROW4_TBL_FETCH_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x801AEB24u: return OP_ROW4_TBL_FETCH_B801AEB24;
+  case 0x801AEB40u: return OP_ROW4_TBL_FETCH_B801AEB40;
+  default: return OP_ROW4_TBL_FETCH_ENTRY;
+  }
+}
+
 void op_row4_tbl_fetch(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-  if (cpu->pc != 0u) {
-      uint32_t _cont = cpu->pc; cpu->pc = 0;
-      switch (_cont) {
-          case 0x801AEB24u: goto block_801AEB24;
-          case 0x801AEB40u: goto block_801AEB40;
-          default: break;
-      }
-  }
 
     /* Address: 0x801AEB24, Size: 172 bytes, Blocks: 2 */
 
-block_801AEB24:
+  enum OP_ROW4_TBL_FETCH_state st;
+  st = OP_ROW4_TBL_FETCH_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+    case OP_ROW4_TBL_FETCH_ENTRY:
+    case OP_ROW4_TBL_FETCH_B801AEB24:
     if (psx_slice_block(cpu, 0x801AEB24u, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x801AEB24u);
     psx_cyc_step(cpu, 0x20000000u);
@@ -13043,7 +13814,7 @@ block_801AEB24:
     psx_check_interrupts_at(cpu, 0x801AD284u);
     cpu->pc = 0x801AD284u; return;  /* CPS jal -> noop_c (0x801AD284) */
 
-block_801AEB40:
+    case OP_ROW4_TBL_FETCH_B801AEB40:
     if (psx_slice_block(cpu, 0x801AEB40u, 36u, 0)) return;
     psx_icache_fetch(cpu, 0x801AEB40u);
     v1 = psx_cyc_load_word(cpu, gp + 76, 3, 0x10000000u);  /* 0x801AEB40: 0x8F83004C */
@@ -13115,4 +13886,6 @@ block_801AEB40:
     sp += 24;  /* 0x801AEBCC: 0x27BD0018 */
     psx_check_interrupts_at(cpu, jt_801AEBC8);
     cpu->pc = jt_801AEBC8; return;  /* CPS: jr $ra */
+    }
+  }
 }
