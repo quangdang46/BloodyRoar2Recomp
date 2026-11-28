@@ -108,3 +108,10 @@ warning-free). Runtime verification (clean_stats / gen_fallback_full on a
 live instance — expect the ~1242 hits/window on the 6 hot addrs to drop
 to zero) is handled by the parent — not run in this session per task
 scope.
+
+## Runtime verification (parent, :20122 arcade mash, f13k+)
+
+- `clean_stats`: 0x8018CFDC n=865, D0F4 n=804, D0CC/D150/D180/D198 n=48 each — all CLEAN dispatches.
+- `gen_fallback_full`: ZERO hits on the entire 0x8018CFxx-0x8018D1xx cluster.
+- Delegate contract confirmed live: br2_call_clean(0x8018cfdc) / call_guest4(0x8018d150) now drive the clean CPS coroutine end-to-end.
+- Residual fallback ≈ 0 for the CD read path — the ~1242 hits/window delegate cluster is eliminated.
