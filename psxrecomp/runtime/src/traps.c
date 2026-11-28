@@ -927,6 +927,15 @@ void psx_scheduler_run(CPUState* cpu)
               g_dirty_safe_resume_pc = 0; }
             { extern int g_cosim_dirty_pump_site;
               g_cosim_dirty_pump_site = 0; }
+            /* Same leak class one level up: psx_check_interrupts_at saves
+             * s_compiled_interrupt_resume_pc, overwrites it with the inner
+             * check site's resume_pc, and restores prev only on normal
+             * return. An escape to here skips that restore, leaving the
+             * INNER site's PC latched — every later check prefers it over
+             * the real check-site PC until the next arm (traps.c resume
+             * dispatch), so take_pc/defer-honor can pair live GPRs with a
+             * foreign resume PC (same wedge family as the dirty latch). */
+            psx_irq_clear_resume_latches();
         }
 
         switch (g_sched_escape.reason) {
