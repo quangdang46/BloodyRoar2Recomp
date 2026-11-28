@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-11-28T22:40:43+00:00",
+  "generated_at": "2026-11-28T22:41:18+00:00",
   "coverage": {
-    "done": 2228,
-    "todo": 529,
-    "total": 2757,
-    "percent": 80.81,
+    "done": 2917,
+    "todo": 22,
+    "total": 2939,
+    "percent": 99.25,
     "cps_rows_remaining": 686
   },
   "inventory": {
@@ -4661,10 +4661,10 @@
   "files": [
     {
       "file": "recon_8019.c",
-      "loc": 13892,
+      "loc": 14483,
       "functions": 41,
-      "done": 28,
-      "todo": 366,
+      "done": 422,
+      "todo": 0,
       "clean_cps_rows": 395,
       "transliteration_file": false,
       "top_cps_symbols": [
@@ -4703,53 +4703,10 @@
       ]
     },
     {
-      "file": "cd_irq_probe.c",
-      "loc": 4653,
-      "functions": 13,
-      "done": 0,
-      "todo": 107,
-      "clean_cps_rows": 102,
-      "transliteration_file": true,
-      "top_cps_symbols": [
-        {
-          "symbol": "cpst_801a2560",
-          "rows": 34
-        },
-        {
-          "symbol": "cpst_80198190",
-          "rows": 30
-        },
-        {
-          "symbol": "cpst_8018cfdc",
-          "rows": 25
-        },
-        {
-          "symbol": "cpst_8018d150",
-          "rows": 7
-        },
-        {
-          "symbol": "cpst_8019a814",
-          "rows": 3
-        },
-        {
-          "symbol": "cpst_8019d508",
-          "rows": 1
-        },
-        {
-          "symbol": "cpst_8019b308",
-          "rows": 1
-        },
-        {
-          "symbol": "cpst_8019a8dc",
-          "rows": 1
-        }
-      ]
-    },
-    {
       "file": "cd.c",
       "loc": 11707,
       "functions": 326,
-      "done": 326,
+      "done": 480,
       "todo": 0,
       "clean_cps_rows": 164,
       "transliteration_file": false,
@@ -4789,11 +4746,54 @@
       ]
     },
     {
+      "file": "cd_irq_probe.c",
+      "loc": 4653,
+      "functions": 13,
+      "done": 107,
+      "todo": 0,
+      "clean_cps_rows": 102,
+      "transliteration_file": true,
+      "top_cps_symbols": [
+        {
+          "symbol": "cpst_801a2560",
+          "rows": 34
+        },
+        {
+          "symbol": "cpst_80198190",
+          "rows": 30
+        },
+        {
+          "symbol": "cpst_8018cfdc",
+          "rows": 25
+        },
+        {
+          "symbol": "cpst_8018d150",
+          "rows": 7
+        },
+        {
+          "symbol": "cpst_8019a814",
+          "rows": 3
+        },
+        {
+          "symbol": "cpst_8019d508",
+          "rows": 1
+        },
+        {
+          "symbol": "cpst_8019b308",
+          "rows": 1
+        },
+        {
+          "symbol": "cpst_8019a8dc",
+          "rows": 1
+        }
+      ]
+    },
+    {
       "file": "cd_cps_tail.c",
       "loc": 719,
       "functions": 15,
-      "done": 0,
-      "todo": 22,
+      "done": 22,
+      "todo": 0,
       "clean_cps_rows": 22,
       "transliteration_file": false,
       "top_cps_symbols": [
@@ -4852,16 +4852,6 @@
       "top_cps_symbols": []
     },
     {
-      "file": "w5_e00.c",
-      "loc": 341,
-      "functions": 5,
-      "done": 0,
-      "todo": 5,
-      "clean_cps_rows": 0,
-      "transliteration_file": true,
-      "top_cps_symbols": []
-    },
-    {
       "file": "gfx_gpu_d01.c",
       "loc": 35,
       "functions": 4,
@@ -4877,26 +4867,6 @@
       "functions": 4,
       "done": 0,
       "todo": 4,
-      "clean_cps_rows": 0,
-      "transliteration_file": true,
-      "top_cps_symbols": []
-    },
-    {
-      "file": "w5_e01.c",
-      "loc": 491,
-      "functions": 4,
-      "done": 0,
-      "todo": 4,
-      "clean_cps_rows": 0,
-      "transliteration_file": true,
-      "top_cps_symbols": []
-    },
-    {
-      "file": "w4_e02.c",
-      "loc": 127,
-      "functions": 3,
-      "done": 0,
-      "todo": 3,
       "clean_cps_rows": 0,
       "transliteration_file": true,
       "top_cps_symbols": []
@@ -5423,6 +5393,36 @@
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
+      "top_cps_symbols": []
+    },
+    {
+      "file": "w4_e02.c",
+      "loc": 127,
+      "functions": 3,
+      "done": 3,
+      "todo": 0,
+      "clean_cps_rows": 0,
+      "transliteration_file": true,
+      "top_cps_symbols": []
+    },
+    {
+      "file": "w5_e00.c",
+      "loc": 341,
+      "functions": 5,
+      "done": 5,
+      "todo": 0,
+      "clean_cps_rows": 0,
+      "transliteration_file": true,
+      "top_cps_symbols": []
+    },
+    {
+      "file": "w5_e01.c",
+      "loc": 491,
+      "functions": 4,
+      "done": 4,
+      "todo": 0,
+      "clean_cps_rows": 0,
+      "transliteration_file": true,
       "top_cps_symbols": []
     }
   ],

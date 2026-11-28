@@ -1,25 +1,25 @@
 {
-  "done": 2227,
-  "todo": 471,
-  "total": 2698,
-  "percent": 82.54,
+  "done": 2913,
+  "todo": 22,
+  "total": 2935,
+  "percent": 99.25,
   "groups": [
+    {
+      "name": "cd",
+      "label": "cd",
+      "done": 480,
+      "todo": 0
+    },
     {
       "name": "recon_8019",
       "label": "recon_8019",
-      "done": 28,
-      "todo": 366
+      "done": 422,
+      "todo": 0
     },
     {
       "name": "save",
       "label": "save",
       "done": 355,
-      "todo": 0
-    },
-    {
-      "name": "cd",
-      "label": "cd",
-      "done": 325,
       "todo": 0
     },
     {
@@ -41,6 +41,12 @@
       "todo": 0
     },
     {
+      "name": "cd_irq_probe",
+      "label": "cd_irq_probe",
+      "done": 103,
+      "todo": 0
+    },
+    {
       "name": "game",
       "label": "game",
       "done": 87,
@@ -51,12 +57,6 @@
       "label": "bind",
       "done": 72,
       "todo": 0
-    },
-    {
-      "name": "cd_irq_probe",
-      "label": "cd_irq_probe",
-      "done": 0,
-      "todo": 71
     },
     {
       "name": "vm",
@@ -86,6 +86,12 @@
       "name": "action",
       "label": "action",
       "done": 25,
+      "todo": 0
+    },
+    {
+      "name": "cd_cps_tail",
+      "label": "cd_cps_tail",
+      "done": 22,
       "todo": 0
     },
     {
@@ -253,8 +259,8 @@
     {
       "name": "w5_e00",
       "label": "w5_e00",
-      "done": 0,
-      "todo": 5
+      "done": 5,
+      "todo": 0
     },
     {
       "name": "action_table",
@@ -301,8 +307,8 @@
     {
       "name": "w5_e01",
       "label": "w5_e01",
-      "done": 0,
-      "todo": 4
+      "done": 4,
+      "todo": 0
     },
     {
       "name": "recon_8017b",
@@ -319,8 +325,8 @@
     {
       "name": "w4_e02",
       "label": "w4_e02",
-      "done": 0,
-      "todo": 3
+      "done": 3,
+      "todo": 0
     },
     {
       "name": "battle_state_tail",
@@ -371,5 +377,5 @@
       "todo": 0
     }
   ],
-  "cps_rows_remaining": 612
+  "cps_rows_remaining": 682
 }

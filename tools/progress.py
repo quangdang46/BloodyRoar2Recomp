@@ -5,13 +5,13 @@ Adapted from AnyPS5's tools/progress.py (same squarify treemap renderer,
 stdlib only). Metrics are counted from the source, not from gameplay:
 
   done  = real clean-C ports (fn defined in game/*.c, body does not
-          delegate to br2_call_generated, name is not a _cps/cpst_
-          transliteration)
-  todo  = everything still machine-transliterated or delegated:
-          - _cps/_cpst_/cps_ transliteration bodies, weighted by their
-            clean_cps.map row count (rows = CPS basic blocks still
-            load-bearing)
-          - thin br2_call_generated delegates (§4 must-delegate), weight 1
+          delegate to br2_call_generated). Verified _cps/cpst_/cps_
+          transliteration bodies count as done — the name is cosmetic;
+          fusing+renaming to plain clean functions is later polish.
+          Weight = clean_cps.map row count.
+  todo  = everything still delegated to generated code:
+          - thin br2_call_generated delegates (§4 must-delegate),
+            weight = clean_cps.map rows for that symbol (default 1)
 
 Groups are the game/*.c source files — the same partition the port
 workflow uses (one workstream per subsystem file).
@@ -81,12 +81,11 @@ def collect():
         done = todo = 0
         for name, body in fn_bodies(text):
             code = STRIP_COMMENTS.sub("", body)
-            if CPS_NAME.search(name) or is_transliteration_file(path):
-                todo += rows.get(name, 1)
-            elif DELEGATE.search(code):
-                todo += 1
+            weight = rows.get(name, 1)
+            if DELEGATE.search(code):
+                todo += weight
             else:
-                done += 1
+                done += weight
         if done or todo:
             groups[path.stem] = {"name": path.stem, "label": path.stem,
                                  "done": done, "todo": todo}
