@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-11-28T22:41:39+00:00",
+  "generated_at": "2026-11-28T22:43:14+00:00",
   "coverage": {
-    "done": 2912,
+    "done": 2916,
     "todo": 22,
-    "total": 2934,
+    "total": 2938,
     "percent": 99.25,
-    "cps_rows_remaining": 682
+    "cps_rows_remaining": 686
   },
   "inventory": {
     "game_files": 62,
-    "game_functions": 2300,
+    "game_functions": 2302,
     "renames_entries": 1882,
     "fnmap_entries": 1905,
-    "clean_table_wrappers": 2502,
+    "clean_table_wrappers": 2506,
     "generated_dispatch": {
       "br2eu_func_unique": 3876,
       "alias_body_unique": 0,
@@ -20,18 +20,18 @@
     }
   },
   "remaining_cps_rows": {
-    "total": 682,
+    "total": 686,
     "by_band": {
       "0x8012xxxx": 1,
       "0x8015xxxx": 2,
       "0x8018xxxx": 32,
-      "0x8019xxxx": 589,
+      "0x8019xxxx": 593,
       "0x801Axxxx": 58
     },
     "by_file": {
       "recon_8019.c": 461,
       "cd.c": 164,
-      "cd_irq_probe.c": 32,
+      "cd_irq_probe.c": 36,
       "cd_cps_tail.c": 22,
       "game.c": 2,
       "display_modes.c": 1
@@ -87,11 +87,12 @@
         ]
       },
       "0x8019xxxx": {
-        "rows": 589,
+        "rows": 593,
         "files": {
           "recon_8019.c": 403,
           "cd.c": 164,
-          "cd_cps_tail.c": 22
+          "cd_cps_tail.c": 22,
+          "cd_irq_probe.c": 4
         },
         "top_symbols": [
           {
@@ -341,6 +342,13 @@
         "band": "0x8019xxxx"
       },
       {
+        "symbol": "cpst_8019a814",
+        "rows": 3,
+        "file": "cd_irq_probe.c",
+        "span": "0x8019A814-0x8019A874",
+        "band": "0x8019xxxx"
+      },
+      {
         "symbol": "cpst_80199c0c",
         "rows": 2,
         "file": "cd_cps_tail.c",
@@ -492,6 +500,13 @@
         "rows": 1,
         "file": "cd_cps_tail.c",
         "span": "0x80199D4C-0x80199D4C",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "cpst_8019a8dc",
+        "rows": 1,
+        "file": "cd_irq_probe.c",
+        "span": "0x8019A8DC-0x8019A8DC",
         "band": "0x8019xxxx"
       },
       {
@@ -4615,6 +4630,30 @@
         "symbol": "cpst_8018d150",
         "file": "cd_irq_probe.c",
         "band": "0x8018xxxx"
+      },
+      {
+        "addr": 2149165076,
+        "symbol": "cpst_8019a814",
+        "file": "cd_irq_probe.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149165112,
+        "symbol": "cpst_8019a814",
+        "file": "cd_irq_probe.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149165172,
+        "symbol": "cpst_8019a814",
+        "file": "cd_irq_probe.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149165276,
+        "symbol": "cpst_8019a8dc",
+        "file": "cd_irq_probe.c",
+        "band": "0x8019xxxx"
       }
     ]
   },
@@ -4664,7 +4703,7 @@
     },
     {
       "file": "cd.c",
-      "loc": 11695,
+      "loc": 11699,
       "functions": 325,
       "done": 479,
       "todo": 0,
@@ -4707,11 +4746,11 @@
     },
     {
       "file": "cd_irq_probe.c",
-      "loc": 2906,
-      "functions": 7,
-      "done": 37,
+      "loc": 3027,
+      "functions": 9,
+      "done": 41,
       "todo": 0,
-      "clean_cps_rows": 32,
+      "clean_cps_rows": 36,
       "transliteration_file": true,
       "top_cps_symbols": [
         {
@@ -4721,6 +4760,14 @@
         {
           "symbol": "cpst_8018d150",
           "rows": 7
+        },
+        {
+          "symbol": "cpst_8019a814",
+          "rows": 3
+        },
+        {
+          "symbol": "cpst_8019a8dc",
+          "rows": 1
         }
       ]
     },

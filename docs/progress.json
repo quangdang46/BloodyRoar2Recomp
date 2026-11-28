@@ -1,7 +1,7 @@
 {
-  "done": 2912,
+  "done": 2916,
   "todo": 22,
-  "total": 2934,
+  "total": 2938,
   "percent": 99.25,
   "groups": [
     {
@@ -59,15 +59,15 @@
       "todo": 0
     },
     {
-      "name": "resolve",
-      "label": "resolve",
+      "name": "cd_irq_probe",
+      "label": "cd_irq_probe",
       "done": 41,
       "todo": 0
     },
     {
-      "name": "cd_irq_probe",
-      "label": "cd_irq_probe",
-      "done": 37,
+      "name": "resolve",
+      "label": "resolve",
+      "done": 41,
       "todo": 0
     },
     {
@@ -377,5 +377,5 @@
       "todo": 0
     }
   ],
-  "cps_rows_remaining": 682
+  "cps_rows_remaining": 686
 }
