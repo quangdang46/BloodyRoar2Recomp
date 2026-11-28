@@ -2246,3 +2246,12 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   faithful fix remains the open IRQ-delivery-timing problem documented
   in `battle_bringup_fatal_halt.md` (Beetle `find_first_divergence`
   recommended next step).
+- **Session-2 narrowing** (commits 83701cb7+c0e73a95): added `kstack`
+  ram_peek + `wtrace_trans_clear`/`wtrace_trans_range` debug cmds.
+  ctx `0x8D98` proven CLEAN (live mem_words + armed trans-watch, zero
+  bad writes all run) => bad `jalr $t2` target did NOT come from ctx
+  memory; vector is IRQ-resume `_cont` re-entry restoring poisoned `t2`
+  (exception-return register restore). `PSX_DEFER_SWITCH=0` and
+  `PSX_HLE_SCHEDULER=0` both still crash byte-identically -> deferred
+  switch + HLE scheduler exonerated. Signature byte-identical across
+  5 instances = deterministic guest state.
