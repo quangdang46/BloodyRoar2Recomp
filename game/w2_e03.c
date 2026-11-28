@@ -76,41 +76,10 @@ void scriptop_bra_subops(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80183008u: goto block_80183008;
-            case 0x80183018u: goto block_80183018;
-            case 0x80183024u: goto block_80183024;
-            case 0x80183034u: goto block_80183034;
-            case 0x80183044u: goto block_80183044;
-            case 0x8018304Cu: goto block_8018304C;
-            case 0x8018305Cu: goto block_8018305C;
-            case 0x8018306Cu: goto block_8018306C;
-            case 0x8018307Cu: goto block_8018307C;
-            case 0x8018308Cu: goto block_8018308C;
-            case 0x8018309Cu: goto block_8018309C;
-            case 0x801830ACu: goto block_801830AC;
-            case 0x801830BCu: goto block_801830BC;
-            case 0x801830CCu: goto block_801830CC;
-            case 0x801830DCu: goto block_801830DC;
-            case 0x801830ECu: goto block_801830EC;
-            case 0x801830FCu: goto block_801830FC;
-            case 0x8018310Cu: goto block_8018310C;
-            case 0x80183124u: goto block_80183124;
-            case 0x80183128u: goto block_80183128;
-            case 0x80183148u: goto block_80183148;
-            case 0x80183188u: goto block_80183188;
-            case 0x8018318Cu: goto block_8018318C;
-            case 0x801831A4u: goto block_801831A4;
-            case 0x801831C8u: goto block_801831C8;
-            case 0x80183218u: goto block_80183218;
-            case 0x80183224u: goto block_80183224;
-            case 0x80183228u: goto block_80183228;
-            case 0x8018322Cu: goto block_8018322C;
-            default: break;
-        }
-    }
+    /* Atomic port: single fnmap entry 0x80183008 — cpu->pc continuation
+     * switch dropped; mid-body resume PCs are covered by the generated
+     * br2eu_psx_alias_body_80182F48 dispatch. Internal edges are plain
+     * gotos; the jr $ra tail keeps its cpu->pc yield (flag-1 wrapper). */
 
 /* ---- sub1 if/else: cmp>0 -> sel@pc+2 ; cmp<=0 -> clear cmp, sel@pc+6 */
 
