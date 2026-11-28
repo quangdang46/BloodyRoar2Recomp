@@ -365,7 +365,7 @@ extern void cd_mmio_strobe_20(void);
 extern void cd_mmio_strobe_22(void);
 extern void cd_mode_apply(void);
 extern void cd_mode_apply_deferred(void);
-extern void cd_mode_apply_seq(void);
+extern void cd_mode_apply_seq_cps(void);
 extern void cd_mode_apply_wrap(void);
 extern void cd_mode_byte_read(void);
 extern void cd_mode_flag_set(void);
@@ -395,7 +395,7 @@ extern void cd_read_open(void);
 extern void cd_read_param_block(void);
 extern void cd_read_param_set(void);
 extern void cd_read_params_store(void);
-extern void cd_read_poll(void);
+extern void cd_read_poll_cps(void);
 extern void cd_read_setup_cps(void);
 extern void cd_read_step_cb(void);
 extern void cd_ready_probe(void);
@@ -418,7 +418,7 @@ extern void cd_result_wait_b(void);
 extern void cd_result_wait_b_fwd(void);
 extern void cd_search_file(void);
 extern void cd_sector_debug_dump(void);
-extern void cd_seek_complete_poll(void);
+extern void cd_seek_complete_poll_cps(void);
 extern void cd_seek_param_issue(void);
 extern void cd_seek_param_issue_clamped(void);
 extern void cd_seek_state_machine(void);
@@ -3218,7 +3218,7 @@ const Br2FnEnt fn_table[] = {
   { 0x80198908, (void *)cd_read_open },
   { 0x80198af0, (void *)cd_init_session },
   { 0x80198c90, (void *)cd_read_setup_cps },
-  { 0x80198e2c, (void *)cd_read_poll },
+  { 0x80198e2c, (void *)cd_read_poll_cps },
   { 0x80198f60, (void *)cd_mode_set_0e },
   { 0x80198fe4, (void *)cd_mc_sm_wrap },
   { 0x80199010, (void *)cd_dir_reset },
@@ -3337,7 +3337,7 @@ const Br2FnEnt fn_table[] = {
   { 0x8019d410, (void *)cd_seek_param_issue_clamped },
   { 0x8019d470, (void *)cd_status_shifted_read },
   { 0x8019d4d0, (void *)cd_mode_store },
-  { 0x8019d500, (void *)cd_seek_complete_poll },
+  { 0x8019d500, (void *)cd_seek_complete_poll_cps },
   { 0x8019d508, (void *)cd_seek_step },
   { 0x8019d5b0, (void *)cd_seek_state_machine },
   { 0x8019d5c0, (void *)cd_state_store },
@@ -3347,7 +3347,7 @@ const Br2FnEnt fn_table[] = {
   { 0x8019e0d0, (void *)cd_curve_lookup },
   { 0x8019e2d0, (void *)cd_subsys_reset_wrap },
   { 0x8019e320, (void *)bios_tramp_a070 },
-  { 0x8019e330, (void *)cd_mode_apply_seq },
+  { 0x8019e330, (void *)cd_mode_apply_seq_cps },
   { 0x8019e39c, (void *)cd_mode_reset_seq },
   { 0x8019e3d4, (void *)ret_zero_f },
   { 0x8019e400, (void *)cd_mode_apply },

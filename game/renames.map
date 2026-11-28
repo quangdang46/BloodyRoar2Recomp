@@ -2319,3 +2319,6 @@
 80191fc8 gpu_texprim_pkt_emit_cps
 80192714 gpu_prim_pkt_emit_cps
 801aa558 op_verts_a558
+80198e2c cd_read_poll_cps
+8019d500 cd_seek_complete_poll_cps
+8019e330 cd_mode_apply_seq_cps
