@@ -2524,6 +2524,12 @@ irq_deliver_eval:
         cpu->hi = saved_hi;
         cpu->lo = saved_lo;
     }
+    /* Capture the escape reason before the reset below: the cross-thread
+     * honor gate further down still needs to know whether the guest already
+     * committed an RFE/SYSCALL_RETURN context switch. */
+    int exit_was_rfe_or_syscall =
+        (g_exc_escape_reason == PSX_EXC_ESCAPE_RFE_RETURN ||
+         g_exc_escape_reason == PSX_EXC_ESCAPE_SYSCALL_RETURN);
     g_rfe_escape_pending = 0;
     g_exc_escape_reason  = PSX_EXC_ESCAPE_NONE;
 
@@ -2608,9 +2614,7 @@ irq_deliver_eval:
          * already cleanly committed by the guest, so unwind immediately —
          * the defer path (which restores the OUTGOING thread's regs to
          * resume it transparently) would un-commit the guest's RFE. */
-        int guest_committed =
-            (g_exc_escape_reason == PSX_EXC_ESCAPE_RFE_RETURN ||
-             g_exc_escape_reason == PSX_EXC_ESCAPE_SYSCALL_RETURN);
+        int guest_committed = exit_was_rfe_or_syscall;
         if (new_state == 0x4000u || guest_committed) {   /* runnable, or guest already committed */
             /* A native-only shadow pass must never commit the handler's TCB/RAM
              * changes or escape past the authoritative restore. Bail before
