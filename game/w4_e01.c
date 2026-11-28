@@ -81,24 +81,12 @@ void scriptop_move_ext_cases(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-  /* CPS re-entry: the clean_cps wrapper hands cpu->pc == dispatched addr. */
-  if (cpu->pc != 0u) {
-    uint32_t _cont = cpu->pc; cpu->pc = 0;
-    switch (_cont) {
-      case 0x80184620u: goto block_80184620;
-      case 0x80184658u: goto block_80184658;
-      case 0x80184668u: goto block_80184668;
-      case 0x80184678u: goto block_80184678;
-      case 0x80184680u: goto block_80184680;
-      case 0x80184694u: goto block_80184694;
-      case 0x801846ACu: goto block_801846AC;
-      case 0x801846D8u: goto block_801846D8;
-      case 0x801846DCu: goto block_801846DC;
-      case 0x801846E0u: goto block_801846E0;
-      default: break;
-    }
-  }
-  return;
+  /* Atomic port: cpu->pc selects only the fnmap piece entry 0x801846E0
+   * (the shared store+epilogue tail); the other ext-src piece addrs are
+   * covered by generated dispatch and the blocks below stay as the
+   * faithful transcription they merge into. */
+  if (cpu->pc != 0x801846E0u) return;
+  goto block_801846E0;
 
 block_80184620:
   /* ext src 7 — self damage percent: sv = 100*(maxHP-hp)/maxHP (s4). */
@@ -219,20 +207,11 @@ void scriptop_add_src_cases(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-  /* CPS re-entry: the clean_cps wrapper hands cpu->pc == dispatched addr. */
-  if (cpu->pc != 0u) {
-    uint32_t _cont = cpu->pc; cpu->pc = 0;
-    switch (_cont) {
-      case 0x80184758u: goto block_80184758;
-      case 0x80184778u: goto block_80184778;
-      case 0x80184784u: goto block_80184784;
-      case 0x80184790u: goto block_80184790;
-      case 0x801847ECu: goto block_801847EC;
-      case 0x801847F0u: goto block_801847F0;
-      default: break;
-    }
-  }
-  return;
+  /* Atomic port: cpu->pc selects only the fnmap piece entry 0x801847F0
+   * (the shared reg-add + return tail); the src-selector piece addrs are
+   * covered by generated dispatch. */
+  if (cpu->pc != 0x801847F0u) return;
+  goto block_801847F0;
 
 block_80184758:
   /* src 1..5 — sv = s16 ctx+0x3C+src*2 (VREG). */

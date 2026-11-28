@@ -67,6 +67,40 @@ extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
 #define fp   cpu->gpr[30]
 #define ra   cpu->gpr[31]
 
+extern int      br2_bail_pending(void);
+extern int      clean_try_dispatch(CPUState *cpu, uint32_t addr);
+extern void     psx_dispatch_call(CPUState *cpu, uint32_t target_addr,
+                                  uint32_t return_addr);
+
+/* ao_jal — faithful guest `jal` from clean C: dispatch the callee
+ * synchronously (clean port when covered, generated body otherwise),
+ * return its v0. br2_clean_call_drive keeps stepping cpu->pc until a
+ * CPS coroutine callee returns to the link — same contract as
+ * recon_8015.c's md_jal / recon_8019.c's ao_jal. */
+static uint32_t ao_jal(uint32_t fn, uint32_t link)
+{
+    CPUState *cpu = clean_cpu_state();
+    uint32_t s_ra, s_pc, s_sp;
+    if (!cpu || fn == 0) return 0;
+    if (br2_bail_pending()) return cpu->gpr[2];
+    s_ra = cpu->gpr[31]; s_pc = cpu->pc; s_sp = cpu->gpr[29];
+    cpu->gpr[31] = link;
+    if (clean_try_dispatch(cpu, fn)) {
+        extern void br2_clean_call_drive(CPUState *, uint32_t);
+        br2_clean_call_drive(cpu, link);
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+    psx_dispatch_call(cpu, fn, link);
+    cpu->gpr[29] = s_sp;
+    {
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+}
+
 /* ======== 0x8018d3b4 — dir_rotate_emit ========
  * CPS piece-group (6 dispatch addrs: entries 0x8018D3B4/0x8018D3D0/
  * 0x8018D3EC + jal-return continuations 0x8018D3C0/0x8018D3DC/0x8018D3F8).
@@ -82,17 +116,6 @@ void dir_rotate_emit(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x8018D3C0u: goto block_8018D3C0;
-            case 0x8018D3DCu: goto block_8018D3DC;
-            case 0x8018D3F8u: goto block_8018D3F8;
-            case 0x8018D3D0u: goto block_8018D3D0;
-            case 0x8018D3ECu: goto block_8018D3EC;
-            default: break;
-        }
-    }
 
 block_8018D3B4:
     t1 = ra;
@@ -100,7 +123,10 @@ block_8018D3B4:
     /* delay slot (always executes) */
     /* nop */  /* 0x8018D3BC: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8018D408u);
-    cpu->pc = 0x8018D408u; return;  /* CPS jal -> dir_rotate_pair */
+    ao_jal(0x8018D408u, 0x8018D3C0u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018D3C0u);
+    goto block_8018D3C0;
 
 block_8018D3C0:
     cpu->write_word(a3, v1);
@@ -117,7 +143,10 @@ block_8018D3D0:
     /* delay slot (always executes) */
     /* nop */  /* 0x8018D3D8: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8018D408u);
-    cpu->pc = 0x8018D408u; return;  /* CPS jal -> dir_rotate_pair */
+    ao_jal(0x8018D408u, 0x8018D3DCu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018D3DCu);
+    goto block_8018D3DC;
 
 block_8018D3DC:
     cpu->write_half(a3, (uint16_t)v1);
@@ -134,7 +163,10 @@ block_8018D3EC:
     /* delay slot (always executes) */
     /* nop */  /* 0x8018D3F4: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8018D408u);
-    cpu->pc = 0x8018D408u; return;  /* CPS jal -> dir_rotate_pair */
+    ao_jal(0x8018D408u, 0x8018D3F8u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018D3F8u);
+    goto block_8018D3F8;
 
 block_8018D3F8:
     v0 = v0 << 16;
@@ -189,13 +221,6 @@ void vec2_rot_emit(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x8018D4ACu: goto block_8018D4AC;
-            default: break;
-        }
-    }
 
 block_8018D49C:
     t2 = (int32_t)(int16_t)cpu->read_half(a2);
@@ -204,7 +229,10 @@ block_8018D49C:
     /* delay slot (always executes) */
     /* nop */  /* 0x8018D4A8: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8018D4FCu);
-    cpu->pc = 0x8018D4FCu; return;  /* CPS jal -> vec2_rot_lut */
+    ao_jal(0x8018D4FCu, 0x8018D4ACu);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8018D4ACu);
+    goto block_8018D4AC;
 
 block_8018D4AC:
     v1 = v1 + t2;

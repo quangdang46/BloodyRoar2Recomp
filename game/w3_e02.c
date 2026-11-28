@@ -54,38 +54,48 @@ extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
 #define sp   cpu->gpr[29]
 #define fp   cpu->gpr[30]
 #define ra   cpu->gpr[31]
+extern int      br2_bail_pending(void);
+extern int      clean_try_dispatch(CPUState *cpu, uint32_t addr);
+extern void     psx_dispatch_call(CPUState *cpu, uint32_t target_addr,
+                                  uint32_t return_addr);
+
+/* ao_jal — faithful guest `jal` from clean C: dispatch the callee
+ * synchronously (clean port when covered, generated body otherwise),
+ * return its v0. br2_clean_call_drive keeps stepping cpu->pc until a
+ * CPS coroutine callee returns to the link — same contract as
+ * recon_8015.c's md_jal / recon_8019.c's ao_jal. */
+static uint32_t ao_jal(uint32_t fn, uint32_t link)
+{
+    CPUState *cpu = clean_cpu_state();
+    uint32_t s_ra, s_pc, s_sp;
+    if (!cpu || fn == 0) return 0;
+    if (br2_bail_pending()) return cpu->gpr[2];
+    s_ra = cpu->gpr[31]; s_pc = cpu->pc; s_sp = cpu->gpr[29];
+    cpu->gpr[31] = link;
+    if (clean_try_dispatch(cpu, fn)) {
+        extern void br2_clean_call_drive(CPUState *, uint32_t);
+        br2_clean_call_drive(cpu, link);
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+    psx_dispatch_call(cpu, fn, link);
+    cpu->gpr[29] = s_sp;
+    {
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+}
+
 /* ======== ko_count_announce_body — clean CPS transliteration of br2eu_psx_alias_body_80150F04
  * (shared alias body; entry + ko_count_announce_cps continuation blocks). */
 static void ko_count_announce_body(CPUState *cpu, uint32_t entry)
 {
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x801510E0u: goto block_801510E0;
-            case 0x80151128u: goto block_80151128;
-            case 0x80150F5Cu: goto block_80150F5C;
-            case 0x80150F80u: goto block_80150F80;
-            case 0x80150F84u: goto block_80150F84;
-            case 0x80150FA0u: goto block_80150FA0;
-            case 0x80150FBCu: goto block_80150FBC;
-            case 0x80150FE4u: goto block_80150FE4;
-            case 0x80150FE8u: goto block_80150FE8;
-            case 0x80151004u: goto block_80151004;
-            case 0x80151030u: goto block_80151030;
-            case 0x80151054u: goto block_80151054;
-            case 0x80151058u: goto block_80151058;
-            case 0x80151084u: goto block_80151084;
-            case 0x801510ACu: goto block_801510AC;
-            case 0x801510B0u: goto block_801510B0;
-            case 0x801510CCu: goto block_801510CC;
-            case 0x801510D8u: goto block_801510D8;
-            case 0x80151100u: goto block_80151100;
-            case 0x80151104u: goto block_80151104;
-            case 0x80151120u: goto block_80151120;
-            default: break;
-        }
-    }
+    /* Atomic port: cpu->pc continuation switch dropped — the only
+     * re-entry PCs are the fnmap heads, which arrive as `entry`.
+     * Mid-body continuation PCs are covered by generated dispatch. */
     switch (entry) {
         case 0x80150F50u: goto block_80150F50;
         case 0x80151014u: goto block_80151014;
@@ -307,7 +317,14 @@ block_801510D8:
     /* delay slot (always executes) */
     a2 = a2 + 1;
     psx_check_interrupts_at(cpu, 0x8018EF60u);
-    cpu->pc = 0x8018EF60u; return;  /* CPS jal -> 0x8018EF60 */
+
+    ao_jal(0x8018EF60u, 0x801510E0u);
+
+    if (br2_bail_pending()) return;
+
+    psx_check_interrupts_at(cpu, 0x801510E0u);
+
+    goto block_801510E0;
 
 block_801510E0:
     v0 = (int32_t)(int16_t)cpu->read_half(s0 + 32);
@@ -345,7 +362,14 @@ block_80151120:
     /* delay slot (always executes) */
     /* nop */  /* 0x80151124: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x8012E334u);
-    cpu->pc = 0x8012E334u; return;  /* CPS jal -> 0x8012E334 */
+
+    ao_jal(0x8012E334u, 0x80151128u);
+
+    if (br2_bail_pending()) return;
+
+    psx_check_interrupts_at(cpu, 0x80151128u);
+
+    goto block_80151128;
 
 block_80151128:
     ra = cpu->read_word(sp + 48);

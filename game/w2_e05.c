@@ -10,6 +10,39 @@
 
 extern CPUState *clean_cpu_state(void);
 extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
+extern int      br2_bail_pending(void);
+extern int      clean_try_dispatch(CPUState *cpu, uint32_t addr);
+extern void     psx_dispatch_call(CPUState *cpu, uint32_t target_addr,
+                                  uint32_t return_addr);
+
+/* ao_jal — faithful guest `jal` from clean C: dispatch the callee
+ * synchronously (clean port when covered, generated body otherwise),
+ * return its v0. br2_clean_call_drive keeps stepping cpu->pc until a
+ * CPS coroutine callee returns to the link — same contract as
+ * recon_8015.c's md_jal / recon_8019.c's ao_jal. */
+static uint32_t ao_jal(uint32_t fn, uint32_t link)
+{
+    CPUState *cpu = clean_cpu_state();
+    uint32_t s_ra, s_pc, s_sp;
+    if (!cpu || fn == 0) return 0;
+    if (br2_bail_pending()) return cpu->gpr[2];
+    s_ra = cpu->gpr[31]; s_pc = cpu->pc; s_sp = cpu->gpr[29];
+    cpu->gpr[31] = link;
+    if (clean_try_dispatch(cpu, fn)) {
+        extern void br2_clean_call_drive(CPUState *, uint32_t);
+        br2_clean_call_drive(cpu, link);
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+    psx_dispatch_call(cpu, fn, link);
+    cpu->gpr[29] = s_sp;
+    {
+        uint32_t r = cpu->gpr[2];
+        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        return r;
+    }
+}
 
 /* MIPS GPR names — file-local aliases for cpu->gpr[N] (readability). */
 #define zero cpu->gpr[0]
@@ -53,48 +86,15 @@ static void scriptop_bsr_cps_impl(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
+    /* Atomic port: cpu->pc selects only the three fnmap piece entries
+     * (0x80183430/0x8018344C/0x80183514); mid-body continuation PCs are
+     * covered by generated dispatch. cpu->pc==0 falls through to the
+     * 0x80183248 head block. */
     if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x801832B8u: goto block_801832B8;
-            case 0x80183280u: goto block_80183280;
-            case 0x8018329Cu: goto block_8018329C;
-            case 0x801832C8u: goto block_801832C8;
-            case 0x801832D4u: goto block_801832D4;
-            case 0x801832F0u: goto block_801832F0;
-            case 0x80183308u: goto block_80183308;
-            case 0x80183338u: goto block_80183338;
-            case 0x80183348u: goto block_80183348;
-            case 0x80183354u: goto block_80183354;
-            case 0x80183364u: goto block_80183364;
-            case 0x80183368u: goto block_80183368;
-            case 0x80183378u: goto block_80183378;
-            case 0x80183390u: goto block_80183390;
-            case 0x80183398u: goto block_80183398;
-            case 0x801833B8u: goto block_801833B8;
-            case 0x801833C8u: goto block_801833C8;
-            case 0x801833D0u: goto block_801833D0;
-            case 0x801833E0u: goto block_801833E0;
-            case 0x801833E8u: goto block_801833E8;
-            case 0x801833F8u: goto block_801833F8;
-            case 0x80183400u: goto block_80183400;
-            case 0x80183410u: goto block_80183410;
-            case 0x80183418u: goto block_80183418;
-            case 0x80183428u: goto block_80183428;
+        switch (cpu->pc) {
             case 0x80183430u: goto block_80183430;
-            case 0x80183440u: goto block_80183440;
-            case 0x80183444u: goto block_80183444;
             case 0x8018344Cu: goto block_8018344C;
-            case 0x80183474u: goto block_80183474;
-            case 0x80183478u: goto block_80183478;
-            case 0x80183498u: goto block_80183498;
-            case 0x801834D8u: goto block_801834D8;
-            case 0x801834DCu: goto block_801834DC;
-            case 0x801834F4u: goto block_801834F4;
             case 0x80183514u: goto block_80183514;
-            case 0x80183524u: goto block_80183524;
-            case 0x80183530u: goto block_80183530;
-            case 0x8018353Cu: goto block_8018353C;
             default: break;
         }
     }
@@ -149,7 +149,10 @@ block_8018329C:
     /* delay slot (always executes) */
     a1 = a1 + 12560;
     psx_check_interrupts_at(cpu, 0x8018EF60u);
-    cpu->pc = 0x8018EF60u; return;  /* CPS jal -> 0x8018EF60 */
+    ao_jal(0x8018EF60u, 0x801832B8u);
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801832B8u);
+    goto block_801832B8;
 
 block_801832B8:
     v1 = cpu->read_word(s1 + 120);
@@ -553,15 +556,9 @@ static void scriptop_ret_cps_impl(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80183578u: goto block_80183578;
-            case 0x80183594u: goto block_80183594;
-            case 0x801835A4u: goto block_801835A4;
-            default: break;
-        }
-    }
+    /* Atomic port: cpu->pc selects only the fnmap piece entry
+     * 0x80183594; continuation PCs are covered by generated dispatch. */
+    if (cpu->pc == 0x80183594u) goto block_80183594;
     /* Address: 0x80183558, Size: 108 bytes, Blocks: 4 */
 
 block_80183558:
@@ -628,21 +625,15 @@ static void scriptop_ret_cond_cps_impl(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
+    /* Atomic port: cpu->pc selects only the four fnmap piece entries
+     * (0x801835D0/E8/00/18); continuation PCs are covered by generated
+     * dispatch. cpu->pc==0 falls through to the 0x801835D0 head block. */
     if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x801835E0u: goto block_801835E0;
+        switch (cpu->pc) {
+            case 0x801835D0u: goto block_801835D0;
             case 0x801835E8u: goto block_801835E8;
-            case 0x801835F8u: goto block_801835F8;
             case 0x80183600u: goto block_80183600;
-            case 0x80183610u: goto block_80183610;
             case 0x80183618u: goto block_80183618;
-            case 0x80183628u: goto block_80183628;
-            case 0x80183630u: goto block_80183630;
-            case 0x80183640u: goto block_80183640;
-            case 0x80183648u: goto block_80183648;
-            case 0x80183658u: goto block_80183658;
-            case 0x8018365Cu: goto block_8018365C;
             default: break;
         }
     }
