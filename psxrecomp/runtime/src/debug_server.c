@@ -4496,6 +4496,36 @@ static void handle_wedge_ctx_ring(int id, const char *json)
     free(buf);
 }
 
+/* Kernel ctx-window escape ring (layout must match traps.c/interrupts.c
+ * g_kctx_escape_ring field-for-field): escapes whose guest pc/EPC sat in
+ * the interpreted kernel SaveContext window. site = sched reason or 0xFF. */
+extern uint64_t g_kctx_escape_count;
+extern uint32_t g_kctx_escape_ring[16][8];
+
+static void handle_kctx_escape_ring(int id, const char *json)
+{
+    (void)json;
+    char buf[4096];
+    size_t pos = 0;
+    pos += snprintf(buf + pos, sizeof(buf) - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"entries\":[",
+                    id, (unsigned long long)g_kctx_escape_count);
+    int emitted = 0;
+    for (int s = 0; s < 16; s++) {
+        uint32_t *e = g_kctx_escape_ring[s];
+        if (e[0] == 0u) continue;
+        pos += snprintf(buf + pos, sizeof(buf) - pos,
+                        "%s{\"seq\":%u,\"pc\":\"0x%08X\",\"epc\":\"0x%08X\","
+                        "\"ra\":\"0x%08X\",\"s0\":\"0x%08X\",\"site\":\"0x%08X\","
+                        "\"sp\":\"0x%08X\",\"tcb\":\"0x%08X\"}",
+                        emitted ? "," : "",
+                        e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7]);
+        emitted++;
+    }
+    pos += snprintf(buf + pos, sizeof(buf) - pos, "]}\n");
+    debug_server_send_line(buf);
+}
+
 /* Selective BIOS-window context ring mirror (layout must match
  * interrupts.c PcCtxEntry field-for-field). op: 1=block-leader check,
  * 2=IRQ delivery entry, 3=IRQ exit decision. Window: 0xBFC06000-0xBFC08000. */
@@ -4580,6 +4610,48 @@ static void handle_pcctx_wild(int id, const char *json)
                         emitted == 0 ? "" : ",",
                         (unsigned long long)e->seq, (unsigned long long)e->cycle,
                         e->frame, e->op, e->pc, e->gpr10, e->gpr10b,
+                        e->gpr4, e->gpr31, e->aux, e->tcb, e->in_exc,
+                        e->depth, e->gpr16);
+        emitted++;
+    }
+    pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
+    debug_server_send_line(buf);
+    free(buf);
+}
+
+/* SwitchThread s0 watch ring (layout matches interrupts.c PcCtxEntry). */
+#define SWCTX_RING_CAP_DS 512u
+extern PcCtxRingEntry g_swctx_ring[SWCTX_RING_CAP_DS];
+extern uint64_t       g_swctx_seq;
+
+static void handle_swctx_ring(int id, const char *json)
+{
+    int count = json_get_int(json, "count", 128);
+    if (count < 0) count = 0;
+    if (count > (int)SWCTX_RING_CAP_DS) count = (int)SWCTX_RING_CAP_DS;
+    uint64_t total = g_swctx_seq;
+    uint64_t avail = (total < SWCTX_RING_CAP_DS) ? total : SWCTX_RING_CAP_DS;
+    if ((uint64_t)count > avail) count = (int)avail;
+    uint64_t start = total - (uint64_t)count;
+    const size_t BUF_SZ = 256u + (size_t)count * 400u;
+    char *buf = (char *)malloc(BUF_SZ);
+    if (!buf) { send_err(id, "oom"); return; }
+    size_t pos = 0;
+    pos += snprintf(buf + pos, BUF_SZ - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"available\":%llu,\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)avail);
+    int emitted = 0;
+    for (uint64_t s = start; s < total && emitted < count; s++) {
+        const PcCtxRingEntry *e = &g_swctx_ring[s & (SWCTX_RING_CAP_DS - 1u)];
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+                        "%s{\"seq\":%llu,\"cycle\":%llu,\"frame\":%u,"
+                        "\"op\":%u,\"pc\":\"0x%08X\",\"t2\":\"0x%08X\","
+                        "\"a0\":\"0x%08X\",\"ra\":\"0x%08X\","
+                        "\"sp\":\"0x%08X\",\"tcb\":\"0x%08X\","
+                        "\"in_exc\":%u,\"depth\":%u,\"s0\":\"0x%08X\"}",
+                        emitted == 0 ? "" : ",",
+                        (unsigned long long)e->seq, (unsigned long long)e->cycle,
+                        e->frame, e->op, e->pc, e->gpr10,
                         e->gpr4, e->gpr31, e->aux, e->tcb, e->in_exc,
                         e->depth, e->gpr16);
         emitted++;
@@ -12836,8 +12908,6 @@ static void handle_call_bail(int id, const char *json) {
     extern void psx_bail_ledger_top(uint32_t *site_ra, uint32_t *wild_pc,
                                     uint32_t *site_sp, uint32_t *guest_sp,
                                     uint64_t *count, uint32_t *unique);
-    extern int      br2_guest_frame_depth(void);
-    extern uint32_t br2_guest_frame_sp_at(int i);
     uint32_t lt_ra = 0, lt_wild = 0, lt_ssp = 0, lt_gsp = 0, lt_uniq = 0;
     uint64_t lt_count = 0;
     psx_bail_ledger_top(&lt_ra, &lt_wild, &lt_ssp, &lt_gsp, &lt_count, &lt_uniq);
@@ -12854,7 +12924,6 @@ static void handle_call_bail(int id, const char *json) {
              "\"ledger_top_fn\":\"0x%08X\",\"ledger_top_wild\":\"0x%08X\","
              "\"ledger_top_site_sp\":\"0x%08X\",\"ledger_top_guest_sp\":\"0x%08X\","
              "\"ledger_top_count\":%llu,\"ledger_unique\":%u,"
-             "\"frm_depth\":%d,\"frm_sp\":[\"0x%08X\",\"0x%08X\",\"0x%08X\",\"0x%08X\"],"
              "\"pc\":\"0x%08X\",\"ra\":\"0x%08X\",\"sp\":\"0x%08X\",\"v0\":\"0x%08X\"}\n",
              id, g_psx_call_bail,
              (unsigned long long)g_psx_bail_first,
@@ -12869,9 +12938,6 @@ static void handle_call_bail(int id, const char *json) {
              g_bail_first_frame, g_bail_first_in_exc,
              lt_ra, lt_wild, lt_ssp, lt_gsp,
              (unsigned long long)lt_count, lt_uniq,
-             br2_guest_frame_depth(),
-             br2_guest_frame_sp_at(0), br2_guest_frame_sp_at(1),
-             br2_guest_frame_sp_at(2), br2_guest_frame_sp_at(3),
              cpu ? cpu->pc : 0u, cpu ? cpu->gpr[31] : 0u,
              cpu ? cpu->gpr[29] : 0u, cpu ? cpu->gpr[2] : 0u);
 }
@@ -15354,7 +15420,9 @@ static const CmdEntry s_commands[] = {
     { "wedge_ctx_ring",    handle_wedge_ctx_ring },
     { "pcctx_ring",        handle_pcctx_ring },
     { "pcctx_wild",        handle_pcctx_wild },
+    { "swctx_ring",        handle_swctx_ring },
     { "wild_tcb_ring",     handle_wild_tcb_ring },
+    { "kctx_escape_ring",  handle_kctx_escape_ring },
     { "sreg_trace_dump",   handle_sreg_trace_dump },
     { "sreg_trace_find",   handle_sreg_trace_find },
     { "sreg_trace_stats",  handle_sreg_trace_stats },
@@ -16501,9 +16569,6 @@ __attribute__((weak)) uint32_t br2_dbg_clean_hit_count(void) { return 0; }
 __attribute__((weak)) uint32_t br2_dbg_clean_hit_at(uint32_t i, uint64_t *cnt) { (void)i; (void)cnt; return 0; }
 __attribute__((weak)) uint32_t br2_dbg_svc_count(void) { return 0; }
 __attribute__((weak)) int br2_dbg_svc_ent(uint32_t i, uint32_t out[8]) { (void)i; (void)out; return 0; }
-__attribute__((weak)) int br2_guest_frame_depth(void) { return 0; }
-__attribute__((weak)) uint32_t br2_guest_frame_sp_at(int i) { (void)i; return 0; }
-__attribute__((weak)) void br2_guest_frame_reset(void) {}
 
 /* BR2 debug bridge: set pad. */
 void br2_set_pad(int slot, int buttons) {

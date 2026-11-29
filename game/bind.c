@@ -14,6 +14,8 @@
 #include <stdio.h>
 #include "cpu_state.h"
 
+extern CPUState *clean_cpu_state(void);
+
 static uint8_t  guest_arena[0x200000];
 static uint8_t  guest_scratch[0x10000];
 void *guest_at(uint32_t addr);
@@ -49,16 +51,8 @@ void *guest_at(uint32_t addr)
 static uint32_t g_guest_sp = 0x801ff000;
 uint32_t guest_sp(void)
 {
-    /* Prefer the live CPUState $sp: the mirror is only synced at clean
-     * dispatch boundaries and by frame ops, so after a TCB restore /
-     * scheduler escape it can hold a FOREIGN thread's sp — buffer staging
-     * at guest_sp()-N would then write into the wrong thread's frame
-     * (f3117 s0-via-sp-skew wedge class). Mirror stays as standalone
-     * fallback when no CPUState is bound. */
-    extern CPUState *clean_cpu_state(void);
     CPUState *c = clean_cpu_state();
-    if (c) return c->gpr[29];
-    return g_guest_sp;
+    return c ? c->gpr[29] : g_guest_sp;
 }
 void guest_sp_set(uint32_t sp) { g_guest_sp = sp; }
 
@@ -1001,13 +995,10 @@ void br2_guest_frame_abandon(void)
 {
     if (g_bind_frm_depth > 0) g_bind_frm_depth--;
 }
-#if defined(__GNUC__) || defined(__clang__)
-__attribute__((weak))
-#endif
-void br2_guest_frame_reset(void)
-{
-    g_bind_frm_depth = 0;
-}
+
+/* br2_guest_frame_reset lives in src/clean_bridge.c (strong) with a weak
+ * no-op stub in the runtime (traps.c) — the escape-landing hook that drops
+ * stale frame records after a structured scheduler escape. */
 
 /* COP2 register-ABI GTE functions — clean ports of the guest leaf
  * routines (pure GTE math, no IRQ/sp dependence). The ani.c/gfx.c

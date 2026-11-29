@@ -27,6 +27,15 @@ int psx_get_in_exception(void);
 void psx_exception_longjmp(void);
 void psx_irq_refresh_cause_ip2(void);
 
+/* Game-side clean-bridge guest-frame stack reset (src/clean_bridge.c strong
+ * def overrides this stub when the game bridge is linked). Called on every
+ * structured-escape landing: the longjmp abandons every live
+ * br2_guest_frame without _free/_abandon, leaving the LIFO records and the
+ * guest_sp mirror stale — the next _free would restore a foreign sp into
+ * gpr[29]. */
+__attribute__((weak))
+void br2_guest_frame_reset(CPUState *cpu) { (void)cpu; }
+
 /* Sentinel-0x80000048 reach diagnostics (battle VBlank IRQ wedge). Counts which
  * branch each reach takes and latches the full resume context of the FIRST
  * fallthrough — the in_exception==0 && async_rfe==0 case that produces pc=0. */
@@ -83,6 +92,12 @@ typedef struct SchedEscapeEntry {
 #define SCHED_ESCAPE_RING_CAP 256u
 PSX_BSS SchedEscapeEntry g_sched_escape_ring[SCHED_ESCAPE_RING_CAP];
 uint64_t g_sched_escape_seq = 0;
+
+/* Kernel ctx-window escape probe ring (see psx_scheduler_run fixup): every
+ * structured escape whose guest pc/EPC sat inside the interpreted kernel
+ * SaveContext/RFE window [0x80002700,0x80002A00). */
+uint64_t g_kctx_escape_count = 0;
+uint32_t g_kctx_escape_ring[16][8];
 
 static void sched_escape_ring_log(CPUState* cpu, uint32_t reason,
                                   uint32_t current_tcb, uint32_t target_tcb,
@@ -1088,6 +1103,42 @@ void psx_scheduler_run(CPUState* cpu)
              * dispatch), so take_pc/defer-honor can pair live GPRs with a
              * foreign resume PC (same wedge family as the dirty latch). */
             psx_irq_clear_resume_latches();
+            /* Same unwind class for the clean-bridge guest-frame stack: every
+             * live br2_guest_frame was abandoned by this longjmp without
+             * _free/_abandon, so g_frm_depth records and the guest_sp mirror
+             * are stale. Drop them and re-mirror the live $sp (the resumed
+             * thread's gpr[29] is committed by the restore below / already
+             * live on RESUME_CURRENT). */
+            br2_guest_frame_reset(cpu);
+            /* Kernel ctx-window escape probe (coordinator hypothesis): the
+             * guest kernel SaveContext (~phys 0x27BC, guest 0x800027xx) writes
+             * the TCB image in two phases — gpr[] stores first, epc/hi/lo/sr/
+             * cause second. A host escape landing while the guest PC sits in
+             * the interpreted kernel window [0x80002700,0x80002900) abandons
+             * the routine mid-write → TCB keeps NEW gpr[] + STALE epc — the
+             * exact {epc=0x8019A648 steady-vsync, ra=0xBFC06694} mix behind
+             * the f3117 ADEL. RFE (~0x29CC) excluded: its escape is the
+             * normal handler exit. site=reason, 0xFF marks exception escapes
+             * (interrupts.c kctx_escape_probe). */
+            {
+                uint32_t esc_pc = cpu->pc & 0x1FFFFFFFu;
+                uint32_t esc_epc = cpu->cop0[14] & 0x1FFFFFFFu;
+                if ((esc_pc >= 0x00002700u && esc_pc < 0x00002900u) ||
+                    (esc_epc >= 0x00002700u && esc_epc < 0x00002900u)) {
+                    extern uint64_t g_kctx_escape_count;
+                    extern uint32_t g_kctx_escape_ring[][8];
+                    g_kctx_escape_count++;
+                    uint32_t i = (uint32_t)(g_kctx_escape_count & 15u);
+                    g_kctx_escape_ring[i][0] = (uint32_t)g_kctx_escape_count;
+                    g_kctx_escape_ring[i][1] = cpu->pc;
+                    g_kctx_escape_ring[i][2] = cpu->cop0[14];
+                    g_kctx_escape_ring[i][3] = cpu->gpr[31];
+                    g_kctx_escape_ring[i][4] = cpu->gpr[16];
+                    g_kctx_escape_ring[i][5] = (uint32_t)g_sched_escape.reason;
+                    g_kctx_escape_ring[i][6] = cpu->gpr[29];
+                    g_kctx_escape_ring[i][7] = psx_current_tcb_ptr(cpu);
+                }
+            }
         }
 
         switch (g_sched_escape.reason) {

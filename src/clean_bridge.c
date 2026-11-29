@@ -308,8 +308,6 @@ static void svc_record(uint32_t table, uint32_t svc, uint32_t a0, uint32_t a1,
  * guest registers or the stack. */
 #define BR2_NESTED_RA 0u
 
-extern uint64_t g_br2_bail_unwinds;
-
 static uint32_t svc_call(uint32_t table, uint32_t svc,
                          uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
 {
@@ -339,14 +337,6 @@ static uint32_t svc_call(uint32_t table, uint32_t svc,
     } else {
         cpu->gpr[31] = BR2_NESTED_RA;
         psx_dispatch_call(cpu, table, 0);
-    }
-    /* Bail unwind in flight: cpu->pc holds the wild-flow target the outermost
-     * dispatch must resume at. Restoring ra/sp/pc here would clobber it and
-     * force-pop a frame the callee never released — same contract as
-     * br2_call_generated / call_guest4 / br2_call_clean. */
-    if (g_psx_call_bail) {
-        g_br2_bail_unwinds++;
-        return cpu->gpr[2];
     }
     cpu->gpr[31] = ra;
     cpu->gpr[29] = sp;
@@ -435,52 +425,19 @@ void br2_guest_frame_abandon(void)
     if (g_frm_depth > 0) g_frm_depth--;
 }
 
-/* frm_stack debug accessors (f3117 wedge forensics): expose the file-static
- * guest-frame LIFO so the TCP debug server can dump depth + saved sps. */
-int br2_guest_frame_depth(void) { return g_frm_depth; }
-uint32_t br2_guest_frame_sp_at(int i)
-{
-    return (i >= 0 && i < 32) ? g_frm_sp[i] : 0u;
-}
-
-/* br2_guest_frame_reset — drop every live frame record. Called on
- * scheduler-escape landings: the longjmp abandons all host clean-C frames,
- * so their br2_guest_frame records can never be freed by their owners.
- * Left stale they interleave with the NEXT thread's clean activations —
- * a foreign thread's frame_free then pops another thread's saved sp into
- * cpu->gpr[29] (the f3117 s0=counter-via-sp-skew wedge class). */
-void br2_guest_frame_reset(void)
+/* br2_guest_frame_reset — escape-landing hook called from the scheduler's
+ * setjmp fixup (traps.c). Any structured escape (ChangeThread defer,
+ * savestate/netplay/rewind poll, RFE) unwinds the host stack past every
+ * live br2_guest_frame without running _free/_abandon: the LIFO records
+ * and the g_guest_sp mirror would survive stale, and the next _free
+ * would pop a foreign sp into cpu->gpr[29] — guest stack corruption that
+ * surfaces later as a poisoned TCB context. The unwound frames are gone
+ * for good, so drop every record and re-mirror the live $sp. Weak twin
+ * in game/bind.c covers targets without this file. */
+void br2_guest_frame_reset(CPUState *cpu)
 {
     g_frm_depth = 0;
-}
-
-/* Clean-C call-unit depth marker (f3117 wedge): the IRQ->ChangeThread
- * defer-honor gate (interrupts.c at_outermost + the defer-honor pending
- * branch) treats g_clean_call_depth != 0 as "inside a live clean-C
- * activation — do not longjmp". clean_try_dispatch bumps it around every
- * clean-table body; these helpers extend the same marker across the
- * synchronous call window (clean_try_dispatch piece + br2_clean_call_drive
- * continuation loop + generated callee) so a clean C caller's frame —
- * saved regs, br2_guest_frame records, post-call tail — survives the
- * deferred switch. Longjmp escapes skip the leave; the scheduler landing
- * resets the counter (traps.c). PSX_CLEAN_UNIT_DEFER=0 disables (A/B). */
-extern int g_clean_call_depth;
-static int br2_clean_unit_defer_on(void)
-{
-    static int cached = -1;
-    if (cached < 0) {
-        const char *e = getenv("PSX_CLEAN_UNIT_DEFER");
-        cached = (e && (e[0] == '0' || e[0] == 'n' || e[0] == 'N')) ? 0 : 1;
-    }
-    return cached;
-}
-void br2_unit_enter(void)
-{
-    if (br2_clean_unit_defer_on()) g_clean_call_depth++;
-}
-void br2_unit_leave(void)
-{
-    if (br2_clean_unit_defer_on()) g_clean_call_depth--;
+    if (cpu) guest_sp_set(cpu->gpr[29]);
 }
 
 /* call_guest — synchronous guest-function call from clean C. The guest
@@ -543,13 +500,11 @@ uint32_t call_guest(uint32_t fn, uint32_t a, uint32_t b)
     ra = cpu->gpr[31]; pc = cpu->pc; v0 = cpu->gpr[2];
     cpu->gpr[4] = a;
     cpu->gpr[5] = b;
-    br2_unit_enter();
     if (clean_try_dispatch(cpu, fn)) {
         br2_clean_call_drive(cpu, ra);
         uint32_t r = cpu->gpr[2];
         cpu->gpr[4] = a0; cpu->gpr[5] = a1;
         cpu->gpr[31] = ra; cpu->pc = pc; cpu->gpr[2] = v0;
-        br2_unit_leave();
         return r;
     }
     {
@@ -569,7 +524,6 @@ uint32_t call_guest(uint32_t fn, uint32_t a, uint32_t b)
         uint32_t r = cpu->gpr[2];
         cpu->gpr[4] = a0; cpu->gpr[5] = a1;
         cpu->gpr[31] = ra; cpu->pc = pc; cpu->gpr[2] = v0;
-        br2_unit_leave();
         return r;
     }
 }
@@ -615,7 +569,6 @@ uint32_t call_guest4(uint32_t fn, uint32_t a0, uint32_t a1,
     cpu->gpr[4] = a0; cpu->gpr[5] = a1;
     cpu->gpr[6] = a2; cpu->gpr[7] = a3;
     cpu->gpr[8] = fn;
-    br2_unit_enter();
     if (!clean_try_dispatch(cpu, fn)) {
         uint32_t sp = cpu->gpr[29];
         if (ra != 0) {
@@ -629,7 +582,6 @@ uint32_t call_guest4(uint32_t fn, uint32_t a0, uint32_t a1,
     } else {
         br2_clean_call_drive(cpu, ra);
     }
-    br2_unit_leave();
     /* Callee began a bail unwind: cpu->pc holds the wild-flow target the
      * outermost dispatch must resume at. Restoring the saved pc/ra/sp here
      * would clobber it, so leave every guest register as the unwind left it. */
@@ -689,7 +641,6 @@ uint32_t br2_call_generated(uint32_t fn, uint32_t a0, uint32_t a1,
     s0 = cpu->gpr[16]; s1 = cpu->gpr[17]; s2 = cpu->gpr[18]; s3 = cpu->gpr[19];
     cpu->gpr[4] = a0; cpu->gpr[5] = a1;
     cpu->gpr[6] = a2; cpu->gpr[7] = a3;
-    br2_unit_enter();
     if (ra != 0) {
         cpu->gpr[31] = ra;
         psx_dispatch_call(cpu, fn, ra);
@@ -697,7 +648,6 @@ uint32_t br2_call_generated(uint32_t fn, uint32_t a0, uint32_t a1,
         cpu->gpr[31] = BR2_NESTED_RA;
         psx_dispatch_call(cpu, fn, 0);
     }
-    br2_unit_leave();
     /* The callee (or a nested frame it reached) began a bail unwind: cpu->pc
      * now holds the wild-flow target the outermost dispatch must resume at.
      * Restoring the saved pc/ra/sp here would clobber that target and strand
@@ -742,7 +692,6 @@ uint32_t br2_call_clean(uint32_t fn, uint32_t a0, uint32_t a1,
     cpu->gpr[4] = a0; cpu->gpr[5] = a1;
     cpu->gpr[6] = a2; cpu->gpr[7] = a3;
     cpu->gpr[8] = fn;
-    br2_unit_enter();
     if (!clean_try_dispatch(cpu, fn)) {
         if (ra != 0) {
             cpu->gpr[31] = ra;
@@ -754,7 +703,6 @@ uint32_t br2_call_clean(uint32_t fn, uint32_t a0, uint32_t a1,
     } else {
         br2_clean_call_drive(cpu, ra);
     }
-    br2_unit_leave();
     if (g_psx_call_bail) {
         g_br2_bail_unwinds++;
         return cpu->gpr[2];

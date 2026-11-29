@@ -7729,7 +7729,7 @@
 # PSX_CPS_KEEP bisect (:20317-20, :20337 a00c-only wedges f3138). Faithful
 # instruction port but diverges under IRQ-inside-critical-section timing;
 # body remains in game/cd_irq_probe.c as dead code pending root-cause fix.
-# devin-di experiment: rows re-enabled for the cost=0 probe.
+# devin-di experiment: rows re-enabled for swctx_ring s0-divergence capture.
 8019a00c cpst_8019a00c
 8019a038 cpst_8019a00c
 8019a040 cpst_8019a00c

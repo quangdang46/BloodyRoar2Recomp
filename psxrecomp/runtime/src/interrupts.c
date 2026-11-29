@@ -48,18 +48,6 @@
  * handler dispatch (see psx_check_interrupts). */
 extern int g_dirty_interp_active;
 extern uint32_t g_dirty_safe_resume_pc;
-/* g_clean_call_depth — nesting depth of live clean-C dispatch activations
- * (clean_try_dispatch -> wrapper -> nested cd_jal/call_guest -> ...), bumped
- * by the generated clean_table dispatch and defined here so builds without
- * the clean sources (psx-runtime-us) still link. Clean C functions are NOT
- * reentrant across a cooperative thread switch: semantic ports hold C
- * locals + br2_guest_frame records + synchronous-call continuations that a
- * scheduler-escape longjmp destroys. The IRQ path treats depth>0 as "not
- * outermost" — defer the ChangeThread and keep defer-honor pending until a
- * dispatch-level boundary, like g_call_unit_depth for overlay call units.
- * Reset to 0 at the psx_scheduler_run escape landing (traps.c) since the
- * longjmp skips the per-dispatch decrement. */
-int g_clean_call_depth = 0;
 
 /* IRQ-delivery context ring (MMX6 VSync-vs-CD-DMA hunt; dumped via `irqctx_ring`). */
 #define IRQCTX_RING_CAP 4096u
@@ -567,6 +555,58 @@ static void pcctx_wild_log(CPUState* cpu, uint32_t op, uint32_t pc,
     e->in_exc = (uint32_t)in_exception;
     e->depth  = (uint32_t)g_psx_dispatch_depth;
     g_pcctx_wild_seq++;
+}
+
+/* SwitchThread s0 watch (f3117 wedge, coordinator negative-space result:
+ * wedged vs survivor guest RAM is BYTE-IDENTICAL — divergence is host-side
+ * gpr[16] at the LoadContext epilogue). Tiny ring logging:
+ *   op 1 = resume_pc==0xBFC06634 (func_1FC06634 thread-switch entry)
+ *   op 2 = resume_pc==0xBFC06694 (epilogue jr-ra target) AND gpr[16] holds a
+ *          suspicious value — non-kseg, >=0x10000 (ctx ptr 0x8548-class and
+ *          kseg data ptrs are excluded; counter-class poison like
+ *          0x20000001 is caught). The ~340/frame epilogue traffic would
+ *          evict a small ring, so op2 is filtered on the poison shape.
+ * op3 = resume_pc==0xBFC0668C-adjacent checks are already covered by
+ * pcctx_window; this ring only needs the two boundary PCs. */
+#define SWCTX_RING_CAP 512u
+PcCtxEntry g_swctx_ring[SWCTX_RING_CAP];
+uint64_t   g_swctx_seq = 0;
+
+static int swctx_suspicious_s0(uint32_t s0)
+{
+    return (s0 & 0x80000000u) == 0u && s0 >= 0x10000u;
+}
+
+static void swctx_log(CPUState* cpu, uint32_t op, uint32_t pc)
+{
+    extern uint64_t s_frame_count;
+    extern int      g_psx_dispatch_depth;
+    PcCtxEntry* e = &g_swctx_ring[g_swctx_seq & (SWCTX_RING_CAP - 1u)];
+    e->seq    = g_swctx_seq;
+    e->cycle  = psx_get_cycle_count();
+    e->frame  = (uint32_t)s_frame_count;
+    e->op     = op;
+    e->pc     = pc;
+    e->gpr10  = cpu->gpr[10];
+    e->gpr10b = 0;
+    e->gpr4   = cpu->gpr[4];
+    e->gpr16  = cpu->gpr[16];
+    e->gpr31  = cpu->gpr[31];
+    e->aux    = cpu->gpr[29];
+    e->tcb    = cpu->gpr[8];
+    e->in_exc = (uint32_t)in_exception;
+    e->depth  = (uint32_t)g_psx_dispatch_depth;
+    g_swctx_seq++;
+}
+
+static void swctx_check(CPUState* cpu, uint32_t resume_pc)
+{
+    uint32_t p = resume_pc & 0x1FFFFFFFu;
+    if (p == 0x1FC06634u) {
+        swctx_log(cpu, 1u, resume_pc);
+    } else if (p == 0x1FC06694u && swctx_suspicious_s0(cpu->gpr[16])) {
+        swctx_log(cpu, 2u, resume_pc);
+    }
 }
 /* Guest-cycle deadline: IRQ delivery is blocked while psx_get_cycle_count() is
  * below this. 0 = no cooldown active. Counted in guest cycles (not calls) so both
@@ -1523,6 +1563,8 @@ void interrupts_log_last_vblank_irqctx(const char *tag)
  * record the requested code, switch back to the owner, and the post-switch
  * check in traps.c psx_change_thread_fiber executes the longjmp on the
  * correct stack. */
+static void kctx_escape_probe(CPUState *cpu, uint32_t site);
+
 /* longjmp on the fiber owning the exception setjmp (deferred if needed). */
 static void deferred_exception_longjmp(int code) {
     /* Dead-frame guard: exception_jmpbuf is only a valid target while the
@@ -1545,6 +1587,7 @@ static void deferred_exception_longjmp(int code) {
      * no shadow is live or the target frame was armed inside the shadow. */
     extern void overlay_loader_shadow_escape_fixup(uint64_t target_epoch);
     overlay_loader_shadow_escape_fixup(g_exc_setjmp_epoch);
+    if (debug_cpu_ptr) kctx_escape_probe(debug_cpu_ptr, 0xFFu);
     if (!g_exception_owner_fiber || psx_fiber_current() == g_exception_owner_fiber) {
         longjmp(exception_jmpbuf, code);
     }
@@ -1554,6 +1597,33 @@ static void deferred_exception_longjmp(int code) {
      * Fall through to direct longjmp as a last resort — even though
      * the stack is wrong, the alternative is hanging silently. */
     longjmp(exception_jmpbuf, code);
+}
+
+/* Kernel ctx-window escape probe (shared with traps.c scheduler fixup):
+ * an exception longjmp while the guest PC/EPC sits inside the interpreted
+ * kernel SaveContext window [0x80002700,0x80002900) abandons the routine
+ * mid-write → TCB keeps NEW gpr[] + STALE epc (f3117 poison mix). The RFE
+ * routine (~0x29CC) is excluded — its escape is the normal handler exit.
+ * site tag 0xFF distinguishes exception escapes from scheduler ones. */
+static void kctx_escape_probe(CPUState *cpu, uint32_t site)
+{
+    uint32_t esc_pc  = cpu->pc & 0x1FFFFFFFu;
+    uint32_t esc_epc = cpu->cop0[14] & 0x1FFFFFFFu;
+    if ((esc_pc  >= 0x00002700u && esc_pc  < 0x00002900u) ||
+        (esc_epc >= 0x00002700u && esc_epc < 0x00002900u)) {
+        extern uint64_t g_kctx_escape_count;
+        extern uint32_t g_kctx_escape_ring[][8];
+        g_kctx_escape_count++;
+        uint32_t i = (uint32_t)(g_kctx_escape_count & 15u);
+        g_kctx_escape_ring[i][0] = (uint32_t)g_kctx_escape_count;
+        g_kctx_escape_ring[i][1] = cpu->pc;
+        g_kctx_escape_ring[i][2] = cpu->cop0[14];
+        g_kctx_escape_ring[i][3] = cpu->gpr[31];
+        g_kctx_escape_ring[i][4] = cpu->gpr[16];
+        g_kctx_escape_ring[i][5] = site;
+        g_kctx_escape_ring[i][6] = cpu->gpr[29];
+        g_kctx_escape_ring[i][7] = 0;
+    }
 }
 
 /* longjmp to the armed exception handler frame. */
@@ -1932,12 +2002,6 @@ void psx_check_interrupts_run(CPUState* cpu) {
                 /* Not a real suspend boundary: dirty interpreter pump sites expose
                  * committed PCs for IRQ timing, but the matching CPUState may not
                  * be materialized yet. */
-            } else if (g_clean_call_depth != 0) {
-                /* Inside a live clean-C dispatch activation: honoring here would
-                 * longjmp out of non-reentrant clean frames (semantic ports'
-                 * C locals, br2_guest_frame records, synchronous-call
-                 * continuations) — the f3117 truncation. Keep pending until a
-                 * dispatch-level boundary. */
             } else if (resume_pc != 0u && (resume_pc & 0x3u) == 0u &&
                        psx_is_dispatchable(resume_pc)) {
                 /* Materialized clean boundary: re-save the deferred thread cleanly
@@ -2791,8 +2855,7 @@ irq_deliver_eval:
              * async-poll callback) — switching there commits a poisoned TCB context
              * and the resumed thread faults on a smeared jumptable index. */
             extern int g_call_unit_depth;
-            int at_outermost = (g_psx_dispatch_depth == 0 && g_call_unit_depth == 0 &&
-                                g_clean_call_depth == 0);
+            int at_outermost = (g_psx_dispatch_depth == 0 && g_call_unit_depth == 0);
             /* Defer only when nested AND the outgoing thread has a valid resume PC
              * of its OWN (g_exception_real_epc — the architectural EPC latched for
              * THIS delivery). The guest handler's in-exception ReturnFromException
@@ -3035,6 +3098,7 @@ void psx_check_interrupts_at(CPUState* cpu, uint32_t resume_pc) {
         pcctx_log(cpu, 1u, resume_pc, cpu->gpr[10], 0u, 0u, 0u);
     else if (pcctx_wild(resume_pc))
         pcctx_wild_log(cpu, 1u, resume_pc, cpu->gpr[10], 0u, 0u, 0u);
+    swctx_check(cpu, resume_pc);
     psx_check_interrupts(cpu); /* flushes load-charge batch on entry */
     s_compiled_interrupt_resume_pc = prev;
 }

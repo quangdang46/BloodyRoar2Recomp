@@ -7,7 +7,6 @@
 #include <stdio.h>
 #include "cpu_state.h"
 #include "psx_cycles.h"
-#include "psx_cyc.h"
 
 extern void *guest_at(uint32_t addr);
 extern uint32_t guest_of(const void *p);
@@ -10920,25 +10919,7 @@ int clean_try_dispatch(CPUState *cpu, uint32_t addr) {
      * services and generated callees read the stale pc, so setting it here for
      * every wrapper broke boot. */
     if (_cps) cpu->pc = addr;
-    /* PSX_CPS_DEFER=1 probe: wrap the CPS body in the same per-piece cycle
-     * defer generated code uses (psx_cyc_bb_defer_begin/end), so device
-     * events service only at piece boundaries instead of mid-piece at the
-     * 64-cycle/deadline batch limit. */
-    static int _cps_defer = -1;
-    if (_cps_defer < 0) {
-        const char *_d = getenv("PSX_CPS_DEFER");
-        _cps_defer = (_d && _d[0] == '1');
-    }
-    if (_cps && _cps_defer) psx_cyc_bb_defer_begin();
-    /* Clean-C activations are non-reentrant across a cooperative thread
-     * switch: mark the nesting so the IRQ path defers ChangeThread honors
-     * until a true dispatch-level boundary (see g_clean_call_depth). The
-     * decrement is skipped by scheduler-escape longjmps; the scheduler
-     * landing resets it (traps.c). */
-    { extern int g_clean_call_depth; g_clean_call_depth++; }
     e->fn(cpu);
-    { extern int g_clean_call_depth; g_clean_call_depth--; }
-    if (_cps && _cps_defer) psx_cyc_bb_defer_end();
     if (!_cps && (!_framed || !br2_bail_pending())) cpu->gpr[29] = _saved_sp;
     guest_sp_set(cpu->gpr[29]);
     if (_cps) {
