@@ -1,6 +1,6 @@
 # Full source / function tree map — br2-recomp
 
-Generated: 2026-11-29T03:08:53+00:00 by `tools/tree_map.py`.
+Generated: 2026-11-29T08:49:19+00:00 by `tools/tree_map.py`.
 
 This is the coverage map for the clean-room reconstruction. `game/*.c` is the deliverable clean source; `generated/` is the read-only recompiler oracle/fallback; `src/clean_table.c` is the regenerated guest-address dispatch table.
 
@@ -8,12 +8,12 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 
 | Metric | Value |
 |---|---|
-| Clean-port units done | 3025 |
+| Clean-port units done | 3054 |
 | Clean-port units todo | 0 |
 | Coverage | 100.0% |
 | Load-bearing clean_cps.map rows | 768 |
 | game/*.c files | 62 |
-| game/*.c functions | 2320 |
+| game/*.c functions | 2349 |
 | renames.map entries | 1882 |
 | fnmap.c entries | 1905 |
 | clean_table wrappers | 2610 |
@@ -51,8 +51,8 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 |---|---|---|---|---|---|---|
 | recon_8019.c | 16128 | 45 | 488 | 0 | 461 | cd_response_process_cps 70; cd_mc_state_machine_cps 65; cd_cmd_issue_cps 53; cd_read_step_cb_cps 39 |
 | cd.c | 11699 | 325 | 479 | 0 | 164 | cd_job_exec 50; cd_job_poll 43; cd_intc_dispatch 20; cd_chan_slot_set 20 |
-| cd_irq_probe.c | 5003 | 23 | 124 | 0 | 118 | cpst_8018cfdc 25; cpst_801a0c68 17; cpst_801a1a40 8; cpst_801a36f0 8 |
-| cd_cps_tail.c | 719 | 15 | 22 | 0 | 22 | cpst_80199bc8 3; cpst_80199cf0 3; cpst_80199c0c 2; cpst_80199c78 2 |
+| cd_irq_probe.c | 5619 | 40 | 141 | 0 | 118 | cpst_8018cfdc 25; cpst_801a0c68 17; cpst_801a1a40 8; cpst_801a36f0 8 |
+| cd_cps_tail.c | 812 | 20 | 27 | 0 | 22 | cpst_80199bc8 3; cpst_80199cf0 3; cpst_80199c0c 2; cpst_80199c78 2 |
 | game.c | 3084 | 87 | 87 | 0 | 2 | cd_file_read_seq_b 1; cd_chan_attr_issue 1 |
 | display_modes.c | 124 | 10 | 10 | 0 | 1 | ptr_table_80122170 1 |
 | action.c | 1041 | 25 | 25 | 0 | 0 |  |
@@ -61,7 +61,7 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | battle.c | 19447 | 280 | 280 | 0 | 0 |  |
 | battle_fx.c | 2580 | 6 | 6 | 0 | 0 |  |
 | battle_state_tail.c | 128 | 2 | 2 | 0 | 0 |  |
-| bind.c | 2720 | 72 | 72 | 0 | 0 |  |
+| bind.c | 2730 | 72 | 72 | 0 | 0 |  |
 | desc_leaf.c | 358 | 16 | 16 | 0 | 0 |  |
 | ev.c | 2952 | 35 | 35 | 0 | 0 |  |
 | fight.c | 365 | 13 | 13 | 0 | 0 |  |
@@ -89,11 +89,11 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | memcard_flow.c | 742 | 12 | 12 | 0 | 0 |  |
 | menu.c | 18429 | 311 | 311 | 0 | 0 |  |
 | post_battle_announce.c | 384 | 2 | 2 | 0 | 0 |  |
-| recon_8013.c | 3755 | 9 | 9 | 0 | 0 |  |
+| recon_8013.c | 3769 | 11 | 11 | 0 | 0 |  |
 | recon_80137.c | 144 | 5 | 5 | 0 | 0 |  |
-| recon_80138.c | 1232 | 7 | 7 | 0 | 0 |  |
-| recon_8015.c | 7542 | 35 | 35 | 0 | 0 |  |
-| recon_8016.c | 763 | 2 | 2 | 0 | 0 |  |
+| recon_80138.c | 1240 | 12 | 12 | 0 | 0 |  |
+| recon_8015.c | 7555 | 35 | 35 | 0 | 0 |  |
+| recon_8016.c | 792 | 2 | 2 | 0 | 0 |  |
 | recon_8017b.c | 458 | 3 | 3 | 0 | 0 |  |
 | resolve.c | 3459 | 41 | 41 | 0 | 0 |  |
 | save.c | 11624 | 355 | 355 | 0 | 0 |  |

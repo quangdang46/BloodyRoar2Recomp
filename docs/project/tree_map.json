@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-11-29T03:08:53+00:00",
+  "generated_at": "2026-11-29T08:49:19+00:00",
   "coverage": {
-    "done": 3025,
+    "done": 3054,
     "todo": 0,
-    "total": 3025,
+    "total": 3054,
     "percent": 100.0,
     "cps_rows_remaining": 768
   },
   "inventory": {
     "game_files": 62,
-    "game_functions": 2320,
+    "game_functions": 2349,
     "renames_entries": 1882,
     "fnmap_entries": 1905,
     "clean_table_wrappers": 2610,
@@ -5350,9 +5350,9 @@
     },
     {
       "file": "cd_irq_probe.c",
-      "loc": 5003,
-      "functions": 23,
-      "done": 124,
+      "loc": 5619,
+      "functions": 40,
+      "done": 141,
       "todo": 0,
       "clean_cps_rows": 118,
       "transliteration_file": true,
@@ -5393,9 +5393,9 @@
     },
     {
       "file": "cd_cps_tail.c",
-      "loc": 719,
-      "functions": 15,
-      "done": 22,
+      "loc": 812,
+      "functions": 20,
+      "done": 27,
       "todo": 0,
       "clean_cps_rows": 22,
       "transliteration_file": false,
@@ -5530,7 +5530,7 @@
     },
     {
       "file": "bind.c",
-      "loc": 2720,
+      "loc": 2730,
       "functions": 72,
       "done": 72,
       "todo": 0,
@@ -5810,9 +5810,9 @@
     },
     {
       "file": "recon_8013.c",
-      "loc": 3755,
-      "functions": 9,
-      "done": 9,
+      "loc": 3769,
+      "functions": 11,
+      "done": 11,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -5830,9 +5830,9 @@
     },
     {
       "file": "recon_80138.c",
-      "loc": 1232,
-      "functions": 7,
-      "done": 7,
+      "loc": 1240,
+      "functions": 12,
+      "done": 12,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -5840,7 +5840,7 @@
     },
     {
       "file": "recon_8015.c",
-      "loc": 7542,
+      "loc": 7555,
       "functions": 35,
       "done": 35,
       "todo": 0,
@@ -5850,7 +5850,7 @@
     },
     {
       "file": "recon_8016.c",
-      "loc": 763,
+      "loc": 792,
       "functions": 2,
       "done": 2,
       "todo": 0,
