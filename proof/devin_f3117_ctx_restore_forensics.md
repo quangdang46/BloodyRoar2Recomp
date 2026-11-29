@@ -60,11 +60,32 @@ s2=0x801BCD18 s3=0x00000008).
   FATAL same signature, call_bail identical (drops=10 unwinds=1
   last_fn=0x80192634 site_ra=0x29CC wild=0xBFC06694, frm_depth=0,
   frm_sp stale {0x801FFFF0,0x00000020,0x801BDD08,0x801BDD08}).
-- Missing piece vs p17's master fix: guest_sp() mirror — bind.c
-  g_guest_sp only synced at clean dispatch boundaries / frame ops, so
-  post-TCB-restore it can hold a foreign thread's sp and guest_sp()-N
-  buffer staging writes into the wrong frame. Ported p17's
-  guest_sp()->live cpu->gpr[29] preference; :20005 A/B running.
+- Ported p17's guest_sp()->live cpu->gpr[29] preference + kept
+  frame reset + unit depth: :20005 FATAL same signature. Independently
+  confirmed by p17 on master (:20601, all 8 cpst_8019a00c rows + both
+  fixes) — frame-mirror/desync class FALSIFIED for this bug.
+
+## Round 3 — surviving hypothesis: mixed-moment TCB save
+
+The TCB image {epc=A648 (vsync_wait re-poll, the every-frame steady
+value), gpr[31]=BFC06694, s0=counter} cannot come from one guest
+execution point UNLESS vsync_wait_n_b was tail-entered (ra preserved
+through an all-jr chain from LoadContext's jalr t2). Two live
+mechanisms for the mix:
+
+1. **Two-phase guest SaveContext + host escape mid-pass.** The kernel
+   trampoline (~0x27BC-0x2900, interpreted RAM) writes gpr[4..31]
+   (~0x285C-0x28DC) and epc/hi/lo/sr/cause (~0x28E4+) in separate
+   store groups. A host longjmp (defer-honor / exception / bail)
+   landing between phases leaves new gpr[] + stale epc — and A648 is
+   the steady per-frame epc so the stale half looks fresh. Open
+   question: can any escape fire while the kernel save runs (SR.IEc
+   should be 0 inside ChangeThread — verify our check honors it).
+2. **Faithful tail-chain** — vsync_wait_n_b entered via jr-chain with
+   ra=BFC06694 legitimately; then the poison is purely READ-side
+   (epilogue s0-restore slot holds counter spill — needs the
+   sp+frame dump at the exact epilogue, not the frozen post-crash
+   image).
 
 ## gwatch operational note
 
