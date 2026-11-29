@@ -93,3 +93,10 @@ case-by-case.
 Remaining `FUN_` symbols are deliberate CPS-frame ABI wrappers in
 `bind.c` or references to them; `LAB_`/`cps_`/`cpst_` names are
 structural (dispatch is address-keyed).
+
+## Update — attract-exit burst cleared (commit 5d995f53)
+- Ported op_u32_idx_copy_ctx (0x801AE7F8), op_call_rtps3_t_a/b (0x801AF97C/80) in game/save.c
+- 0x801AF9B0 = post-jal continuation inside 0x801AF980 body (no separate port needed)
+- Live verify :4490: [after-attract-exit] total=0 distinct=0 — the ×306 burst is GONE
+- Also committed 8c4e98ae: regwin_init_40 (0x80135740, twin of regwin_init_dc)
+- Remaining observed surface: sprite_record_tick CPS pieces (0x8014AEEC/EF4 — possible mid-fn thread entry, peer investigating); versus/options coverage gated on PC=0 flake fix (peer owns)
