@@ -160,3 +160,19 @@ Resume at epc=A648 executes generated blocks in BOTH builds, so the bad
 register value was baked in during earlier clean-C execution of the same
 guest path. vsync_wait_n_b itself verified faithful (sp-0x20, sw ra,24(sp)
 in beq delay slot, bounded irqcheck spin, cd_jal for timeout jals).
+
+## Round 6 — disc exonerated, frame_reset exonerated, ship-regression bisect
+
+- Disc: Europe's Game.bin is a symlink to bloody-roar-2/Game.bin (md5
+  e7117935 identical, same SLES_017.22). :20704 (a00c clean, Europe cue)
+  wedged f3117 identical — disc is not a variable.
+- frame_reset: :20704 also ran with the escape-landing br2_guest_frame_reset
+  call disabled — still wedged f3117 identical. The reset is exonerated as
+  the a00c wedge cause (consistent with p17's :20601 master test).
+- Ship regression data point: master build :20703 (6b2ab78b + read-only azc
+  probes) wedged f3117 on the same exe that :20600 (same fixes, earlier
+  build) has survived to f162k+. Delta is instrumentation-only; p17
+  bisecting with HEAD-minus-frame_reset + swctx_ring builds.
+- cpst_8019a00c body audited: faithful 150-line CPS transliteration,
+  gpr macros direct, 7 callee targets {0x8019A3F0, 0x8018E300,
+  0x8018E310, 0x8019A378, 0x80199FE0, 0x8019A194, 0x8019A320}.
