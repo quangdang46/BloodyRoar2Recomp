@@ -469,3 +469,52 @@ p17 sector-history forensics + DuckStation cdrom.cpp (master) comparison:
    faithful for filter-off titles.)
 
 Verification: build clean (JP+US), run :20750 launched on patched binary.
+
+## Session 5 — trampoline family disasm + parked-descriptor map (:20753/:20754)
+
+Live BIOS disasm pulled via debug read_ram @0xBFC06600 (SCPH1001):
+
+TRAMPOLINE func_1FC06634 (a0=ctx descriptor):
+  +0x00 entry(jalr target)  +0x04 gp  +0x18 clear_ptr  +0x1C clear_cnt(words)
+  +0x20 stack_size  +0x24 stack_off  +0x28..+0x38 saved{sp,fp,gp}  +0x34 ra  +0x38 s0
+  Prologue: saves {s0,ra,sp,fp,gp}->ctx+0x38..0x38, zero-fills cnt words at
+  clear_ptr, s0=a0 (delay slot @0xBFC06654 — unconditional), switches
+  sp=stack_size+stack_off, fp=sp, gp=ctx[1], a0=a1, a1=a2,
+  jalr ra,ctx[0] @0xBFC0668C => ra=0xBFC06694 ALWAYS (PC+8).
+  Epilogue @0xBFC06694: lw ra,52(s0)/sp,40/fp,44/gp,48/s0,56; jr ra; v0=1.
+  => ra=0xBFC06694 is the NORMAL call link for any thread inside the
+     activation window — not itself poison. s0=ctx is guaranteed by prologue;
+     epilogue trusts it absolutely.
+
+SAVECTX 0xBFC066B0: stores {ra@0,sp@4,fp@8,s0-s7@12..40,gp@44} = 12 words,
+  NO a0-a3, NO epc/pc. RESTCTX 0xBFC066EC: loads same + v0=a1, jr ra
+  (ra comes from image[0]).
+
+Parked-descriptor map (full 2MB RAM scan, :20753):
+  phys 0x8D98 = static ctx (entry=0x80126178 = kernel-thread bootstrap:
+    zero-fill, sp=table[0x80126224+v0*4], gp=0x801CEEDC, jal 0x8018E2F0).
+  phys 0x8DA0..0x8DDC = parked thread record: sp fields 0x801FFFF0/
+    0x801FFDA8/0x801FFF00, epc=0xBFC07140 (=retaddr of f170 legit tramp
+    callsite), back-ptr=0x8D98, +0x40=0x6538, +0x44=0x28.
+  phys 0xAE58 = second parked record: epc=0xBFC07124 (matches tramp_ring
+    SaveCtx a0=0xAE58 ra=0xBFC07124 @f170 area).
+  TCB0 @phys 0x9000 holds faulting thread regs verbatim:
+    +0x00 a2=0x801E17BC, +0x04 a3=0x16, +0x28 s0=0x20000001,
+    +0x2C s1=0x801FEB28, +0x30 s2=0x801BCD18, +0x34 gp=8,
+    +0x5C/+0x60 stack 0x801FFF60..0x801FFFF0.
+  0xBFC06694 stored 3x: 0x801FFFAC (kernel-stack ctx image — matches fatal
+    regs: neighbors = saved sp 0x801FFFF0, a3=0x16), 0x801FC670 +
+    0x801B8470 (both DEAD — zero inbound pointers).
+  0x801FF3E0 exists ONLY at phys 0x80000028 (the wild-jalr deref target).
+
+p17 swctx decode (:20754, probe total=797K hits): routine op2@0xBFC06694
+  fires ~2/frame with STABLE {ra=0xBFC06694, s0=0x20000001, sp=0x801FFFB0}
+  and a0 cycling {0x28,0x801FC6D0,0x1F8001F0,0}; IRQs (op6@0x28F4, in_exc)
+  interleave and divert before the epilogue lw retires. f3117 = first
+  undiverted execution -> lw ra,52(0x20000001) = ADEL @0x20000035.
+  Excursion @0x801FF3E0..404 disasms to NOP sled + 'lb sp,imm(zero)' —
+  clobbers sp only, does NOT explain s0 (predates excursion).
+
+OPEN: which save path wrote s0=0x20000001 into the parked ctx (TCB+0x28
+  holds the same value — mask/priority field?), and op2.g10b block-leader
+  naming the branch site into 0xBFC06694 (p17 probe @f5732f52).
