@@ -395,6 +395,13 @@ void br2_irq_poll(void)
      * spin loop does between its own dispatch boundaries. */
     psx_advance_cycles(256u);
     if (cpu) psx_check_interrupts_at(cpu, cpu->gpr[31]);
+    /* psx_check_interrupts_at only reaches debug_server_poll every 0x3FFF
+     * checks — fine when generated code supplies thousands of checks per
+     * frame, but a clean-C loop supplies ~one per frame, leaving the debug
+     * server unserviced for hours of guest time (fight-mode starvation,
+     * :4578/:4580). Poll directly: it's a cheap mutex+state check when no
+     * command is pending, and this is the same safe point. */
+    { extern void debug_server_poll(void); debug_server_poll(); }
 }
 
 /* br2_bail_pending — nonzero while a generated-frame bail unwind
