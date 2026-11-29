@@ -2152,6 +2152,11 @@ void debug_server_log_call_entry_fn(uint32_t func_addr) {
 typedef struct {
     uint64_t seq;
     uint32_t frame;
+    uint32_t func;              /* 0x1FC06634 tramp / 0x1FC066B0 SaveCtx / 0x1FC066EC RestoreCtx */
+    uint32_t pc;                /* cpu->pc at entry = actual block-leader target
+                                 * (cont_ entries set pc to mid-function labels,
+                                 * exposing resume/continuation arrivals that the
+                                 * func_addr alone cannot distinguish) */
     uint32_t a0, a1, a2, a3;
     uint32_t ra, sp, s0, t1, t2, gp;
     uint32_t in_exc;
@@ -2165,18 +2170,24 @@ void debug_server_log_call_entry(uint32_t func_addr) {
      * overwrite live trace/stack-watch state. Architectural CPU state is
      * compared by the caller; these observers are intentionally inert. */
     { extern int g_ls_replay_active; if (g_ls_replay_active) return; }
-    if ((func_addr & 0x1FFFFFFFu) == 0x1FC06634u && debug_cpu_ptr) {
-        TrampEntry *te = &s_tramp_ring[s_tramp_seq & (TRAMP_ENTRY_CAP - 1u)];
-        te->seq   = s_tramp_seq;
-        te->frame = (uint32_t)s_frame_count;
-        te->a0 = debug_cpu_ptr->gpr[4];  te->a1 = debug_cpu_ptr->gpr[5];
-        te->a2 = debug_cpu_ptr->gpr[6];  te->a3 = debug_cpu_ptr->gpr[7];
-        te->ra = debug_cpu_ptr->gpr[31]; te->sp = debug_cpu_ptr->gpr[29];
-        te->s0 = debug_cpu_ptr->gpr[16]; te->t1 = debug_cpu_ptr->gpr[9];
-        te->t2 = debug_cpu_ptr->gpr[10]; te->gp = debug_cpu_ptr->gpr[28];
-        te->in_exc = (uint32_t)psx_get_in_exception();
-        if (te->a0 == 0x28u) s_tramp_a028++;
-        s_tramp_seq++;
+    {
+        uint32_t fa = func_addr & 0x1FFFFFFFu;
+        if ((fa == 0x1FC06634u || fa == 0x1FC066B0u || fa == 0x1FC066ECu) &&
+            debug_cpu_ptr) {
+            TrampEntry *te = &s_tramp_ring[s_tramp_seq & (TRAMP_ENTRY_CAP - 1u)];
+            te->seq   = s_tramp_seq;
+            te->frame = (uint32_t)s_frame_count;
+            te->func  = fa;
+            te->pc    = debug_cpu_ptr->pc;
+            te->a0 = debug_cpu_ptr->gpr[4];  te->a1 = debug_cpu_ptr->gpr[5];
+            te->a2 = debug_cpu_ptr->gpr[6];  te->a3 = debug_cpu_ptr->gpr[7];
+            te->ra = debug_cpu_ptr->gpr[31]; te->sp = debug_cpu_ptr->gpr[29];
+            te->s0 = debug_cpu_ptr->gpr[16]; te->t1 = debug_cpu_ptr->gpr[9];
+            te->t2 = debug_cpu_ptr->gpr[10]; te->gp = debug_cpu_ptr->gpr[28];
+            te->in_exc = (uint32_t)psx_get_in_exception();
+            if (fa == 0x1FC06634u && te->a0 == 0x28u) s_tramp_a028++;
+            s_tramp_seq++;
+        }
     }
     g_psx_last_fn_entry = func_addr;
 #ifdef PSX_STACK_GUARD
@@ -13473,12 +13484,12 @@ static void handle_tramp_ring(int id, const char *json)
     for (uint64_t s = start; s < total && emitted < count && pos < BUF_SZ - 400; s++) {
         const TrampEntry *e = &s_tramp_ring[s & (TRAMP_ENTRY_CAP - 1u)];
         pos += snprintf(buf + pos, BUF_SZ - pos,
-            "%s{\"seq\":%llu,\"frame\":%u,"
+            "%s{\"seq\":%llu,\"frame\":%u,\"func\":\"0x%08X\",\"pc\":\"0x%08X\","
             "\"a0\":\"0x%08X\",\"a1\":\"0x%08X\",\"a2\":\"0x%08X\",\"a3\":\"0x%08X\","
             "\"ra\":\"0x%08X\",\"sp\":\"0x%08X\",\"s0\":\"0x%08X\",\"gp\":\"0x%08X\","
             "\"t1\":\"0x%08X\",\"t2\":\"0x%08X\",\"exc\":%u}",
             emitted == 0 ? "" : ",",
-            (unsigned long long)e->seq, e->frame,
+            (unsigned long long)e->seq, e->frame, e->func, e->pc,
             e->a0, e->a1, e->a2, e->a3,
             e->ra, e->sp, e->s0, e->gp, e->t1, e->t2, e->in_exc);
         emitted++;
