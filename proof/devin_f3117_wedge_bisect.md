@@ -194,3 +194,25 @@ wedged runs fired EVERY ODD FRAME (thread yield-looping). Fatal =
 unlucky pass: either depth=2 nested excursion or transient record
 bytes mid-CD-DMA. Upstream suspect: whatever makes a thread yield
 every odd frame + CD command possibly never completing.
+
+## Mechanism synthesis (session 2 cont.)
+
+- Trampoline = exception-return longjmp: BIOS ExceptionHandler tail
+  sets a0=EntryInt(jmp_buf*), a1=1, ra=JB_PC, jr ra — matches
+  generated callers passing a1=1 and a0=ctx.
+- Module Restore@0x8000296C restores ra/gp/sp/fp/s0-s7, NOT a0-a3
+  (doc's ExceptionHandler DOES set a0=EntryInt,a1=1 — different path).
+- phys-0x28 block is NOT a valid ctx under EITHER layout:
+  thread-ctx layout gives gp=0xB (absurd); jmp_buf gives JB_SP=0xB.
+  => wrong-object dispatch confirmed: a kernel-data struct is being
+  consumed as a ctx.
+- Epcl discriminator (coordinator): ctx.epc=0xBFC06634 (saved at
+  trampoline-entry block edge) => fatal re-entry; epc=0xBFC06694
+  (epilogue) => safe. Recomp exposes EVERY block edge to IRQ checks
+  => wider window than HW => stochastic wedge.
+- Ctx origin chain: func_1FC063E4/1FC0637C -> svc@0xB0 (176B TCB
+  alloc) + func_1FC06324 -> memcpy 60B template -> ctx blocks.
+  Template src offset needs re-derivation (0x85A8 was kernel-offset;
+  phys candidate 0x8AA8).
+- vsync_wait_n (0x8019A5D8) confirmed = routine frame-pacing poll
+  on *0x801BDDE0; interrupted thread state is NORMAL, not stuck.
