@@ -1540,6 +1540,8 @@ static int exec_one_fetched(CPUState *cpu, uint32_t pc, uint32_t insn,
 
 extern void swctx_log_insn(CPUState *cpu, uint32_t pc, uint32_t insn);
 extern void swctx_log_tbl(CPUState *cpu, uint32_t pc);
+extern void swctx_log_jump(CPUState *cpu, uint32_t site_pc, uint32_t insn,
+                           uint32_t target);
 
 static int exec_one_fetched_inner(CPUState *cpu, uint32_t pc, uint32_t insn,
                                   uint32_t *next_pc_out) {
@@ -1709,6 +1711,7 @@ static int exec_one_fetched_inner(CPUState *cpu, uint32_t pc, uint32_t insn,
         case 0x08: { /* JR rs */
             uint32_t target = cpu->gpr[rs];
             if (target & 3) return interp_exception(cpu, 4, target, pc);  /* LoadAddressError */
+            swctx_log_jump(cpu, pc, insn, target);
             exec_delay_slot(cpu, pc + 4);
             cosim_exec_one_transfer_hook(pc + 4);
             /* crossing (if target is compiled) is counted at the block-loop
@@ -1720,6 +1723,7 @@ static int exec_one_fetched_inner(CPUState *cpu, uint32_t pc, uint32_t insn,
         case 0x09: { /* JALR rd, rs */
             uint32_t target = cpu->gpr[rs];
             if (target & 3) return interp_exception(cpu, 4, target, pc);  /* LoadAddressError */
+            swctx_log_jump(cpu, pc, insn, target);
             uint32_t return_pc = pc + 8;
             cpu->gpr[rd ? rd : 31] = return_pc;
             cpu->gpr[0] = 0;

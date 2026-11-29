@@ -625,6 +625,41 @@ void swctx_log_insn(CPUState* cpu, uint32_t pc, uint32_t insn)
     g_swctx_seq++;
 }
 
+/* devin-di op=8: interpreter-side wild-jump probe. Called from exec_one's
+ * JR/JALR cases when the branch target lands in the CD record-table window
+ * [0x1FE000,0x200000). Names the exact insn + site pc + full register file
+ * at the moment control flow enters table-as-code — distinguishes
+ * jalr-through-bad-pointer from ctx-restore misdispatch. For op=8 the
+ * 'aux' field carries the jump TARGET (not sp); gpr10b carries the insn. */
+void swctx_log_jump(CPUState* cpu, uint32_t site_pc, uint32_t insn,
+                    uint32_t target)
+{
+    extern uint64_t s_frame_count;
+    extern int      g_psx_dispatch_depth;
+    static int s_armed = 1;
+    uint32_t p = target & 0x1FFFFFFFu;
+    int in_tbl = (p >= 0x1FE000u && p < 0x200000u);
+    if (!in_tbl) { s_armed = 1; return; }
+    if (!s_armed) return;
+    s_armed = 0;
+    PcCtxEntry* e = &g_swctx_ring[g_swctx_seq & (SWCTX_RING_CAP - 1u)];
+    e->seq    = g_swctx_seq;
+    e->cycle  = psx_get_cycle_count();
+    e->frame  = (uint32_t)s_frame_count;
+    e->op     = 8u;
+    e->pc     = site_pc;
+    e->gpr10  = cpu->gpr[10];
+    e->gpr10b = insn;
+    e->gpr4   = cpu->gpr[4];
+    e->gpr16  = cpu->gpr[16];
+    e->gpr31  = cpu->gpr[31];
+    e->aux    = target;
+    e->tcb    = cpu->gpr[8];
+    e->in_exc = (uint32_t)in_exception;
+    e->depth  = (uint32_t)g_psx_dispatch_depth;
+    g_swctx_seq++;
+}
+
 /* devin-di op=7 interp-side twin: same table-interior watch as the
  * swctx_check branch, but callable per-instruction from the dirty-RAM
  * interpreter where the dispatch-entry IRQ poll is gated to 1/64 insns.
