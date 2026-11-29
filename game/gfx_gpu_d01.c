@@ -120,6 +120,10 @@ uint32_t draw_env_field_compare_fragment(uint32_t a0, uint32_t a1,
   if (_bc)
     return textfmt_tail_dispatch(cpu, 0x80191AA4u);
 
+  /* generated checks interrupts on the not-taken bne edge into block
+   * 0x80191A8C (full_43.c:35140-35152); the block is inlined below so the
+   * check must be emitted explicitly (devin-dh review D1). */
+  psx_check_interrupts_at(cpu, 0x80191A8Cu);
   cpu->gpr[2] = br2_ld16(cpu->gpr[4] + 6);           /* lhu v0,6(a0) */
   cpu->gpr[3] = (int32_t)(int16_t)br2_ld16(cpu->gpr[17] + 6); /* lh v1,6(s1) */
   cpu->gpr[2] = cpu->gpr[2] << 16;                   /* sll v0,v0,16 */

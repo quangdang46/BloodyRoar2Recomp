@@ -491,6 +491,18 @@ CPS_CONTINUATION_PORTS = {
     0x8018e708,   # printf_piece_8018e708       (gfx_emit_p05)
     0x8018e710,   # printf_piece_8018e710       (gfx_emit_p05)
     0x8018e76c,   # printf_piece_8018e76c       (gfx_emit_p05)
+    # devin-dh review: p06 printf pieces tail-dispatch cpu->pc but were
+    # emitted flag-0 — a latent clobber landmine if they ever become
+    # reachable. Flag-1 defensively (currently unreachable dead entries).
+    0x8018e774,   # printf_flags_h_set           (gfx_emit_p06)
+    0x8018e77c,   # printf_flags_l_set           (gfx_emit_p06)
+    0x8018e784,   # printf_arg_byte              (gfx_emit_p06)
+    0x8018e7a0,   # printf_arg_dec_l             (gfx_emit_p06)
+    0x8018e7a4,   # printf_arg_dec               (gfx_emit_p06)
+    0x8018e7e8,   # printf_arg_word              (gfx_emit_p06)
+    0x8018e824,   # printf_arg_oct_l             (gfx_emit_p06)
+    0x8018e828,   # printf_arg_oct               (gfx_emit_p06)
+    0x8018e85c,   # printf_arg_hex               (gfx_emit_p06)
     0x8018f22c,   # gpu_pkt_cmd_f22c          (gfx_emit_p08)
     0x8018f238,   # gpu_pkt_cmd_f238          (gfx_emit_p08)
     0x8018f264,   # gpu_pkt_cmd_f264          (gfx_emit_p08)
