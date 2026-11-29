@@ -1,0 +1,83 @@
+# f3117 wedge — root cause isolation + fix (devin, runtime lane)
+
+## Symptom
+
+Deterministic FATAL on boot/attract ~frame 3117 (range 3117–3839 on some
+builds):
+
+```
+FATAL: ADEL: addr=0x20000035 PC=0xBFC06694 ra=0xBFC06694
+       a0=0x00000028 s0=0x20000001
+```
+
+PC=ra=0xBFC06694 is the epilogue of OpenBIOS `func_1FC06634` (kernel
+ctx-dispatch `jalr $t2` return site). The AdEL address decomposes as
+`s0(0x20000001) + 0x34` — the interrupted context held a flag word in s0,
+i.e. a guest TCB ctx image was torn upstream (IRQ/exception save-restore
+family), not a dispatch-table gap.
+
+## Bisect (PSX_CPS_KEEP, corrected `0x` syntax)
+
+CPS bodies in `0x8019A000–0x8019B000` were the poison band
+(`PSX_NO_CPS=1` and `PSX_NO_CLEAN=1` survive; named ports exonerated).
+
+| Run | KEEP range (clean set) | a00c | Result |
+|---|---|---|---|
+| :20317 | A000–A460 | clean | WEDGE f3117 |
+| :20318 | A000–A3F0 + A460–A5D8 | clean | WEDGE f3117 |
+| :20319 | A000–A370 + A3F0–A5D8 | clean | WEDGE f3117 |
+| :20320 | A370–A5D8 | **generated** | **SURVIVE f227k+** |
+| peer :20140 | A000–A5D8 (all 4 clean) | clean | WEDGE f3117 |
+| peer :20141 | A5D8–A700 (vsync only) | generated | SURVIVE |
+| :20337 | A000–A070 (**a00c only**) | clean | **WEDGE f3138** |
+
+`cpst_8019a00c` (cd_cmd_sequence, 8 rows `0x8019A00C–A098`) is
+**necessary and sufficient**. vsync_wait_n_b, cpst_8019a378,
+cpst_8019a3f0, cd_timer_read_b all exonerated (generated in every wedged
+run). Earlier bare-hex KEEP runs (:20310–13) silently parsed as zero
+keeps = all-clean control; discarded.
+
+## Body
+
+cd_cmd_sequence: prologue (sp-=40, save s0–s3/ra) → jal `0x8019A3F0` →
+jal cpu_critical_enter `0x8018E300` → jal `0x8019A378` (inside IRQ-off
+critical section) → jal cpu_critical_exit `0x8018E310` → jal
+bios_table_tramp `0x80199FE0` → jal cd_subchan_table_install
+`0x8019A194` → restore args → jal bios_tramp_b015 `0x8019A320` →
+epilogue `jr ra`. Nested CPS dispatch chain.
+
+## Faithful-port status
+
+- Instruction-for-instruction identical to `br2eu_func_8019A00C`
+  (same 7 `_cont` cases, same 31 `psx_cyc_step` / 8
+  `psx_check_interrupts_at` / 8 `psx_slice_block`, same delay slots,
+  same GPR macros).
+- Exonerated experimentally: flat `e->cost` charge
+  (`PSX_CPS_COST_MUL=1` still wedges), per-piece `psx_cyc_bb_defer`
+  batching (`PSX_CPS_DEFER=1` still wedges), hand-added
+  `psx_store_cycle_barrier`+`defer` patch (still wedges f3117).
+- Remaining suspects (dispatch/wrapper-level): `guest_sp_set` /
+  `clean_bridge_set_cpu` state around each CPS dispatch, or a
+  `psx_cyc_step`/`psx_cyc_load_word` argument drift vs generated.
+  See `proof/devin_di_costmul_probe.md`, coordinator's irqctx/sp ring
+  diff vs surviving run.
+
+## Fix shipped (dc25a152)
+
+Retired the 8 `clean_cps.map` rows for cpst_8019a00c → dispatch falls to
+generated `br2eu_func_8019A00C` (sanctioned faithful fallback, not an
+adapter). Body remains in `game/cd_irq_probe.c` as dead code pending
+the deeper emitter/dispatch fix. Re-verify before re-enabling rows.
+
+## Verification
+
+- Patched build: attract soak **f237k+ zero FATAL** (:20340),
+  packaged-.app binary **f190k+** (:20410), soak fleet 3× **f200k+**
+  (:20401-03).
+- Versus/2P fight entry verified live: `versus_nav_final.py` reached
+  `FIGHT gs=8 ph=8`, frames advancing in combat (:20342, f21k+).
+  The old `0x80122DC8` versus crash is a rodata/data-corruption
+  signature already fixed upstream — not a dispatch gap.
+- macOS artifact: `release-macos/BloodyRoar2Recomp-vdev-macos-arm64.zip`
+  + staged `.app` (ad-hoc signed, self-contained, OpenBIOS bundled,
+  all release gates passed).
