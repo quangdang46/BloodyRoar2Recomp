@@ -256,3 +256,73 @@ every odd frame + CD command possibly never completing.
   0x801FC670/0x801FFD78/0x801FFFAC (stack frames, one refs 0x8D98).
 - Faithfulness note: recomp exposes EVERY block edge to IRQ checks;
   trampoline prologue window (~10 insns) is the lottery.
+
+## Session 3 — trampoline re-identified + svc-table map + CD-ROM root causes
+
+### CORRECTIONS to session-2 model
+- func_1FC06634 is NOT a thread-ctx restore — full disasm shows a
+  bounded-stack indirect-call SERVICE: entry saves {s0,ra,sp,fp,gp}
+  into ctx+40..56, optional zero-fill (count@+28, ptr@+24), sp=+32++36,
+  fp=sp, gp=+4, then a0=a1,a1=a2 and `jalr *(ctx+0)` returning to
+  epilogue 0xBFC06694 which restores {ra,sp,fp,gp,s0} from ctx+40..56.
+  ctx = per-callsite FRAME DESCRIPTOR {entry@0,gp@4,clear@24/28,
+  stack@32/36} — NOT a jmp_buf/TCB.
+- func_1FC0648C ctx = phys 0x8568 (s5=0x10000, -31400), NOT 0x8598.
+  Live 0x8568 region = zeros on survivor (inactive/cleared).
+- func_1FC06C54 = tail-call WRAPPER: syscall x2 + GPU write
+  *(0x1F801814)=0x3000000, then `j 0xBFC06634` with a0=INCOMING a0.
+  Its only caller 0xBFC07138 (inside func_1FC06C7C scheduler) passes
+  fixed a0=0x8D98. So 0x8D98 is caller-supplied, not intrinsic.
+- func_1FC06324 = svc@0xB0(a1=0x8598,a2=0x800) + memcpy(dst=caller_a1,
+  src=phys 0x85A8, 60). phys 0x85A8 = kernel named-object table
+  ('ALI','ASC','BAK','BUS','CMN','EFT','GAD'...) — NOT a ctx template.
+  Thread-birth-via-template theory dead for this path.
+- LIVE ctx 0x8D98 decode (survivor): +0=0x80126178 (game entry),
+  +36=0x801FFDA8 (sp — matches op5 EXACT), +32=0, +24=0, +28=0x801FFFF0,
+  +40..56 = stale save-slots. Value 0x28 present at +0x40 as a legit
+  field but outside the descriptor's used range.
+
+### Service-table architecture (live :20742)
+- Game-facing dispatchers @phys 0x2A80(A0)/0x2AA0(B0)/0x2AC0(C0)/0x2AE0:
+  `t2=t1*4+table_base; t2=*(t2); t0=table_id; jr t2` — svc# in t1.
+- Tables: A0@phys 0x200, C0@0x494C, B0@0x49CC, ToT@0x4B7C.
+- Kernel-INTERNAL BIOS table @phys 0x4680-0x4900 (~160 entries):
+  [6]=0xBFC066B0 SaveCtx, [7]=0xBFC066EC RestoreCtx,
+  [52]=0xBFC0637C, [53]=0xBFC063E4 (ctx helpers),
+  [54]=0xBFC06634 TRAMPOLINE @phys 0x4758, [68]=0xBFC0648C.
+- Stubs @phys 0xA0/0xB0/0xC0 = `li t0,dispatcher; jr t0`.
+
+### Caller elimination for a0=0x28 entry
+- Only 4 static call sites exist (2x jal in 648C fixed 0x8568,
+  j-tail in 6C54 passthrough, jal 6C54 fixed 0x8D98) — none yields 0x28.
+- IntRP dispatch (module 0x2914-0x2968): nodes {next@0,fnB@4,fnA@8};
+  `jalr fnA` runs with STALE a0 (never set!), then if v0&&fnB:
+  `a0=v0; jalr fnB`. Live nodes on :20742 hold only module fns
+  (0x1A74/0x1BD0/0x16E4/0x1F6C) — no 0xBFC06634. Hypothesis weakened
+  but stale-a0 propagation is a real mechanism.
+- bioscall ring (A0/B0/C0 dispatches): ZERO trampoline hits in
+  retained window — fatal path is kernel-internal, not game svc.
+- op1 (resume_pc==0xBFC06634) fired ONCE all run on :20742 (f170,
+  legit 0x8D98) — fatal did NOT come via context-switch resume.
+- CONCLUSION: a0=0x28 entry comes via indirect jalr/jr inside
+  kernel/module code with a corrupted or misindexed target/arg.
+  ONLY decisive probe left: entry-hook on 0xBFC06634 logging
+  {a0, ra=gpr31} — ra names the caller instruction.
+
+### CD-ROM root causes (my sector_history forensics -> coordinator fixes)
+- :20742 wedged run: reads HEALTHY to f3116 — valid XA realtime
+  stereo sectors (file=1,ch=0,submode=0x64,coding=0x01) streaming;
+  withheld from data+SPF per filter rules. Wedge is IRQ-timing
+  lottery DURING heavy valid XA stream, unrelated to read errors.
+- :20744 survivor: stream ran PAST Game.bin EOF (553,651,392B =
+  ~235,396 sectors; lba reached 247,643) -> iso_read fails ->
+  read_sector_at memset zeros + data_delivered=1 + INT1 forever.
+  FAITHFUL BUG: out-of-range reads must error, not zero-fill.
+- Coordinator shipped both fixes (DuckStation-verified):
+  (a) XA-data withhold gate corrected bit3->bit6 (xa_enable);
+  (b) lba>=sector_count now pushes stat|CDSTAT_ERROR reason 0x80 +
+  CDIRQ_ERROR + stop_read_stream. Verification run :20750.
+- fn_entry_tail on :20742 decoded a full IRQ excursion (f3028):
+  exception entry -> IntRP 4-bucket iter -> module handlers ->
+  Restore -> game resume (SIO call ra=0x8019AA9C). No trampoline
+  entry in window — consistent with indirect-call theory.
