@@ -451,3 +451,45 @@ s0=0x20000001} = post-epilogue leaked state in game-thread ctx.
 
 Probes shipped: tramp_ring v2 @f1b5302a (family+cpu->pc),
 swctx op2 call-site @f5732f52 (gpr10b=cpu->pc block entry).
+
+=== SESSION 6-7 UPDATE (unified model + g10b payoff) ===
+
+- g10b (op2 call-site = cpu->pc at check) on :20830: dominant site
+  0x8018CFDC = game fn (device/cmd submit+poll class), clean s0
+  handling, entered via j/b tail-chain — poison pair live at ITS
+  entry => upstream.
+- op9 excursion attribution CAVEAT (coordinator + verified):
+  s_prev_pc updates only at psx_check_interrupts_at boundaries;
+  RestoreCtx/syscall-RFE path (traps.c:~1403 cpu->pc=saved_epc +
+  psx_exception_longjmp) bypasses => g10b=0x80187EE0 (prim_emit_ptr_54,
+  clean port, NO guest indirect branches) is STALE last-boundary,
+  not the jumper.
+- UNIFIED MODEL: ONE poisoned ctx {epc=0x801FF3E0, ra-slot=
+  0xBFC06694, s0-slot=0x20000001} resumed ~2/frame by kernel
+  scheduler; survives via IRQ diversion at epilogue-exit check
+  (OpenBIOS_full.c:93338 psx_check_interrupts_at(gpr[31]) —
+  resume_pc=ctx[52]=0xBFC06694, s0 already=ctx[56]=mask =>
+  EPC=epilogue + TCB s0=mask => ReturnFromException re-poisons).
+  f3117 = first frame IRQ did NOT divert => epilogue ran with
+  s0=0x20000001 => lw ra,52(0x20000001) unaligned => ADEL 0x20000035.
+- psxsetjmp CANNOT mint ra=0xBFC06694 (always jal-link). Pair needs
+  live {ra=epilogue, s0=mask} inside jalr excursion window (service
+  fn installed own s0) captured by TCB-save / IRQ / module
+  SaveContext @0x800028C0 (game-kernel ctx writer, NOT in
+  OpenBIOS_full.c).
+- Parked image @0x801FFF88-0x801FFFAC layout = ra-LAST
+  {s0@0,s1@4,s2@8,gp@0xC,...,sp@0x20,ra@0x24} — NOT psxsetjmp
+  format => written by game-kernel/module SaveContext. Byte-identical
+  across ALL 6 wedged runs = deterministic parked ctx.
+- phys 0x28 = 0x801FF3E0 on BOTH wedged AND survivor :20800;
+  0x801FF3E0 contents = zeros + ptr table (0x801D05B0, 0x801D0238,
+  0x801D020C, 0x801D051C, 0x801D05F8) = DATA page not code =>
+  excursion-into-it is routine dormant-ctx noise on all runs.
+  Coordinator: phys 0x20-0x40 = {+8:0x801FF3E0,+0xC:0xB,
+  +0x14:0x1F800028 spad ptr} => kernel IRQ scratch frame / stale
+  residue, possibly NOT a live descriptor.
+- cost=0 double-charge fix (ea03905f) = faithful but wedge-NEUTRAL
+  (:20840 wedged identically) — timing skew theory dead.
+- OPEN: who writes s0=0x20000001 into parked ctx slot 0x801FFF88.
+  gwatch armed :20851 (coordinator build) on 0x801FFF88+40 from
+  ~f200 + desc28 poll — will name writer PC at poison transition.
