@@ -407,3 +407,47 @@ Covers {0x1FC06634, 0x1FC066B0 SaveCtx, 0x1FC066EC RestoreCtx} +
 records func + cpu->pc (block-leader target; cont_ entries expose
 mid-function arrivals). RestoreCtx a0 = resumed ctx slot. Next run
 names resumer + ctx identity.
+
+## :20753 v2 capture + live post-mortem (halted, rings+RAM live)
+
+tramp_ring v2 (11 entries): seq0-8 SaveCtx(0x1FC066B0) a0=0xAE58 const
+from scheduler func_1FC06C7C sites (ra=0xBFC06E8C/6EC8/6F2C/6F4C/7170/
+71C0/6FCC/706C/7124); seq9 legit tramp f170; seq10 FATAL
+func=0x1FC06634 pc=0xBFC06694 (EPILOGUE arrival, not entry).
+ZERO RestoreCtx entries all run — kernel resume does NOT use 0x1FC066EC.
+
+swctx tail decode (seq797382-797406):
+- Routine per-frame: op6@0x28F4 IRQ entry + 2x op2@0xBFC06694 with
+  STABLE ra=0xBFC06694, s0=0x20000001, sp=0x801FFFB0, a0 cycling
+  {0x28,0x801FC6D0,0x1F8001F0,0x0}. Survive via IRQ diversion.
+- f3117: op7@0x801FF3E0 wild jalr (t2=*(0x28)=0x801FF3E0, only copy
+  in RAM) -> excursion NOP-sled+`lb sp,imm(zero)` clobbers sp
+  FB0->74->20 (does NOT touch s0) -> returns to epilogue ->
+  `lw ra,52(s0=0x20000001)` unaligned 0x20000035 -> ADEL halt.
+- ra=0xBFC06694 = NORMAL jalr link (coordinator disasm: jalr ra,t2
+  @0x8C always links epilogue). Poison is s0, not ra.
+- suspicious_s0 = s0<0x80000000 && >=0x10000 (ctx ptrs <0x10000 excl).
+
+Halted regs: a0=0x28 a1=0x801D051C a2=0x801E17BC a3=0x16 t0=0x801FF3E0
+t1=0xFFF s0=0x20000001 s1=0x801FEB28 s2=0x801BCD18 sp=fp=0x801FFFF0
+ra=0xBFC06694 cop0_epc=0x8019A648 (game vsync_wait_n poll) — s1/s2
+match game-thread TCB0 => poison pair lives in GAME thread ctx.
+
+Ctx layouts (live RAM):
+- 0x8D98 tramp descriptor: entry@0=0x80126178, ra@+0x34(52)=0xBFC07140,
+  s0@+0x38(56)=0x8D98 self, sp@+0x28=0x801FFDA8.
+- 0xAE58 SaveCtx image: ra@0=0xBFC07124, sp@4=0x801FFDA8, fp@8,
+  s0@+0xC=0x8D98 — thread parked INSIDE tramp call.
+- 0xBFC06694 found only at 0x801fffac(crash frame)/0x801fc670/
+  0x801b8470 — all dead, no live ctx holds it post-mortem.
+
+REFINED MODEL: epilogue `lw ra,52(s0)` trusts ctx+52 as return addr.
+If a descriptor's +52 ever =0xBFC06694 (prologue ran with caller-ra=
+0xBFC06694 = nested tramp re-entry via ctx.entry=0xBFC06634 self-ref,
+itself produced by an epc-poisoned thread image), epilogue restores
+ra=EPILOGUE -> jr ra re-enters -> 2nd pass s0=restored game-s0=
+0x20000001 -> unaligned lw -> ADEL. Poison pair {ra=0xBFC06694,
+s0=0x20000001} = post-epilogue leaked state in game-thread ctx.
+
+Probes shipped: tramp_ring v2 @f1b5302a (family+cpu->pc),
+swctx op2 call-site @f5732f52 (gpr10b=cpu->pc block entry).
