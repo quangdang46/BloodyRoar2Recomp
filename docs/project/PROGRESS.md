@@ -101,3 +101,21 @@ restore inside the BIOS ctx-switch window writes a wrong GPR (a0/v1/s0) —
 i.e. saved_gpr vs live-gpr divergence in the guest-committed RFE path
 (same family p17's traps.c instrumentation targets). Frozen dump:
 agent-devin-de/psx_freeze_dump_psx-runtime_1795921694_0.json.
+
+## cond_* readability sweep COMPLETE (session cont., master dae852e9+)
+
+- ~2000 mechanical `cond_*` branch-latch temporaries renamed to semantic
+  identifiers across ~30 game/*.c files (4 parallel agents, each
+  token-sequence verified identifier-only vs HEAD). Zero `cond_` latch
+  temporaries remain; residual grep hits are legit fn names
+  (scriptop_ret_cond_*, op_gp_cond_*, chk_cond_name).
+- recon_8019.c final clusters converted: cd_mc_state_machine_cps,
+  cd_file_rec_lookup, cd_init_session, cd_read_setup_cps, cd_cmd_issue_cps,
+  cd_response_process_cps, cd_chan_cmd_pump_cps, cd_read_step_cb_cps,
+  cd_result_wait_{a,b}_cps, cd_read_poll_cps → enum-state resume idiom.
+- Build green (`psx-runtime-us`); tree_map regen 100% / 768 CPS rows
+  (resume rows of legitimately-CPS coroutine bodies, not unported fns).
+- a00c rows stay RETIRED (wedge-safe). Coordinator testing bb_defer
+  wrapper fix (g_psx_cyc_bb_defer++/-- around clean CPS calls) as the
+  faithful re-enable path — mechanism: raw psx_cyc_step services device/
+  IRQ deadlines mid-block vs generated's batched-to-flush semantics.
