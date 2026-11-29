@@ -156,3 +156,25 @@ Coverage-proven ≠ reachability-proven: generated/ stays linked as the
 fallback for unported functions on uncovered paths (boss/ending
 sequences, versus battle-type=4, memcard save). Removal is a build-flag
 flip once a full-mode sweep shows total=0 everywhere.
+
+### debug_server snprintf smash — CLOSED (e4127011)
+
+Peer root-caused 9 identical SIGSEGVs (PC=LR=0x2c22... = JSON text as
+code ptr): every `pos += snprintf(buf+pos, SIZE-pos, ...)` append loop
+lacked a bounds clamp — snprintf returns would-be length, so once pos
+crossed sizeof(buf) the size arg underflowed and snprintf wrote
+unbounded. Stack-buf handlers (kctx_escape/badctx/wildfn_ring) smashed
+the stack directly; ~10 malloc'd handlers overflowed the heap. Trigger:
+death_dump.py hammering all rings cap=64 on corpses.
+
+Fix: `pos > SIZE - margin) break` guard (existing gp_call_ring idiom)
+added to the 10 unbounded accumulators — fntrace_armed, kctx_escape,
+badctx, wildfn, ctxepc, gpu_opcodes, gte_state x2, wtrace_ranges,
+overlay_dump. Count-proportional mallocs, range-clamped frame handlers,
+exact-fit hex buffers, and already-guarded loops audited safe.
+
+Verified: :4600 fresh binary, ~840 ring dumps (30 rounds x ~28 cmds,
+cap=64) zero crashes, all valid JSON; wildfn_ring truncates at ~3.8KB.
+Peer independently reproduced + confirmed clean. fb_audit re-run on
+:4600 (e4127011) in progress — first full-phase audit on the final
+binary including the debug-server fix.
