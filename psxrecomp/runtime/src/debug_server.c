@@ -13197,6 +13197,10 @@ static void handle_call_bail(int id, const char *json) {
     extern uint32_t g_bail_first_site_ra, g_bail_first_wild_pc;
     extern uint32_t g_bail_first_site_sp, g_bail_first_guest_sp;
     extern uint32_t g_bail_first_frame, g_bail_first_in_exc;
+    extern int      g_bail_snap_valid;
+    extern uint32_t g_bail_snap_wild, g_bail_snap_pc, g_bail_snap_ra;
+    extern uint32_t g_bail_snap_gpr[];
+    extern uint32_t g_bail_restore_pc, g_bail_restore_site;
     extern void psx_bail_ledger_top(uint32_t *site_ra, uint32_t *wild_pc,
                                     uint32_t *site_sp, uint32_t *guest_sp,
                                     uint64_t *count, uint32_t *unique);
@@ -13217,6 +13221,9 @@ static void handle_call_bail(int id, const char *json) {
              "\"ledger_top_fn\":\"0x%08X\",\"ledger_top_wild\":\"0x%08X\","
              "\"ledger_top_site_sp\":\"0x%08X\",\"ledger_top_guest_sp\":\"0x%08X\","
              "\"ledger_top_count\":%llu,\"ledger_unique\":%u,"
+             "\"snap_valid\":%d,\"snap_wild\":\"0x%08X\",\"snap_pc\":\"0x%08X\","
+             "\"snap_ra\":\"0x%08X\",\"snap_sp\":\"0x%08X\",\"snap_s0\":\"0x%08X\","
+             "\"restore_pc\":\"0x%08X\",\"restore_site\":\"0x%08X\","
              "\"pc\":\"0x%08X\",\"ra\":\"0x%08X\",\"sp\":\"0x%08X\",\"v0\":\"0x%08X\"}\n",
              id, g_psx_call_bail,
              (unsigned long long)g_psx_bail_first,
@@ -13236,6 +13243,10 @@ static void handle_call_bail(int id, const char *json) {
              g_bail_first_frame, g_bail_first_in_exc,
              lt_ra, lt_wild, lt_ssp, lt_gsp,
              (unsigned long long)lt_count, lt_uniq,
+             g_bail_snap_valid, g_bail_snap_wild, g_bail_snap_pc,
+             g_bail_snap_ra,
+             g_bail_snap_gpr[29], g_bail_snap_gpr[16],
+             g_bail_restore_pc, g_bail_restore_site,
              cpu ? cpu->pc : 0u, cpu ? cpu->gpr[31] : 0u,
              cpu ? cpu->gpr[29] : 0u, cpu ? cpu->gpr[2] : 0u);
 }
