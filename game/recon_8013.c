@@ -94,6 +94,19 @@ static inline void r3_swr(CPUState *cpu, uint32_t addr, uint32_t rt_value) {
     }
     cpu->write_word(aligned, word);
 }
+/* r3_lw_pair / r3_sw_pair — the guest unaligned-word idioms (lwl at
+ * addr+3 + lwr at addr; swl at addr+3 + swr at addr), keeping the rt
+ * chain and op order of the four-instruction CPS sequence. */
+static inline uint32_t r3_lw_pair(CPUState *cpu, uint32_t addr, uint32_t rt)
+{
+    rt = r3_lwl(cpu, addr + 3u, rt);
+    return r3_lwr(cpu, addr, rt);
+}
+static inline void r3_sw_pair(CPUState *cpu, uint32_t addr, uint32_t v)
+{
+    r3_swl(cpu, addr + 3u, v);
+    r3_swr(cpu, addr, v);
+}
 
 /* MIPS GPR names — file-local aliases for cpu->gpr[N] (readability),
  * identical to cps_clean.c / recon_80138.c so the transliterated bodies
@@ -138,6 +151,9 @@ static inline void r3_swr(CPUState *cpu, uint32_t addr, uint32_t rt_value) {
  * ((lh(rec+38)+20) & 0x1F00) down a compare tree to pick sprite_slot_commit
  * args (a0 = 0/0x120, a1 = slot id 480..495, a2 = 16, a3 = 1, stack args
  * 288/480) and tail-jals sprite_slot_commit. 101 CPS blocks / 1260 bytes.
+ * Phase map: prim_task_run x3 on the base prim slots -> kind-field
+ * compare tree (each node a required IRQ resume point — kept verbatim)
+ * -> leaf arg setup -> sprite_slot_commit.
  * Port of cps_80134648 (SLES_017.22_full_06.c br2eu_func_80134648). */
 void sprite_kind_emit_dispatch(void)
 {
@@ -1144,6 +1160,9 @@ block_80134B18:
  * node_tree_free + task_slot_step, then gte_rtps_xform1. No prologue —
  * entered mid-frame via cpu->pc from cps_8013b72c's tail; all state is
  * live cpu->gpr/guest RAM. 74 CPS blocks / 1408 bytes.
+ * Phase map: endpoint deltas -> angle_from_xy -> lut_cos_q12 fan (x6)
+ * -> angle_from_xy + second fan -> node_tree_free -> task_slot_step ->
+ * gte_rtps_xform1.
  * Port of cps_8013b844 (SLES_017.22_full_09.c br2eu_func_8013B844). */
 void stage_env_fx_task_xform(void)
 {
@@ -1179,14 +1198,11 @@ block_8013B844:
     cpu->write_word(sp + 312, t3);  /* 0x8013B8A0: 0xAFAB0138 */
     v1 += v0;  /* 0x8013B8A4: 0x00621821 */
     cpu->write_half(sp + 60, (uint16_t)v1);  /* 0x8013B8A8: 0xA7A3003C */
-    t5 = r3_lwl(cpu, sp + 59, t5);  /* 0x8013B8AC: 0x8BAD003B */
-    t5 = r3_lwr(cpu, sp + 56, t5);  /* 0x8013B8B0: 0x9BAD0038 */
-    t6 = r3_lwl(cpu, sp + 63, t6);  /* 0x8013B8B4: 0x8BAE003F */
-    t6 = r3_lwr(cpu, sp + 60, t6);  /* 0x8013B8B8: 0x9BAE003C */
-    r3_swl(cpu, sp + 75, t5);  /* 0x8013B8BC: 0xABAD004B */
-    r3_swr(cpu, sp + 72, t5);  /* 0x8013B8C0: 0xBBAD0048 */
-    r3_swl(cpu, sp + 79, t6);  /* 0x8013B8C4: 0xABAE004F */
-    r3_swr(cpu, sp + 76, t6);  /* 0x8013B8C8: 0xBBAE004C */
+    /* copy the two unaligned words at sp+56/sp+60 up to sp+72/sp+76 */
+    t5 = r3_lw_pair(cpu, sp + 56, t5);
+    t6 = r3_lw_pair(cpu, sp + 60, t6);
+    r3_sw_pair(cpu, sp + 72, t5);
+    r3_sw_pair(cpu, sp + 76, t6);
     v1 = (int32_t)(int16_t)cpu->read_half(sp + 56);  /* 0x8013B8CC: 0x87A30038 */
     a0 = (int32_t)(int16_t)cpu->read_half(sp + 32);  /* 0x8013B8D0: 0x87A40020 */
     v0 = (int32_t)(int16_t)cpu->read_half(sp + 60);  /* 0x8013B8D4: 0x87A2003C */
@@ -1794,14 +1810,11 @@ block_8013BBD8:
     cpu->write_half(sp + 32, (uint16_t)a1);  /* 0x8013BC1C: 0xA7A50020 */
     cpu->write_half(sp + 34, (uint16_t)v1);  /* 0x8013BC20: 0xA7A30022 */
     cpu->write_half(sp + 36, (uint16_t)a0);  /* 0x8013BC24: 0xA7A40024 */
-    t5 = r3_lwl(cpu, sp + 59, t5);  /* 0x8013BC28: 0x8BAD003B */
-    t5 = r3_lwr(cpu, sp + 56, t5);  /* 0x8013BC2C: 0x9BAD0038 */
-    t6 = r3_lwl(cpu, sp + 63, t6);  /* 0x8013BC30: 0x8BAE003F */
-    t6 = r3_lwr(cpu, sp + 60, t6);  /* 0x8013BC34: 0x9BAE003C */
-    r3_swl(cpu, sp + 51, t5);  /* 0x8013BC38: 0xABAD0033 */
-    r3_swr(cpu, sp + 48, t5);  /* 0x8013BC3C: 0xBBAD0030 */
-    r3_swl(cpu, sp + 55, t6);  /* 0x8013BC40: 0xABAE0037 */
-    r3_swr(cpu, sp + 52, t6);  /* 0x8013BC44: 0xBBAE0034 */
+    /* copy the two unaligned words at sp+56/sp+60 down to sp+48/sp+52 */
+    t5 = r3_lw_pair(cpu, sp + 56, t5);
+    t6 = r3_lw_pair(cpu, sp + 60, t6);
+    r3_sw_pair(cpu, sp + 48, t5);
+    r3_sw_pair(cpu, sp + 52, t6);
     /* fall through to block_8013BC48 */
 
 block_8013BC48:
@@ -2024,6 +2037,8 @@ block_8013BDBC:
  * angle_from_xy + lut_cos_q12/lut_sin_q12 fan for per-particle rotation,
  * tails into sibling pieces cps_8013c5e0/c750/c540 and cps_8013c99c.
  * No prologue — entered via cpu->pc. 51 CPS blocks / 1508 bytes.
+ * Phase map: gte_rot_load/gte_tr_load -> angle_from_xy -> lut_cos/sin
+ * fan -> per-particle emit loop -> sibling-piece tails.
  * Port of cps_8013bf2c (SLES_017.22_full_09.c br2eu_func_8013BF2C). */
 void stage_env_fx_task_emit(void)
 {
@@ -2786,6 +2801,8 @@ block_8013C508:
  * emit record (rand_lcg, lut_cos/sin, task_slot_step) and tail-jals
  * emit_task_spawn's sibling. Real entry — own 64-byte frame
  * (s0-s7/fp/ra). 62 CPS blocks / 2120 bytes.
+ * Phase map: rand_lcg-driven emit record advance -> lut_cos/sin trig ->
+ * task_slot_step -> sibling tail.
  * Port of cps_8013ce68 (SLES_017.22_full_09.c br2eu_func_8013CE68). */
 void emit_fx_task_update(void)
 {
@@ -3058,14 +3075,11 @@ block_8013D120:
     v1 = cpu->read_word(s3 + 8);  /* 0x8013D124: 0x8E630008 */
     /* nop */  /* 0x8013D128: 0x00000000 */
     v1 = s2 + v1;  /* 0x8013D12C: 0x02431821 */
-    s7 = r3_lwl(cpu, s3 + 23, s7);  /* 0x8013D130: 0x8A770017 */
-    s7 = r3_lwr(cpu, s3 + 20, s7);  /* 0x8013D134: 0x9A770014 */
-    t8 = r3_lwl(cpu, s3 + 27, t8);  /* 0x8013D138: 0x8A78001B */
-    t8 = r3_lwr(cpu, s3 + 24, t8);  /* 0x8013D13C: 0x9A780018 */
-    r3_swl(cpu, v1 + 3, s7);  /* 0x8013D140: 0xA8770003 */
-    r3_swr(cpu, v1, s7);  /* 0x8013D144: 0xB8770000 */
-    r3_swl(cpu, v1 + 7, t8);  /* 0x8013D148: 0xA8780007 */
-    r3_swr(cpu, v1 + 4, t8);  /* 0x8013D14C: 0xB8780004 */
+    /* copy the two unaligned words at s3+20/s3+24 into the v1 slot */
+    s7 = r3_lw_pair(cpu, s3 + 20, s7);
+    t8 = r3_lw_pair(cpu, s3 + 24, t8);
+    r3_sw_pair(cpu, v1 + 0, s7);
+    r3_sw_pair(cpu, v1 + 4, t8);
     /* delay slot (always executes) */
     s4 = v0 & 0x0BFF;  /* 0x8013D154: 0x30540BFF */
     r3_jal(0x8018D298u, 0x8013D158u);  /* jal lut_cos_q12 */

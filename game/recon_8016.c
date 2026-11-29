@@ -95,7 +95,18 @@ static uint32_t ao_jal(uint32_t fn, uint32_t link)
  * and writes halfwords into the 0x801F4CB0 area. Frame: sp-=64, saves
  * s0-s6+ra; all mutable state lives in cpu->gpr[]/guest RAM so scheduler
  * longjmps are safe. 69 IRQ yield points — collapsing them would defer
- * VBlank/IRQ delivery, so the CPS continuation form is kept. */
+ * VBlank/IRQ delivery, so the CPS continuation form is kept.
+ *
+ * Register roles (stable for the whole body):
+ *   s0 = a0 slot-state record        s4 = a1 option bitfield
+ *   s1 = opponent-A base 0x1F8000E8  s2 = opponent-B base 0x1F8001F0
+ *   s3 = s0+40 (scene/prim ctx)     s5 = 0x1F80033C  s6 = 0x1F80035C
+ * Regions (block order below): prologue+HUD -> opp pass A (s1) ->
+ * opp pass B (s2) -> shared tail -> epilogue. The two opponent passes are
+ * the same submit sequence unrolled per slot; each pass is gated by an
+ * option bit, and delay slots prefetch the NEXT region's test operand
+ * (e.g. `v0 = s4>>1` in a delay slot is consumed by the following gate),
+ * so the blocks must stay in guest order — no if/else restructuring. */
 uint32_t battle_slot_draw(void)
 {
   CPUState *cpu = clean_cpu_state();
@@ -103,6 +114,9 @@ uint32_t battle_slot_draw(void)
 
     /* Address: 0x80166A60, Size: 1104 bytes, Blocks: 53 */
 
+/* ---- region: prologue + HUD submit (0x801737EC battle_hud_draw) ----
+ * Entry gate (opts>>2)&1 picks the a0 form (+16 vs +8248 of slot->8);
+ * byte(s0+157) selects the same pair. Falls into pass-A gate. */
 block_80166A60:
     sp -= 64;  /* 0x80166A60: 0x27BDFFC0 */
     cpu->write_word(sp + 32, s0);  /* 0x80166A64: 0xAFB00020 */
@@ -178,6 +192,12 @@ block_80166B00:
     psx_check_interrupts_at(cpu, 0x80166B08u);
     goto block_80166B08;
 
+/* ---- region: opponent pass A on s1 (0x1F8000E8), gated by opts bit0.
+ * Requires (s1->96)&2 clear and the 0x801F4D70 stride-188 table entry at
+ * byte(s1+2) nonzero, else skips to the pass-B gate. Submits two prim
+ * batches (0x801871BC x2); 0x1F8000DC bit0 picks between two
+ * player_light_apply (0x8012ECBC, a1=1) argument forms, then one persp
+ * pass (0x8018B208). ---- */
 block_80166B08:
     v0 = s4 & 0x0001;  /* 0x80166B08: 0x32820001 */
     int cond_80166B0C = (v0 == zero);  /* save branch cond before delay slot */
@@ -380,6 +400,10 @@ block_80166C58:
     v0 = (int32_t)s4 >> 1;  /* 0x80166C58: 0x00141043 */
     /* fall through to block_80166C5C */
 
+/* ---- region: opponent pass B on s2 (0x1F8001F0), gated by opts bit1.
+ * Same submit sequence as pass A: 0x801871BC x2, player_light_apply modes
+ * 1/2, one 0x8018B208 persp pass. Skips to the shared tail on any gate
+ * fail. ---- */
 block_80166C5C:
     v0 &= 0x0001;  /* 0x80166C5C: 0x30420001 */
     int cond_80166C60 = (v0 == zero);  /* save branch cond before delay slot */
@@ -582,6 +606,11 @@ block_80166DAC:
     v0 = (int32_t)s4 >> 4;  /* 0x80166DAC: 0x00141103 */
     /* fall through to block_80166DB0 */
 
+/* ---- region: shared tail. (opts>>4)&1 gates the byte(s0+177)=1 mark;
+ * 0x80137098 battle_intro_fsm always runs; (opts>>8)&1 + either opponent's
+ * +0x6C bit15 state selects the 0x801F4CB0 halfword pair (+6 = 16/-8);
+ * (opts>>3)&1 gates fighter_trail_emit (0x80135180); slot bytes +158/+159
+ * and (opts>>5)&1 gate slot_height_proj (0x80136B64). ---- */
 block_80166DB0:
     v0 &= 0x0001;  /* 0x80166DB0: 0x30420001 */
     int cond_80166DB4 = (v0 != zero);  /* save branch cond before delay slot */

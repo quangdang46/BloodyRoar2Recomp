@@ -97,7 +97,11 @@ static uint32_t rs_jal(uint32_t fn, uint32_t link)
  * guest addr (host ptr on the fn_lookup leg — normalised through
  * br2_gaddr), a1 = row selector (u16 @+8, or 0x100+/0x1ff sweep codes).
  * Scroll offsets, HUD text, announce lines, sprite attr allocs, gauge
- * scale, display invalidate/commit pair, frame_tick/frame_present. */
+ * scale, display invalidate/commit pair, frame_tick/frame_present.
+ * Phase map (jal order): scroll_offset_set + hud_text_b row label ->
+ * announce/banner -> deferred_cmd_post x2 -> frame_tick -> gauge scale +
+ * scene_entry -> display invalidate pair -> announce/sprintf row text ->
+ * spr_attr allocs + spr_slot_pkt_submit -> frame_present + page commit. */
 uint32_t options_menu_stepper_cb(intptr_t a0_, uint32_t a1_)
 {
     CPUState *cpu = clean_cpu_state();
@@ -1223,7 +1227,10 @@ block_8015F56C:
  * s16@(desc+0x14) via guest tables 0x80121C88/0x80121CA0 (verified
  * against live guest RAM; all ten targets are intra-function blocks),
  * plus scroll offsets, HUD text, announce lines, sprite submits,
- * banner stripe scroll and the display invalidate/commit tail. */
+ * banner stripe scroll and the display invalidate/commit tail.
+ * Phase map (jal order): scroll/HUD label -> announce/banner ->
+ * sprintf+descblk_variant row-text variants -> hud_text_d/hud_time_score
+ * draws -> scroll accumulate -> u16 counter pads -> announce -> commit. */
 uint32_t screen_menu_stepper_cb(intptr_t a0_, uint32_t a1_)
 {
     CPUState *cpu = clean_cpu_state();
@@ -2793,7 +2800,13 @@ block_801615FC:
  * 0x80121610/0x801216A0 (36 entries each, verified against live guest
  * RAM; all targets intra-function), 36 menu_sprite_load_sm +
  * 36 cd_timer_read calls, memcard confirm/state helpers, sprite attr
- * allocs, sprintf_core_guest row text. */
+ * allocs, sprintf_core_guest row text.
+ *
+ * Phase map (jal order): scroll/HUD setup -> per-row announce+sprite
+ * text -> memcard confirm/state helpers (mc_state_init,
+ * chan_reset_register, mc_confirm_dispatch) -> mc record scan/clear
+ * (rec_slot_scan, rec_clear_irq, chan_reset_clear) -> BCD time print +
+ * hud_gauge_frame_emit -> menu_sprite_load_sm rows -> frame_present. */
 uint32_t save_menu_stepper_cb(intptr_t a0_, uint32_t a1_)
 {
     CPUState *cpu = clean_cpu_state();

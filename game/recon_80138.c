@@ -65,6 +65,86 @@ static inline void wb_swr(CPUState *cpu, uint32_t addr, uint32_t rt_value) {
     cpu->write_word(aligned, word);
 }
 
+/* wb_lw_pair / wb_sw_pair — the guest unaligned-word idioms: a lwl at
+ * addr+3 followed by lwr at addr (load), or swl at addr+3 followed by
+ * swr at addr (store). The load keeps the incoming rt_value chain exactly
+ * like the CPS bodies (untouched byte lanes of rt survive, per MIPS
+ * lwl/lwr semantics); the store order matches the generated swl-then-swr
+ * sequence. Same cpu-> MMIO path, same op order — no psx_* calls inside,
+ * so IRQ fidelity is unaffected. */
+static inline uint32_t wb_lw_pair(CPUState *cpu, uint32_t addr, uint32_t rt)
+{
+    rt = wb_lwl(cpu, addr + 3u, rt);
+    return wb_lwr(cpu, addr, rt);
+}
+static inline void wb_sw_pair(CPUState *cpu, uint32_t addr, uint32_t v)
+{
+    wb_swl(cpu, addr + 3u, v);
+    wb_swr(cpu, addr, v);
+}
+
+/* wb_gte_load_ctrl5 / wb_gte_load_ctrl8 — the repeated "push a 20/32-byte
+ * matrix into the GTE control registers with a psx_gte_stall before every
+ * register write" sequences in anim_workblock_tick. Register write order
+ * and stall placement are identical to the inlined CPS blocks; there are
+ * no psx_check_interrupts_at points inside, so folding them changes no
+ * yield/resume behaviour. */
+static void wb_gte_load_ctrl5(CPUState *cpu, uint32_t m)
+{
+    uint32_t w0 = cpu->read_word(m);
+    uint32_t w1 = cpu->read_word(m + 4u);
+    psx_gte_stall(cpu);
+    cpu->gte_ctrl[0] = w0;
+    psx_gte_stall(cpu);
+    cpu->gte_ctrl[1] = w1;
+    w0 = cpu->read_word(m + 8u);
+    w1 = cpu->read_word(m + 12u);
+    uint32_t w2 = cpu->read_word(m + 16u);
+    psx_gte_stall(cpu);
+    cpu->gte_ctrl[2] = w0;
+    psx_gte_stall(cpu);
+    cpu->gte_ctrl[3] = w1;
+    psx_gte_stall(cpu);
+    gte_write_ctrl(cpu, 4, w2);
+    /* the CPS blocks leave the last three matrix words in t4/t5/t6 —
+     * keep the architectural leftovers identical. */
+    cpu->gpr[12] = w0;
+    cpu->gpr[13] = w1;
+    cpu->gpr[14] = w2;
+}
+static void wb_gte_load_ctrl8(CPUState *cpu, uint32_t m)
+{
+    wb_gte_load_ctrl5(cpu, m);
+    uint32_t w0 = cpu->read_word(m + 20u);
+    psx_gte_stall(cpu);
+    cpu->gte_ctrl[5] = w0;
+    uint32_t w1 = cpu->read_word(m + 24u);
+    psx_gte_stall(cpu);
+    cpu->gte_ctrl[6] = w1;
+    uint32_t w2 = cpu->read_word(m + 28u);
+    psx_gte_stall(cpu);
+    cpu->gte_ctrl[7] = w2;
+    cpu->gpr[12] = w0;
+    cpu->gpr[13] = w1;
+    cpu->gpr[14] = w2;
+}
+
+/* wb_avg16_store — the guest's signed (a+b)/2 rounding idiom:
+ *   v0 = lh A; v1 = lh B; v0 += v1; v1 = (u32)v0 >> 31; v0 += v1;
+ *   v0 = (s32)v0 >> 1; sh v0, dst
+ * i.e. (sum + (sum<0)) >> 1 — round-half-up mean of two signed halfwords.
+ * Leaves the same architectural leftovers (v0 = avg, v1 = sign bit). */
+static inline void wb_avg16_store(CPUState *cpu, uint32_t dst,
+                                  uint32_t ha, uint32_t hb)
+{
+    int32_t s = (int32_t)(int16_t)cpu->read_half(ha)
+              + (int32_t)(int16_t)cpu->read_half(hb);
+    cpu->gpr[3] = (uint32_t)s >> 31;                  /* v1 = sign bit */
+    s += (int32_t)cpu->gpr[3];
+    cpu->gpr[2] = (uint32_t)((int32_t)s >> 1);        /* v0 = avg */
+    cpu->write_half(dst, (uint16_t)cpu->gpr[2]);
+}
+
 /* wb_jal — faithful guest `jal` from clean C: dispatch the callee
  * synchronously (clean port when one exists, generated body otherwise),
  * return its v0. Same contract as ev.c's br2_jal. */
@@ -228,6 +308,9 @@ uint32_t anim_workblock_tick(uint32_t a0_, uint32_t a1_, uint32_t a2_, uint32_t 
     if (!cpu) return 0;
 
 block_8013F828:
+    /* prologue: 64-byte frame; s6 = workblock record (arg a0). The
+     * 0x1F800082 gate short-circuits the whole tick to the second
+     * transform pass when set. */
     v0 = 0x1F800000u;
     v0 = (int32_t)(int16_t)cpu->read_half(v0 + 130);      /* lh 0x1F800082 gate */
     sp -= 64;
@@ -252,6 +335,8 @@ block_8013F828:
     }
 
 block_8013F864:
+    /* per-slot enable byte: 0x801F0AD8[lh(rec+0x96E)] — nonzero means
+     * this workblock slot is live and skips the vertex shuffle. */
     v0 = 0x801F0000u;
     v1 = (int32_t)(int16_t)cpu->read_half(s6 + 2414);    /* lh +0x96E */
     v0 += 2776;                                          /* -> 0x801F0AD8 */
@@ -282,19 +367,20 @@ block_8013F888:
     }
 
 block_8013F894:
+    /* +0x96A == 0: run the 3-iteration vertex-window shift, then fall
+     * into the +0x96A decrement below. */
     s5 = zero;
     v1 = s6;
     /* fall through */
 
 block_8013F89C:
-    t2 = wb_lwl(cpu, v1 + 1743, t2);
-    t2 = wb_lwr(cpu, v1 + 1740, t2);
-    t7 = wb_lwl(cpu, v1 + 1747, t7);
-    t7 = wb_lwr(cpu, v1 + 1744, t7);
-    wb_swl(cpu, v1 + 1735, t2);
-    wb_swr(cpu, v1 + 1732, t2);
-    wb_swl(cpu, v1 + 1739, t7);
-    wb_swr(cpu, v1 + 1736, t7);
+    /* 3 iterations: shift the rec's 8-byte vertex window down — copy the
+     * unaligned word pair at src+0x6CC/0x6D0 to dst+0x6C4/0x6C8 (rec+1740
+     * -> rec+1732), advancing both pointers by 144 (3 vertex slots). */
+    t2 = wb_lw_pair(cpu, v1 + 1740u, t2);
+    t7 = wb_lw_pair(cpu, v1 + 1744u, t7);
+    wb_sw_pair(cpu, v1 + 1732u, t2);
+    wb_sw_pair(cpu, v1 + 1736u, t7);
     s5++;
     v0 = (int32_t)s5 < 3;
     int cond_8013F8C4 = (v0 != zero);
@@ -308,6 +394,8 @@ block_8013F89C:
     }
 
 block_8013F8CC:
+    /* age the workblock: --rec[+0x96A]; while it stays positive run the
+     * RTPS vertex transform (block_8013F914); on expiry check +0x972. */
     v0 = cpu->read_half(s6 + 2410);                     /* lhu +0x96A */
     v0--;
     cpu->write_half(s6 + 2410, (uint16_t)v0);
@@ -336,6 +424,8 @@ block_8013F8E8:
     }
 
 block_8013F904:
+    /* slot finished (or gated off): release the task slot and return —
+     * j epilogue. */
     wb_jal(0x801A482Cu, 0x8013F90Cu);                   /* jal task_slot_step */
     if (br2_bail_pending()) return cpu->gpr[2];
     goto block_8013F90C;
@@ -345,6 +435,8 @@ block_8013F90C:
     goto block_80140198;
 
 block_8013F914:
+    /* +0x96C vertex-pass countdown: while >0 just decrement and exit;
+     * on hitting 0 advance +0x968 and run the two GTE vertex passes. */
     v0 = (int32_t)(int16_t)cpu->read_half(s6 + 2412);   /* lh +0x96C */
     v1 = cpu->read_half(s6 + 2412);                     /* lhu +0x96C */
     int cond_8013F91C = ((int32_t)v0 <= 0);
@@ -373,6 +465,9 @@ block_8013F92C:
     }
 
 block_8013F940:
+    /* first vertex pass setup: s0 = 0x1F8003F4 GTE output area. +0x970
+     * selects between the gte_rtps3_sxy_pack_ctrl jal (nonzero) and the
+     * direct ctrl-matrix load (zero). */
     s0 = 0x1F800000u;
     v0 = (int32_t)(int16_t)cpu->read_half(s6 + 2416);   /* lh +0x970 */
     int cond_8013F94C = (v0 == zero);
@@ -398,22 +493,10 @@ block_8013F960:
     goto block_8013F99C;
 
 block_8013F968:
+    /* +0x970 == 0: load the RT ctrl matrix pointed to by rec+0x93C into
+     * the GTE control regs (identity/RT setup for the vertex pass). */
     t2 = cpu->read_word(s6 + 2364);                     /* lw +0x93C */
-    t4 = cpu->read_word(t2);
-    t5 = cpu->read_word(t2 + 4);
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[0] = t4;
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[1] = t5;
-    t4 = cpu->read_word(t2 + 8);
-    t5 = cpu->read_word(t2 + 12);
-    t6 = cpu->read_word(t2 + 16);
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[2] = t4;
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[3] = t5;
-    psx_gte_stall(cpu);
-    gte_write_ctrl(cpu, 4, t6);
+    wb_gte_load_ctrl5(cpu, t2);
     s2 = s6 + 2164;                                     /* +0x874 */
     /* fall through */
 
@@ -428,6 +511,10 @@ block_8013F9A4:
     /* fall through */
 
 block_8013F9AC:
+    /* RTPS vertex transform: feed one XYZ pair (s4 stream, 8-byte stride)
+     * through GTE cmd 0x12, store SXYZ to 0x1F8003F4, and add the per-axis
+     * halfword offsets from rec+0x93C ctrl block (+20/+24/+28) into both
+     * dst copies (s2 slot and a0 mirror). 2 verts x 3 slots. */
     psx_gte_stall(cpu);
     cpu->gte_data[0] = (cpu->read_word((s4)));
     psx_gte_stall(cpu);
@@ -493,6 +580,8 @@ block_8013FA3C:
     /* fall through */
 
 block_8013FA44:
+    /* rotate the three 16-byte ptr groups at rec+0x694..+0x6A3 one slot
+     * forward (fifo of vertex-stream descriptors), 3 iterations. */
     s5 = zero;
     a2 = s6;
     /* fall through */
@@ -519,6 +608,8 @@ block_8013FA4C:
     }
 
 block_8013FA7C:
+    /* rotate the four halfword animation counters at rec+0x934..+0x93A
+     * (phase counters for the channel shuffle below). */
     s2 = s6 + 2164;                                     /* +0x874 */
     s5 = (int32_t)(int16_t)cpu->read_half(s6 + 2362);   /* lh +0x93A */
     v0 = cpu->read_half(s6 + 2356);                     /* lhu +0x934 */
@@ -533,38 +624,26 @@ block_8013FA7C:
     /* fall through */
 
 block_8013FAA8:
-    t7 = wb_lwl(cpu, a1 + -5, t7);
-    t7 = wb_lwr(cpu, a1 + -8, t7);
-    t8 = wb_lwl(cpu, a1 + -1, t8);
-    t8 = wb_lwr(cpu, a1 + -4, t8);
-    wb_swl(cpu, a1 + 11, t7);
-    wb_swr(cpu, a1 + 8, t7);
-    wb_swl(cpu, a1 + 15, t8);
-    wb_swr(cpu, a1 + 12, t8);
-    t7 = wb_lwl(cpu, a1 + 3, t7);
-    t7 = wb_lwr(cpu, a1, t7);
-    t8 = wb_lwl(cpu, a1 + 7, t8);
-    t8 = wb_lwr(cpu, a1 + 4, t8);
-    wb_swl(cpu, a1 + 19, t7);
-    wb_swr(cpu, a1 + 16, t7);
-    wb_swl(cpu, a1 + 23, t8);
-    wb_swr(cpu, a1 + 20, t8);
-    t7 = wb_lwl(cpu, s2 + 3, t7);
-    t7 = wb_lwr(cpu, s2, t7);
-    t8 = wb_lwl(cpu, s2 + 7, t8);
-    t8 = wb_lwr(cpu, s2 + 4, t8);
-    wb_swl(cpu, a1 + -5, t7);
-    wb_swr(cpu, a1 + -8, t7);
-    wb_swl(cpu, a1 + -1, t8);
-    wb_swr(cpu, a1 + -4, t8);
-    t7 = wb_lwl(cpu, a1 + -13, t7);
-    t7 = wb_lwr(cpu, a1 + -16, t7);
-    t8 = wb_lwl(cpu, a1 + -9, t8);
-    t8 = wb_lwr(cpu, a1 + -12, t8);
-    wb_swl(cpu, a1 + 3, t7);
-    wb_swr(cpu, a1, t7);
-    wb_swl(cpu, a1 + 7, t8);
-    wb_swr(cpu, a1 + 4, t8);
+    /* Per-iteration 48-byte vertex shuffle (3 iterations): rotate 8-byte
+     * unaligned word pairs between the src window at a1-16.. and the two
+     * dst slots at a1+8/+16, pulling two words from the s2 vertex stream.
+     * Op order is the guest's exact lwl/lwr/swl/swr sequence. */
+    t7 = wb_lw_pair(cpu, a1 - 8, t7);
+    t8 = wb_lw_pair(cpu, a1 - 4, t8);
+    wb_sw_pair(cpu, a1 + 8, t7);
+    wb_sw_pair(cpu, a1 + 12, t8);
+    t7 = wb_lw_pair(cpu, a1 + 0, t7);
+    t8 = wb_lw_pair(cpu, a1 + 4, t8);
+    wb_sw_pair(cpu, a1 + 16, t7);
+    wb_sw_pair(cpu, a1 + 20, t8);
+    t7 = wb_lw_pair(cpu, s2 + 0, t7);
+    t8 = wb_lw_pair(cpu, s2 + 4, t8);
+    wb_sw_pair(cpu, a1 - 8, t7);
+    wb_sw_pair(cpu, a1 - 4, t8);
+    t7 = wb_lw_pair(cpu, a1 - 16, t7);
+    t8 = wb_lw_pair(cpu, a1 - 12, t8);
+    wb_sw_pair(cpu, a1 + 0, t7);
+    wb_sw_pair(cpu, a1 + 4, t8);
     a1 += 48;
     s5++;
     v0 = (int32_t)s5 < 3;
@@ -579,6 +658,7 @@ block_8013FAA8:
     }
 
 block_8013FB3C:
+    /* second vertex pass: same +0x970 ctrl-source select as the first. */
     v0 = (int32_t)(int16_t)cpu->read_half(s6 + 2416);   /* lh +0x970 */
     s4 = cpu->read_word(s6 + 2368);                     /* lw +0x940 */
     int cond_8013FB44 = (v0 == zero);
@@ -604,22 +684,9 @@ block_8013FB58:
     goto block_8013FB94;
 
 block_8013FB60:
+    /* +0x970 == 0 (second pass): same RT ctrl-matrix load via rec+0x93C. */
     t7 = cpu->read_word(s6 + 2364);                     /* lw +0x93C */
-    t4 = cpu->read_word(t7);
-    t5 = cpu->read_word(t7 + 4);
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[0] = t4;
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[1] = t5;
-    t4 = cpu->read_word(t7 + 8);
-    t5 = cpu->read_word(t7 + 12);
-    t6 = cpu->read_word(t7 + 16);
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[2] = t4;
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[3] = t5;
-    psx_gte_stall(cpu);
-    gte_write_ctrl(cpu, 4, t6);
+    wb_gte_load_ctrl5(cpu, t7);
     a1 = 0x1F800000u;
     /* fall through */
 
@@ -634,6 +701,8 @@ block_8013FB9C:
     /* fall through */
 
 block_8013FBA4:
+    /* second RTPS vertex pass — same transform as block_8013F9AC but
+     * writing SXYZ through a1 (0x1F8003F4) and mirrored coords to s2/a0. */
     psx_gte_stall(cpu);
     cpu->gte_data[0] = (cpu->read_word((s4)));
     psx_gte_stall(cpu);
@@ -698,69 +767,28 @@ block_8013FC28:
     /* fall through */
 
 block_8013FC38:
+    /* dst = rec->slot ptr (+0x694); copy two 8-byte vertex records from
+     * the s4/a0 source streams into dst+0/+8 (unaligned lwl/lwr pairs),
+     * then six round-half-up coordinate averages at dst+16..28. */
     s2 = cpu->read_word(a1 + 1684);                     /* lw +0x694 ptr */
-    t8 = wb_lwl(cpu, s4 + 3, t8);
-    t8 = wb_lwr(cpu, s4, t8);
-    t9 = wb_lwl(cpu, s4 + 7, t9);
-    t9 = wb_lwr(cpu, s4 + 4, t9);
-    wb_swl(cpu, s2 + 3, t8);
-    wb_swr(cpu, s2, t8);
-    wb_swl(cpu, s2 + 7, t9);
-    wb_swr(cpu, s2 + 4, t9);
-    t8 = wb_lwl(cpu, a0 + -17, t8);
-    t8 = wb_lwr(cpu, a0 + -20, t8);
-    t9 = wb_lwl(cpu, a0 + -13, t9);
-    t9 = wb_lwr(cpu, a0 + -16, t9);
-    wb_swl(cpu, s2 + 11, t8);
-    wb_swr(cpu, s2 + 8, t8);
-    wb_swl(cpu, s2 + 15, t9);
-    wb_swr(cpu, s2 + 12, t9);
-    v0 = (int32_t)(int16_t)cpu->read_half(s4);
-    v1 = (int32_t)(int16_t)cpu->read_half(a0 + -12);
-    v0 += v1;
-    v1 = (uint32_t)v0 >> 31;
-    v0 += v1;
-    v0 = (int32_t)v0 >> 1;                              /* avg -> s2+16 */
-    cpu->write_half(s2 + 16, (uint16_t)v0);
-    v0 = (int32_t)(int16_t)cpu->read_half(a0 + -26);
-    v1 = (int32_t)(int16_t)cpu->read_half(a0 + -10);
-    v0 += v1;
-    v1 = (uint32_t)v0 >> 31;
-    v0 += v1;
-    v0 = (int32_t)v0 >> 1;
-    cpu->write_half(s2 + 18, (uint16_t)v0);
-    v0 = (int32_t)(int16_t)cpu->read_half(a0 + -24);
-    v1 = (int32_t)(int16_t)cpu->read_half(a0 + -8);
+    t8 = wb_lw_pair(cpu, s4 + 0, t8);
+    t9 = wb_lw_pair(cpu, s4 + 4, t9);
+    wb_sw_pair(cpu, s2 + 0, t8);
+    wb_sw_pair(cpu, s2 + 4, t9);
+    t8 = wb_lw_pair(cpu, a0 - 20, t8);
+    t9 = wb_lw_pair(cpu, a0 - 16, t9);
+    wb_sw_pair(cpu, s2 + 8, t8);
+    wb_sw_pair(cpu, s2 + 12, t9);
+    wb_avg16_store(cpu, s2 + 16, s4 + 0, a0 - 12);
+    wb_avg16_store(cpu, s2 + 18, a0 - 26, a0 - 10);
     a1 += 16;
-    v0 += v1;
-    v1 = (uint32_t)v0 >> 31;
-    v0 += v1;
-    v0 = (int32_t)v0 >> 1;
-    cpu->write_half(s2 + 20, (uint16_t)v0);
-    v0 = (int32_t)(int16_t)cpu->read_half(a0 + -20);
-    v1 = (int32_t)(int16_t)cpu->read_half(a0 + -4);
+    wb_avg16_store(cpu, s2 + 20, a0 - 24, a0 - 8);
     s5++;
-    v0 += v1;
-    v1 = (uint32_t)v0 >> 31;
-    v0 += v1;
-    v0 = (int32_t)v0 >> 1;
-    cpu->write_half(s2 + 24, (uint16_t)v0);
-    v0 = (int32_t)(int16_t)cpu->read_half(a0 + -18);
-    v1 = (int32_t)(int16_t)cpu->read_half(a0 + -2);
+    wb_avg16_store(cpu, s2 + 24, a0 - 20, a0 - 4);
     s4 += 48;
-    v0 += v1;
-    v1 = (uint32_t)v0 >> 31;
-    v0 += v1;
-    v0 = (int32_t)v0 >> 1;
-    cpu->write_half(s2 + 26, (uint16_t)v0);
-    v0 = (int32_t)(int16_t)cpu->read_half(a0 + -16);
-    v1 = (int32_t)(int16_t)cpu->read_half(a0);
-    v0 += v1;
-    /* block_8013FD2C */
-    v1 = (uint32_t)v0 >> 31;
-    v0 += v1;
-    v0 = (int32_t)v0 >> 1;
-    cpu->write_half(s2 + 28, (uint16_t)v0);
+    wb_avg16_store(cpu, s2 + 26, a0 - 18, a0 - 2);
+    /* piece boundary 0x8013FD2C — tail of the same iteration */
+    wb_avg16_store(cpu, s2 + 28, a0 - 16, a0 + 0);
     v0 = (int32_t)s5 < 3;
     int cond_8013FD40 = (v0 != zero);
     a0 += 48;                                           /* delay slot */
@@ -773,23 +801,12 @@ block_8013FC38:
     }
 
 block_8013FD48:
+    /* Second transform pass: load the fixed RT matrix at 0x801B1860 into
+     * the GTE control regs, then per slot pack 9 halfword coords into the
+     * 0x1F8003E0 input area and run gte_rtps3_sxy_pack. */
     s2 = s6 + 2164;                                     /* +0x874 */
     t8 = 0x801B1860u;
-    t4 = cpu->read_word(t8);
-    t5 = cpu->read_word(t8 + 4);
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[0] = t4;
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[1] = t5;
-    t4 = cpu->read_word(t8 + 8);
-    t5 = cpu->read_word(t8 + 12);
-    t6 = cpu->read_word(t8 + 16);
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[2] = t4;
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[3] = t5;
-    psx_gte_stall(cpu);
-    gte_write_ctrl(cpu, 4, t6);
+    wb_gte_load_ctrl5(cpu, t8);
     s0 = 0x1F800000u;
     s0 |= 0x03E0;                                       /* -> 0x1F8003E0 */
     s5 = zero;
@@ -806,6 +823,8 @@ block_8013FD8C:
     /* fall through */
 
 block_8013FDA4:
+    /* pack 9 signed halfword coords (3 verts x/y/z-ish layout) from the
+     * s1 source window into the contiguous s0 (0x1F8003E0) GTE input. */
     v0 = cpu->read_half(s2);
     cpu->write_half(s0, (uint16_t)v0);
     v0 = cpu->read_half(s1 + -20);
@@ -831,6 +850,8 @@ block_8013FDA4:
     goto block_8013FE18;
 
 block_8013FE18:
+    /* store the packed XYZ triplet back to the dst slot (s4-4/-2/0),
+     * advancing s2/s1; +0x934==12 selects the alt fp/s7 dst instead. */
     v0 = cpu->read_half(s0);
     cpu->write_half(s4 + -4, (uint16_t)v0);
     v0 = cpu->read_half(s0 + 2);
@@ -890,6 +911,9 @@ block_8013FE8C:
     }
 
 block_8013FEA0:
+    /* third pass gate: skip when the 0x1F800082 debug/trace halfword is
+     * set, or when rec+0x96A >= 0 (only the negative/expired state runs
+     * the indexed-record accumulation below). */
     v0 = 0x1F800000u;
     v0 = (int32_t)(int16_t)cpu->read_half(v0 + 130);    /* lh 0x1F800082 gate */
     int cond_8013FEAC = (v0 != zero);
@@ -915,6 +939,8 @@ block_8013FEB4:
     }
 
 block_8013FEC4:
+    /* select the per-fighter record: idx = lw 0x801BEF00, rec slot =
+     * s6 + idx*840 + 4; s1 = that +0x234. +0x974 -= +0x976 (angle step). */
     s2 = 0x1F800000u;
     s2 |= 0x03F8;                                       /* -> 0x1F8003F8 */
     s4 = zero;
@@ -981,32 +1007,11 @@ block_8013FF7C:
     /* fall through */
 
 block_8013FF80:
+    /* load the full 8-reg matrix (RT + LMT/OR/IR-ish extras) from the ptr
+     * cell at 0x801BE838 into the GTE control regs. */
     v0 -= 6088;                                         /* -> 0x801BE838 ptr cell */
     t9 = cpu->read_word(v0);
-    t4 = cpu->read_word(t9);
-    t5 = cpu->read_word(t9 + 4);
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[0] = t4;
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[1] = t5;
-    t4 = cpu->read_word(t9 + 8);
-    t5 = cpu->read_word(t9 + 12);
-    t6 = cpu->read_word(t9 + 16);
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[2] = t4;
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[3] = t5;
-    psx_gte_stall(cpu);
-    gte_write_ctrl(cpu, 4, t6);
-    t4 = cpu->read_word(t9 + 20);
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[5] = t4;
-    t5 = cpu->read_word(t9 + 24);
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[6] = t5;
-    t6 = cpu->read_word(t9 + 28);
-    psx_gte_stall(cpu);
-    cpu->gte_ctrl[7] = t6;
+    wb_gte_load_ctrl8(cpu, t9);
     s1 = 0x1F800000u;
     s1 |= 0x03B8;                                       /* -> 0x1F8003B8 */
     s2 = 0x1F800000u;
@@ -1035,6 +1040,9 @@ block_80140018:
     /* fall through */
 
 block_80140024:
+    /* 6 iterations: feed 3 vertex XYZ pairs (24-byte stride at t5) through
+     * GTE cmd 0x30, store the OT/Z results (gte_data 12-14) at a3, and
+     * clamp mfc2 data19>>2 into [3,2063] at a0 (depth-sort key). */
     v1 = t5 + 8;
     v0 = t5 + 16;
     psx_gte_stall(cpu);
