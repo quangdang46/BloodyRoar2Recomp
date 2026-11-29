@@ -150,6 +150,7 @@ extern void br2_guest_frame_abandon(void);
 extern uint32_t g_cdfn_log[24];
 extern uint32_t g_bce_calls,g_bce_fz0,g_bce_fzN,g_bce_cls,g_bce_p3;
 extern int br2_bail_pending(void);
+extern void br2_irq_poll(void);
 extern void decomp_trace_record(uint8_t,uint32_t,uint32_t,uint8_t,uint32_t);
 extern void cd_seek_note(uint32_t,uint32_t,uint32_t);
 extern int cd_stamp_to_sector(const void *);
@@ -8379,6 +8380,12 @@ int battle_frame(void)
      * generated code leaves it. */
     {
       if (br2_bail_pending()) { br2_guest_frame_abandon(); return 0; } }
+    /* Same contract as frame_tick's br2_irq_poll: this clean-C loop never
+     * crosses a generated boundary, so without a per-iteration poll the
+     * guest interrupt checks (VBlank IRQ delivery, device deadlines,
+     * debug_server_poll) starve for the whole fight — the debug server
+     * goes unresponsive and IRQ-driven state freezes. */
+    br2_irq_poll();
     /* dispatcher @0x8014ce80 */
     st = MB8(0x1f800001);
     if (st == 0xff) break;
