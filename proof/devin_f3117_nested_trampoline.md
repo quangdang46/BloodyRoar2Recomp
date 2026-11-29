@@ -1,0 +1,99 @@
+# f3117 ADEL wedge — func_1FC06634 nested-resume forensics (devin-di, :20733)
+
+## Fatal signature (unchanged, deterministic)
+`FATAL: ADEL: addr=0x20000035 PC=0xBFC06694 ra=0xBFC06694 s0=0x20000001 s1=0x801FEB28 s2=0x801BCD18`
+
+## func_1FC06634 full disasm (openbios.bin @0xBFC06634)
+```
+entry a0=ctx:
+  sw s0,56(a0); sw ra,52(a0); sw sp,40(a0); sw fp,44(a0); sw gp,48(a0)
+  lw t0,28(a0)          ; bss word count
+  lw t3,32(a0)          ; stack base
+  beq t0,zr -> skip     ; delay: or s0,a0  (s0=ctx ALWAYS)
+  zero-fill: lw t1,24(a0); clear t0 words
+  if t3: t2=lw 0(a0); t1=lw 36(a0); sp=t3+t1; fp=sp
+  lw gp,4(a0)
+  or a0,a1; or a1,a2     ; arg shift: inner a0 = outer a1
+  jalr ra,t2             ; t2=*(ctx+0) -> ra=0xBFC06694
+0xBFC06694 epilogue:
+  lw ra,52(s0); lw sp,40(s0); lw fp,44(s0); lw gp,48(s0); lw s0,56(s0); jr ra; v0=1
+```
+func_1FC066B0 @0xBFC066B0 = SaveContext jmp_buf writer (ra@0,sp@4,fp@8,s0..s7@12-40,gp@44).
+
+## Callers of func_1FC06634 (static, complete)
+- jal @0xBFC06574 (ret 0xBFC0657C), jal @0xBFC065C0 (ret 0xBFC065C8) — inside
+  func_1FC0648C, the kernel debug-monitor ':' command handler; a0=s0=ctx.
+  One dispatch case uses FIXED s0=0x8558 (0x10000-31400); other paths set
+  s0=v0 from func_1FC06324 lookup (dynamic).
+- j-tail @0xBFC06C74 inside func_1FC06C54 (ret would be caller ra=0xBFC07140);
+  func_1FC06C54 = {v1=a0; syscall(2); syscall(1); clr scratchpad flag;
+  j 0xBFC06634; a0=v1} — sole caller jal @0xBFC07138 passes a0=0x8D98
+  (0x10000-29288, phys-style kernel ctx ptr).
+
+## Runtime evidence (:20733, PSX_FN_FILTER=0x1FC06600:0x1FC06700)
+fn_entry ring — func_1FC06634 entered exactly TWICE in 3117 frames:
+- f170 legit: a0=0x00008D98, ra=0xBFC07140, s0=0x8D98  (matches op1/op11 hot[])
+- f3117 BAD:   a0=0x00000028, ra=0xBFC06694, s0=0x20000001
+  (+ a func=0x1FC06694 epilogue-entry record, same regs)
+
+swctx hot[]: still ONLY the f170 entries — zero op1/op11 at f3117 despite the
+widened [0x1FC06638,0x1FC06694) window. The bad invocation passed NO
+psx_check_interrupts_at boundary before the wild jalr.
+
+op7 fires twice at pc=0x801FF3E0 (seq 797400/797402) with ra=0xBFC06694,
+a0=0x00000028, s0=0x20000001, sp=0x801FFFB0.
+
+## Interpretation — nested trampoline re-entry
+ra=0xBFC06694 at the 0x1FC06634 fn_entry is the epilogue address — only
+produced by `jalr ra,t2` @0xBFC0668C (ra=pc+8). So the f3117 "entry" is a
+JUMP BACK to func_1FC06634 from an OUTER activation of the same function:
+
+1. Outer func_1FC06634 ran with ctx C1; its `jalr ra,t2` had t2=*(C1+0)
+   = 0xBFC06634 — i.e. C1's entry-pc field pointed at the trampoline
+   itself (ctx+0 = 0xBFC06634, a LEGIT code addr — invisible to ctxepc's
+   table-window value filter).
+2. jalr re-enters func_1FC06634 with a0=outer-a1=0x28, ra=0xBFC06694.
+3. Inner run: s0=a0=0x28; lw t2,0(0x28) = *(phys 0x28) = 0x801FF3E0
+   (confirmed present in post-wedge RAM — a stable low-mem kernel field,
+   NOT a poison write) -> jalr ra,t2 -> pc=0x801FF3E0 (op7), ra=0xBFC06694.
+4. Data-as-code at 0x801FF3E0..0x801FF404 runs, returns via ra ->
+   0xBFC06694 epilogue with s0=0x20000001 (clobbered by wild code).
+5. lw ra,52(0x20000001) -> phys 0x20000035 -> ADEL.
+
+## What is phys 0x28 / 0x801FF3E0?
+phys 0x28 sits in the kernel low-memory struct area. Value 0x801FF3E0 is a
+pointer into the CD record table [0x801FF080..] — present post-wedge and
+never written through any funnel (wtrace {0x20,0x44} and {0x8D00,0x8E00}:
+ZERO writes all run; ctxepc silent). Two live options:
+(a) 0x801FF3E0 is a LEGIT field of the low-mem struct (e.g. current-thread
+    pc / heap ptr) and a0=0x28 is simply the WRONG ctx pointer — selection
+    bug upstream (TCB/queue field yielded offset 0x28 instead of ctx ptr);
+(b) it is stale poison written via guest_at/DB32/raw-ram bypass before
+    wtrace armed.
+
+## Write-side status
+- wtrace armed {0x8D00,0x8E00} + {0x20,0x44} on :20733: 165 ctx-page writes
+  (all pc=0xBFC1FEA0/0xBFC1FEE0 ra=0x4078/0x39C4 — BIOS memcpy-ish, frames
+  ~400-445), ZERO to 0x8D98+0 and ZERO to phys 0x20-0x44. The ctx+0 and
+  phys-0x28 values were never written via instrumented paths during the run.
+- Remaining bypass candidates: guest_at()/DB32() raw pointers in game/*.c,
+  memcpy/memset on ram[], DMA. For phys 0x28 specifically, early-boot writes
+  may predate arming.
+
+## Next probes
+1. Widen fn_entry filter to include 0x1FC06C54 + the module range is N/A
+   (interp) — instead catch the OUTER func_1FC06634 activation: fn_entry
+   only recorded the inner entry; the outer entry would ALSO be func=0x1FC06634
+   — ring shows only ONE f3117 entry, so the outer activation's entry was
+   either pre-filter or the same record. Check fn_entry_tail count>50 /
+   FN_TRACE_CAP eviction, or add a second filter run PSX_FN_FILTER=0x1FC06634:0x1FC06635
+   to isolate.
+2. Identify C1 (outer ctx): at the inner entry, a0=0x28=outer-a1. The outer
+   ctx C1 had +0=0xBFC06634. Which ctx blocks legitimately hold 0xBFC06634
+   at +0? Search RAM post-wedge for value 0xBFC06634 in ctx-shaped structs —
+   only jump tables found (0x30C, 0x4758). C1 may be the fixed kernel ctx
+   0x8558 or TCB ctx — read_ram 0x8558/0x8FC0 post-wedge next run.
+3. The real question reduces to: WHO set outer-a1=0x28 (the next-ctx arg)?
+   Trace func_1FC06C54's caller chain or the scheduler's ctx handoff —
+   likely a TCB field read that yielded a small offset. pcctx_wild/kctx
+   rings around f3117 may name the dispatch site.

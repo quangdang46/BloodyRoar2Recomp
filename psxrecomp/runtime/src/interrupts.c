@@ -712,13 +712,18 @@ static void swctx_check(CPUState* cpu, uint32_t resume_pc)
         }
     } else if (p == 0x1FC06694u && swctx_suspicious_s0(cpu->gpr[16])) {
         swctx_log(cpu, 2u, resume_pc);
-    } else if (p >= 0x1FC0666Cu && p < 0x1FC06694u) {
-        /* devin-di op=11: resume INSIDE func_1FC06634's tail (ctx+0 fn-ptr
-         * load through jalr ra,t2 @0xBFC0668C). op1 only catches entry-pc
-         * resumes — a call tail-jumped via j 0xBFC06634 (func_1FC06C54)
-         * or resumed mid-function slips past it, which is exactly the f3117
-         * miss. Rare enough for unconditional hot-ring logging; pc field
-         * names the interior block leader, gpr10=t2=*(ctx+0) candidate. */
+    } else if (p >= 0x1FC06638u && p < 0x1FC06694u) {
+        /* devin-di op=11: resume ANYWHERE inside func_1FC06634's body
+         * (ctx+0 fn-ptr load through jalr ra,t2 @0xBFC0668C). op1 only
+         * catches entry-pc resumes — a call tail-jumped via j 0xBFC06634
+         * (func_1FC06C54) or resumed mid-function slips past it, which is
+         * exactly the f3117 miss (:20731 showed a0=0x28 surviving to the
+         * wild resume — jalr preserves a0, so the ctx arg itself was the
+         * small phys ptr, not 0x8D98). Widened from [0x1FC0666C,0x1FC06694)
+         * to the whole body so a mid-prologue entry can't slip the gap.
+         * Rare enough for unconditional hot-ring logging; pc field names
+         * the interior block leader, gpr10=t2=*(ctx+0) candidate, gpr4=a0
+         * = the ctx pointer actually used. */
         swctx_log(cpu, 11u, resume_pc);
         {
             PcCtxEntry *src = &g_swctx_ring[(g_swctx_seq - 1u) & (SWCTX_RING_CAP - 1u)];
