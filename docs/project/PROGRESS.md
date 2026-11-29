@@ -156,3 +156,30 @@ agent-devin-de/psx_freeze_dump_psx-runtime_1795921694_0.json.
   proof/devin_gpu_band_rows.md / devin_gpu_dma_math_rows.md /
   devin_cd_kobj_rows.md. Runtime soak pending — host starvation killed
   two verification instances pre-wedge; peers running equivalent builds.
+
+## f3117 ROOT CAUSE CLOSED + ZERO-FALLBACK GAMEPLAY (ca7a5f78, 21a4f543, 15de8af6)
+
+- **Root cause**: `guest_start` skipped `_start`'s gp-init (`lui $gp,0x801C /
+  addiu -4388` = 0x801BEEDC at 0x801261F8). gpr[28] stayed 0 all run; first
+  gp-relative consumer (task_slot_fns_run's `0x20(gp)` ctx lookup at attract
+  f3117) read lowmem phys → wild fn chain (1×18, 0x801FF3E0, 0xA) + lowmem
+  scribble. Clean ports survived 3117 frames on absolute guest_at().
+- **Proof**: gp_call_ring (per-call gp/sp) + gp_trans_ring (per-stack-page
+  gp-change detector) — trans total=1 all run = gp constant-0, never a
+  ctx-restore flip. Four prior A/B fix classes exonerated.
+- **Fix**: guest_start sets `c_->gpr[28]=0x801BEEDC`. Verified: wedge gone,
+  lldb run to f16697, gp_trans=0 post-fix.
+- **a00c re-enable**: cpst_8019a00c rows restored (15de8af6) — the retirement
+  blamed this port for f3117; A/B'd EXONERATED for the PC=0 flake too.
+- **Zero-fallback verification**: fb_audit drove attract→title→mode-menu→
+  arcade-fight-entry→sustain→post-fight with gen_fallback_full=0 at every
+  phase. First real fallback census: ~6 generated-only fns in gameplay —
+  0x8014AAE0 sprite_record_tick (fight entry), 0x801AE7F8/0x801AF97C/
+  0x801AF9B0 (attract-exit ×306 burst), 0x80135740 (×2 rare).
+- **PC=0 flake (OPEN, peer's ctx layer)**: nondeterministic "execution
+  completed PC=0" exits (~50% of runs, random points: boot/fight/nav).
+  PSX_EXIT_HALT=1 caught it live on :4483 — wild_tcb_ring shows thread
+  switches delivering the main thread's SPAWN-state ctx (entry=guest_start,
+  ra=0) → _start re-executes → runs off end. tcb=0x8FE0 lowmem kernel TCB.
+  sp=0x801FFE88 identical across all deaths. Dump: /tmp/dump4483.json.
+- Boot flake is scheduler-independent (HLE vs fiber both ~50%).
