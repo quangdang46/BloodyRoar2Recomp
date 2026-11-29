@@ -138,3 +138,21 @@ agent-devin-de/psx_freeze_dump_psx-runtime_1795921694_0.json.
 - Combined with drive-contract fix (076224c3) + cost=0 self-charge fix
   (ea03905f), the full a00c chain now runs clean — no generated fallback
   needed for cd_cmd_sequence.
+
+## GENERATED_ONLY veto LIFTED (f4c01a89) — clean table now covers all fnmap addrs
+
+- All 24 symbols retired by devin-aj's band audit re-instrumented to the
+  full timing contract (per-insn psx_cyc_step/psx_cyc_load_*/psx_slice_block/
+  psx_icache_fetch + psx_check_interrupts_at at every guest block boundary),
+  regenerated via `game/gen_cps_clean.py --timing` or hand-matched to
+  generated twins. IRQ-yield counts verified == generated per function.
+- 129 clean_cps.map rows restored (144 retired − 15 cd_kobj_* already live
+  via cpst_ bodies in cd_irq_probe.c). Zero addr→multi-symbol dups.
+- All 20 GENERATED_ONLY addrs removed; set left empty for future vetoes.
+- `src/clean_table.c`: **2746 wrappers, 1 skipped** (self-delegate only) —
+  generated fallback now covers ZERO fnmap addresses; generated/ is no
+  longer dispatch-required for any mapped function.
+- Verification: build green; per-function static audits in
+  proof/devin_gpu_band_rows.md / devin_gpu_dma_math_rows.md /
+  devin_cd_kobj_rows.md. Runtime soak pending — host starvation killed
+  two verification instances pre-wedge; peers running equivalent builds.
