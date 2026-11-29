@@ -1539,9 +1539,15 @@ static int exec_one_fetched(CPUState *cpu, uint32_t pc, uint32_t insn,
 }
 
 extern void swctx_log_insn(CPUState *cpu, uint32_t pc, uint32_t insn);
+extern void swctx_log_tbl(CPUState *cpu, uint32_t pc);
 
 static int exec_one_fetched_inner(CPUState *cpu, uint32_t pc, uint32_t insn,
                                   uint32_t *next_pc_out) {
+    /* devin-di op=7: ungated table-interior pc watch — the dispatch-entry
+     * IRQ poll is gated to 1/64 insns so a short table-as-code episode can
+     * slip through; this catches the FIRST interpreted insn in the
+     * 0x801FE000-0x80200000 data-table window with pre-exec registers. */
+    swctx_log_tbl(cpu, pc);
     /* devin-di op=6 probe (f3117; renumbered — p17 owns op4/5): catch the interpreted instruction that
      * leaves gpr[29] wild (<0x1000 — legit kernel exception sp bottoms out
      * ~0x8000, so 0x20-class values are never valid). Checks at entry: a
@@ -3173,7 +3179,9 @@ static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_
                 !psx_get_in_exception() &&
                 (sr & 0x1u) != 0u &&
                 (sr & (1u << 10)) != 0u;
-            if (deliverable || (++s_interp_entry_poll & 0x3Fu) == 0) {
+            uint32_t dp = pc & 0x1FFFFFFFu;
+            int tbl_pc = (dp >= 0x1FE000u && dp < 0x200000u);
+            if (deliverable || tbl_pc || (++s_interp_entry_poll & 0x3Fu) == 0) {
                 cpu->pc = pc;
                 s_last_dirty_irq_pump_insns = g_dirty_ram_insns_run;
                 psx_check_interrupts_at(cpu, pc);

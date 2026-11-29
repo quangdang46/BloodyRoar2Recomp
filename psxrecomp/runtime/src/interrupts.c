@@ -625,6 +625,38 @@ void swctx_log_insn(CPUState* cpu, uint32_t pc, uint32_t insn)
     g_swctx_seq++;
 }
 
+/* devin-di op=7 interp-side twin: same table-interior watch as the
+ * swctx_check branch, but callable per-instruction from the dirty-RAM
+ * interpreter where the dispatch-entry IRQ poll is gated to 1/64 insns.
+ * Logs the register file BEFORE the table-as-code insn executes. */
+void swctx_log_tbl(CPUState* cpu, uint32_t pc)
+{
+    extern uint64_t s_frame_count;
+    extern int      g_psx_dispatch_depth;
+    static int s_armed = 1;
+    uint32_t p = pc & 0x1FFFFFFFu;
+    int in_tbl = (p >= 0x1FE000u && p < 0x200000u);
+    if (!in_tbl) { s_armed = 1; return; }
+    if (!s_armed) return;
+    s_armed = 0;
+    PcCtxEntry* e = &g_swctx_ring[g_swctx_seq & (SWCTX_RING_CAP - 1u)];
+    e->seq    = g_swctx_seq;
+    e->cycle  = psx_get_cycle_count();
+    e->frame  = (uint32_t)s_frame_count;
+    e->op     = 7u;
+    e->pc     = pc;
+    e->gpr10  = cpu->gpr[10];
+    e->gpr10b = 0;
+    e->gpr4   = cpu->gpr[4];
+    e->gpr16  = cpu->gpr[16];
+    e->gpr31  = cpu->gpr[31];
+    e->aux    = cpu->gpr[29];
+    e->tcb    = cpu->gpr[8];
+    e->in_exc = (uint32_t)in_exception;
+    e->depth  = (uint32_t)g_psx_dispatch_depth;
+    g_swctx_seq++;
+}
+
 static void swctx_check(CPUState* cpu, uint32_t resume_pc)
 {
     uint32_t p = resume_pc & 0x1FFFFFFFu;
@@ -646,6 +678,31 @@ static void swctx_check(CPUState* cpu, uint32_t resume_pc)
             }
         } else {
             s_wild_sp_logged = 0;
+        }
+    }
+    /* devin-di op=7: table-interior resume watch (f3117). The wedge's first
+     * wild observation is an interpreted insn at pc=0x801FF404 — inside the
+     * CD record table (data, never code). A resume_pc in the 0x801FE000-
+     * 0x80200000 window is ALWAYS a wild dispatch; log once per episode with
+     * the PRISTINE post-jump register file. If the jump came from
+     * func_1FC06634's `jalr ra,t2` (t2=*(ctx+0)), then at this instant:
+     *   s0 (gpr16) = the ctx pointer passed in a0,
+     *   t2 (gpr10) = *(ctx+0) = this table-interior target itself,
+     *   ra (gpr31) = 0xBFC06694 (the epilogue return),
+     *   sp (aux)   = ctx-derived stack,
+     *   a0/a1      = the a1/a2 args forwarded by the trampoline.
+     * Reading guest RAM at s0 then names the exact ctx block whose +0 field
+     * held the table pointer — and which writer poisoned it. */
+    {
+        static int s_tbl_pc_logged;
+        int in_tbl = (p >= 0x1FE000u && p < 0x200000u);
+        if (in_tbl) {
+            if (!s_tbl_pc_logged) {
+                s_tbl_pc_logged = 1;
+                swctx_log(cpu, 7u, resume_pc);
+            }
+        } else {
+            s_tbl_pc_logged = 0;
         }
     }
 }
