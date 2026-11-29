@@ -4434,6 +4434,245 @@ static void handle_thread_ctx_ring(int id, const char *json)
     free(buf);
 }
 
+/* Wedge-context ring mirror (layout must match traps.c WedgeCtxEntry
+ * field-for-field). op: 1=TCB save 2=TCB restore 3=guest-RFE restore. */
+typedef struct {
+    uint64_t seq;
+    uint64_t cycle;
+    uint32_t frame;
+    uint32_t op;
+    uint32_t site;
+    uint32_t tcb;
+    uint32_t resume_pc;
+    uint32_t gpr10;
+    uint32_t gpr4;
+    uint32_t gpr29;
+    uint32_t gpr31;
+    uint32_t pc;
+    uint32_t in_exc;
+    uint32_t depth;
+} WedgeCtxRingEntry;
+#define WEDGE_CTX_RING_CAP_DS 256u
+extern WedgeCtxRingEntry g_wedge_ctx_ring[WEDGE_CTX_RING_CAP_DS];
+extern uint64_t          g_wedge_ctx_seq;
+
+/* Handle the 'wedge_ctx_ring' debug command. */
+static void handle_wedge_ctx_ring(int id, const char *json)
+{
+    int count = json_get_int(json, "count", 64);
+    if (count < 0) count = 0;
+    if (count > (int)WEDGE_CTX_RING_CAP_DS) count = (int)WEDGE_CTX_RING_CAP_DS;
+
+    uint64_t total = g_wedge_ctx_seq;
+    uint64_t avail = (total < WEDGE_CTX_RING_CAP_DS) ? total : WEDGE_CTX_RING_CAP_DS;
+    if ((uint64_t)count > avail) count = (int)avail;
+    uint64_t start = total - (uint64_t)count;
+
+    const size_t BUF_SZ = 256u + (size_t)count * 400u;
+    char *buf = (char *)malloc(BUF_SZ);
+    if (!buf) { send_err(id, "oom"); return; }
+    size_t pos = 0;
+    pos += snprintf(buf + pos, BUF_SZ - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"available\":%llu,\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)avail);
+    int emitted = 0;
+    for (uint64_t s = start; s < total && emitted < count; s++) {
+        const WedgeCtxRingEntry *e = &g_wedge_ctx_ring[s & (WEDGE_CTX_RING_CAP_DS - 1u)];
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+                        "%s{\"seq\":%llu,\"cycle\":%llu,\"frame\":%u,"
+                        "\"op\":%u,\"site\":%u,\"tcb\":\"0x%08X\","
+                        "\"resume_pc\":\"0x%08X\",\"gpr10\":\"0x%08X\","
+                        "\"gpr4\":\"0x%08X\",\"sp\":\"0x%08X\",\"ra\":\"0x%08X\","
+                        "\"pc\":\"0x%08X\",\"in_exc\":%u,\"depth\":%u}",
+                        emitted == 0 ? "" : ",",
+                        (unsigned long long)e->seq, (unsigned long long)e->cycle,
+                        e->frame, e->op, e->site, e->tcb, e->resume_pc,
+                        e->gpr10, e->gpr4, e->gpr29, e->gpr31, e->pc,
+                        e->in_exc, e->depth);
+        emitted++;
+    }
+    pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
+    debug_server_send_line(buf);
+    free(buf);
+}
+
+/* Kernel ctx-window escape ring (layout must match traps.c/interrupts.c
+ * g_kctx_escape_ring field-for-field): escapes whose guest pc/EPC sat in
+ * the interpreted kernel SaveContext window. site = sched reason or 0xFF. */
+extern uint64_t g_kctx_escape_count;
+extern uint32_t g_kctx_escape_ring[16][8];
+
+static void handle_kctx_escape_ring(int id, const char *json)
+{
+    (void)json;
+    char buf[4096];
+    size_t pos = 0;
+    pos += snprintf(buf + pos, sizeof(buf) - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"entries\":[",
+                    id, (unsigned long long)g_kctx_escape_count);
+    int emitted = 0;
+    for (int s = 0; s < 16; s++) {
+        uint32_t *e = g_kctx_escape_ring[s];
+        if (e[0] == 0u) continue;
+        pos += snprintf(buf + pos, sizeof(buf) - pos,
+                        "%s{\"seq\":%u,\"pc\":\"0x%08X\",\"epc\":\"0x%08X\","
+                        "\"ra\":\"0x%08X\",\"s0\":\"0x%08X\",\"site\":\"0x%08X\","
+                        "\"sp\":\"0x%08X\",\"tcb\":\"0x%08X\"}",
+                        emitted ? "," : "",
+                        e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7]);
+        emitted++;
+    }
+    pos += snprintf(buf + pos, sizeof(buf) - pos, "]}\n");
+    debug_server_send_line(buf);
+}
+
+/* Selective BIOS-window context ring mirror (layout must match
+ * interrupts.c PcCtxEntry field-for-field). op: 1=block-leader check,
+ * 2=IRQ delivery entry, 3=IRQ exit decision. Window: 0xBFC06000-0xBFC08000. */
+typedef struct {
+    uint64_t seq, cycle;
+    uint32_t frame, op, pc, gpr10, gpr10b, gpr4, gpr16, gpr31, aux, tcb,
+             in_exc, depth;
+} PcCtxRingEntry;
+#define PCCTX_RING_CAP_DS 4096u
+extern PcCtxRingEntry g_pcctx_ring[PCCTX_RING_CAP_DS];
+extern uint64_t       g_pcctx_seq;
+#define PCCTX_WILD_CAP_DS 256u
+extern PcCtxRingEntry g_pcctx_wild_ring[PCCTX_WILD_CAP_DS];
+extern uint64_t       g_pcctx_wild_seq;
+
+/* Handle the 'pcctx_ring' debug command. */
+static void handle_pcctx_ring(int id, const char *json)
+{
+    int count = json_get_int(json, "count", 128);
+    if (count < 0) count = 0;
+    if (count > (int)PCCTX_RING_CAP_DS) count = (int)PCCTX_RING_CAP_DS;
+
+    uint64_t total = g_pcctx_seq;
+    uint64_t avail = (total < PCCTX_RING_CAP_DS) ? total : PCCTX_RING_CAP_DS;
+    if ((uint64_t)count > avail) count = (int)avail;
+    uint64_t start = total - (uint64_t)count;
+
+    const size_t BUF_SZ = 256u + (size_t)count * 400u;
+    char *buf = (char *)malloc(BUF_SZ);
+    if (!buf) { send_err(id, "oom"); return; }
+    size_t pos = 0;
+    pos += snprintf(buf + pos, BUF_SZ - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"available\":%llu,\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)avail);
+    int emitted = 0;
+    for (uint64_t s = start; s < total && emitted < count; s++) {
+        const PcCtxRingEntry *e = &g_pcctx_ring[s & (PCCTX_RING_CAP_DS - 1u)];
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+                        "%s{\"seq\":%llu,\"cycle\":%llu,\"frame\":%u,"
+                        "\"op\":%u,\"pc\":\"0x%08X\",\"t2\":\"0x%08X\","
+                        "\"t2b\":\"0x%08X\",\"a0\":\"0x%08X\",\"ra\":\"0x%08X\","
+                        "\"aux\":\"0x%08X\",\"tcb\":\"0x%08X\","
+                        "\"in_exc\":%u,\"depth\":%u,\"s0\":\"0x%08X\"}",
+                        emitted == 0 ? "" : ",",
+                        (unsigned long long)e->seq, (unsigned long long)e->cycle,
+                        e->frame, e->op, e->pc, e->gpr10, e->gpr10b,
+                        e->gpr4, e->gpr31, e->aux, e->tcb, e->in_exc,
+                        e->depth, e->gpr16);
+        emitted++;
+    }
+    pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
+    debug_server_send_line(buf);
+    free(buf);
+}
+
+/* Wild-PC context ring (layout matches interrupts.c PcCtxEntry). */
+static void handle_pcctx_wild(int id, const char *json)
+{
+    int count = json_get_int(json, "count", 64);
+    if (count < 0) count = 0;
+    if (count > (int)PCCTX_WILD_CAP_DS) count = (int)PCCTX_WILD_CAP_DS;
+    uint64_t total = g_pcctx_wild_seq;
+    uint64_t avail = (total < PCCTX_WILD_CAP_DS) ? total : PCCTX_WILD_CAP_DS;
+    if ((uint64_t)count > avail) count = (int)avail;
+    uint64_t start = total - (uint64_t)count;
+    const size_t BUF_SZ = 256u + (size_t)count * 400u;
+    char *buf = (char *)malloc(BUF_SZ);
+    if (!buf) { send_err(id, "oom"); return; }
+    size_t pos = 0;
+    pos += snprintf(buf + pos, BUF_SZ - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"available\":%llu,\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)avail);
+    int emitted = 0;
+    for (uint64_t s = start; s < total && emitted < count; s++) {
+        const PcCtxRingEntry *e = &g_pcctx_wild_ring[s & (PCCTX_WILD_CAP_DS - 1u)];
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+                        "%s{\"seq\":%llu,\"cycle\":%llu,\"frame\":%u,"
+                        "\"op\":%u,\"pc\":\"0x%08X\",\"t2\":\"0x%08X\","
+                        "\"t2b\":\"0x%08X\",\"a0\":\"0x%08X\",\"ra\":\"0x%08X\","
+                        "\"aux\":\"0x%08X\",\"tcb\":\"0x%08X\","
+                        "\"in_exc\":%u,\"depth\":%u,\"s0\":\"0x%08X\"}",
+                        emitted == 0 ? "" : ",",
+                        (unsigned long long)e->seq, (unsigned long long)e->cycle,
+                        e->frame, e->op, e->pc, e->gpr10, e->gpr10b,
+                        e->gpr4, e->gpr31, e->aux, e->tcb, e->in_exc,
+                        e->depth, e->gpr16);
+        emitted++;
+    }
+    pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
+    debug_server_send_line(buf);
+    free(buf);
+}
+
+/* Wild-dispatch TCB snapshot ring (layout matches traps.c WildTcbEntry). */
+typedef struct {
+    uint64_t seq, cycle;
+    uint32_t frame, addr, site, pcb, tcb;
+    uint32_t slot_resume, slot_gpr10, slot_ra, slot_sr, slot_cause;
+    uint32_t live_gpr10, live_gpr31, live_gpr4, live_gpr16;
+    uint32_t epc, cause;
+} WildTcbRingEntry;
+#define WILD_TCB_RING_CAP_DS 32u
+extern WildTcbRingEntry g_wild_tcb_ring[WILD_TCB_RING_CAP_DS];
+extern uint64_t         g_wild_tcb_seq;
+
+static void handle_wild_tcb_ring(int id, const char *json)
+{
+    int count = json_get_int(json, "count", 32);
+    if (count < 0) count = 0;
+    if (count > (int)WILD_TCB_RING_CAP_DS) count = (int)WILD_TCB_RING_CAP_DS;
+    uint64_t total = g_wild_tcb_seq;
+    uint64_t avail = (total < WILD_TCB_RING_CAP_DS) ? total : WILD_TCB_RING_CAP_DS;
+    if ((uint64_t)count > avail) count = (int)avail;
+    uint64_t start = total - (uint64_t)count;
+    const size_t BUF_SZ = 256u + (size_t)count * 420u;
+    char *buf = (char *)malloc(BUF_SZ);
+    if (!buf) { send_err(id, "oom"); return; }
+    size_t pos = 0;
+    pos += snprintf(buf + pos, BUF_SZ - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"available\":%llu,\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)avail);
+    int emitted = 0;
+    for (uint64_t s = start; s < total && emitted < count; s++) {
+        const WildTcbRingEntry *e = &g_wild_tcb_ring[s & (WILD_TCB_RING_CAP_DS - 1u)];
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+                        "%s{\"seq\":%llu,\"cycle\":%llu,\"frame\":%u,"
+                        "\"addr\":\"0x%08X\",\"site\":%u,\"pcb\":\"0x%08X\","
+                        "\"tcb\":\"0x%08X\",\"slot_resume\":\"0x%08X\","
+                        "\"slot_gpr10\":\"0x%08X\",\"slot_ra\":\"0x%08X\","
+                        "\"slot_sr\":\"0x%08X\",\"slot_cause\":\"0x%08X\","
+                        "\"live_gpr10\":\"0x%08X\",\"live_gpr31\":\"0x%08X\","
+                        "\"live_gpr4\":\"0x%08X\",\"live_gpr16\":\"0x%08X\","
+                        "\"epc\":\"0x%08X\",\"cause\":\"0x%08X\"}",
+                        emitted == 0 ? "" : ",",
+                        (unsigned long long)e->seq, (unsigned long long)e->cycle,
+                        e->frame, e->addr, e->site, e->pcb, e->tcb,
+                        e->slot_resume, e->slot_gpr10, e->slot_ra,
+                        e->slot_sr, e->slot_cause,
+                        e->live_gpr10, e->live_gpr31, e->live_gpr4,
+                        e->live_gpr16, e->epc, e->cause);
+        emitted++;
+    }
+    pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
+    debug_server_send_line(buf);
+    free(buf);
+}
+
 /* Handle the 'thread trace' debug command. */
 static void handle_thread_trace(int id, const char *json)
 {
@@ -15136,6 +15375,11 @@ static const CmdEntry s_commands[] = {
     { "thread_trace",      handle_thread_trace },
     { "thread_trace_clear", handle_thread_trace_clear },
     { "thread_ctx_ring",   handle_thread_ctx_ring },
+    { "wedge_ctx_ring",    handle_wedge_ctx_ring },
+    { "pcctx_ring",        handle_pcctx_ring },
+    { "pcctx_wild",        handle_pcctx_wild },
+    { "wild_tcb_ring",     handle_wild_tcb_ring },
+    { "kctx_escape_ring",  handle_kctx_escape_ring },
     { "sreg_trace_dump",   handle_sreg_trace_dump },
     { "sreg_trace_find",   handle_sreg_trace_find },
     { "sreg_trace_stats",  handle_sreg_trace_stats },

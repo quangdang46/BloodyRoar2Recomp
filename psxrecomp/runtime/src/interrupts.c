@@ -443,6 +443,119 @@ void psx_vblank_period_configure(uint64_t num, uint32_t den) {
 
 /* Reentrancy guard: prevent interrupt handler from triggering interrupts. */
 static int in_exception;
+
+/* Selective BIOS-window context ring (devin-azc; proof/az3b_gpr_audit.md).
+ * The SwitchThread wild-jalr wedge (FAIL-FAST ra=0xBFC06694, targets
+ * 0x1F800028/0x00080000/1) needs resume_pc=0xBFC06684 (the beq-taken
+ * re-entry that skips `lw t2,0(a0)`@0xBFC06670) paired with a foreign
+ * gpr[10]. The general TCB rings stayed EMPTY on this title — thread
+ * switches run entirely in guest code — so the poison can only arrive
+ * through the IRQ saved_gpr/EPC path. This ring records, ONLY for PCs in
+ * the OpenBIOS thread-switch window 0xBFC06000-0xBFC08000:
+ *   op 1 = block-leader check (psx_check_interrupts_at resume_pc, live gpr)
+ *   op 2 = IRQ delivery entry (real_epc, interrupted live gpr)
+ *   op 3 = IRQ exit decision (epc, post-restore gpr10 vs saved_gpr[10])
+ * Cheap: one masked-range test per check; logging only inside the window.
+ * A second tiny ring (g_pcctx_wild_ring) catches compiled-side checks whose
+ * resume_pc is a non-kseg wild target — the fatal jalr's
+ * psx_check_interrupts_at(cpu,_t) carries the wild target itself. Physical
+ * RAM PCs (<0x200000) are excluded there: the dirty interpreter legitimately
+ * checks at those and would flood the ring. */
+#define PCCTX_RING_CAP 4096u
+#define PCCTX_WILD_CAP 256u
+typedef struct PcCtxEntry {
+    uint64_t seq, cycle;
+    uint32_t frame;
+    uint32_t op;
+    uint32_t pc;       /* resume_pc / real_epc */
+    uint32_t gpr10;    /* op1/2: live t2; op3: cpu->gpr[10] at exit decision */
+    uint32_t gpr10b;   /* op3: saved_gpr[10] entry snapshot */
+    uint32_t gpr4;
+    uint32_t gpr16;    /* s0: ctx pointer inside func_1FC06634 */
+    uint32_t gpr31;
+    uint32_t aux;      /* op2: i_stat&i_mask; op3: reason|do_restore<<8|same<<16 */
+    uint32_t tcb;      /* op2: entry_tcb; op3: exit_tcb */
+    uint32_t in_exc;
+    uint32_t depth;
+} PcCtxEntry;
+PcCtxEntry g_pcctx_ring[PCCTX_RING_CAP];
+uint64_t g_pcctx_seq = 0;
+PcCtxEntry g_pcctx_wild_ring[PCCTX_WILD_CAP];
+uint64_t g_pcctx_wild_seq = 0;
+
+static int pcctx_window(uint32_t pc)
+{
+    uint32_t p = pc & 0x1FFFFFFFu;
+    /* Exclude 0xBFC06694: the SwitchThread epilogue jr-ra check fires on
+     * EVERY call (~340+/frame) and evicts the ring before a wedge at
+     * f2000-3400 can be correlated. The prologue/branch checks
+     * (0xBFC06658/5C/6C/74/84) are the poison-relevant ones. */
+    if (p == 0x1FC06694u) return 0;
+    return p >= 0x1FC06000u && p < 0x1FC08000u;
+}
+
+/* Wild-for-compiled resume PC: anything below kseg0. The dirty-RAM
+ * interpreter legitimately checks at physical RAM PCs, so this ring must
+ * exclude the ranges it actually uses or the fatal entry is evicted within
+ * milliseconds: observed flood was the guest kernel/exception trampoline
+ * at phys 0x1800-0x2A00 (in_exc nested handler checks, ~6M entries). Exclude
+ * [0x1000,0x10000) — keeps the true wild targets (0x1, 0x80000-class RAM
+ * holes, 0x1F800028 scratchpad) while dropping the trampoline flood. */
+static int pcctx_wild(uint32_t pc)
+{
+    if (pc == 0u || pc >= 0x80000000u) return 0;
+    if (pc >= 0x1000u && pc < 0x10000u) return 0;
+    return 1;
+}
+
+static void pcctx_log(CPUState* cpu, uint32_t op, uint32_t pc,
+                      uint32_t gpr10, uint32_t gpr10b, uint32_t aux,
+                      uint32_t tcb)
+{
+    extern uint64_t s_frame_count;
+    extern int      g_psx_dispatch_depth;
+    PcCtxEntry* e = &g_pcctx_ring[g_pcctx_seq & (PCCTX_RING_CAP - 1u)];
+    e->seq    = g_pcctx_seq;
+    e->cycle  = psx_get_cycle_count();
+    e->frame  = (uint32_t)s_frame_count;
+    e->op     = op;
+    e->pc     = pc;
+    e->gpr10  = gpr10;
+    e->gpr10b = gpr10b;
+    e->gpr4   = cpu->gpr[4];
+    e->gpr16  = cpu->gpr[16];
+    e->gpr31  = cpu->gpr[31];
+    e->aux    = aux;
+    e->tcb    = tcb;
+    e->in_exc = (uint32_t)in_exception;
+    e->depth  = (uint32_t)g_psx_dispatch_depth;
+    g_pcctx_seq++;
+}
+
+/* Same entry shape, dedicated wild-PC ring. */
+static void pcctx_wild_log(CPUState* cpu, uint32_t op, uint32_t pc,
+                           uint32_t gpr10, uint32_t gpr10b, uint32_t aux,
+                           uint32_t tcb)
+{
+    extern uint64_t s_frame_count;
+    extern int      g_psx_dispatch_depth;
+    PcCtxEntry* e = &g_pcctx_wild_ring[g_pcctx_wild_seq & (PCCTX_WILD_CAP - 1u)];
+    e->seq    = g_pcctx_wild_seq;
+    e->cycle  = psx_get_cycle_count();
+    e->frame  = (uint32_t)s_frame_count;
+    e->op     = op;
+    e->pc     = pc;
+    e->gpr10  = gpr10;
+    e->gpr10b = gpr10b;
+    e->gpr4   = cpu->gpr[4];
+    e->gpr16  = cpu->gpr[16];
+    e->gpr31  = cpu->gpr[31];
+    e->aux    = aux;
+    e->tcb    = tcb;
+    e->in_exc = (uint32_t)in_exception;
+    e->depth  = (uint32_t)g_psx_dispatch_depth;
+    g_pcctx_wild_seq++;
+}
 /* Guest-cycle deadline: IRQ delivery is blocked while psx_get_cycle_count() is
  * below this. 0 = no cooldown active. Counted in guest cycles (not calls) so both
  * backends make the identical delivery decision — see the cooldown constants. */
@@ -1398,6 +1511,8 @@ void interrupts_log_last_vblank_irqctx(const char *tag)
  * record the requested code, switch back to the owner, and the post-switch
  * check in traps.c psx_change_thread_fiber executes the longjmp on the
  * correct stack. */
+static void kctx_escape_probe(CPUState *cpu, uint32_t site);
+
 /* longjmp on the fiber owning the exception setjmp (deferred if needed). */
 static void deferred_exception_longjmp(int code) {
     /* Dead-frame guard: exception_jmpbuf is only a valid target while the
@@ -1420,6 +1535,7 @@ static void deferred_exception_longjmp(int code) {
      * no shadow is live or the target frame was armed inside the shadow. */
     extern void overlay_loader_shadow_escape_fixup(uint64_t target_epoch);
     overlay_loader_shadow_escape_fixup(g_exc_setjmp_epoch);
+    if (debug_cpu_ptr) kctx_escape_probe(debug_cpu_ptr, 0xFFu);
     if (!g_exception_owner_fiber || psx_fiber_current() == g_exception_owner_fiber) {
         longjmp(exception_jmpbuf, code);
     }
@@ -1429,6 +1545,33 @@ static void deferred_exception_longjmp(int code) {
      * Fall through to direct longjmp as a last resort — even though
      * the stack is wrong, the alternative is hanging silently. */
     longjmp(exception_jmpbuf, code);
+}
+
+/* Kernel ctx-window escape probe (shared with traps.c scheduler fixup):
+ * an exception longjmp while the guest PC/EPC sits inside the interpreted
+ * kernel SaveContext window [0x80002700,0x80002900) abandons the routine
+ * mid-write → TCB keeps NEW gpr[] + STALE epc (f3117 poison mix). The RFE
+ * routine (~0x29CC) is excluded — its escape is the normal handler exit.
+ * site tag 0xFF distinguishes exception escapes from scheduler ones. */
+static void kctx_escape_probe(CPUState *cpu, uint32_t site)
+{
+    uint32_t esc_pc  = cpu->pc & 0x1FFFFFFFu;
+    uint32_t esc_epc = cpu->cop0[14] & 0x1FFFFFFFu;
+    if ((esc_pc  >= 0x00002700u && esc_pc  < 0x00002900u) ||
+        (esc_epc >= 0x00002700u && esc_epc < 0x00002900u)) {
+        extern uint64_t g_kctx_escape_count;
+        extern uint32_t g_kctx_escape_ring[][8];
+        g_kctx_escape_count++;
+        uint32_t i = (uint32_t)(g_kctx_escape_count & 15u);
+        g_kctx_escape_ring[i][0] = (uint32_t)g_kctx_escape_count;
+        g_kctx_escape_ring[i][1] = cpu->pc;
+        g_kctx_escape_ring[i][2] = cpu->cop0[14];
+        g_kctx_escape_ring[i][3] = cpu->gpr[31];
+        g_kctx_escape_ring[i][4] = cpu->gpr[16];
+        g_kctx_escape_ring[i][5] = site;
+        g_kctx_escape_ring[i][6] = cpu->gpr[29];
+        g_kctx_escape_ring[i][7] = 0;
+    }
 }
 
 /* longjmp to the armed exception handler frame. */
@@ -1818,7 +1961,11 @@ void psx_check_interrupts_run(CPUState* cpu) {
                 s_defer_switch_pending = 0;
                 s_defer_switch_target  = 0;
                 s_defer_switch_from    = 0;
+                { extern uint32_t g_wedge_ctx_site;
+                  g_wedge_ctx_site = 1u; }
                 psx_sched_save_context(cpu, from_tcb, resume_pc);
+                { extern uint32_t g_wedge_ctx_site;
+                  g_wedge_ctx_site = 0u; }
                 psx_sched_set_current_tcb(cpu, to_tcb);
                 debug_server_log_thread_event(32, cpu, from_tcb, to_tcb, resume_pc);
                 g_dirty_interp_active = 0;
@@ -2137,6 +2284,12 @@ irq_deliver_eval:
     extern uint32_t psx_read_word(uint32_t addr);   /* memory.c (plain RAM read) */
     uint32_t entry_pcb = psx_read_word(0x108u);
     uint32_t entry_tcb = entry_pcb ? psx_read_word(entry_pcb & 0x1FFFFFFFu) : 0u;
+    /* Wedge ring op2: a delivery whose architectural EPC lands in the
+     * OpenBIOS thread-switch window — gpr[] here is what the exception
+     * handler will save into the TCB (and what saved_gpr snapshots). */
+    if (pcctx_window(g_exception_real_epc))
+        pcctx_log(cpu, 2u, g_exception_real_epc, cpu->gpr[10], 0u,
+                  i_stat & i_mask, entry_tcb);
 
     /* Dispatch the BIOS exception handler.
      * BEV (SR bit 22) selects between 0x80000080 and 0xBFC00180.
@@ -2528,6 +2681,15 @@ irq_deliver_eval:
         cpu->hi = saved_hi;
         cpu->lo = saved_lo;
     }
+    /* Wedge ring op3: exit decision for a window EPC — cpu->gpr[10] is the
+     * post-restore (or guest-RFE) t2 the resumed code will use; gpr10b is
+     * the entry snapshot. A mismatch names the poison side. */
+    if (pcctx_window(g_exception_real_epc))
+        pcctx_log(cpu, 3u, g_exception_real_epc, cpu->gpr[10], saved_gpr[10],
+                  (uint32_t)g_exc_escape_reason |
+                  ((uint32_t)do_restore << 8) |
+                  ((uint32_t)same_thread_resume << 16),
+                  exit_tcb);
     g_rfe_escape_pending = 0;
     g_exc_escape_reason  = PSX_EXC_ESCAPE_NONE;
 
@@ -2877,6 +3039,13 @@ void psx_check_interrupts(CPUState* cpu) {
 void psx_check_interrupts_at(CPUState* cpu, uint32_t resume_pc) {
     uint32_t prev = s_compiled_interrupt_resume_pc;
     s_compiled_interrupt_resume_pc = resume_pc;
+    /* Wedge ring op1: every compiled block-leader check inside the
+     * OpenBIOS thread-switch window, with the LIVE gpr[10] — catches a
+     * resume_pc=0xBFC06684 check whose t2 is already foreign. */
+    if (pcctx_window(resume_pc))
+        pcctx_log(cpu, 1u, resume_pc, cpu->gpr[10], 0u, 0u, 0u);
+    else if (pcctx_wild(resume_pc))
+        pcctx_wild_log(cpu, 1u, resume_pc, cpu->gpr[10], 0u, 0u, 0u);
     psx_check_interrupts(cpu); /* flushes load-charge batch on entry */
     s_compiled_interrupt_resume_pc = prev;
 }

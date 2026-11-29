@@ -27,6 +27,15 @@ int psx_get_in_exception(void);
 void psx_exception_longjmp(void);
 void psx_irq_refresh_cause_ip2(void);
 
+/* Game-side clean-bridge guest-frame stack reset (src/clean_bridge.c strong
+ * def overrides this stub when the game bridge is linked). Called on every
+ * structured-escape landing: the longjmp abandons every live
+ * br2_guest_frame without _free/_abandon, leaving the LIFO records and the
+ * guest_sp mirror stale — the next _free would restore a foreign sp into
+ * gpr[29]. */
+__attribute__((weak))
+void br2_guest_frame_reset(CPUState *cpu) { (void)cpu; }
+
 /* Sentinel-0x80000048 reach diagnostics (battle VBlank IRQ wedge). Counts which
  * branch each reach takes and latches the full resume context of the FIRST
  * fallthrough — the in_exception==0 && async_rfe==0 case that produces pc=0. */
@@ -83,6 +92,12 @@ typedef struct SchedEscapeEntry {
 #define SCHED_ESCAPE_RING_CAP 256u
 PSX_BSS SchedEscapeEntry g_sched_escape_ring[SCHED_ESCAPE_RING_CAP];
 uint64_t g_sched_escape_seq = 0;
+
+/* Kernel ctx-window escape probe ring (see psx_scheduler_run fixup): every
+ * structured escape whose guest pc/EPC sat inside the interpreted kernel
+ * SaveContext/RFE window [0x80002700,0x80002A00). */
+uint64_t g_kctx_escape_count = 0;
+uint32_t g_kctx_escape_ring[16][8];
 
 static void sched_escape_ring_log(CPUState* cpu, uint32_t reason,
                                   uint32_t current_tcb, uint32_t target_tcb,
@@ -335,6 +350,133 @@ static void thread_ctx_ring_log(CPUState* cpu, uint32_t tcb,
     g_thread_ctx_ring_seq++;
 }
 
+/* Wedge-context ring (devin-azc; proof/az3b_gpr_audit.md): records EVERY
+ * TCB save / TCB restore / guest-RFE TCB restore with the registers that
+ * decide the OpenBIOS SwitchThread `jalr ra,t2` target — resume_pc,
+ * gpr[10] (t2), gpr[4] (a0) — plus the call-site tag (g_wedge_ctx_site),
+ * in_exception, dispatch depth, frame and cycle. This discriminates the
+ * two poison classes for the ra=0xBFC06694 wild-dispatch wedge:
+ *   TCB-poison   — a save paired resume_pc=0xBFC06684-class with a gpr[10]
+ *                  that was already non-code (0x1F800028-class), or a
+ *                  restore delivering a foreign gpr[10];
+ *   saved_gpr-poison — the same-thread IRQ snapshot/restore pairing in
+ *                  interrupts.c skewed instead.
+ * op: 1=psx_save_context_to_tcb, 2=psx_restore_context_from_tcb,
+ *     3=guest-emulated RFE mirror (psx_syscall case 3, in-exception). */
+#define WEDGE_CTX_RING_CAP 256u
+typedef struct WedgeCtxEntry {
+    uint64_t seq;
+    uint64_t cycle;
+    uint32_t frame;
+    uint32_t op;
+    uint32_t site;
+    uint32_t tcb;
+    uint32_t resume_pc;
+    uint32_t gpr10;   /* t2 — SwitchThread jalr target register */
+    uint32_t gpr4;    /* a0 — ctx pointer arg */
+    uint32_t gpr29;   /* sp */
+    uint32_t gpr31;   /* ra */
+    uint32_t pc;      /* cpu->pc at the event (syscall site for op 3) */
+    uint32_t in_exc;
+    uint32_t depth;
+} WedgeCtxEntry;
+PSX_BSS WedgeCtxEntry g_wedge_ctx_ring[WEDGE_CTX_RING_CAP];
+uint64_t g_wedge_ctx_seq  = 0;
+uint32_t g_wedge_ctx_site = 0; /* callers tag the save/restore site */
+
+static void wedge_ctx_ring_log(CPUState* cpu, uint32_t op, uint32_t tcb,
+                               uint32_t resume_pc)
+{
+    extern uint64_t psx_get_cycle_count(void);
+    extern int      g_psx_dispatch_depth;
+    WedgeCtxEntry* e =
+        &g_wedge_ctx_ring[g_wedge_ctx_seq & (WEDGE_CTX_RING_CAP - 1u)];
+    e->seq       = g_wedge_ctx_seq;
+    e->cycle     = psx_get_cycle_count();
+    e->frame     = (uint32_t)s_frame_count;
+    e->op        = op;
+    e->site      = g_wedge_ctx_site;
+    e->tcb       = tcb;
+    e->resume_pc = resume_pc;
+    e->gpr10     = cpu->gpr[10];
+    e->gpr4      = cpu->gpr[4];
+    e->gpr29     = cpu->gpr[29];
+    e->gpr31     = cpu->gpr[31];
+    e->pc        = cpu->pc;
+    e->in_exc    = (uint32_t)psx_get_in_exception();
+    e->depth     = (uint32_t)g_psx_dispatch_depth;
+    g_wedge_ctx_seq++;
+}
+
+/* Wild-dispatch TCB snapshot ring (devin-azc): the guest kernel's own
+ * exception/TCB machinery (interpreted RAM ~0x27BC save / ~0x29CC RFE)
+ * delivers thread resumes WITHOUT a host block-leader check, so a poisoned
+ * guest TCB image {resume_pc@+128, gpr[]@+8..} jumps straight to a wild
+ * dispatch target. At the miss moment the just-consumed TCB save area still
+ * holds the exact image the guest RFE loaded (k0=save+128, gpr[i]=save+i*4).
+ * This ring captures that image: slot_* are the TCB bytes, live_* are the
+ * CPUState registers at the miss. site: 1=unknown_dispatch (traps.c),
+ * 2=dirty-dispatch pc=0 tripwire (dirty_ram_interp.c). */
+#define WILD_TCB_RING_CAP 32u
+typedef struct WildTcbEntry {
+    uint64_t seq;
+    uint64_t cycle;
+    uint32_t frame;
+    uint32_t addr;        /* wild dispatch target just attempted */
+    uint32_t site;
+    uint32_t pcb;
+    uint32_t tcb;
+    uint32_t slot_resume; /* TCB+136  = save+128 (guest RFE k0) */
+    uint32_t slot_gpr10;  /* TCB+48   = save+40  (t2) */
+    uint32_t slot_ra;     /* TCB+132  = save+124 */
+    uint32_t slot_sr;     /* TCB+148  = save+140 */
+    uint32_t slot_cause;  /* TCB+152  = save+144 */
+    uint32_t live_gpr10;
+    uint32_t live_gpr31;
+    uint32_t live_gpr4;
+    uint32_t live_gpr16;
+    uint32_t epc;
+    uint32_t cause;
+} WildTcbEntry;
+PSX_BSS WildTcbEntry g_wild_tcb_ring[WILD_TCB_RING_CAP];
+uint64_t g_wild_tcb_seq = 0;
+
+void psx_wild_tcb_snapshot(CPUState* cpu, uint32_t addr, uint32_t site)
+{
+    extern uint64_t psx_get_cycle_count(void);
+    extern uint64_t s_frame_count;
+    WildTcbEntry* e =
+        &g_wild_tcb_ring[g_wild_tcb_seq & (WILD_TCB_RING_CAP - 1u)];
+    e->seq   = g_wild_tcb_seq++;
+    e->cycle = psx_get_cycle_count();
+    e->frame = (uint32_t)s_frame_count;
+    e->addr  = addr;
+    e->site  = site;
+    e->live_gpr10 = cpu->gpr[10];
+    e->live_gpr31 = cpu->gpr[31];
+    e->live_gpr4  = cpu->gpr[4];
+    e->live_gpr16 = cpu->gpr[16];
+    e->epc        = cpu->cop0[14];
+    e->cause      = cpu->cop0[13];
+    /* Kernel PCB: *(0x108) = PCB ptr, *PCB = current TCB (same walk the
+     * guest save routine at phys ~0x27BC and interrupts.c entry_tcb use). */
+    uint32_t pcb = cpu->read_word(0x108u);
+    e->pcb = pcb;
+    uint32_t tcb = pcb ? cpu->read_word(pcb & 0x1FFFFFFFu) : 0u;
+    e->tcb = tcb;
+    if (tcb) {
+        uint32_t t = tcb & 0x1FFFFFFFu;
+        e->slot_resume = cpu->read_word(t + 136u);
+        e->slot_gpr10  = cpu->read_word(t + 48u);
+        e->slot_ra     = cpu->read_word(t + 132u);
+        e->slot_sr     = cpu->read_word(t + 148u);
+        e->slot_cause  = cpu->read_word(t + 152u);
+    } else {
+        e->slot_resume = e->slot_gpr10 = e->slot_ra = 0u;
+        e->slot_sr = e->slot_cause = 0u;
+    }
+}
+
 /* Fail-closed: the host exception sentinel must NEVER be persisted into a TCB as a
  * thread's resume PC, nor read back out of one. Fix B made the interrupted resume PC
  * the REAL guest PC; if a sentinel ever lands in a TCB EPC slot again it means the
@@ -393,6 +535,7 @@ static void psx_save_context_to_tcb(CPUState* cpu, uint32_t tcb, uint32_t resume
     cpu->write_word(save + 140u, (sr & ~0x3Fu) | ((sr & 0x0Fu) << 2));
     cpu->write_word(save + 144u, cpu->cop0[13]);
     thread_ctx_ring_log(cpu, tcb, resume_pc, 0);
+    wedge_ctx_ring_log(cpu, 1u, tcb, resume_pc);
     debug_server_log_thread_event(1, cpu, tcb, tcb, resume_pc);
 }
 
@@ -420,6 +563,7 @@ static uint32_t psx_restore_context_from_tcb(CPUState* cpu, uint32_t tcb)
     cpu->gpr[26] = cpu->read_word(save + 128u);
     psx_assert_no_sentinel_pc("restore_context_from_tcb", tcb, cpu->gpr[26]);
     thread_ctx_ring_log(cpu, tcb, cpu->gpr[26], 1);
+    wedge_ctx_ring_log(cpu, 2u, tcb, cpu->gpr[26]);
     debug_server_log_thread_event(2, cpu, psx_current_tcb_ptr(cpu), tcb, cpu->gpr[26]);
     return cpu->gpr[26];
 }
@@ -529,7 +673,9 @@ static void psx_thread_fiber_entry(void* param)
 
     debug_server_log_thread_event(10, cpu, psx_current_tcb_ptr(cpu), slot->tcb, 0);
     psx_set_current_tcb(cpu, slot->tcb);
+    g_wedge_ctx_site = 4u;
     uint32_t target_pc = psx_restore_context_from_tcb(cpu, slot->tcb);
+    g_wedge_ctx_site = 0u;
     psx_assert_no_sentinel_pc("thread_fiber_entry dispatch", slot->tcb, target_pc);
     g_pc0_reason = PSX_PC0_GUEST_RETURN; /* default; artifact sites override during dispatch */
     if (target_pc != 0) {
@@ -556,7 +702,9 @@ static void psx_thread_fiber_entry(void* param)
     if (slot->return_fiber) {
         if (psx_is_valid_tcb(cpu, slot->return_tcb)) {
             psx_set_current_tcb(cpu, slot->return_tcb);
+            g_wedge_ctx_site = 4u;
             (void)psx_restore_context_from_tcb(cpu, slot->return_tcb);
+            g_wedge_ctx_site = 0u;
         }
         debug_server_log_thread_event(12, cpu, slot->tcb, slot->return_tcb, 0);
         psx_fiber_switch(slot->return_fiber);
@@ -637,7 +785,9 @@ static int psx_change_thread_fiber(CPUState* cpu, uint32_t target_tcb)
     HostThreadFiber* current = psx_bind_current_host_thread(cpu, current_tcb);
     int saved_current_context = 0;
     if (psx_tcb_state(cpu, current_tcb) == 0x4000u) {
+        g_wedge_ctx_site = 2u;
         psx_save_context_to_tcb(cpu, current_tcb, cpu->gpr[31]);
+        g_wedge_ctx_site = 0u;
         saved_current_context = 1;
     } else {
         /* 0x1000 is the BIOS closed/free state and must retire the host fiber.
@@ -659,7 +809,9 @@ static int psx_change_thread_fiber(CPUState* cpu, uint32_t target_tcb)
     target->return_tcb = current_tcb;
 
     psx_set_current_tcb(cpu, target_tcb);
+    g_wedge_ctx_site = 5u;
     (void)psx_restore_context_from_tcb(cpu, target_tcb);
+    g_wedge_ctx_site = 0u;
     debug_server_log_thread_event(8, cpu, current_tcb, target_tcb, 0);
     psx_fiber_switch(target->fiber);
 
@@ -668,7 +820,9 @@ static int psx_change_thread_fiber(CPUState* cpu, uint32_t target_tcb)
      * Restore the TCB we saved above before continuing on this stack. */
     if (saved_current_context && psx_is_valid_tcb(cpu, current_tcb)) {
         psx_set_current_tcb(cpu, current_tcb);
+        g_wedge_ctx_site = 5u;
         (void)psx_restore_context_from_tcb(cpu, current_tcb);
+        g_wedge_ctx_site = 0u;
     }
 
     /* If a non-owner fiber requested an exception longjmp while we were
@@ -758,7 +912,9 @@ static int psx_request_thread_switch(CPUState* cpu, uint32_t target_tcb)
      * Only a still-running (0x4000) thread keeps a live context; a closed/free
      * (0x1000) thread is being torn down and must not be saved. */
     if (psx_tcb_state(cpu, current_tcb) == 0x4000u) {
+        g_wedge_ctx_site = 3u;
         psx_save_context_to_tcb(cpu, current_tcb, cpu->gpr[31]);
+        g_wedge_ctx_site = 0u;
     }
     psx_set_current_tcb(cpu, target_tcb);
     g_sched_return_tcb        = current_tcb; /* one-level switch-back safety net */
@@ -936,6 +1092,42 @@ void psx_scheduler_run(CPUState* cpu)
              * dispatch), so take_pc/defer-honor can pair live GPRs with a
              * foreign resume PC (same wedge family as the dirty latch). */
             psx_irq_clear_resume_latches();
+            /* Same unwind class for the clean-bridge guest-frame stack: every
+             * live br2_guest_frame was abandoned by this longjmp without
+             * _free/_abandon, so g_frm_depth records and the guest_sp mirror
+             * are stale. Drop them and re-mirror the live $sp (the resumed
+             * thread's gpr[29] is committed by the restore below / already
+             * live on RESUME_CURRENT). */
+            br2_guest_frame_reset(cpu);
+            /* Kernel ctx-window escape probe (coordinator hypothesis): the
+             * guest kernel SaveContext (~phys 0x27BC, guest 0x800027xx) writes
+             * the TCB image in two phases — gpr[] stores first, epc/hi/lo/sr/
+             * cause second. A host escape landing while the guest PC sits in
+             * the interpreted kernel window [0x80002700,0x80002900) abandons
+             * the routine mid-write → TCB keeps NEW gpr[] + STALE epc — the
+             * exact {epc=0x8019A648 steady-vsync, ra=0xBFC06694} mix behind
+             * the f3117 ADEL. RFE (~0x29CC) excluded: its escape is the
+             * normal handler exit. site=reason, 0xFF marks exception escapes
+             * (interrupts.c kctx_escape_probe). */
+            {
+                uint32_t esc_pc = cpu->pc & 0x1FFFFFFFu;
+                uint32_t esc_epc = cpu->cop0[14] & 0x1FFFFFFFu;
+                if ((esc_pc >= 0x00002700u && esc_pc < 0x00002900u) ||
+                    (esc_epc >= 0x00002700u && esc_epc < 0x00002900u)) {
+                    extern uint64_t g_kctx_escape_count;
+                    extern uint32_t g_kctx_escape_ring[][8];
+                    g_kctx_escape_count++;
+                    uint32_t i = (uint32_t)(g_kctx_escape_count & 15u);
+                    g_kctx_escape_ring[i][0] = (uint32_t)g_kctx_escape_count;
+                    g_kctx_escape_ring[i][1] = cpu->pc;
+                    g_kctx_escape_ring[i][2] = cpu->cop0[14];
+                    g_kctx_escape_ring[i][3] = cpu->gpr[31];
+                    g_kctx_escape_ring[i][4] = cpu->gpr[16];
+                    g_kctx_escape_ring[i][5] = (uint32_t)g_sched_escape.reason;
+                    g_kctx_escape_ring[i][6] = cpu->gpr[29];
+                    g_kctx_escape_ring[i][7] = psx_current_tcb_ptr(cpu);
+                }
+            }
         }
 
         switch (g_sched_escape.reason) {
@@ -963,7 +1155,9 @@ void psx_scheduler_run(CPUState* cpu)
         } else {
             uint32_t cur = psx_current_tcb_ptr(cpu);
             if (psx_is_valid_tcb(cpu, cur)) {
+                g_wedge_ctx_site = 6u;
                 run_pc = psx_restore_context_from_tcb(cpu, cur);
+                g_wedge_ctx_site = 0u;
                 if (!psx_is_dispatchable(run_pc)) {
                     char b[112];
                     snprintf(b, sizeof(b),
@@ -1131,6 +1325,12 @@ int psx_syscall(CPUState* cpu, uint32_t code) {
                     cpu->gpr[26] = saved_epc;
                     cpu->hi = cpu->read_word(save_area + 132);
                     cpu->lo = cpu->read_word(save_area + 136);
+                    /* Wedge ring: gpr[10] is now the TCB-restored t2 that a
+                     * resumed SwitchThread would jalr through; cpu->pc is
+                     * still the syscall site (saved_epc not yet committed). */
+                    g_wedge_ctx_site = 7u;
+                    wedge_ctx_ring_log(cpu, 3u, ctx_base, saved_epc);
+                    g_wedge_ctx_site = 0u;
                     /* RFE pop on saved SR (clears bits [5:0], shifts [5:2]→[3:0]). */
                     cpu->cop0[12] = (saved_sr & 0xFFFFFFC0u) | ((saved_sr >> 2) & 0x0Fu);
                     cpu->pc = saved_epc;
@@ -1535,6 +1735,7 @@ void psx_unknown_dispatch(CPUState* cpu, uint32_t addr, uint32_t phys) {
                                                  uint32_t a1);
         psx_unknown_dispatch_record(addr, phys, cpu->gpr[31],
                                     cpu->gpr[4], cpu->gpr[5]);
+        psx_wild_tcb_snapshot(cpu, addr, 1u);
 
         /* LOUD BY DEFAULT. A miss that reaches this point is a real,
          * unresolvable dispatch target — a recompiler discovery bug (ROM
