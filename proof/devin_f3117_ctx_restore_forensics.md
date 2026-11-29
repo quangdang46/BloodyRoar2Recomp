@@ -265,3 +265,21 @@ pointer that addresses stack/TCB-interior memory (ctx fields read as
 gpr slots: a0=0x28 = the epilogue's own lw-offset constant). Next: log
 op1 (func_1FC06634 entry) filtered to suspicious a0, or watch who writes
 the current-ctx pointer the switch consumes.
+
+## Round 12 — 0x801FFxxx identified: CD channel record table (0xf0-stride @0x801ff080)
+
+Post-mortem RAM dumps on :20709:
+- 0x801BE780 driver fn-ptr table CLEAN: BE780=0x801A38B8(drain),
+  BE784=3850, BE788=39BC, BE78C=3A78, BE790=3CF4, BE794=3D2C,
+  BE798=3D84, BE79C=41D8, BE7A0=3E94, BE7A4=39AC — all legit code;
+  BE7B4=0x801FF080 table base correct; BE7AC/BE7B0 armed-slots =0.
+- f3117 anomaly pc=0x801FF404 = channel record #3 (base 0x801FF350)
+  +0xB4; gpr8=0x801FF3E0 = rec3+0x90. CPU executed record interior;
+  first "insn" fetched = table pointer 0x801D020C.
+- Record field refs: cd.c:2583 documents lbu(rec+0xE3)/lbu(rec+0xE9)/
+  lhu(rec+0xEC); flush paths jalr BE798(*(rec+12),a1) sub-record chains.
+Theory: an indirect call/jump consumed a record-interior address —
+either *(rec+12) sub-ptr chain resolving into the table, or a fn-ptr
+slot read at wrong record offset by a clean CD port. The a00c CD-IRQ
+drain path (cpst_8019a00c→cd_cmd_sequence→queue drain/flush) is the
+prime suspect since the wedge is CD-IRQ deterministic.
