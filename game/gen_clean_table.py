@@ -719,12 +719,7 @@ for addr, name in sorted(entries):
     else:  # ptr return -> guest addr
         body = f'    cpu->gpr[2] = guest_of((const void *)({call}));\n'
     wrappers.append(f'static void {wname}(CPUState *cpu) {{\n{decl}\n{body}}}\n')
-    # devin-di probe: cpst_8019a00c keeps per-insn psx_cyc_* charges, so the
-    # flat clean_cost would double-charge; zero it for this function's rows.
-    _cost = 0 if addr in (0x8019A00C,0x8019A038,0x8019A040,0x8019A048,
-                          0x8019A050,0x8019A058,0x8019A060,0x8019A074) \
-            else clean_cost(addr)
-    table.append((addr, wname, _cost, clean_frame(addr),
+    table.append((addr, wname, clean_cost(addr), clean_frame(addr),
                   1 if (addr in cps_addrs or addr in CPS_CONTINUATION_PORTS) else 0))
 
 # ---- assemble src/clean_table.c ----
