@@ -9077,6 +9077,7 @@ void task_invoke(uint32_t fn_guest, uint32_t arg_guest)
   case 0x80140d38:   /* firework_task_update(int)      — guest u32 arg */
   case 0x801411e8:   /* emitter_30_teardown(uint32_t)      — guest u32 arg (MB32) */
   case 0x80141610:   /* quad_fx_update(int)      — guest u32 arg */
+  case 0x8014aae0:   /* sprite_record_tick(uint32_t) — MB16/MB32 guest accessors need raw guest u32 */
   case 0x8014afc0:   /* event_record_walk(uint32_t)      — guest u32 arg (MBS16) */
   case 0x801ac154:   /* prim_group_gc(int)      — guest u32 arg */
   case 0x801b0db8:   /* scene_node_walk(uint32_t ctx) — guest u32 arg */
