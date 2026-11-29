@@ -298,3 +298,33 @@ paths don't commit the bad ctx. gwatch on epc/sp slots kills the process
 (mprotect trap storm vs starvation watchdog) — not viable on hot slots.
 Remaining: guest-kernel ChangeThread/RFE jr-k0 chain writing the bad epc,
 or *(rec+0xC)/idx*240 sub-record walk in dev_cmd_seq (save.c:10685).
+
+## Round 14 — func_1FC06634 disassembled + op=7 table-pc watch (:20716)
+
+openbios.bin disasm of the wedge PC:
+  BFC06634: sw s0,56(a0); sw ra,52(a0); sw sp,40(a0); sw fp,44(a0); sw gp,48(a0)
+  BFC06648: lw t0,28(a0); lw t3,32(a0)         # zero-region count/ptr
+  BFC06650: beq t0,zr -> 66C ; delay: s0 = a0  # s0 = ctx for epilogue
+  BFC06658-68: zero *(ctx+24) region, t0 words
+  BFC0666C: beq t3,zr -> 684 ; delay: lw t2,0(a0)  # t2 = *(ctx+0) = ENTRY PC
+  BFC06674: lw t1,36(a0); add sp,t3,t1; fp=sp   # sp = ctx[32]+ctx[36]
+  BFC06684: lw gp,4(a0); a0=a1; jalr ra,t2; a1=a2 (delay)
+  BFC06694: lw ra,52(s0); lw sp,40(s0); lw fp,44(s0); lw gp,48(s0);
+            lw s0,56(s0); jr ra; v0=1
+=> ctx-switch trampoline: saves caller regs into ctx, loads entry/sp/gp
+   from ctx, jalr *(ctx+0). Only static jal sites are BFC06574/BFC065C0
+   (OpenBIOS shell loop) — gameplay calls arrive via indirect path.
+
+f3117 signature reinterpreted: the "whole-ctx garbage" is DATA-AS-CODE —
+an interpreted excursion into the CD record table (0x801FFxxx) trashes
+gpr[] naturally; first observed insn 0x801D020C = `lb sp,0x20C(zr)` which
+loads sp from absolute 0x20C — plausibly the direct sp=0x20 writer. The
+jump itself is the remaining unknown: jalr t2 (trampoline) vs guest
+jalr/jr vs scheduler resume (badctx EMPTY argues against host paths).
+
+Probes on :20716 (merged master: wildfn_ring + badctx scheduler latch +
+my op7): swctx op=7 fires on FIRST interpreted insn with pc in
+0x801FE000-0x80200000 — ungated per-insn hook in exec_one_fetched_inner
+(dispatch-entry IRQ poll is 1/64-gated and missed it on :20714) plus an
+ungated tbl_pc force at interp dispatch entry. Logs pre-exec regs:
+s0=ctx ptr / t2=jump target / ra=BFC06694 if trampoline-sourced.
