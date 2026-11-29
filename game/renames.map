@@ -2458,3 +2458,10 @@
 801597e0 u16_pair_store_2c
 80167b00 buf_cmp_next
 80167b20 buf_cmp_range
+801ad7cc op_deref14_gate_hadd
+801ad7fc op_dword_add4_ret
+801ad9bc op_hsub_to_deref14
+801ada58 op_hsub_hstore
+801adcf4 op_idx_byte_copy
+801ade0c op_idx2_hsub_hstore
+801ae2b8 op_idx_hadd_hstore

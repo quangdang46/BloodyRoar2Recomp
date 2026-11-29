@@ -1178,8 +1178,10 @@ extern void op_dbg_dump5(void);
 extern void op_dbg_dump_node(void);
 extern void op_dbg_dump_ring(void);
 extern void op_dbg_dump_tbl(void);
+extern void op_deref14_gate_hadd(void);
 extern void op_dword_add4(void);
 extern void op_dword_add4_entry(void);
+extern void op_dword_add4_ret(void);
 extern void op_dword_add_field2(void);
 extern void op_dword_add_idx2(void);
 extern void op_dword_and_store(void);
@@ -1211,8 +1213,13 @@ extern void op_hmask_and_store(void);
 extern void op_hpair_accum(void);
 extern void op_hpair_store_0e_36(void);
 extern void op_hpair_store_16_3e(void);
+extern void op_hsub_hstore(void);
+extern void op_hsub_to_deref14(void);
 extern void op_hword_clear(void);
 extern void op_hword_pair_add(void);
+extern void op_idx2_hsub_hstore(void);
+extern void op_idx_byte_copy(void);
+extern void op_idx_hadd_hstore(void);
 extern void op_job_alloc_init(void);
 extern void op_job_submit_ab(void);
 extern void op_job_submit_init(void);
@@ -3725,6 +3732,8 @@ const Br2FnEnt fn_table[] = {
   { 0x801ad6ac, (void *)op_gp_cond_add },
   { 0x801ad6dc, (void *)op_dword_add4_entry },
   { 0x801ad6f0, (void *)op_ctx_fc_set },
+  { 0x801ad7cc, (void *)op_deref14_gate_hadd },
+  { 0x801ad7fc, (void *)op_dword_add4_ret },
   { 0x801ad810, (void *)op_g4c_cnt_gate_store },
   { 0x801ad840, (void *)op_ptr_advance4 },
   { 0x801ad908, (void *)op_hpair_accum },
@@ -3735,20 +3744,25 @@ const Br2FnEnt fn_table[] = {
   { 0x801ad96c, (void *)op_dword_clear },
   { 0x801ad984, (void *)op_s16_store14 },
   { 0x801ad994, (void *)op_gp_deref_store14 },
+  { 0x801ad9bc, (void *)op_hsub_to_deref14 },
   { 0x801ad9d4, (void *)op_gp_dword_sub },
   { 0x801ada24, (void *)op_dword_mul_store },
+  { 0x801ada58, (void *)op_hsub_hstore },
   { 0x801adaa4, (void *)op_hmask_and_store },
   { 0x801adac8, (void *)op_dword_and_store },
   { 0x801adc48, (void *)op_dword_shl_field },
   { 0x801adc60, (void *)op_rand_i8 },
   { 0x801adca4, (void *)rand_lo16_store },
   { 0x801adccc, (void *)rand_word_store },
+  { 0x801adcf4, (void *)op_idx_byte_copy },
   { 0x801add14, (void *)op_u16_idx_copy },
   { 0x801add38, (void *)op_tbl_elem_copy },
   { 0x801add84, (void *)op_hword_pair_add },
   { 0x801addb4, (void *)op_dword_add_idx2 },
+  { 0x801ade0c, (void *)op_idx2_hsub_hstore },
   { 0x801ae0b4, (void *)op_u32_idx_copy_n },
   { 0x801ae268, (void *)op_u16_idx_set },
+  { 0x801ae2b8, (void *)op_idx_hadd_hstore },
   { 0x801ae478, (void *)op_u32_idx_zero },
   { 0x801ae490, (void *)op_gp_indexed_byte_store },
   { 0x801ae4e0, (void *)op_g4c_bval_store },
