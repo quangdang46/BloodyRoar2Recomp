@@ -216,3 +216,24 @@ every odd frame + CD command possibly never completing.
   phys candidate 0x8AA8).
 - vsync_wait_n (0x8019A5D8) confirmed = routine frame-pacing poll
   on *0x801BDDE0; interrupted thread state is NORMAL, not stuck.
+
+## EntryInt / jmp_buf confirmed (module disasm, live :20744)
+
+- phys 0x4BF8 = EntryInt storage (doc dword_75D0 == 0x4BF8 this build).
+  Module restore @0x80002970: k0=*(0x108)=TCBH->entry=TCB;
+  a0=*(0x4BF8); a1=1; ra=JB_PC(+0), sp=+4, fp=+8, s0-s7=+0xC..0x28,
+  gp=+0x2C, v0=1, jr ra. jmp_buf = 48B {PC,SP,FP,S0-7,GP}.
+- LIVE *(0x4BF8)=0x801BCD50 = game-hooked jmp_buf:
+  JB_PC=0x8019A87C (game CD-cmd routine — cluster 0x8019ADxx/
+  AExx/AFxx + 0x801Cxxxx globals), JB_SP=0x801FFFF0,
+  JB_FP=0x801BCD18. Game uses HookEntryInt to continue CD ops
+  across exceptions.
+- Legit thread-ctx slots: 0x8598 (func_1FC0648C: s0=0x10000-31400)
+  and 0x8D98 (func_1FC06C54 fixed a0). Neither yields 0x28.
+- Bad entry signature {a0=0x28, ra=0xBFC06694} = trampoline
+  self-resume: outer ctx.epc=0xBFC06634 -> jalr t2 re-enters
+  prologue; inner a0 = outer-a1 (pre-jalr shift a0=a1,a1=a2).
+- phys-0x28 block fails both ctx layouts => wrong-object.
+- NEXT PROBE: ctxepc value filter widen to 0xBFC00000-0xC0000000
+  to catch the ctx.epc=0xBFC06634 WRITE (code addr, currently
+  outside [0x1FF000,0x1FFF00) window).
