@@ -518,3 +518,25 @@ p17 swctx decode (:20754, probe total=797K hits): routine op2@0xBFC06694
 OPEN: which save path wrote s0=0x20000001 into the parked ctx (TCB+0x28
   holds the same value — mask/priority field?), and op2.g10b block-leader
   naming the branch site into 0xBFC06694 (p17 probe @f5732f52).
+
+## Session 6 — g10b/op9 decode + cost=0 experiment (:20830/:20840)
+
+- **cost=0 double-charge fix (ea03905f)**: clean_cps.map CPS bodies carry full
+  per-insn `psx_cyc_*`/`psx_icache_fetch`/`psx_slice_block` charges identical to
+  generated twins; the wrapper's flat `e->cost` double-charged ~780 flag-1 rows
+  (+40 self-charging flag-0 ports). `gen_clean_table.py` now emits cost=0 for any
+  body with inline cycle markers. Faithful fix kept — **:20840 still wedged f3117
+  identically**, so cycle skew is NOT the root cause.
+- **op9 decode (:20830, g10b build)**: fatal chain seq797400-797406 —
+  op9 pc=0x801FF3E0 g10b=0x80187EE0 (s_prev_pc), then excursion blocks, then
+  fatal op2 g10b=0xBFC06694 = epilogue self-loop (jr ra→epilogue, ra from ctx+52).
+- **Caveat (verified)**: `s_prev_pc` only updates at `psx_check_interrupts_at`
+  boundaries; the syscall/RFE TCB-restore path (`traps.c` ~1408,
+  `cpu->pc = saved_epc` + `psx_exception_longjmp`) resumes WITHOUT a boundary —
+  so op9's g10b is STALE. The wild `resume_pc=0x801FF3E0` is the restored EPC
+  itself: a ctx/TCB whose epc field holds a data-table address.
+- **Unified model**: ONE poisoned ctx {epc=0x801FF3E0, ra-slot=0xBFC06694,
+  s0-slot=0x20000001} resumed ~2/frame via kernel scheduler; every epilogue
+  jr-ra check IRQ-diverted; f3117 = first undiverted pass → `lw ra,52(0x20000001)`
+  ADEL. RAM scan: 0x801FF3E0 stored only at phys 0x28 — the live slot is
+  consumed/rewritten per resume.
