@@ -583,7 +583,8 @@ uint64_t   g_swctx_hot_seq = 0;
 static int swctx_hot_a0(uint32_t a0)
 {
     return (a0 >= 0x801FE000u && a0 < 0x80200000u) ||
-           (a0 >= 0x1F800000u && a0 < 0x1F800400u);
+           (a0 >= 0x1F800000u && a0 < 0x1F800400u) ||
+           (a0 >= 0x80000000u && a0 < 0x80001000u);
 }
 
 static int swctx_suspicious_s0(uint32_t s0)
