@@ -214,6 +214,7 @@ extern void decomp_trace_record(uint8_t,uint32_t,uint32_t,uint8_t,uint32_t);
 extern uint32_t br2_gaddr(const void *p);
 extern uint32_t call_guest4(uint32_t,uint32_t,uint32_t,uint32_t,uint32_t);
 extern void debug_server_poll(void);
+extern int br2_bail_pending(void);
 
 /* Faithful signed 32/32 `div` LO result. Guest div-by-zero yields
  * LO = (dividend<0) ? 1 : -1 (no trap); INT_MIN/-1 yields INT_MIN.
@@ -3270,6 +3271,9 @@ void ev_stream_dispatch(uint8_t *ctrl,uint8_t *motion)
   uint32_t _dbsp_n = 0;
   if (*(short *)(motion + 0x90) < 1) {
     for (;;) {
+      /* Bail unwind in flight: call_guest4 drops to stale v0, which can
+       * be nonzero -> npc_g keeps "advancing" forever. Yield the unwind. */
+      if (br2_bail_pending()) return;
       uint8_t op = *(uint8_t *)guest_at(pc_g);
       uint32_t npc_g = 0;
       if (op < 24) {

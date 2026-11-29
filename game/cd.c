@@ -11647,6 +11647,7 @@ uint32_t cd_cmd_queue_service(uint32_t a0,uint32_t a1)
   DB32(0x801be7c8) = 0;
   if ((int32_t)DB32(0x801be7d4) >= (int32_t)DB32(0x801be7c0)) {
     do {
+      if (br2_bail_pending()) return 0;
       v1 = DB32(0x801be7c0);
       (void)call_guest(0x801a1e84u,DB32(0x801be7b4) + v1 * 240,a1);
     } while ((int32_t)DB32(0x801be7d4) >= (int32_t)DB32(0x801be7c0));
