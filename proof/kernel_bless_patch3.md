@@ -55,3 +55,23 @@ copied from scattered ROM offsets (phys 0x80←rom 0x6950, 0xA0←0x6960,
 multiple copy windows or a sub-0x500 bless range — framework work, not a
 per-game patch. Correctness is unaffected (rule 18 interp is faithful);
 this is pure host-side dispatch overhead.
+
+## Follow-up: OpenBIOS A0/B0/C0 gate native path (c3b3bd5e)
+
+The residual vector gates turned out to be the SAME class the emitter
+already fast-paths for retail BIOS — `psx_bios_try_native_call_stub` —
+but OpenBIOS installs a different shape at phys 0xA0/0xB0/0xC0:
+
+    addiu t0,zero,imm   (li t0,target; absolute per-vector handler)
+    jr t0
+    nop ; nop
+
+Added as a second byte-guarded shape in `full_function_emitter.cpp`
+(fails closed to dirty_ram_interp on any deviation; retail path
+untouched). Decode trap hit during bring-up: the insn is
+`addiu t0,zero,imm` (rs=$zero), NOT `addiu t0,a0,imm` — an earlier draft
+read rs wrong and FATAL'd at frame 1; caught via psx_last_run_report.
+
+Verified on :4622 (no-gen, versus demo live): `insns_run=0`,
+`blocks_run=0`, `text_insns=0`, `kernel_bless mismatch=0` — the
+dirty-RAM interpreter executes zero instructions on the exercised path.
