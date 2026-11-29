@@ -571,6 +571,20 @@ static void pcctx_wild_log(CPUState* cpu, uint32_t op, uint32_t pc,
 #define SWCTX_RING_CAP 512u
 PcCtxEntry g_swctx_ring[SWCTX_RING_CAP];
 uint64_t   g_swctx_seq = 0;
+/* Flood-proof side ring: op1 (trampoline entry) fires every thread switch,
+ * ~500 ev/frame — the 512-entry main ring evicts the wedge window before a
+ * pull. Entries whose a0 (ctx base candidate) lands in the record-table /
+ * top-of-RAM window or scratchpad are mirrored here; 64 entries can never be
+ * evicted by steady-state traffic before the wedge. */
+#define SWCTX_HOT_CAP 64u
+PcCtxEntry g_swctx_hot[SWCTX_HOT_CAP];
+uint64_t   g_swctx_hot_seq = 0;
+
+static int swctx_hot_a0(uint32_t a0)
+{
+    return (a0 >= 0x801FE000u && a0 < 0x80200000u) ||
+           (a0 >= 0x1F800000u && a0 < 0x1F800400u);
+}
 
 static int swctx_suspicious_s0(uint32_t s0)
 {
@@ -697,6 +711,12 @@ static void swctx_check(CPUState* cpu, uint32_t resume_pc)
     uint32_t p = resume_pc & 0x1FFFFFFFu;
     if (p == 0x1FC06634u) {
         swctx_log(cpu, 1u, resume_pc);
+        if (swctx_hot_a0(cpu->gpr[4])) {
+            PcCtxEntry *src = &g_swctx_ring[(g_swctx_seq - 1u) & (SWCTX_RING_CAP - 1u)];
+            PcCtxEntry *e = &g_swctx_hot[g_swctx_hot_seq & (SWCTX_HOT_CAP - 1u)];
+            *e = *src;
+            e->seq = g_swctx_hot_seq++;
+        }
     } else if (p == 0x1FC06694u && swctx_suspicious_s0(cpu->gpr[16])) {
         swctx_log(cpu, 2u, resume_pc);
     }
