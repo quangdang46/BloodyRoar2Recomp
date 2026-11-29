@@ -199,3 +199,29 @@ OPEN: who writes ctx+0=0xBFC06634 (SaveContext of a thread yielded at
 trampoline entry) and who supplies a1=0x28 as next-ctx to the outer call.
 NEXT PROBE: gwatch phys 0x4BF8 (current-ctx global) + the TCB ctx-slot
 region; and disasm module save-side (pair of 0x296C) + caller at 0x293C.
+
+## :20739 module disasm (capstone, phys 0x2000-0x3FFF = kernel image)
+
+Module = OpenBIOS KERNEL proper (kernel-window copy). Key routines:
+- 0x800028C0-0x800028F0: SaveContext — sw t6..t9,gp,sp,fp,mfhi,mflo into
+  k0=ctx at +0x38..+0x88 (BIG ~0x90B ctx; pairs with func_0x29CC which
+  reads +0x80..+0x90). Third ctx layout variant.
+- 0x80002914-0x80002968: handler-callback iteration — walks linked list
+  from *(0x100), 4 buckets (s3+=8), per node jalr s1(node+8) then
+  jalr s0(node+4) if v0 — registered callback/IRQ-handler dispatch.
+- 0x8000296C-0x800029C8: ctx RESTORE (see prior section) — jr ra on
+  *(0x4BF8)-ctx, restores ra/gp/sp/fp/s0-s7 only.
+- 0x80002A80-0x80002B1C: jump-table dispatchers — jr t2 via tables at
+  phys 0x200/0x494C/0x49CC/0x4B7C indexed by t1; 0x2AFC tail-jumps
+  0xBFC05C8C (BIOS func). Likely exception/syscall vector tables.
+- 0x80002B20+: misc kernel helpers.
+
+f3117 chain ends: ...handler-iter(0x296C region is right after the
+callback loop!) → restore → 0x2AA0(table-dispatch) → 0x29CC(big-ctx read)
+→ ret to 0x8019AA9C (cd_intc_dispatch) → trampoline wedge.
+
+The callback-iteration loop at 0x2914-0x2968 IMMEDIATELY precedes the
+restore routine — the restore is likely the tail of the same dispatcher:
+after running callbacks it restores the interrupted ctx and jr ra.
+If a callback (CD IRQ handler chain) corrupted the current-ctx or the
+ready-queue, the restore picks the bad ctx.
