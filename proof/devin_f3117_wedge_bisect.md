@@ -366,3 +366,44 @@ discriminates: 0xBFC0657C/0xBFC065C8 = static jal sites in 648C;
 0xBFC07140 = via 6C54 tail-j; 0xBFC06694-ish/stale = resume-path;
 0x8000xxxx/0x801xxxxx = kernel-module or game caller. 4K entries ≈
 last ~2K frames. Coordinator cherry-picked into :20752 build.
+
+## :20752 FATAL CAPTURE (tramp_ring v1, total=2 all run)
+
+- f170 legit: a0=0x8D98 a1=1 a2=0 a3=8 ra=0xBFC07140 sp=0x801FFDA8
+  s0=0x8D98 t2=0xBFC04D1C exc=0 — via 6C54 tail-j path.
+- f3117 FATAL: a0=0x28 a1=0x801D051C a2=0x801E17BC a3=0x16
+  ra=0xBFC06694 sp=0x801FFFF0 s0=0x20000001 gp=0x8 t1=0xFFF t2=0
+  exc=0.
+
+Decode:
+- sp=0x801FFFF0 = top-of-RAM KERNEL stack; s0=0x20000001 matches TCB0
+  post-mortem mask => fatal thread is a KERNEL thread.
+- a1/a2 = game-RAM ptrs = plausible leftover args; only a0 (descriptor)
+  is poison.
+- ra=0xBFC06694 = epilogue = EITHER fresh arrival via jalr $t2
+  (@0xBFC0668C, ra-link 0xBFC06694) with t2=0xBFC06634, OR inherited
+  poisoned ra in a resumed thread.
+- exc=0: not inside exception handler.
+- total=2 => trampoline body ran only twice; the ~2/frame
+  op2@0xBFC06694 swctx records are resume_pc=0xBFC06694 checks from
+  `psx_check_interrupts_at(cpu,gpr[31])` in ANY function whose live ra
+  =0xBFC06694 — i.e. poisoned-ra propagation, NOT activations.
+
+Epilogue correction (generated code): restores via $s0
+(lw ra,52(s0)/sp,40(s0)/fp,44(s0)/gp,48(s0)/s0,56(s0)); jalr is
+`jalr $ra,$t2` with entry preloaded in t2 — ctx ptr lives in s0 for
+the activation's duration.
+
+Model: kernel-thread ctx image {entry@0} doubles as trampoline
+descriptor; thread suspended at epc=0xBFC06634 (jal-boundary IRQ)
+resumed via path that leaves a0-a3 = scheduler leftovers (SaveCtx/
+RestoreCtx preserve only callee-saved) => inner prologue derefs
+*(0x28). TCB full-reg save protects USER threads; kernel-thread
+switch does not.
+
+## tramp_ring v2 (f1b5302a)
+
+Covers {0x1FC06634, 0x1FC066B0 SaveCtx, 0x1FC066EC RestoreCtx} +
+records func + cpu->pc (block-leader target; cont_ entries expose
+mid-function arrivals). RestoreCtx a0 = resumed ctx slot. Next run
+names resumer + ctx identity.
