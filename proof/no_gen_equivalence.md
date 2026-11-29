@@ -105,3 +105,45 @@ dispatch; per_pc held only 0xA0/0xB0/0xC0 stub rows at 2 insns/hit).
 Emitter rebuild -> regen -> `grep -c 24080000 generated/OpenBIOS_dispatch.c`
 is the required sequence; entry count alone does not prove regen picked up
 template changes.
+
+## Guest-space-pointer audit (host-arith SIGSEGV class)
+
+Two latent wild-store/crash bugs of the same class were found by auditing
+host-pointer arithmetic on values that are actually guest-space addresses:
+
+1. `bcb9ecd0` — `battle_hud_draw` (battle.c ~2618): `w0[t8*0x30+CONST]`
+   stores used host-pointer arithmetic on `w0`, a guest-register value
+   (init NULL, advanced `w1+6` in guest units). Guest relied on 32-bit EA
+   wraparound into the `0x801F4F9C` HUD table; host arith produced a
+   ~-2.1 GB wild store (`0x3801F505C`). Fixed via
+   `br2_gaddr(w0) + idx*4` -> `guest_at(...)`, matching generated
+   `read_word` wrap semantics. Found via peer native_bt on :4623
+   versus-nav SIGSEGV.
+
+2. `7f08adc8` — `particle_burst_update` (battle.c:14169): `pos` arrives
+   guest-space (`br2_gaddr(mat)` from `fighter_trail_emit`, or guest regs
+   via fnmap 0x801365a4) but was cast `(uint32_t*)(uintptr_t)pos` straight
+   into `gte_rtps_xform3_t`, which host-derefs `rm[]` (the save.c caller
+   passes `guest_at()` results — the established convention). Latent
+   SIGSEGV on any active particle slot (`_DAT_801f04bc>0`, `*slot!=0`);
+   unreached in soak to date. Fixed to `guest_at(pos)`.
+
+### Sweep coverage
+
+- All `(TYPE*)(uintptr_t)EXPR` casts in `game/*.c` where EXPR is not a
+  `&DAT_`/`g_DAT_`/`guest_at`/`guest_of`/`br2_gaddr`/`guest_ptr_addr`
+  expression: ~30 sites, all verified safe — helpers
+  (`guest_memcpy`, `gpu_rect_bounds_dbg`, `gpu_prim_pkt_build`,
+  `spr_slot_pkt_submit`, `sprite_rect_pkt_fill`, `cd_arg_ptr`,
+  `task_node_alloc`/`task_node_free`, `str_len`, `strchr_bounded`,
+  `mem_move`, `u16_step_toward`, `angle_pair_rotmat` callers) either
+  resolve via `guest_ptr_addr()` dual-form or receive already-host
+  pointers (`&DAT_x`, `guest_at()` results, stack arrays).
+- Pointer-typed `guest_at(VAR)` args: only `pending_gate_guest` /
+  `pending_action_gate` wrappers — both correctly translate a `uint32_t`
+  guest address before calling the host-pointer `pending_gate`.
+- `= (TYPE*)0x0` NULL-init-then-arith: only the fixed `w0` site.
+- Remaining known-risk surface (deferred, crash-driven): `&DAT_x + idx`
+  transliteration idiom (~463 sites) — host arith equals guest EA
+  semantics for all valid guest states; diverges only on corrupt state
+  (loud SIGSEGV or adjacent-heap read). Not mass-converted.
