@@ -208,3 +208,17 @@ is innocent. wild_tcb_ring tail: last wild dispatch addr=0x801FF3E0
 Next discriminator: p17's IRQ-entry saved_gpr op=3 (6a0c585f) — if an
 IRQ-entry snapshot catches gpr[29]=0x20 before this check, the poison
 entered via IRQ save; if not, it came through guest ctx restore.
+
+## Round 9 — IRQ-entry op=3 (:20707, both probes armed): poison live at IRQ snapshot
+
+Build = worktree + cherry-picked 6a0c585f (IRQ-entry saved_gpr[29]<0x1000
+→ op=3, pc=g_exception_real_epc) alongside check-site op=3. Wedged f3117
+identical. swctx_ring tail: exactly ONE op=3 in last 512 entries —
+seq784634 @f3117, epc=0xBFC06694, sp=0x20, s0=0x20000001. The IRQ-entry
+snapshot saw gpr[29]=0x20 ALREADY — the wild sp was live in the interrupted
+context before this IRQ; it was not introduced between IRQ save and the
+BFC06694 check. Combined with round-5 byte-identical TCB/stack: the 0x20
+most plausibly arrives via the guest exception-return (RFE/eret) restore
+reading a poisoned save slot, or a ctx slot outside the compared TCB
+window. Next probe: watch guest writes of small values to the IRQ
+save-area sp slot / RFE gpr[29] restore source.
