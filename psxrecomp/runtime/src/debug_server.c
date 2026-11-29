@@ -4770,6 +4770,9 @@ static void handle_pcctx_wild(int id, const char *json)
 #define SWCTX_RING_CAP_DS 512u
 extern PcCtxRingEntry g_swctx_ring[SWCTX_RING_CAP_DS];
 extern uint64_t       g_swctx_seq;
+#define SWCTX_HOT_CAP_DS 64u
+extern PcCtxRingEntry g_swctx_hot[SWCTX_HOT_CAP_DS];
+extern uint64_t       g_swctx_hot_seq;
 
 static void handle_swctx_ring(int id, const char *json)
 {
@@ -4780,7 +4783,7 @@ static void handle_swctx_ring(int id, const char *json)
     uint64_t avail = (total < SWCTX_RING_CAP_DS) ? total : SWCTX_RING_CAP_DS;
     if ((uint64_t)count > avail) count = (int)avail;
     uint64_t start = total - (uint64_t)count;
-    const size_t BUF_SZ = 256u + (size_t)count * 400u;
+    const size_t BUF_SZ = 256u + (size_t)count * 400u + 64u * 400u;
     char *buf = (char *)malloc(BUF_SZ);
     if (!buf) { send_err(id, "oom"); return; }
     size_t pos = 0;
@@ -4802,6 +4805,29 @@ static void handle_swctx_ring(int id, const char *json)
                         e->gpr4, e->gpr31, e->aux, e->tcb, e->in_exc,
                         e->depth, e->gpr16);
         emitted++;
+    }
+    pos += snprintf(buf + pos, BUF_SZ - pos, "],\"hot\":[");
+    {
+        uint64_t htotal = g_swctx_hot_seq;
+        uint64_t havail = (htotal < SWCTX_HOT_CAP_DS) ? htotal : SWCTX_HOT_CAP_DS;
+        uint64_t hcount = havail < 64u ? havail : 64u;
+        uint64_t hstart = htotal - hcount;
+        int hemit = 0;
+        for (uint64_t s = hstart; s < htotal && hemit < (int)hcount; s++) {
+            const PcCtxRingEntry *e = &g_swctx_hot[s & (SWCTX_HOT_CAP_DS - 1u)];
+            pos += snprintf(buf + pos, BUF_SZ - pos,
+                            "%s{\"seq\":%llu,\"cycle\":%llu,\"frame\":%u,"
+                            "\"op\":%u,\"pc\":\"0x%08X\",\"t2\":\"0x%08X\","
+                            "\"a0\":\"0x%08X\",\"ra\":\"0x%08X\","
+                            "\"sp\":\"0x%08X\",\"tcb\":\"0x%08X\","
+                            "\"in_exc\":%u,\"depth\":%u,\"s0\":\"0x%08X\"}",
+                            hemit == 0 ? "" : ",",
+                            (unsigned long long)e->seq, (unsigned long long)e->cycle,
+                            e->frame, e->op, e->pc, e->gpr10,
+                            e->gpr4, e->gpr31, e->aux, e->tcb, e->in_exc,
+                            e->depth, e->gpr16);
+            hemit++;
+        }
     }
     pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
     debug_server_send_line(buf);
