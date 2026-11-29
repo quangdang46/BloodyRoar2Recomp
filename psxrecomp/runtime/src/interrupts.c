@@ -712,6 +712,20 @@ static void swctx_check(CPUState* cpu, uint32_t resume_pc)
         }
     } else if (p == 0x1FC06694u && swctx_suspicious_s0(cpu->gpr[16])) {
         swctx_log(cpu, 2u, resume_pc);
+    } else if (p >= 0x1FC0666Cu && p < 0x1FC06694u) {
+        /* devin-di op=11: resume INSIDE func_1FC06634's tail (ctx+0 fn-ptr
+         * load through jalr ra,t2 @0xBFC0668C). op1 only catches entry-pc
+         * resumes — a call tail-jumped via j 0xBFC06634 (func_1FC06C54)
+         * or resumed mid-function slips past it, which is exactly the f3117
+         * miss. Rare enough for unconditional hot-ring logging; pc field
+         * names the interior block leader, gpr10=t2=*(ctx+0) candidate. */
+        swctx_log(cpu, 11u, resume_pc);
+        {
+            PcCtxEntry *src = &g_swctx_ring[(g_swctx_seq - 1u) & (SWCTX_RING_CAP - 1u)];
+            PcCtxEntry *e = &g_swctx_hot[g_swctx_hot_seq & (SWCTX_HOT_CAP - 1u)];
+            *e = *src;
+            e->seq = g_swctx_hot_seq++;
+        }
     }
     /* devin-di: wild-sp transition probe — gpr[29] is never legitimately
      * <0x1000; log once per episode (re-arms when sp is sane again) so the
