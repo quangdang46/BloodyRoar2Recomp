@@ -96,16 +96,36 @@ def exit_attract():
 log("=== fb_audit start port", PORT, "===")
 snap("baseline")
 
-# ---- 1. attract -> title ----
-s = wait_state(lambda s: s[0] == 6, 30, tag="attract-wait")
-if s and s[0] == 6:
-    exit_attract()
-snap("after-attract-exit")
+# ---- 1+2. boot/attract/demo -> title -> mode menu ----
+# Attract is not always gs==6: with unlock-all the demo plays VERSUS
+# fights (gs=8 ph=8 sig(2,1)) and boot phases also sit in gs=8. Robust
+# nav: spam START until we land on title (5,1) then mode menu (5,2).
+def nav_to_menu(budget=300):
+    # gs=8 covers attract demos AND real fights — START alone can't leave a
+    # fight, so mash rotating buttons on both pads (ends rounds, skips demos,
+    # confirms char-select) until we land on title then mode menu.
+    mash = [START, CROSS, DOWN, UP, 0xdfff, 0x7fff, 0xefff, 0xbfff]
+    mi = 0
+    t_end = time.time() + budget
+    while time.time() < t_end:
+        s = st()
+        if s is None:
+            time.sleep(0.5); continue
+        gs, ph = s[0], s[1]
+        if gs == 5 and ph == 2:
+            log("mode menu reached:", s); return s
+        if gs == 5 and ph == 1:
+            press(START, 10); time.sleep(0.8); continue
+        press(mash[mi % len(mash)], 8, 0)
+        press(mash[(mi + 1) % len(mash)], 8, 1)
+        mi += 1
+        time.sleep(0.35)
+        if mi % 200 == 0:
+            log(f"  nav_to_menu mash gs={gs} ph={ph} mi={mi}")
+    log("nav_to_menu TIMEOUT last=", st())
+    return st()
 
-# ---- 2. title -> mode menu ----
-wait_state(lambda s: s[0] == 5 and s[1] == 1, 30, tag="title")
-press(START, 40); time.sleep(1.5)
-s = wait_state(lambda s: s[0] == 5 and s[1] == 2, 30, tag="mode-menu")
+s = nav_to_menu()
 snap("mode-menu")
 
 # ---- 3. ARCADE: sel1 default (0,0), confirm -> char select -> fight ----
