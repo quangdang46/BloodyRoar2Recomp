@@ -2516,6 +2516,7 @@ irq_deliver_eval:
     if (g_psx_call_bail) {
         g_psx_bail_anomaly++;
         g_psx_call_bail = 0;
+        { extern void psx_bail_discard_state(void); psx_bail_discard_state(); }
     }
     /* The static BIOS exception handler is not dirty-RAM-interp code. Clear the
      * interp mode flag across the handler dispatch so events recorded inside it

@@ -293,6 +293,8 @@ extern void psx_bail_record(uint32_t site_ra, uint32_t site_sp,
  * flow sees the register state it actually had (f3117). */
 extern void psx_bail_snap_state(CPUState *cpu);
 extern void psx_bail_restore_state(CPUState *cpu);
+extern void psx_bail_discard_state(void);
+extern uint32_t g_bail_snap_wild;
 #endif
 
 /* Validate a direct call site after the callee's C return.
@@ -308,6 +310,14 @@ static inline int psx_call_contract(CPUState* cpu, uint32_t site_ra,
             cpu->gpr[29] == site_sp) {
             g_psx_call_bail = 0;
             g_psx_bail_resolved++;
+#ifndef PSX_OVERLAY_DLL_BUILD
+            /* Resolved bail ends the episode WITHOUT a flatten: the wild
+             * flow continues at this contract with live gpr[], so the bail
+             * snapshot is obsolete. Discard it — a stale snap consumed by a
+             * later dispatch would overwrite live gpr[] with pre-bail state
+             * and pair them with a foreign pc. */
+            psx_bail_discard_state();
+#endif
             cpu->pc = 0;
             return 0;
         }

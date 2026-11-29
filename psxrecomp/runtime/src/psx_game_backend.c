@@ -194,7 +194,16 @@ int psx_dispatch_game_compiled(CPUState* cpu, uint32_t addr) {
      * dispatch entry every wild-flow resume passes through. Idempotent: the
      * snapshot self-clears on first restore. */
     { extern int g_bail_snap_valid;
-      if (g_bail_snap_valid) psx_bail_restore_state(cpu); }
+      extern int g_psx_call_bail;
+      extern uint32_t g_bail_snap_wild;
+      extern void psx_bail_restore_state(CPUState *cpu);
+      extern void psx_bail_discard_state(void);
+      if (!g_psx_call_bail && g_bail_snap_valid) {
+          if (((addr ^ g_bail_snap_wild) & 0x1FFFFFFFu) == 0)
+              psx_bail_restore_state(cpu);
+          else
+              psx_bail_discard_state();
+      } }
     /* PSX_NO_CLEAN=1 forces every dispatch onto the generated path — an A/B
      * diagnostic to isolate whether a clean/CPS transliteration wedges boot
      * vs the runtime/hardware layer. Default off = normal clean-first order. */

@@ -2177,6 +2177,7 @@ void FullFunctionEmitter::emit_dispatch(
     out += "                cpu->gpr[29] == sp_at_call) {\n";
     out += "                g_psx_call_bail = 0;\n";
     out += "                g_psx_bail_resolved++;\n";
+    out += "                psx_bail_discard_state();\n";
     out += "                cpu->pc = 0;\n";
     out += "                --g_psx_dispatch_depth;\n";
     out += "                if (outermost) {\n";

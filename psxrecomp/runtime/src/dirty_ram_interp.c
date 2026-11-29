@@ -1400,6 +1400,9 @@ static int interp_enter_compiled(CPUState *cpu, uint32_t target) {
         cpu->pc = target;
         g_psx_call_bail = 1;
         psx_bail_snap_state(cpu);
+        /* Interp bail: the wild resume target is the handoff `target`, not
+         * $ra — override the contract-bail default snap_state recorded. */
+        { extern uint32_t g_bail_snap_wild; g_bail_snap_wild = target; }
         return 1;
     }
     g_mixed_depth++;

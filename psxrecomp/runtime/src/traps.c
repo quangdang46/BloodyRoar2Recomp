@@ -161,6 +161,11 @@ uint32_t g_br2_bail_last_ra  = 0;
  * register state the wild flow actually had, not host-restored leftovers. */
 uint32_t g_bail_snap_gpr[32];
 uint32_t g_bail_snap_hi = 0, g_bail_snap_lo = 0;
+uint32_t g_bail_snap_pc = 0;    /* cpu->pc at snap (wild target for interp bail) */
+uint32_t g_bail_snap_ra = 0;    /* gpr[31] at snap (wild target for contract bail) */
+uint32_t g_bail_snap_wild = 0;  /* explicit wild resume pc for the snap pairing check */
+uint32_t g_bail_restore_pc = 0; /* cpu->pc at last restore (dispatch pairing check) */
+uint32_t g_bail_restore_site = 0;
 int      g_bail_snap_valid = 0;
 
 void psx_bail_snap_state(CPUState *cpu) {
@@ -168,12 +173,26 @@ void psx_bail_snap_state(CPUState *cpu) {
     for (i = 0; i < 32; i++) g_bail_snap_gpr[i] = cpu->gpr[i];
     g_bail_snap_hi = cpu->hi;
     g_bail_snap_lo = cpu->lo;
+    g_bail_snap_pc = cpu->pc;
+    g_bail_snap_ra = cpu->gpr[31];
+    /* Contract bail: the wild target is $ra (cpu->pc is set to it after the
+     * snap returns). Interp bail overrides this with the handoff target. */
+    g_bail_snap_wild = cpu->gpr[31];
     g_bail_snap_valid = 1;
+}
+
+/* Invalidate the snapshot WITHOUT restoring — for bail episodes that ended
+ * without a flatten (contract resolve, scheduler escape, shadow-diff abort).
+ * Leaving it armed lets a later unrelated dispatch consume stale gpr[] and
+ * pair them with a foreign pc (the {pc,sp} desync behind the pc=0 deaths). */
+void psx_bail_discard_state(void) {
+    g_bail_snap_valid = 0;
 }
 
 void psx_bail_restore_state(CPUState *cpu) {
     int i;
     if (!g_bail_snap_valid) return;
+    g_bail_restore_pc = cpu->pc;   /* pc that will dispatch with restored gpr[] */
     for (i = 0; i < 32; i++) cpu->gpr[i] = g_bail_snap_gpr[i];
     cpu->hi = g_bail_snap_hi;
     cpu->lo = g_bail_snap_lo;
@@ -1172,6 +1191,7 @@ void psx_scheduler_run(CPUState* cpu)
             overlay_loader_shadow_scheduler_escape_fixup();
             g_psx_dispatch_depth = 0;
             g_psx_call_bail      = 0;
+            psx_bail_discard_state();
             /* Soft-exit / yield longjmps out of vblank inside
              * psx_devices_service_to_now; without this the re-entrancy guard
              * stays set and every later advance skips device service forever. */

@@ -4286,6 +4286,7 @@ static void run_shadow_diff_legacy(CPUState *cpu, Candidate *c, uint32_t addr) {
         c->device_touch = 1;
         s_shadow_skipped_dev++;
         g_psx_call_bail = 0;
+        { extern void psx_bail_discard_state(void); psx_bail_discard_state(); }
         s_native_exec  = sv;
         s_suppress_irq = saved_supp;
         s_in_shadow    = 0;
@@ -4409,6 +4410,7 @@ static void run_shadow_diff_legacy(CPUState *cpu, Candidate *c, uint32_t addr) {
     memcpy(ram,  s_ramI,  SHADOW_RAM_SIZE);
     memcpy(spad, s_spadI, SHADOW_SPAD_SIZE);
     g_psx_call_bail = 0;
+    { extern void psx_bail_discard_state(void); psx_bail_discard_state(); }
     s_native_exec  = sv;
     s_suppress_irq = saved_supp;
     s_in_shadow    = 0;

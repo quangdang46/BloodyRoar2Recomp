@@ -47,10 +47,21 @@ void psx_dispatch(CPUState *cpu, uint32_t addr)
     /* Bail-unwind resume (f3117): restore the gpr[]/hi/lo snapshot taken at
      * bail detection before the wild target dispatches — same contract as
      * psx_dispatch_game_compiled. BIOS-range wild targets (e.g. the
-     * 0xBFC06694 LoadContext epilogue) resume through here. */
+     * 0xBFC06694 LoadContext epilogue) resume through here. Gated on
+     * !g_psx_call_bail: while the unwind is still in flight this dispatch is
+     * an unrelated mid-unwind call (IRQ/exception handler) and must NOT
+     * consume the snapshot — only the post-flatten resume may. */
     { extern int g_bail_snap_valid;
+      extern int g_psx_call_bail;
+      extern uint32_t g_bail_snap_wild;
       extern void psx_bail_restore_state(CPUState *cpu);
-      if (g_bail_snap_valid) psx_bail_restore_state(cpu); }
+      extern void psx_bail_discard_state(void);
+      if (!g_psx_call_bail && g_bail_snap_valid) {
+          if (((addr ^ g_bail_snap_wild) & 0x1FFFFFFFu) == 0)
+              psx_bail_restore_state(cpu);
+          else
+              psx_bail_discard_state();
+      } }
     if (!psx_bios_active || !psx_bios_active->dispatch) return;
     psx_bios_active->dispatch(cpu, addr);
 }
@@ -59,8 +70,16 @@ void psx_dispatch(CPUState *cpu, uint32_t addr)
 void psx_dispatch_call(CPUState *cpu, uint32_t addr, uint32_t return_addr)
 {
     { extern int g_bail_snap_valid;
+      extern int g_psx_call_bail;
+      extern uint32_t g_bail_snap_wild;
       extern void psx_bail_restore_state(CPUState *cpu);
-      if (g_bail_snap_valid) psx_bail_restore_state(cpu); }
+      extern void psx_bail_discard_state(void);
+      if (!g_psx_call_bail && g_bail_snap_valid) {
+          if (((addr ^ g_bail_snap_wild) & 0x1FFFFFFFu) == 0)
+              psx_bail_restore_state(cpu);
+          else
+              psx_bail_discard_state();
+      } }
     if (!psx_bios_active || !psx_bios_active->dispatch_call) return;
     psx_bios_active->dispatch_call(cpu, addr, return_addr);
 }
