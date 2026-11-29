@@ -1060,17 +1060,11 @@ void psx_scheduler_run(CPUState* cpu)
              * nested-unit gate so IRQ checks are not wedged-off after the escape
              * (backstop for the Ape memcard native<->interp fix). */
             { extern int g_call_unit_depth; g_call_unit_depth = 0; }
-            /* Same leak class for clean-C dispatch activations: a longjmp out
-             * of clean_try_dispatch skips the g_clean_call_depth-- so the
-             * nesting count would stay elevated and defer-honor would never
-             * fire again (thread-switch starvation). The activation is gone;
-             * its depth must not survive the escape. */
-            { extern int g_clean_call_depth; g_clean_call_depth = 0; }
             /* Same leak class for clean-C guest-frame records: the escape
              * abandons every host clean frame, so g_frm_depth/g_frm_sp entries
              * pushed by them are orphaned. Without a reset the next thread's
              * br2_guest_frame_free pops a foreign saved-sp into gpr[29]. */
-            { extern void br2_guest_frame_reset(void); br2_guest_frame_reset(); }
+            { extern void br2_guest_frame_reset(CPUState *c); br2_guest_frame_reset(cpu); }
             /* flush_resume / savestate longjmp skips generated bb_defer cleanup. */
             {
                 extern int g_psx_cyc_bb_defer;
