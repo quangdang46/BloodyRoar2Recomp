@@ -1,6 +1,6 @@
 # Full source / function tree map — br2-recomp
 
-Generated: 2026-11-29T08:49:19+00:00 by `tools/tree_map.py`.
+Generated: 2026-11-29T09:40:32+00:00 by `tools/tree_map.py`.
 
 This is the coverage map for the clean-room reconstruction. `game/*.c` is the deliverable clean source; `generated/` is the read-only recompiler oracle/fallback; `src/clean_table.c` is the regenerated guest-address dispatch table.
 
@@ -49,7 +49,7 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 
 | File | LOC | Fns | Done | Todo | CPS rows | Top remaining clusters |
 |---|---|---|---|---|---|---|
-| recon_8019.c | 16128 | 45 | 488 | 0 | 461 | cd_response_process_cps 70; cd_mc_state_machine_cps 65; cd_cmd_issue_cps 53; cd_read_step_cb_cps 39 |
+| recon_8019.c | 16876 | 45 | 488 | 0 | 461 | cd_response_process_cps 70; cd_mc_state_machine_cps 65; cd_cmd_issue_cps 53; cd_read_step_cb_cps 39 |
 | cd.c | 11699 | 325 | 479 | 0 | 164 | cd_job_exec 50; cd_job_poll 43; cd_intc_dispatch 20; cd_chan_slot_set 20 |
 | cd_irq_probe.c | 5619 | 40 | 141 | 0 | 118 | cpst_8018cfdc 25; cpst_801a0c68 17; cpst_801a1a40 8; cpst_801a36f0 8 |
 | cd_cps_tail.c | 812 | 20 | 27 | 0 | 22 | cpst_80199bc8 3; cpst_80199cf0 3; cpst_80199c0c 2; cpst_80199c78 2 |
