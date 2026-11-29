@@ -29,6 +29,16 @@ Everything else reached (boot → CD init → attract demo loop) runs clean.
 Deeper modes (title → fight) are unreachable on master until the shared
 bail-unwind bug is fixed — see below.
 
+## Sharpened metric (commit 7de8a3e1)
+
+`gen_fallback_full` now counts only dispatches that actually executed a
+generated `br2eu_func_*` body (`dispatch_compiled` returned 1); clean
+declines that fall through to the faithful dirty-RAM interpreter are no
+longer counted. Re-run on a fresh boot: **total=8, distinct=8** — exactly
+the `cpst_8019a00c` piece entries. The `0xB0` exception-vector stub was
+interp-handled all along, not generated fallback. Post-fix goal metric:
+`gen_fallback_full` total = 0.
+
 ## Attract soft-wedge = f3117 family (shared root cause)
 
 The master build does not hard-crash; it soft-wedges in attract (gs=6,
