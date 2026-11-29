@@ -14,6 +14,8 @@
 #include <stdio.h>
 #include "cpu_state.h"
 
+extern CPUState *clean_cpu_state(void);
+
 static uint8_t  guest_arena[0x200000];
 static uint8_t  guest_scratch[0x10000];
 void *guest_at(uint32_t addr);
@@ -47,7 +49,11 @@ void *guest_at(uint32_t addr)
  * clean-function call so sp-relative guest buffers resolve to real guest
  * RAM. Standalone builds keep the arena-top default. */
 static uint32_t g_guest_sp = 0x801ff000;
-uint32_t guest_sp(void) { return g_guest_sp; }
+uint32_t guest_sp(void)
+{
+    CPUState *c = clean_cpu_state();
+    return c ? c->gpr[29] : g_guest_sp;
+}
 void guest_sp_set(uint32_t sp) { g_guest_sp = sp; }
 
 uint8_t * _g_pad_buffer;
@@ -989,6 +995,10 @@ void br2_guest_frame_abandon(void)
 {
     if (g_bind_frm_depth > 0) g_bind_frm_depth--;
 }
+
+/* br2_guest_frame_reset lives in src/clean_bridge.c (strong) with a weak
+ * no-op stub in the runtime (traps.c) — the escape-landing hook that drops
+ * stale frame records after a structured scheduler escape. */
 
 /* COP2 register-ABI GTE functions — clean ports of the guest leaf
  * routines (pure GTE math, no IRQ/sp dependence). The ani.c/gfx.c

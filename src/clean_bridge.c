@@ -425,6 +425,21 @@ void br2_guest_frame_abandon(void)
     if (g_frm_depth > 0) g_frm_depth--;
 }
 
+/* br2_guest_frame_reset — escape-landing hook called from the scheduler's
+ * setjmp fixup (traps.c). Any structured escape (ChangeThread defer,
+ * savestate/netplay/rewind poll, RFE) unwinds the host stack past every
+ * live br2_guest_frame without running _free/_abandon: the LIFO records
+ * and the g_guest_sp mirror would survive stale, and the next _free
+ * would pop a foreign sp into cpu->gpr[29] — guest stack corruption that
+ * surfaces later as a poisoned TCB context. The unwound frames are gone
+ * for good, so drop every record and re-mirror the live $sp. Weak twin
+ * in game/bind.c covers targets without this file. */
+void br2_guest_frame_reset(CPUState *cpu)
+{
+    g_frm_depth = 0;
+    if (cpu) guest_sp_set(cpu->gpr[29]);
+}
+
 /* call_guest — synchronous guest-function call from clean C. The guest
  * semantics are `jalr` with a0/a1 loaded and $ra = the post-call site; in
  * clean C the "post-call site" is this C frame, so the contract is:
