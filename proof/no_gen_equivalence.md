@@ -189,3 +189,25 @@ shared tails), so `fnmap` entry-dispatch never fires and dirty-RAM interp
 executes them — a real but small coverage gap exercised only by the 2P
 fight's opcode mix. Porting path: add the interior entry PCs to fnmap
 (or fix the op-table dispatch to enter at function heads).
+
+### :4626 burst — ROOT CAUSED + FIXED (39b006ec)
+
+Root cause refined: **104 of 172 generated functions in the
+0x801ADxxx op-handler region were absent from `fnmap.c` entirely** —
+not just interior PCs. The op-table dispatches at block-leader PCs
+that had no fnmap entry, so every packet op walk fell into dirty-RAM
+interp for those handlers (~90 insns/sec steady).
+
+Fix: clean-ported the 7 hottest leaf handlers into `game/gfx.c`
+(`op_deref14_gate_hadd` 0x801ad7cc, `op_dword_add4_ret` 0x801ad7fc,
+`op_hsub_to_deref14` 0x801ad9bc, `op_hsub_hstore` 0x801ada58,
+`op_idx_byte_copy` 0x801adcf4, `op_idx2_hsub_hstore` 0x801ade0c,
+`op_idx_hadd_hstore` 0x801ae2b8), added fnmap entries + extern decls +
+renames.map rows, regenerated `src/clean_table.c` (2761 wrappers).
+
+Verified on relaunched :4626 (new binary): `insns_run=0`,
+`blocks_run=0`, `text_miss_dispatches=0`, `dispatch_stats
+miss_total=0` with 6.5M+ static hits within ~10k frames of 2P-mode
+play — burst eliminated. Remaining unported funcs in the region are
+cold; the 104-func gap is tracked as residual coverage debt, exercised
+only if their specific opcodes appear.
