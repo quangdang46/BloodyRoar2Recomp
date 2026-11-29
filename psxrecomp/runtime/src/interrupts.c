@@ -556,6 +556,58 @@ static void pcctx_wild_log(CPUState* cpu, uint32_t op, uint32_t pc,
     e->depth  = (uint32_t)g_psx_dispatch_depth;
     g_pcctx_wild_seq++;
 }
+
+/* SwitchThread s0 watch (f3117 wedge, coordinator negative-space result:
+ * wedged vs survivor guest RAM is BYTE-IDENTICAL — divergence is host-side
+ * gpr[16] at the LoadContext epilogue). Tiny ring logging:
+ *   op 1 = resume_pc==0xBFC06634 (func_1FC06634 thread-switch entry)
+ *   op 2 = resume_pc==0xBFC06694 (epilogue jr-ra target) AND gpr[16] holds a
+ *          suspicious value — non-kseg, >=0x10000 (ctx ptr 0x8548-class and
+ *          kseg data ptrs are excluded; counter-class poison like
+ *          0x20000001 is caught). The ~340/frame epilogue traffic would
+ *          evict a small ring, so op2 is filtered on the poison shape.
+ * op3 = resume_pc==0xBFC0668C-adjacent checks are already covered by
+ * pcctx_window; this ring only needs the two boundary PCs. */
+#define SWCTX_RING_CAP 512u
+PcCtxEntry g_swctx_ring[SWCTX_RING_CAP];
+uint64_t   g_swctx_seq = 0;
+
+static int swctx_suspicious_s0(uint32_t s0)
+{
+    return (s0 & 0x80000000u) == 0u && s0 >= 0x10000u;
+}
+
+static void swctx_log(CPUState* cpu, uint32_t op, uint32_t pc)
+{
+    extern uint64_t s_frame_count;
+    extern int      g_psx_dispatch_depth;
+    PcCtxEntry* e = &g_swctx_ring[g_swctx_seq & (SWCTX_RING_CAP - 1u)];
+    e->seq    = g_swctx_seq;
+    e->cycle  = psx_get_cycle_count();
+    e->frame  = (uint32_t)s_frame_count;
+    e->op     = op;
+    e->pc     = pc;
+    e->gpr10  = cpu->gpr[10];
+    e->gpr10b = 0;
+    e->gpr4   = cpu->gpr[4];
+    e->gpr16  = cpu->gpr[16];
+    e->gpr31  = cpu->gpr[31];
+    e->aux    = cpu->gpr[29];
+    e->tcb    = cpu->gpr[8];
+    e->in_exc = (uint32_t)in_exception;
+    e->depth  = (uint32_t)g_psx_dispatch_depth;
+    g_swctx_seq++;
+}
+
+static void swctx_check(CPUState* cpu, uint32_t resume_pc)
+{
+    uint32_t p = resume_pc & 0x1FFFFFFFu;
+    if (p == 0x1FC06634u) {
+        swctx_log(cpu, 1u, resume_pc);
+    } else if (p == 0x1FC06694u && swctx_suspicious_s0(cpu->gpr[16])) {
+        swctx_log(cpu, 2u, resume_pc);
+    }
+}
 /* Guest-cycle deadline: IRQ delivery is blocked while psx_get_cycle_count() is
  * below this. 0 = no cooldown active. Counted in guest cycles (not calls) so both
  * backends make the identical delivery decision — see the cooldown constants. */
@@ -3046,6 +3098,7 @@ void psx_check_interrupts_at(CPUState* cpu, uint32_t resume_pc) {
         pcctx_log(cpu, 1u, resume_pc, cpu->gpr[10], 0u, 0u, 0u);
     else if (pcctx_wild(resume_pc))
         pcctx_wild_log(cpu, 1u, resume_pc, cpu->gpr[10], 0u, 0u, 0u);
+    swctx_check(cpu, resume_pc);
     psx_check_interrupts(cpu); /* flushes load-charge batch on entry */
     s_compiled_interrupt_resume_pc = prev;
 }

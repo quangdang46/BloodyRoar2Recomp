@@ -4619,6 +4619,48 @@ static void handle_pcctx_wild(int id, const char *json)
     free(buf);
 }
 
+/* SwitchThread s0 watch ring (layout matches interrupts.c PcCtxEntry). */
+#define SWCTX_RING_CAP_DS 512u
+extern PcCtxRingEntry g_swctx_ring[SWCTX_RING_CAP_DS];
+extern uint64_t       g_swctx_seq;
+
+static void handle_swctx_ring(int id, const char *json)
+{
+    int count = json_get_int(json, "count", 128);
+    if (count < 0) count = 0;
+    if (count > (int)SWCTX_RING_CAP_DS) count = (int)SWCTX_RING_CAP_DS;
+    uint64_t total = g_swctx_seq;
+    uint64_t avail = (total < SWCTX_RING_CAP_DS) ? total : SWCTX_RING_CAP_DS;
+    if ((uint64_t)count > avail) count = (int)avail;
+    uint64_t start = total - (uint64_t)count;
+    const size_t BUF_SZ = 256u + (size_t)count * 400u;
+    char *buf = (char *)malloc(BUF_SZ);
+    if (!buf) { send_err(id, "oom"); return; }
+    size_t pos = 0;
+    pos += snprintf(buf + pos, BUF_SZ - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"available\":%llu,\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)avail);
+    int emitted = 0;
+    for (uint64_t s = start; s < total && emitted < count; s++) {
+        const PcCtxRingEntry *e = &g_swctx_ring[s & (SWCTX_RING_CAP_DS - 1u)];
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+                        "%s{\"seq\":%llu,\"cycle\":%llu,\"frame\":%u,"
+                        "\"op\":%u,\"pc\":\"0x%08X\",\"t2\":\"0x%08X\","
+                        "\"a0\":\"0x%08X\",\"ra\":\"0x%08X\","
+                        "\"sp\":\"0x%08X\",\"tcb\":\"0x%08X\","
+                        "\"in_exc\":%u,\"depth\":%u,\"s0\":\"0x%08X\"}",
+                        emitted == 0 ? "" : ",",
+                        (unsigned long long)e->seq, (unsigned long long)e->cycle,
+                        e->frame, e->op, e->pc, e->gpr10,
+                        e->gpr4, e->gpr31, e->aux, e->tcb, e->in_exc,
+                        e->depth, e->gpr16);
+        emitted++;
+    }
+    pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
+    debug_server_send_line(buf);
+    free(buf);
+}
+
 /* Wild-dispatch TCB snapshot ring (layout matches traps.c WildTcbEntry). */
 typedef struct {
     uint64_t seq, cycle;
@@ -15378,6 +15420,7 @@ static const CmdEntry s_commands[] = {
     { "wedge_ctx_ring",    handle_wedge_ctx_ring },
     { "pcctx_ring",        handle_pcctx_ring },
     { "pcctx_wild",        handle_pcctx_wild },
+    { "swctx_ring",        handle_swctx_ring },
     { "wild_tcb_ring",     handle_wild_tcb_ring },
     { "kctx_escape_ring",  handle_kctx_escape_ring },
     { "sreg_trace_dump",   handle_sreg_trace_dump },
