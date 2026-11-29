@@ -180,8 +180,18 @@ for path in files:
         bend = code.find('\n}', j)
         gen_args = []
         call_args = []
+        self_chg = False
         if bend > 0:
             _body = code[j:bend]
+            # Bodies carrying the per-instruction cycle model
+            # (psx_cyc_step / psx_cyc_load_* / psx_cyc_lwc2 / psx_icache_fetch /
+            # psx_slice_block) already charge guest cycles inline, exactly like
+            # their generated twins. Charging the wrapper's flat e->cost on top
+            # double-counts every dispatch (~2x in the CD/IRQ band) and skews
+            # IRQ-resume timing — the f3117 wedge signature. Emit cost=0 for
+            # these; hand ports without inline charges keep the flat estimate.
+            self_chg = bool(re.search(
+                r'psx_(?:cyc_|icache_fetch|slice_block)', _body))
             gen_args = [gm.group(1).strip() for gm in
                         re.finditer(r'br2_call_generated\(\s*([^,]+)',
                                     _body)]
@@ -209,7 +219,7 @@ for path in files:
         # strip leading storage-class words
         ret_raw = re.sub(r'^(extern|static|inline|__inline)\s+', '', ret_raw).strip()
         defs[name] = (ret_raw, params, os.path.basename(path), gen_args,
-                      call_args)
+                      call_args, self_chg)
 
 def split_params(p):
     """Split param list on top-level commas."""
@@ -640,7 +650,7 @@ for addr, name in sorted(entries):
         skipped.append((addr, name, 'generated-only')); continue
     if name not in defs:
         skipped.append((addr, name, 'no-def')); continue
-    ret_raw, params, f, gen_args, call_args = defs[name]
+    ret_raw, params, f, gen_args, call_args, self_chg = defs[name]
     # Self-delegation and indirect-delegation thunks stay unwrapped (see the
     # def-scan comment): wrapping them recurses through clean_try_dispatch.
     # Literal delegates to a different guest addr are safe to wrap.
@@ -719,7 +729,8 @@ for addr, name in sorted(entries):
     else:  # ptr return -> guest addr
         body = f'    cpu->gpr[2] = guest_of((const void *)({call}));\n'
     wrappers.append(f'static void {wname}(CPUState *cpu) {{\n{decl}\n{body}}}\n')
-    table.append((addr, wname, clean_cost(addr), clean_frame(addr),
+    table.append((addr, wname, 0 if self_chg else clean_cost(addr),
+                  clean_frame(addr),
                   1 if (addr in cps_addrs or addr in CPS_CONTINUATION_PORTS) else 0))
 
 # ---- assemble src/clean_table.c ----
