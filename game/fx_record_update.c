@@ -92,10 +92,10 @@ block_8013AE1C:
     v0 = cpu->read_word(s1 + 20);  /* 0x8013AE30: 0x8E220014 */
     /* nop */  /* 0x8013AE34: 0x00000000 */
     v0 &= 0x0080;  /* 0x8013AE38: 0x30420080 */
-    int cond_8013AE3C = (v0 == zero);  /* save branch cond before delay slot */
+    int rec20_bit7_clear = (v0 == zero);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     /* nop */  /* 0x8013AE40: 0x00000000 */
-    if (cond_8013AE3C) {
+    if (rec20_bit7_clear) {
         psx_check_interrupts_at(cpu, 0x8013AE54u);
         goto block_8013AE54;  /* taken */
     } else {
@@ -104,10 +104,10 @@ block_8013AE1C:
 
 block_8013AE44:
     ;
-    int cond_8013AE44 = (v0 == zero);  /* save branch cond before delay slot */
+    int rec20_bit7_clear_2 = (v0 == zero);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     /* nop */  /* 0x8013AE48: 0x00000000 */
-    if (cond_8013AE44) {
+    if (rec20_bit7_clear_2) {
         psx_check_interrupts_at(cpu, 0x8013AE54u);
         goto block_8013AE54;  /* taken */
     } else {
@@ -129,10 +129,10 @@ block_8013AE54:
     /* nop */  /* 0x8013AE58: 0x00000000 */
     v1 = v0 & 0x007F;  /* 0x8013AE5C: 0x3043007F */
     v0 = v1 < (uint32_t)32;  /* 0x8013AE60: 0x2C620020 */
-    int cond_8013AE64 = (v0 == zero);  /* save branch cond before delay slot */
+    int rec20_idx_ge_32 = (v0 == zero);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v0 = 0x80120000u;  /* 0x80120000 */  /* 0x8013AE68: 0x3C028012 */
-    if (cond_8013AE64) {
+    if (rec20_idx_ge_32) {
         psx_check_interrupts_at(cpu, 0x8013B074u);
         goto block_8013B074;  /* taken */
     } else {
@@ -183,10 +183,10 @@ block_8013AE88:
     v0 = 0x801C0000u;  /* 0x801C0000 */  /* 0x8013AE88: 0x3C02801C */
     v1 = cpu->read_word(v0 + 17784);  /* 0x8013AE8C: 0x8C434578 */
     t0 = cpu->read_word(s1 + 12);  /* 0x8013AE90: 0x8E28000C */
-    int cond_8013AE94 = (v1 == zero);  /* save branch cond before delay slot */
+    int g4578_null = (v1 == zero);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v0 = 3;  /* 0x8013AE98: 0x24020003 */
-    if (cond_8013AE94) {
+    if (g4578_null) {
         psx_check_interrupts_at(cpu, 0x8013AEA4u);
         goto block_8013AEA4;  /* taken */
     } else {
@@ -195,10 +195,10 @@ block_8013AE88:
 
 block_8013AE9C:
     ;
-    int cond_8013AE9C = (v1 != v0);  /* save branch cond before delay slot */
+    int g4578_ne_3 = (v1 != v0);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v1 = 0x00280000u;  /* 0x00280000 */  /* 0x8013AEA0: 0x3C030028 */
-    if (cond_8013AE9C) {
+    if (g4578_ne_3) {
         psx_check_interrupts_at(cpu, 0x8013AEA8u);
         goto block_8013AEA8;  /* taken */
     } else {
@@ -241,10 +241,10 @@ block_8013AED8:
     cpu->write_half(sp + 24, (uint16_t)v1);  /* 0x8013AEE8: 0xA7A30018 */
     v0 = (int32_t)(int16_t)cpu->read_half(s1 + 2);  /* 0x8013AEEC: 0x86220002 */
     v1 = cpu->read_half(s1 + 2);  /* 0x8013AEF0: 0x96230002 */
-    int cond_8013AEF4 = ((int32_t)v0 <= 0);  /* save branch cond before delay slot */
+    int rec_h2_nonpos = ((int32_t)v0 <= 0);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     /* nop */  /* 0x8013AEF8: 0x00000000 */
-    if (cond_8013AEF4) {
+    if (rec_h2_nonpos) {
         psx_check_interrupts_at(cpu, 0x8013AF04u);
         goto block_8013AF04;  /* taken */
     } else {

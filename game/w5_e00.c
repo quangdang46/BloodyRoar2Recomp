@@ -173,10 +173,10 @@ block_8019E524:
     /* nop */  /* 0x8019E528: 0x00000000 */
     cpu->write_word(v0, v1);
     t2 = t2 + 4;
-    int cond_t2_ne_t1 = (t2 != t1);  /* save branch cond before delay slot */
+    int src_ne_end = (t2 != t1);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v0 = v0 + 4;
-    if (cond_t2_ne_t1) {
+    if (src_ne_end) {
         psx_check_interrupts_at(cpu, 0x8019E524u);
         goto block_8019E524;  /* taken */
     } else {
@@ -260,10 +260,10 @@ block_8019E598:
     /* nop */  /* 0x8019E59C: 0x00000000 */
     cpu->write_word(v0 + 2504, t0);
     t2 = t2 + 4;
-    int cond_t2_ne_t1 = (t2 != t1);  /* save branch cond before delay slot */
+    int src_ne_end_b = (t2 != t1);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v0 = v0 + 4;
-    if (cond_t2_ne_t1) {
+    if (src_ne_end_b) {
         psx_check_interrupts_at(cpu, 0x8019E598u);
         goto block_8019E598;  /* taken */
     } else {
@@ -321,10 +321,10 @@ block_8019E5E0:
     /* nop */  /* 0x8019E5E4: 0x00000000 */
     cpu->write_word(v0, v1);
     t2 = t2 + 4;
-    int cond_t2_ne_t1 = (t2 != t1);  /* save branch cond before delay slot */
+    int src_ne_end_c = (t2 != t1);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v0 = v0 + 4;
-    if (cond_t2_ne_t1) {
+    if (src_ne_end_c) {
         psx_check_interrupts_at(cpu, 0x8019E5E0u);
         goto block_8019E5E0;  /* taken */
     } else {

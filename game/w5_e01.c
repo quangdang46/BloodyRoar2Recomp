@@ -111,10 +111,10 @@ block_8019E634:
     /* nop */  /* 0x8019E638: 0x00000000 */
     cpu->write_word(v0 + 112, v1);
     t2 = t2 + 4;
-    int cond_t2_ne_t1 = (t2 != t1);  /* save branch cond before delay slot */
+    int src_ne_end = (t2 != t1);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v0 = v0 + 4;
-    if (cond_t2_ne_t1) {
+    if (src_ne_end) {
         psx_check_interrupts_at(cpu, 0x8019E634u);
         goto block_8019E634;  /* taken */
     } else {
@@ -256,10 +256,10 @@ block_801A0E5C:
 
 block_801A0E6C:
     v0 = 1;
-    int cond_s0_ne_v0 = (s0 != v0);  /* save branch cond before delay slot */
+    int di_ret_ne_1 = (s0 != v0);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     /* nop */  /* 0x801A0E74: 0x00000000 */
-    if (cond_s0_ne_v0) {
+    if (di_ret_ne_1) {
         psx_check_interrupts_at(cpu, 0x801A0E80u);
         goto block_801A0E80;  /* taken */
     } else {
@@ -315,10 +315,10 @@ block_801A2808:
     s0 = a0;
     cpu->write_word(sp + 20, s1);
     s1 = a1;
-    int cond_s1_eq_zero = (s1 == zero);  /* save branch cond before delay slot */
+    int size_arg_zero = (s1 == zero);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     cpu->write_word(sp + 24, ra);
-    if (cond_s1_eq_zero) {
+    if (size_arg_zero) {
         psx_check_interrupts_at(cpu, 0x801A2850u);
         goto block_801A2850;  /* taken */
     } else {
@@ -328,10 +328,10 @@ block_801A2808:
 block_801A2824:
     v0 = cpu->read_word(s0 + 4);
     /* nop */  /* 0x801A2828: 0x00000000 */
-    int cond_v0_ne_zero = (v0 != zero);  /* save branch cond before delay slot */
+    int rec_slot4_busy = (v0 != zero);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v0 = zero;
-    if (cond_v0_ne_zero) {
+    if (rec_slot4_busy) {
         psx_check_interrupts_at(cpu, 0x801A28C8u);
         goto block_801A28C8;  /* taken */
     } else {
@@ -350,10 +350,10 @@ block_801A2834:
     cpu->pc = jr_target; return;  /* CPS jalr */
 
 block_801A2848:;
-    int cond_v0_eq_zero = (v0 == zero);  /* save branch cond before delay slot */
+    int gate_ret_zero = (v0 == zero);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v0 = 1;
-    if (cond_v0_eq_zero) {
+    if (gate_ret_zero) {
         psx_check_interrupts_at(cpu, 0x801A2858u);
         goto block_801A2858;  /* taken */
     } else {
@@ -447,10 +447,10 @@ block_801A2EC8:
     cpu->pc = jr_target; return;  /* CPS jalr */
 
 block_801A2EFC:;
-    int cond_v0_ne_zero = (v0 != zero);  /* save branch cond before delay slot */
+    int gate_ret_zero_b = (v0 != zero);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v0 = zero;
-    if (cond_v0_ne_zero) {
+    if (gate_ret_zero_b) {
         psx_check_interrupts_at(cpu, 0x801A2F44u);
         goto block_801A2F44;  /* taken */
     } else {

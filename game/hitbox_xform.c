@@ -316,10 +316,10 @@ block_801802CC:
     v1 = cpu->read_word(s7 + 108);
     /* nop */  /* 0x801802D0: 0x00000000 */
     v0 = v1 & a0;  /* 0x801802D4: 0x00641024 */
-    int cond_v0_eq_zero = (v0 == zero);  /* save branch cond before delay slot */
+    int mask_bits_clear = (v0 == zero);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v0 = 0xFFFD << 16;  /* 0xFFFD0000 */
-    if (cond_v0_eq_zero) {
+    if (mask_bits_clear) {
         psx_check_interrupts_at(cpu, 0x80180564u);
         goto block_80180564;  /* taken */
     } else {
