@@ -162,3 +162,40 @@ stopped ~f3048, wedge f3117). The C1 epc write is either >500 frames old
 
 NEXT: fn_entry filter 0x1FC10000-0x1FC18000 to expose kernel-window module
 funcs (phys 0x500-0x8500 = ROM 0x1FC10000+ copy; module guest 0x80002xxx).
+
+## :20739 — module identified: kernel-window IRQ/ctx code at phys 0x2000-0x3FFF
+
+fn_entry with PSX_FN_FILTER=0x2000:0x4000 (phys) captures the RAM-resident
+kernel module — it runs as COMPILED OVERLAY funcs (native shards), which is
+why it was invisible to dirty_ram_interp op12 AND to the 0x1FC0xxxx filter.
+
+Module ctx-RESTORE routine @guest 0x8000296C-0x800029C8 (capstone-verified):
+    k0 = *(0x108); k0 = *k0; a0 = 0x4BF8; a0 = *(0x4BF8)   ; current-ctx global
+    a1 = 1
+    ra = lw (a0)          ; ctx+0 = resume pc
+    gp = lw 0x2c(a0); sp = lw 4(a0); fp = lw 8(a0)
+    s0..s7 = lw 0xc..0x28(a0)
+    v0 = a1; jr ra        ; NOTE: a0-a3,t-regs NOT restored
+=> module ctx layout: +0 pc, +4 sp, +8 fp, +0xC s0 ... +0x28 s7, +0x2C gp.
+   DIFFERENT from trampoline ctx layout (+0 epc,+4 gp,+40 sp,+44 fp,+48 gp,
+   +52 ra,+56 s0...). Two ctx formats coexist.
+
+*(0x4BF8) post-wedge = 0x801BCD50 = idle/main ctx (+0=0x8019A87C epc) — legit.
+Module has NO direct j/jal to 0xBFC06634 — reaches trampoline only via
+jr ra on a ctx whose +0 = 0xBFC06634 (thread saved mid-trampoline).
+
+f3117 module chain (fn_entry phys 0x2xxx): ...0x2070/0x2074(a0=0x8FD0=PCB)
+→0x2610→0x371C→0x3E6C→loop{0x26E4,0x3E6C} ra=0x3F00..0x3F30 stride-0xC
+(handler-table iteration)→0x3FDC→0x2610→0x2970/0x296C (CTX RESTORE!)
+ra=0x293C→0x2AA0→0x29CC ra=0x8019AA9C (cd_intc_dispatch epilogue)→WEDGE.
+The restore at 0x296C ran INSIDE f3117 right before the fatal switch.
+
+Caller context: module funcs 0x2AA0/0x29CC return to 0x8019AA9C =
+cd_intc_dispatch EPILOGUE (game/cd.c clean port) — the CD IRQ path.
+s0=0x20000001 already present in module entries at f3117 start — likely a
+legit kernel constant in this context, not corruption.
+
+OPEN: who writes ctx+0=0xBFC06634 (SaveContext of a thread yielded at
+trampoline entry) and who supplies a1=0x28 as next-ctx to the outer call.
+NEXT PROBE: gwatch phys 0x4BF8 (current-ctx global) + the TCB ctx-slot
+region; and disasm module save-side (pair of 0x296C) + caller at 0x293C.
