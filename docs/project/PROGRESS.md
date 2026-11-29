@@ -119,3 +119,22 @@ agent-devin-de/psx_freeze_dump_psx-runtime_1795921694_0.json.
   wrapper fix (g_psx_cyc_bb_defer++/-- around clean CPS calls) as the
   faithful re-enable path — mechanism: raw psx_cyc_step services device/
   IRQ deadlines mid-block vs generated's batched-to-flush semantics.
+
+## f3117 RESIDUAL DIVERGENCE CLOSED (b947b584 + d48fd353)
+
+- Root cause of the post-retirement wedge: clean CPS bodies called
+  `psx_cyc_step` unwrapped, so charges crossing `psx_next_service_cycle`
+  serviced device/IRQ deadlines MID-BLOCK. Generated `br2eu_func_*` twins
+  batch all per-insn charges via `psx_cyc_bb_defer_begin/cleanup` and only
+  flush before `psx_check_interrupts_at` — IRQ take-points shifted inside
+  the piece, opening the IRQ-vs-jr-ra race that parked
+  `{s0=0x20000001, ra=0xBFC06694}` (cd_cmd_sequence's own a0/a1 args).
+- Fix: `gen_clean_table.py` dispatch template brackets `e->fn(cpu)` with
+  `psx_cyc_bb_defer_begin()/end()` for CLEAN_ENT_CPS entries; regen'd
+  `src/clean_table.c` (2618 wrappers). `psx_check_interrupts_at` inside
+  bodies still flushes on entry — semantics now match generated exactly.
+- Verified live: `:20861` with all 8 `cpst_8019a00c` rows RE-ENABLED ran
+  past f3117 to f36k+ zero fatals (~11x the wedge frame). Rows stay LIVE.
+- Combined with drive-contract fix (076224c3) + cost=0 self-charge fix
+  (ea03905f), the full a00c chain now runs clean — no generated fallback
+  needed for cd_cmd_sequence.
