@@ -507,8 +507,15 @@ void guest_start(void)
      *   a1 = v0 - *(0x801BE720) - 0x1FF650     — size for BIOS bzero
      *   save $ra at 0x801CEEF0, gp=0x801BEEDC, fp=sp
      *   jal bzero_tramp(0x801FF654, a1);  jal main(0x80126234); break.
-     * sp/gp/fp setup is skipped: the runtime owns cpu->gpr[29] and the
-     * clean ports address globals absolutely via guest_at(). */
+     * sp setup is skipped: the runtime owns cpu->gpr[29]. gp is NOT
+     * runtime-owned — it is the per-process small-data base the guest
+     * itself establishes here (lui $gp,0x801C / addiu $gp,-4388 at
+     * 0x801261F8). Leaving it 0 made every gp-relative guest access
+     * (lw 0x4c(gp), task_slot_fns_run's 0x20(gp) ctx lookup, ...) read
+     * lowmem phys 0x00-0x7F — the f3117 attract-mode wedge. */
+    { extern CPUState *clean_cpu_state(void);
+      CPUState *c_ = clean_cpu_state();
+      if (c_) c_->gpr[28] = 0x801BEEDC; }
     uint32_t *bss_cur = (uint32_t *)guest_at(0x801ceef0);
     uint32_t *bss_end    = (uint32_t *)guest_at(0x801ff650);
     uint32_t lit, v1, size;
