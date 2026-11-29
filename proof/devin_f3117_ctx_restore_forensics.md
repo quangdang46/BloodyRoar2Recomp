@@ -138,3 +138,25 @@ fix is still correct faithfulness (semantic port must emulate jal) and is
 kept; the wedge mechanism remains the read-side/parked-stack-slot class
 p17 is pursuing (saved-s0 slot overwritten during park / resume skipping
 a restore).
+
+## Round 5 — negative-space forensics: guest state is IDENTICAL survivor vs wedged
+
+Controlled comparison, same disc/config-family, frame-matched:
+- WEDGED a00c-clean :20700 @f3117 vs SURVIVOR ship :20703 @f3114-3117:
+  TCB ctx 0x80008FC0-0x80009080 BYTE-IDENTICAL — including the "poison"
+  {s0=0x20000001, ra=0xBFC06694, epc=0x8019A648, sp=0x801FFF60}.
+- Kernel stack 0x801FFF00-0x801FFFF0 BYTE-IDENTICAL (incl. 0x20000001
+  @0x801FFF88 and BFC06694 @0x801FFFA8).
+- defer_state IDENTICAL: vblank_raise=3117 deliver=2947 ack=2950
+  exception_entries=27634.
+
+Conclusion: the TCB image and stack are the NORMAL parked state of this
+thread — faithful, present in the healthy run. Every image/stack/IRQ-count
+poison theory is dead. The divergence is 100% host-side: a clean-C port in
+the a00c chain preserves or restores a callee-saved register (s0=gpr[16])
+differently than the generated path across the IRQ/escape boundary, and it
+only surfaces at the LoadContext epilogue (lw ra,52(s0) with s0=counter).
+Resume at epc=A648 executes generated blocks in BOTH builds, so the bad
+register value was baked in during earlier clean-C execution of the same
+guest path. vsync_wait_n_b itself verified faithful (sp-0x20, sw ra,24(sp)
+in beq delay slot, bounded irqcheck spin, cd_jal for timeout jals).
