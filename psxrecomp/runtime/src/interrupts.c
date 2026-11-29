@@ -580,11 +580,26 @@ uint64_t   g_swctx_seq = 0;
 PcCtxEntry g_swctx_hot[SWCTX_HOT_CAP];
 uint64_t   g_swctx_hot_seq = 0;
 
-static int swctx_hot_a0(uint32_t a0)
+static int swctx_hot_a0(CPUState *cpu, uint32_t a0)
 {
-    return (a0 >= 0x801FE000u && a0 < 0x80200000u) ||
-           (a0 >= 0x1F800000u && a0 < 0x1F800400u) ||
-           (a0 >= 0x80000000u && a0 < 0x80001000u);
+    if ((a0 >= 0x801FE000u && a0 < 0x80200000u) ||
+        (a0 >= 0x1F800000u && a0 < 0x1F800400u) ||
+        (a0 >= 0x80000000u && a0 < 0x80001000u))
+        return 1;
+    /* devin-di: kernel-module ctx ptrs are PHYS-style (0x00008D98), so the
+     * bad call's a0 is indistinguishable from legit ones by value. The real
+     * discriminator is *(a0+0) — the fn ptr func_1FC06634 jalr's next. A
+     * table-window value there is always wild. op1 is rare (~1/3000
+     * frames), so the extra read_word is free. */
+    {
+        uint32_t ap = a0 & 0x1FFFFFFFu;
+        if (cpu->read_word != NULL && ap < 0x200000u) {
+            uint32_t fn = cpu->read_word(a0);
+            uint32_t fp = fn & 0x1FFFFFFFu;
+            if (fp >= 0x1FE000u && fp < 0x200000u) return 1;
+        }
+    }
+    return 0;
 }
 
 static int swctx_suspicious_s0(uint32_t s0)
@@ -712,7 +727,7 @@ static void swctx_check(CPUState* cpu, uint32_t resume_pc)
     uint32_t p = resume_pc & 0x1FFFFFFFu;
     if (p == 0x1FC06634u) {
         swctx_log(cpu, 1u, resume_pc);
-        if (swctx_hot_a0(cpu->gpr[4])) {
+        if (swctx_hot_a0(cpu, cpu->gpr[4])) {
             PcCtxEntry *src = &g_swctx_ring[(g_swctx_seq - 1u) & (SWCTX_RING_CAP - 1u)];
             PcCtxEntry *e = &g_swctx_hot[g_swctx_hot_seq & (SWCTX_HOT_CAP - 1u)];
             *e = *src;
