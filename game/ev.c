@@ -1687,9 +1687,9 @@ block_801421C4:
     cpu->gpr[2] = 0x1F80 << 16;  /* 0x1F800000 */
     { cpu->gpr[2] = (int32_t)(int8_t)br2_ld8(cpu->gpr[2] + 177);
     }  /* 0x80142228: 0x804200B1 */
-    int cond_v0_eq_zero = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    int fx_flag_b1_clear = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
     cpu->gpr[23] = cpu->gpr[16] & 0x00FF;  /* 0x80142234: 0x321700FF */
-    if (cond_v0_eq_zero) {
+    if (fx_flag_b1_clear) {
         goto block_80142240;  /* taken */
     } else {
     }
@@ -1704,17 +1704,17 @@ block_80142240:
     }  /* 0x80142240: 0x8E420038 */
     { cpu->gpr[2] = br2_ld8(cpu->gpr[2] + 256);
     }  /* 0x80142248: 0x90420100 */
-    int cond_v0_eq_zero_2 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    int obj100_flag_clear = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
     cpu->gpr[2] = cpu->gpr[4] & 0x0080;  /* 0x80142254: 0x30820080 */
-    if (cond_v0_eq_zero_2) {
+    if (obj100_flag_clear) {
         goto block_80142270;  /* taken */
     } else {
     }
 block_80142258:
     ;
-    int cond_v0_eq_zero_3 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    int type_b7_clear = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
     cpu->gpr[3] = 0x801B << 16;  /* 0x801B0000 */
-    if (cond_v0_eq_zero_3) {
+    if (type_b7_clear) {
         goto block_80142270;  /* taken */
     } else {
     }
@@ -1732,55 +1732,55 @@ block_80142270:
     cpu->gpr[3] = cpu->gpr[5] & 0xF000;  /* 0x80142278: 0x30A3F000 */
     { cpu->gpr[2] = 0x8000;
     }  /* 0x8014227C: 0x34028000 */
-    int cond_v1_eq_v0 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int cls_eq_8000 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     { cpu->gpr[20] = cpu->gpr[5] << 16;
     }  /* 0x80142284: 0x0005A400 */
-    if (cond_v1_eq_v0) {
+    if (cls_eq_8000) {
         goto block_80142884;  /* taken */
     } else {
     }
 block_80142288:
     cpu->gpr[2] = ((int32_t)cpu->gpr[2] < (int32_t)cpu->gpr[3]) ? 1 : 0;  /* 0x80142288: 0x0043102A */
-    int cond_v0_ne_zero = (cpu->gpr[2] != cpu->gpr[0]);  /* save branch cond before delay slot */
+    int cls_gt_8000 = (cpu->gpr[2] != cpu->gpr[0]);  /* save branch cond before delay slot */
     { cpu->gpr[2] = 0xB000;
     }  /* 0x80142290: 0x3402B000 */
-    if (cond_v0_ne_zero) {
+    if (cls_gt_8000) {
         goto block_801422F8;  /* taken */
     } else {
     }
 block_80142294:
     { cpu->gpr[2] = 12288;
     }  /* 0x80142294: 0x24023000 */
-    int cond_v1_eq_v0_2 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int cls_eq_3000 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     cpu->gpr[2] = ((int32_t)cpu->gpr[3] < 12289) ? 1 : 0;  /* 0x8014229C: 0x28623001 */
-    if (cond_v1_eq_v0_2) {
+    if (cls_eq_3000) {
         goto block_80142434;  /* taken */
     } else {
     }
 block_801422A0:
     ;
-    int cond_v0_eq_zero_4 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    int cls_ge_3001 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
     { cpu->gpr[2] = 4096;
     }  /* 0x801422A4: 0x24021000 */
-    if (cond_v0_eq_zero_4) {
+    if (cls_ge_3001) {
         goto block_801422C0;  /* taken */
     } else {
     }
 block_801422A8:
     ;
-    int cond_v1_eq_v0_3 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int cls_eq_1000 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     { cpu->gpr[2] = 8192;
     }  /* 0x801422AC: 0x24022000 */
-    if (cond_v1_eq_v0_3) {
+    if (cls_eq_1000) {
         goto block_80142358;  /* taken */
     } else {
     }
 block_801422B0:
     ;
-    int cond_v1_eq_v0_4 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int cls_eq_2000 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     { cpu->gpr[4] = 1;
     }  /* 0x801422B4: 0x24040001 */
-    if (cond_v1_eq_v0_4) {
+    if (cls_eq_2000) {
         goto block_801423A8;  /* taken */
     } else {
     }
@@ -1789,27 +1789,27 @@ block_801422B8:
 block_801422C0:
     { cpu->gpr[2] = 20480;
     }  /* 0x801422C0: 0x24025000 */
-    int cond_v1_eq_v0_5 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int cls_eq_5000 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     cpu->gpr[2] = ((int32_t)cpu->gpr[3] < 20481) ? 1 : 0;  /* 0x801422C8: 0x28625001 */
-    if (cond_v1_eq_v0_5) {
+    if (cls_eq_5000) {
         goto block_801424DC;  /* taken */
     } else {
     }
 block_801422CC:
     ;
-    int cond_v0_eq_zero_5 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    int cls_ge_5001 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
     { cpu->gpr[2] = 16384;
     }  /* 0x801422D0: 0x24024000 */
-    if (cond_v0_eq_zero_5) {
+    if (cls_ge_5001) {
         goto block_801422E4;  /* taken */
     } else {
     }
 block_801422D4:
     ;
-    int cond_v1_eq_v0_6 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int cls_eq_4000 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     { cpu->gpr[4] = 1;
     }  /* 0x801422D8: 0x24040001 */
-    if (cond_v1_eq_v0_6) {
+    if (cls_eq_4000) {
         goto block_80142484;  /* taken */
     } else {
     }
@@ -1818,10 +1818,10 @@ block_801422DC:
 block_801422E4:
     { cpu->gpr[2] = 24576;
     }  /* 0x801422E4: 0x24026000 */
-    int cond_v1_eq_v0_7 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int cls_eq_6000 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     { cpu->gpr[4] = 1;
     }  /* 0x801422EC: 0x24040001 */
-    if (cond_v1_eq_v0_7) {
+    if (cls_eq_6000) {
         goto block_8014256C;  /* taken */
     } else {
     }
@@ -1829,36 +1829,36 @@ block_801422F0:
     goto block_80142B00;
 block_801422F8:
     ;
-    int cond_v1_eq_v0_8 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int cls_eq_B000 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     cpu->gpr[2] = ((int32_t)cpu->gpr[2] < (int32_t)cpu->gpr[3]) ? 1 : 0;  /* 0x801422FC: 0x0043102A */
-    if (cond_v1_eq_v0_8) {
+    if (cls_eq_B000) {
         goto block_8014269C;  /* taken */
     } else {
     }
 block_80142300:
     ;
-    int cond_v0_ne_zero_2 = (cpu->gpr[2] != cpu->gpr[0]);  /* save branch cond before delay slot */
+    int cls_gt_B000 = (cpu->gpr[2] != cpu->gpr[0]);  /* save branch cond before delay slot */
     { cpu->gpr[2] = 0xD000;
     }  /* 0x80142304: 0x3402D000 */
-    if (cond_v0_ne_zero_2) {
+    if (cls_gt_B000) {
         goto block_80142324;  /* taken */
     } else {
     }
 block_80142308:
     { cpu->gpr[2] = 0x9000;
     }  /* 0x80142308: 0x34029000 */
-    int cond_v1_eq_v0_9 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int cls_eq_9000 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     { cpu->gpr[2] = 0xA000;
     }  /* 0x80142310: 0x3402A000 */
-    if (cond_v1_eq_v0_9) {
+    if (cls_eq_9000) {
         goto block_801427FC;  /* taken */
     } else {
     }
 block_80142314:
     ;
-    int cond_v1_eq_v0_10 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int cls_eq_A000 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     cpu->gpr[16] = cpu->gpr[17] & 0x00FF;  /* 0x80142318: 0x323000FF */
-    if (cond_v1_eq_v0_10) {
+    if (cls_eq_A000) {
         goto block_8014263C;  /* taken */
     } else {
     }
@@ -1866,26 +1866,26 @@ block_8014231C:
     goto block_80142B00;
 block_80142324:
     ;
-    int cond_v1_eq_v0_11 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int cls_eq_D000 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     cpu->gpr[2] = ((int32_t)cpu->gpr[2] < (int32_t)cpu->gpr[3]) ? 1 : 0;  /* 0x80142328: 0x0043102A */
-    if (cond_v1_eq_v0_11) {
+    if (cls_eq_D000) {
         goto block_801426F8;  /* taken */
     } else {
     }
 block_8014232C:
     ;
-    int cond_v0_ne_zero_3 = (cpu->gpr[2] != cpu->gpr[0]);  /* save branch cond before delay slot */
+    int cls_gt_D000 = (cpu->gpr[2] != cpu->gpr[0]);  /* save branch cond before delay slot */
     { cpu->gpr[2] = 0xE000;
     }  /* 0x80142330: 0x3402E000 */
-    if (cond_v0_ne_zero_3) {
+    if (cls_gt_D000) {
         goto block_80142348;  /* taken */
     } else {
     }
 block_80142334:
     { cpu->gpr[2] = 0xC000;
     }  /* 0x80142334: 0x3402C000 */
-    int cond_v1_eq_v0_12 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
-    if (cond_v1_eq_v0_12) {
+    int cls_eq_C000 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    if (cls_eq_C000) {
         goto block_801428A0;  /* taken */
     } else {
     }
@@ -1893,9 +1893,9 @@ block_80142340:
     goto block_80142B00;
 block_80142348:
     ;
-    int cond_v1_eq_v0_13 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int cls_eq_E000 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     cpu->gpr[2] = cpu->gpr[19] & 0x00FF;  /* 0x8014234C: 0x326200FF */
-    if (cond_v1_eq_v0_13) {
+    if (cls_eq_E000) {
         goto block_80142734;  /* taken */
     } else {
     }
@@ -1950,8 +1950,8 @@ block_801423A8:
 block_801423B8:
     { cpu->gpr[16] = cpu->gpr[2];  /* move */
     }  /* 0x801423B8: 0x00408021 */
-    int cond_s0_eq_zero = (cpu->gpr[16] == cpu->gpr[0]);  /* save branch cond before delay slot */
-    if (cond_s0_eq_zero) {
+    int spawn_null = (cpu->gpr[16] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    if (spawn_null) {
         goto block_80142B00;
     } else {
     }
@@ -2059,8 +2059,8 @@ block_80142484:
 block_80142494:
     { cpu->gpr[16] = cpu->gpr[2];  /* move */
     }  /* 0x80142494: 0x00408021 */
-    int cond_s0_eq_zero_2 = (cpu->gpr[16] == cpu->gpr[0]);  /* save branch cond before delay slot */
-    if (cond_s0_eq_zero_2) {
+    int spawn_null_2 = (cpu->gpr[16] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    if (spawn_null_2) {
         goto block_80142B00;
     } else {
     }
@@ -2108,8 +2108,8 @@ block_801424DC:
 block_801424F0:
     { cpu->gpr[16] = cpu->gpr[2];  /* move */
     }  /* 0x801424F0: 0x00408021 */
-    int cond_s0_eq_zero_3 = (cpu->gpr[16] == cpu->gpr[0]);  /* save branch cond before delay slot */
-    if (cond_s0_eq_zero_3) {
+    int spawn_null_3 = (cpu->gpr[16] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    if (spawn_null_3) {
         goto block_80142B00;
     } else {
     }
@@ -2181,8 +2181,8 @@ block_8014256C:
     if (br2_bail_pending()) return cpu->gpr[2];
 block_8014257C:
     ;
-    int cond_v0_eq_zero_6 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
-    if (cond_v0_eq_zero_6) {
+    int spawn_null_4 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    if (spawn_null_4) {
         goto block_80142B00;
     } else {
     }
@@ -2246,9 +2246,9 @@ block_8014258C:
     }  /* 0x801425FC: 0x8E420038 */
     { cpu->gpr[2] = br2_ld8(cpu->gpr[2] + 256);
     }  /* 0x80142604: 0x90420100 */
-    int cond_v0_eq_zero_7 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    int obj100_flag_clear_2 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
     cpu->gpr[3] = cpu->gpr[16] & 0x0F00;  /* 0x80142610: 0x32030F00 */
-    if (cond_v0_eq_zero_7) {
+    if (obj100_flag_clear_2) {
         goto block_80142634;  /* taken */
     } else {
     }
@@ -2258,10 +2258,10 @@ block_80142614:
     { cpu->gpr[2] = (int32_t)(int16_t)br2_ld16(cpu->gpr[10]);
     }  /* 0x8014261C: 0x85420000 */
     cpu->gpr[2] = cpu->gpr[2] & 0x8000;  /* 0x80142624: 0x30428000 */
-    int cond_v0_eq_zero_8 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    int rec_b15_clear = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
     { cpu->gpr[2] = 4096;
     }  /* 0x8014262C: 0x24021000 */
-    if (cond_v0_eq_zero_8) {
+    if (rec_b15_clear) {
         goto block_80142634;  /* taken */
     } else {
     }
@@ -2300,8 +2300,8 @@ block_8014263C:
     if (br2_bail_pending()) return cpu->gpr[2];
 block_80142670:
     ;
-    int cond_s0_ne_zero = (cpu->gpr[16] != cpu->gpr[0]);  /* save branch cond before delay slot */
-    if (cond_s0_ne_zero) {
+    int rec4_nonzero = (cpu->gpr[16] != cpu->gpr[0]);  /* save branch cond before delay slot */
+    if (rec4_nonzero) {
         goto block_80142B00;
     } else {
     }
@@ -2309,9 +2309,9 @@ block_80142678:
     { cpu->gpr[2] = br2_ld32(cpu->gpr[18] + 88);
     }  /* 0x80142678: 0x8E420058 */
     cpu->gpr[2] = cpu->gpr[2] & 0x8000;  /* 0x80142680: 0x30428000 */
-    int cond_v0_eq_zero_9 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    int ctrl58_b15_clear = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
     cpu->gpr[2] = 0x801F << 16;  /* 0x801F0000 */
-    if (cond_v0_eq_zero_9) {
+    if (ctrl58_b15_clear) {
         goto block_801427D4;  /* taken */
     } else {
     }
@@ -2448,9 +2448,9 @@ block_801427B0:
     { cpu->gpr[2] = br2_ld32(cpu->gpr[18] + 88);
     }  /* 0x801427B0: 0x8E420058 */
     cpu->gpr[2] = cpu->gpr[2] & 0x8000;  /* 0x801427B8: 0x30428000 */
-    int cond_v0_eq_zero_10 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    int ctrl58_b15_clear_2 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
     cpu->gpr[2] = 0x801F << 16;  /* 0x801F0000 */
-    if (cond_v0_eq_zero_10) {
+    if (ctrl58_b15_clear_2) {
         goto block_801427D4;  /* taken */
     } else {
     }
@@ -2561,9 +2561,9 @@ block_801428A0:
     { cpu->gpr[3] = cpu->gpr[2] + -1;
     }  /* 0x801428A8: 0x2443FFFF */
     cpu->gpr[2] = (cpu->gpr[3] < (uint32_t)9) ? 1 : 0;  /* 0x801428AC: 0x2C620009 */
-    int cond_v0_eq_zero_11 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    int sub3_out_of_range = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
     cpu->gpr[2] = 0x8012 << 16;  /* 0x80120000 */
-    if (cond_v0_eq_zero_11) {
+    if (sub3_out_of_range) {
         goto block_80142B00;
     } else {
     }
@@ -2608,27 +2608,27 @@ block_801428F4:
     cpu->gpr[3] = cpu->gpr[17] & 0x00FF;  /* 0x801428F8: 0x322300FF */
     { cpu->gpr[2] = 254;
     }  /* 0x801428FC: 0x240200FE */
-    int cond_v1_eq_v0_14 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int subop_eq_FE = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     cpu->gpr[2] = ((int32_t)cpu->gpr[3] < 255) ? 1 : 0;  /* 0x80142904: 0x286200FF */
-    if (cond_v1_eq_v0_14) {
+    if (subop_eq_FE) {
         goto block_8014294C;  /* taken */
     } else {
     }
 block_80142908:
     ;
-    int cond_v0_eq_zero_12 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    int subop_eq_FF = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
     { cpu->gpr[2] = 255;
     }  /* 0x8014290C: 0x240200FF */
-    if (cond_v0_eq_zero_12) {
+    if (subop_eq_FF) {
         goto block_80142920;  /* taken */
     } else {
     }
 block_80142910:
     ;
-    int cond_v1_eq_zero = (cpu->gpr[3] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    int subop_eq_0 = (cpu->gpr[3] == cpu->gpr[0]);  /* save branch cond before delay slot */
     { cpu->gpr[2] = cpu->gpr[16] << 16;
     }  /* 0x80142914: 0x00101400 */
-    if (cond_v1_eq_zero) {
+    if (subop_eq_0) {
         goto block_80142930;  /* taken */
     } else {
     }
@@ -2636,10 +2636,10 @@ block_80142918:
     goto block_80142B00;
 block_80142920:
     ;
-    int cond_v1_eq_v0_15 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int subop_eq_1 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     { cpu->gpr[2] = 1;
     }  /* 0x80142924: 0x24020001 */
-    if (cond_v1_eq_v0_15) {
+    if (subop_eq_1) {
         goto block_80142944;  /* taken */
     } else {
     }
@@ -2665,19 +2665,19 @@ block_8014294C:
 block_80142954:
     /* continuation entry (FX variant) */
     cpu->gpr[3] = cpu->gpr[17] & 0x00FF;  /* 0x80142954: 0x322300FF */
-    int cond_v1_eq_zero_2 = (cpu->gpr[3] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    int subop_eq_0_2 = (cpu->gpr[3] == cpu->gpr[0]);  /* save branch cond before delay slot */
     { cpu->gpr[2] = 1;
     }  /* 0x8014295C: 0x24020001 */
-    if (cond_v1_eq_zero_2) {
+    if (subop_eq_0_2) {
         goto block_80142970;  /* taken */
     } else {
     }
 block_80142960:
     ;
-    int cond_v1_eq_v0_16 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
+    int subop_eq_1_2 = (cpu->gpr[3] == cpu->gpr[2]);  /* save branch cond before delay slot */
     { cpu->gpr[4] = cpu->gpr[18];  /* move */
     }  /* 0x80142964: 0x02402021 */
-    if (cond_v1_eq_v0_16) {
+    if (subop_eq_1_2) {
         goto block_801429C4;  /* taken */
     } else {
     }
@@ -2698,8 +2698,8 @@ block_80142970:
     if (br2_bail_pending()) return cpu->gpr[2];
 block_80142988:
     ;
-    int cond_v0_eq_zero_13 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
-    if (cond_v0_eq_zero_13) {
+    int spawn_null_5 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    if (spawn_null_5) {
         goto block_80142B00;
     } else {
     }
@@ -2754,9 +2754,9 @@ block_801429EC:
 block_801429F4:
     /* continuation entry (FX variant) */
     cpu->gpr[2] = cpu->gpr[17] & 0x00FF;  /* 0x801429F4: 0x322200FF */
-    int cond_v0_ne_zero_4 = (cpu->gpr[2] != cpu->gpr[0]);  /* save branch cond before delay slot */
+    int subop_nonzero = (cpu->gpr[2] != cpu->gpr[0]);  /* save branch cond before delay slot */
     cpu->gpr[3] = 0x1F80 << 16;  /* 0x1F800000 */
-    if (cond_v0_ne_zero_4) {
+    if (subop_nonzero) {
         goto block_80142B00;
     } else {
     }
@@ -2797,17 +2797,17 @@ block_80142A44:
     /* continuation entry: tail of decision tree */
     cpu->gpr[17] = cpu->gpr[17] & 0x00FF;  /* 0x80142A44: 0x323100FF */
     cpu->gpr[2] = ((int32_t)cpu->gpr[17] < 2) ? 1 : 0;  /* 0x80142A48: 0x2A220002 */
-    int cond_v0_eq_zero_14 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
-    if (cond_v0_eq_zero_14) {
+    int subop_ge_2 = (cpu->gpr[2] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    if (subop_ge_2) {
         goto block_80142B00;  /* taken */
     } else {
     }
 block_80142A54:
     ;
-    int cond_s1_lt_0 = ((int32_t)cpu->gpr[17] < 0);  /* save branch cond before delay slot */
+    int s1_negative = ((int32_t)cpu->gpr[17] < 0);  /* save branch cond before delay slot */
     { cpu->gpr[4] = 1;
     }  /* 0x80142A58: 0x24040001 */
-    if (cond_s1_lt_0) {
+    if (s1_negative) {
         goto block_80142B00;  /* taken */
     } else {
     }
@@ -2827,10 +2827,10 @@ block_80142A5C:
 block_80142A74:
     { cpu->gpr[16] = cpu->gpr[2];  /* move */
     }  /* 0x80142A74: 0x00408021 */
-    int cond_s0_eq_zero_4 = (cpu->gpr[16] == cpu->gpr[0]);  /* save branch cond before delay slot */
+    int spawn_null_6 = (cpu->gpr[16] == cpu->gpr[0]);  /* save branch cond before delay slot */
     { cpu->gpr[4] = cpu->gpr[16];  /* move */
     }  /* 0x80142A7C: 0x02002021 */
-    if (cond_s0_eq_zero_4) {
+    if (spawn_null_6) {
         goto block_80142B00;  /* taken */
     } else {
     }
@@ -2858,10 +2858,10 @@ block_80142A80:
     if (br2_bail_pending()) return cpu->gpr[2];
 block_80142AAC:
     ;
-    int cond_s1_ne_zero = (cpu->gpr[17] != cpu->gpr[0]);  /* save branch cond before delay slot */
+    int subop_nonzero_2 = (cpu->gpr[17] != cpu->gpr[0]);  /* save branch cond before delay slot */
     { cpu->gpr[4] = cpu->gpr[16];  /* move */
     }  /* 0x80142AB0: 0x02002021 */
-    if (cond_s1_ne_zero) {
+    if (subop_nonzero_2) {
         goto block_80142B00;  /* taken */
     } else {
     }
@@ -2875,9 +2875,9 @@ block_80142ABC:
 block_80142AC4:
     /* tail: v0 = s1 & 0xFF gate -> epilogue or 0x80142AD0 param-pack */
     cpu->gpr[2] = cpu->gpr[17] & 0x00FF;  /* 0x80142AC4: 0x322200FF */
-    int cond_v0_ne_zero_5 = (cpu->gpr[2] != cpu->gpr[0]);  /* save branch cond before delay slot */
+    int subop_nonzero_3 = (cpu->gpr[2] != cpu->gpr[0]);  /* save branch cond before delay slot */
     cpu->gpr[3] = 0x1F80 << 16;  /* 0x1F800000 */
-    if (cond_v0_ne_zero_5) {
+    if (subop_nonzero_3) {
         goto block_80142B00;  /* taken */
     } else {
     }

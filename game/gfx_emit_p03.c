@@ -300,10 +300,10 @@ block_8018D670:
     t0 = cpu->lo;
     psx_muldiv_stall(cpu);
     t1 = t1 - t0;
-    int cond_t1_lt_0 = ((int32_t)t1 < 0);  /* save branch cond before delay slot */
+    int t1_negative = ((int32_t)t1 < 0);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     /* nop */  /* 0x8018D690: 0x00000000 */
-    if (cond_t1_lt_0) {
+    if (t1_negative) {
         psx_check_interrupts_at(cpu, 0x8018D668u);
         cpu->pc = 0x8018D668u; return;  /* CPS taken: split */
     } else {

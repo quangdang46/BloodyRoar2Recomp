@@ -182,10 +182,10 @@ block_8016846C:
     v1 = cpu->read_word(sp + 20);    /* v1 = result index/class */
     /* nop */  /* 0x80168470: 0x00000000 */
     v0 = (v1 < (uint32_t)5) ? 1 : 0;  /* 0x80168474: 0x2C620005 */
-    int cond_v0_eq_zero = (v0 == zero);  /* save branch cond before delay slot */
+    int idx_out_of_range = (v0 == zero);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v0 = v1 << 2;
-    if (cond_v0_eq_zero) {
+    if (idx_out_of_range) {
         psx_check_interrupts_at(cpu, 0x80168494u);
         goto block_80168494;  /* taken: index >=5 -> stability check */
     } else {
@@ -207,10 +207,10 @@ block_80168480:
 block_80168494:
     v0 = cpu->read_word(sp + 20);    /* current index again */
     /* nop */  /* 0x80168498: 0x00000000 */
-    int cond_s0_eq_v0 = (s0 == v0);  /* save branch cond before delay slot */
+    int idx_unchanged = (s0 == v0);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     s0 = v0;                         /* remember this index */
-    if (cond_s0_eq_v0) {
+    if (idx_unchanged) {
         psx_check_interrupts_at(cpu, 0x801684B0u);
         goto block_801684B0;  /* taken: unchanged -> done */
     } else {
@@ -291,10 +291,10 @@ block_801685E8:
 block_801685F8:
     v1 = v0;                         /* v1 = mc_file_cmd result */
     v0 = (v1 < (uint32_t)8) ? 1 : 0;  /* 0x801685FC: 0x2C620008 */
-    int cond_v0_eq_zero = (v0 == zero);  /* save branch cond before delay slot */
+    int idx_out_of_range = (v0 == zero);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v0 = v1 << 2;
-    if (cond_v0_eq_zero) {
+    if (idx_out_of_range) {
         psx_check_interrupts_at(cpu, 0x8016861Cu);
         goto block_8016861C;  /* taken: index >=8 -> stability check */
     } else {
@@ -314,10 +314,10 @@ block_80168608:
     cpu->pc = jr_target; return;  /* CPS: jr v0 — tail-dispatch class handler */
 
 block_8016861C:;
-    int cond_s0_ne_v1 = (s0 != v1);  /* save branch cond before delay slot */
+    int result_changed = (s0 != v1);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     s0 = v1;                         /* remember this result */
-    if (cond_s0_ne_v1) {
+    if (result_changed) {
         psx_check_interrupts_at(cpu, 0x801685E8u);
         goto block_801685E8;  /* taken: changed -> repoll */
     } else {
