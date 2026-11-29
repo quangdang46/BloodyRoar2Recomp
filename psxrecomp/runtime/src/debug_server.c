@@ -4585,6 +4585,74 @@ static void handle_wildfn_ring(int id, const char *json)
     debug_server_send_line(buf);
 }
 
+/* ctxepc ring — f3117 wedge write-side watch. The SwitchThread trampoline
+ * (func_1FC06634) jalr's *(ctx+0)-class epc values; coordinator's disasm
+ * showed a wild 0x801FFxxx epc produces the whole observed signature
+ * (data-as-code trashing all gpr[]). mprotect gwatch starved the host, so
+ * this is a software filter inside debug_server_trace_write_check — the
+ * ONE funnel both generated stores (memory.c) and clean br2_st* stores
+ * (br2_trace_store) pass through.
+ *
+ * Filter: word writes into kernel-data phys<0x10000 (TCB pool 0x8FE0+
+ * 4*0xC0, PCB 0x8FD0, fixed ctxs, kernel tables) whose VALUE lands in the
+ * record-table-interior window phys[0x1FE000,0x1FFF00) — deliberately
+ * EXCLUDING >=0x1FFF00 where legitimate sp saves (0x801FFFxx stack addrs)
+ * live, which is what would flood the ring on every ctx save. Scratchpad
+ * and sub-0x1000 values also count as wild. Raw DB32()= writes bypass all
+ * funnels — accepted residual gap (kernel ctx saves are generated code).
+ * Row: {seq, frame, pc, phys, val, sp, ra}. */
+#define CTXEPC_RING_CAP 256u
+static uint64_t g_ctxepc_seq = 0;
+typedef struct { uint32_t seq, frame, pc, phys, val, sp, ra, pad; } CtxEpcEntry;
+static CtxEpcEntry g_ctxepc_ring[CTXEPC_RING_CAP];
+
+static inline int ctxepc_wild_val(uint32_t val)
+{
+    uint32_t pv = val & 0x1FFFFFFFu;
+    return (pv >= 0x1FE000u && pv < 0x1FFF00u) ||
+           (val >= 0x1F800000u && val < 0x1F800400u) ||
+           pv < 0x1000u;
+}
+
+static inline void ctxepc_note_write(uint32_t phys, uint32_t new_val)
+{
+    extern CPUState *debug_cpu_ptr;
+    if (phys >= 0x10000u) return;
+    if (!ctxepc_wild_val(new_val)) return;
+    CtxEpcEntry *e = &g_ctxepc_ring[g_ctxepc_seq & (CTXEPC_RING_CAP - 1u)];
+    e->seq   = (uint32_t)g_ctxepc_seq;
+    e->frame = (uint32_t)s_frame_count;
+    e->pc    = g_debug_last_store_pc;
+    e->phys  = phys;
+    e->val   = new_val;
+    e->sp    = debug_cpu_ptr ? debug_cpu_ptr->gpr[29] : 0;
+    e->ra    = debug_cpu_ptr ? debug_cpu_ptr->gpr[31] : 0;
+    e->pad   = 0;
+    g_ctxepc_seq++;
+}
+
+static void handle_ctxepc_ring(int id, const char *json)
+{
+    (void)json;
+    char buf[8192];
+    size_t pos = 0;
+    pos += snprintf(buf + pos, sizeof(buf) - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"entries\":[",
+                    id, (unsigned long long)g_ctxepc_seq);
+    for (int s = 0; s < CTXEPC_RING_CAP; s++) {
+        CtxEpcEntry *e = &g_ctxepc_ring[s];
+        if (e->seq == 0 && e->val == 0) continue;
+        pos += snprintf(buf + pos, sizeof(buf) - pos,
+                        "%s{\"seq\":%u,\"frame\":%u,\"pc\":\"0x%08X\","
+                        "\"phys\":\"0x%05X\",\"val\":\"0x%08X\","
+                        "\"sp\":\"0x%08X\",\"ra\":\"0x%08X\"}",
+                        pos > 0 && buf[pos-1] != '[' ? "," : "",
+                        e->seq, e->frame, e->pc, e->phys, e->val, e->sp, e->ra);
+    }
+    pos += snprintf(buf + pos, sizeof(buf) - pos, "]}\n");
+    debug_server_send_line(buf);
+}
+
 /* Selective BIOS-window context ring mirror (layout must match
  * interrupts.c PcCtxEntry field-for-field). op: 1=block-leader check,
  * 2=IRQ delivery entry, 3=IRQ exit decision. Window: 0xBFC06000-0xBFC08000. */
@@ -10588,6 +10656,7 @@ void debug_server_trace_write_check(uint32_t phys, uint32_t old_val,
     return;
 #endif
     if (s_fmv_quiet) return;
+    if (width == 4) ctxepc_note_write(phys, new_val);
     if (is_card_critical_addr(phys)) card_trace_record(phys, old_val, new_val, width);
     fp_record_write(phys, new_val, g_debug_last_store_pc);
     {
@@ -15484,6 +15553,7 @@ static const CmdEntry s_commands[] = {
     { "kctx_escape_ring",  handle_kctx_escape_ring },
     { "badctx_ring",       handle_badctx_ring },
     { "wildfn_ring",       handle_wildfn_ring },
+    { "ctxepc_ring",       handle_ctxepc_ring },
     { "sreg_trace_dump",   handle_sreg_trace_dump },
     { "sreg_trace_find",   handle_sreg_trace_find },
     { "sreg_trace_stats",  handle_sreg_trace_stats },
