@@ -16810,10 +16810,16 @@ int32_t heap_serialize(uint32_t blk,uint32_t cur,uint32_t dst,
   {
     decomp_trace_record(22,blk,cur,dst,0); }  /* tag22 hser_in */
 
-#define B7C0_EMIT(N_) do {                                    \
-    scr[emit_n*4u+0u] = tag;   scr[emit_n*4u+1u] = param;             \
-    scr[emit_n*4u+2u] = cur;    scr[emit_n*4u+3u] = (uint32_t)(N_);   \
-    emit_n++; } while (0)
+#define HSER_SCR_CAP 32u   /* scr[] holds 32 x 16B records; guest stages 16 */
+#define HSER_EMIT(G0,G1,G2,G3) do {                              \
+    if (emit_n < HSER_SCR_CAP) {                                \
+      scr[emit_n*4u+0u] = (G0); scr[emit_n*4u+1u] = (G1);        \
+      scr[emit_n*4u+2u] = (G2); scr[emit_n*4u+3u] = (G3);        \
+      emit_n++;                                                 \
+    } else {                                                    \
+      decomp_trace_record(40u, blk, emit_n, tag, 0u);           \
+    } } while (0)
+#define B7C0_EMIT(N_) HSER_EMIT(tag, param, cur, (uint32_t)(N_))
 #define B7C0_CALL5(F_)  cur = (F_)(cur, src,                    \
                      MB32(ctx + 8u), MB32(ctx + 0xcu), param)
 #define B7C0_CALL7(F_)  cur = (F_)(cur, src,                    \
@@ -16958,17 +16964,10 @@ int32_t heap_serialize(uint32_t blk,uint32_t cur,uint32_t dst,
          * ctx+8, ctx+0xc, ctx+0x10, ctx+0x14); 6 args */
         uint32_t w0 = MB32(rp + 0x08u);
         uint32_t w1 = MB32(rp + 0x14u);
-        if (w0 != 0) {
-          scr[emit_n*4u+0u] = tag; scr[emit_n*4u+1u] = w0;
-          scr[emit_n*4u+2u] = cur; scr[emit_n*4u+3u] = 0x80187d14u;
-          emit_n++;
-        }
-        if (w1 != 0) {
-          scr[emit_n*4u+0u] = tag; scr[emit_n*4u+1u] = w1;
-          scr[emit_n*4u+2u] = cur + MB32(rp + 0x08u) * 16u;
-          scr[emit_n*4u+3u] = 0x80187dccu;
-          emit_n++;
-        }
+        if (w0 != 0)
+          HSER_EMIT(tag, w0, cur, 0x80187d14u);
+        if (w1 != 0)
+          HSER_EMIT(tag, w1, cur + MB32(rp + 0x08u) * 16u, 0x80187dccu);
         {
           decomp_trace_record(27,ctx,MB32(ctx+0x14u),0,MB32(rp+0x18u));
           decomp_trace_record(28,rp,cur,0,MB32(ctx+0x10u));
