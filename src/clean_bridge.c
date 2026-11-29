@@ -19,6 +19,37 @@
 #include "interrupts.h"
 #include "psx_cycles.h"
 
+/* wildfn ring — f3117 wedge probe. The wedged f3117 signature (interp
+ * execution inside the 0x801FFxxx CD record table with whole-gpr[] trash)
+ * is consistent with a clean-port jalr-through-record-fn-ptr landing on a
+ * DATA pointer: dev_cmd_seq computes arg=*(rec+0xC)+idx*240 (record
+ * stride), cd_cmd_state_rx/commit then call_guest(*(rec+20/24)) — if arg
+ * or the fn-ptr slot is wrong, the "code" target is a table field.
+ * Log every call_* entry whose fn lands in a data window BEFORE dispatch:
+ *   phys = fn & 0x1FFFFFFF (covers kseg0/kseg1 aliases of RAM)
+ *   wild = phys < 0x10000 (kernel data/TCB pool/vectors) |
+ *          0x1FE000 <= phys < 0x200000 (top-of-RAM: stacks + CD tables) |
+ *          0x1F800000 <= fn < 0x1F800400 (scratchpad)
+ * Entry: [seq, fn, ra, pc, a0, a1, a2, a3]. ra is the synthetic jalr link
+ * (e.g. 0x801a1c34) — it names the exact call site. Ring storage lives in
+ * runtime/src/traps.c (br2_wildfn_note) so non-BR2 runtime targets that
+ * compile debug_server.c but not this file still link. */
+extern void br2_wildfn_note(uint32_t fn, uint32_t ra, uint32_t pc,
+                            uint32_t a0, uint32_t a1,
+                            uint32_t a2, uint32_t a3);
+
+static void wildfn_check(CPUState *cpu, uint32_t fn,
+                         uint32_t a0, uint32_t a1,
+                         uint32_t a2, uint32_t a3)
+{
+    uint32_t phys = fn & 0x1FFFFFFFu;
+    int wild = (phys < 0x10000u) ||
+               (phys >= 0x1FE000u && phys < 0x200000u) ||
+               (fn >= 0x1F800000u && fn < 0x1F800400u);
+    if (!wild) return;
+    br2_wildfn_note(fn, cpu->gpr[31], cpu->pc, a0, a1, a2, a3);
+}
+
 extern uint8_t *memory_get_ram_ptr(void);
 extern uint8_t *memory_get_scratchpad_ptr(void);
 extern uint8_t  psx_read_byte(uint32_t addr);
@@ -496,6 +527,7 @@ uint32_t call_guest(uint32_t fn, uint32_t a, uint32_t b)
     CPUState *cpu = g_clean_cpu;
     uint32_t a0, a1, ra, pc, v0;
     if (!cpu || fn == 0) return 0;
+    wildfn_check(cpu, fn, a, b, 0, 0);
     a0 = cpu->gpr[4]; a1 = cpu->gpr[5];
     ra = cpu->gpr[31]; pc = cpu->pc; v0 = cpu->gpr[2];
     cpu->gpr[4] = a;
@@ -551,6 +583,7 @@ uint32_t call_guest4(uint32_t fn, uint32_t a0, uint32_t a1,
     CPUState *cpu = g_clean_cpu;
     uint32_t r0, r1, r2, r3, r8, ra, pc, v0;
     if (!cpu || fn == 0) return 0;
+    wildfn_check(cpu, fn, a0, a1, a2, a3);
     if (g_psx_call_bail) {
         g_br2_bail_drops++;
         g_br2_bail_last_fn = fn;
@@ -624,6 +657,7 @@ uint32_t br2_call_generated(uint32_t fn, uint32_t a0, uint32_t a1,
     CPUState *cpu = g_clean_cpu;
     uint32_t ra, pc, sp, s0, s1, s2, s3;
     if (!cpu || fn == 0) return 0;
+    wildfn_check(cpu, fn, a0, a1, a2, a3);
     /* Bail-unwind in flight (g_psx_call_bail): a prior generated frame detected
      * wild flow and is unwinding host frames toward the outermost dispatch. Do
      * NOT start a fresh guest call here — it would inherit the stale bail and
@@ -681,6 +715,7 @@ uint32_t br2_call_clean(uint32_t fn, uint32_t a0, uint32_t a1,
     CPUState *cpu = g_clean_cpu;
     uint32_t ra, pc, sp, s0, s1, s2, s3;
     if (!cpu || fn == 0) return 0;
+    wildfn_check(cpu, fn, a0, a1, a2, a3);
     if (g_psx_call_bail) {
         g_br2_bail_drops++;
         g_br2_bail_last_fn = fn;
