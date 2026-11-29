@@ -2563,7 +2563,13 @@ int dirty_ram_dispatch(CPUState* cpu, uint32_t addr, uint32_t stop_addr) {
      * full context the first time; count every occurrence. */
     if (r == 1 && cpu->pc == 0u) {
         extern uint32_t g_async_rfe_resume_pc, g_dirty_safe_resume_pc;
+        extern void psx_wild_tcb_snapshot(CPUState* cpu, uint32_t addr, uint32_t site);
         g_pczero_count++;
+        /* devin-azc: snapshot the guest TCB image behind this wild resume —
+         * the guest RFE (phys ~0x29CC) consumed save+128 as k0 without any
+         * host check, so the just-used {resume_pc,gpr[]} pair is still in
+         * the TCB save area. */
+        psx_wild_tcb_snapshot(cpu, addr, 2u);
         /* Always refresh the live fault context — the latched block below only
          * fires once, but the exception storm is ongoing so the freshest EPC/
          * Cause/BadVAddr is what names the faulting instruction. */

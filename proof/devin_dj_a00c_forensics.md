@@ -62,3 +62,37 @@ Status: wedge FIXED on master by retiring a00c's clean_cps.map rows
   /tmp/spring_19996.json, /tmp/spring_survive_win.json.
 - Prior proofs: devin_dg_f3117_analysis.md, devin_di_costmul_probe.md,
   devin_dj_cpst_risk_audit.md, devin_f3117_wedge_bisect.md (p17).
+
+## UPDATE — fault chain nailed (instrumented wedged run, agent/devin-di @HEAD)
+
+Post-mortem on pcctx/wedgectx-instrumented build (p17's runtime rings copied
+in) + freeze dump `psx_freeze_dump_psx-runtime_1795921694_0.json`:
+
+- `cpu.epc = 0x8019A648` — IRQ taken INSIDE clean CPS body `cd.c` bA648
+  (vsync-wait frame re-poll block of the same CD wait family as a00c).
+- Fault insn: `0xBFC06694: lw $ra, 52($s0)` inside `OpenBIOS_func_1FC06634`
+  = kernel LoadContext(ctx): s0 = a0 = ctx pointer = **0x20000001**.
+- Only 3 call sites: func_1FC0648C `jal` ×2 with a0=s0 where s0 is
+  `lui s5,1; addiu s0,s5,-31400` = **0x8548 fixed** (cannot yield
+  0x20000001 unless gpr[16] clobbered after BFC06530 or a continuation
+  resume landed at BFC0656C/5C0 with foreign s0); func_1FC06C54 `j` with
+  a0=v1 = saved entry arg (callers pass fixed 0x8DA8) — v1 is caller-saved
+  and two `psx_syscall`s run between `or v1,a0` and `or a0,v1`, so a
+  syscall-side v1 clobber is a live suspect.
+- Saved-frame dump at 0x801FFF80 shows consecutive s0/s1/s2 =
+  0x20000001/0x801FEB28/0x801BCD18 matching the FATAL register print.
+- wedgectx/badctxring/tctxring/pc0exc/rfe29cc/irqanom rings all seq=0 —
+  p17's filters did not cover this path; needs widening for
+  func_1FC06C54/func_1FC0648C entries.
+
+## Refined mechanism hypothesis
+
+IRQ inside clean CPS body → kernel exception/ctx-switch path →
+LoadContext(ctx) receives 0x20000001 instead of 0x8548/0x8DA8. Since both
+BIOS callers pass fixed pointers, corruption is either (a) gpr[16]/gpr[3]
+clobbered inside the BIOS functions by a nested dispatch that doesn't
+preserve caller-saved regs the guest expects preserved, or (b) a
+continuation/resume_pc landing mid-function with the interrupted code's
+foreign s0/v1. Next probe: log a0/gpr3/gpr16 at func_1FC06C54 entry and
+func_1FC0648C BFC06530/5C0/574 in the ~100 frames before f3117,
+wedged vs surviving.
