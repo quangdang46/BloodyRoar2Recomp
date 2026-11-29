@@ -746,44 +746,6 @@ static void swctx_sp_watch(CPUState* cpu, uint32_t resume_pc)
     s_prev_sp = sp;
 }
 
-/* Wild-sp transition watch (f3117): coordinator's :20707 showed
- * gpr[29]=0x20 already live at IRQ entry — the poison was written inside a
- * compiled block before the next interrupt check. psx_check_interrupts_at
- * runs at every block boundary, so a valid->wild (op4) or wild->valid (op5)
- * transition here brackets the corrupting block: gpr10b carries the PREVIOUS
- * boundary's resume_pc = entry pc of the block that ran between the two
- * checks. sp<0x1000 is unambiguous (kernel sp=0x8548-class, stacks 0x8/0x1F).
- * op4 fires once per corruption episode; op5 catches a silent repair. */
-static void swctx_sp_watch(CPUState* cpu, uint32_t resume_pc)
-{
-    static uint32_t s_prev_pc = 0;
-    static uint32_t s_prev_sp = 0;
-    uint32_t sp = cpu->gpr[29];
-    int wild = (sp != 0u && sp < 0x1000u);
-    int prev_wild = (s_prev_sp != 0u && s_prev_sp < 0x1000u);
-    if (wild != prev_wild) {
-        extern uint64_t s_frame_count;
-        extern int      g_psx_dispatch_depth;
-        PcCtxEntry* e = &g_swctx_ring[g_swctx_seq & (SWCTX_RING_CAP - 1u)];
-        e->seq    = g_swctx_seq;
-        e->cycle  = psx_get_cycle_count();
-        e->frame  = (uint32_t)s_frame_count;
-        e->op     = wild ? 4u : 5u;
-        e->pc     = resume_pc;
-        e->gpr10  = cpu->gpr[10];
-        e->gpr10b = s_prev_pc;              /* block entry that ran the write */
-        e->gpr4   = cpu->gpr[4];
-        e->gpr16  = cpu->gpr[16];
-        e->gpr31  = cpu->gpr[31];
-        e->aux    = sp;
-        e->tcb    = cpu->gpr[8];
-        e->in_exc = (uint32_t)in_exception;
-        e->depth  = (uint32_t)g_psx_dispatch_depth;
-        g_swctx_seq++;
-    }
-    s_prev_pc = resume_pc;
-    s_prev_sp = sp;
-}
 /* Guest-cycle deadline: IRQ delivery is blocked while psx_get_cycle_count() is
  * below this. 0 = no cooldown active. Counted in guest cycles (not calls) so both
  * backends make the identical delivery decision — see the cooldown constants. */
