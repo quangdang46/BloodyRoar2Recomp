@@ -81,3 +81,39 @@ the deeper emitter/dispatch fix. Re-verify before re-enabling rows.
 - macOS artifact: `release-macos/BloodyRoar2Recomp-vdev-macos-arm64.zip`
   + staged `.app` (ad-hoc signed, self-contained, OpenBIOS bundled,
   all release gates passed).
+
+## Addendum — dispatch/wrapper-level analysis (post-retirement forensics)
+
+Verified cpst_8019a00c body structure (game/cd_irq_probe.c:3791):
+- 8 CPS blocks; prologue `sp -= 40`, saves s0-s3 @sp+16..28, ra @sp+32;
+  s0=a0, s1=a1, s2=a2, s3=a3 (args live in s-regs for the whole call).
+- Jal chain: A3F0 -> 8018E300 crit_enter -> A378 -> 8018E310 crit_exit
+  -> 80199FE0 bios_table_tramp -> A194 cd_subchan_table_install
+  -> A320 bios_tramp_b015; epilogue reloads s0-s3/ra from stack, sp+=40, jr ra.
+- s0 is NEVER dereferenced inside a00c — the AdEL addr=0x20000035
+  (s0+0x34, s0=0x20000001) fires in a DIFFERENT context. s0=0x20000001
+  in the interrupted ctx means some callee left gpr[16] dirty, or the
+  ctx save itself was shifted.
+
+Wrapper facts (src/clean_table.c:10808 clean_try_dispatch):
+- `_framed = (!_cps && _clean_frame_en && e->frame)`; _clean_frame_en
+  defaults OFF (PSX_CLEAN_FRAME=1 opt-in; comment: enabling livelocks
+  CD path — ports calibrated frame-less).
+- cd_subchan_table_install row = {38, frame=24, flag=0} → runs with
+  sp 24 HIGHER than HW throughout body + nested bios_svc/BIOS calls.
+- CPS entries own gpr[29] end-to-end; non-CPS save/restore sp around fn.
+- On non-CPS return: cpu->pc forced = gpr[31] unconditionally.
+- psx_check_interrupts_dispatch_entry(cpu, addr) runs BEFORE every
+  dispatch (CPS + non-CPS) — IRQ can fire at every continuation row.
+
+psx_slice_block is parked OFF (g_psx_precise_slice=0 default) → no-op.
+
+Open question narrowed to: which callee in the a00c chain leaves
+gpr[16]=0x20000001 (or shifts ctx save). Candidates audited:
+- bios_svc/bios_svc6/br2_bios_tramp (src/clean_bridge.c:311,759-830):
+  save ra/pc/sp only; do NOT save s0-s7 — relies on BIOS code
+  preserving them (same as generated path). gpr[8..10] overwritten
+  with table/svc — caller-saved, OK.
+- cd_subchan_table_install (game/cd.c:2582): host-local s0, no gpr[16]
+  writes; calls FUN_8018e300/FUN_8018e310 + bios_tramp_c003/c002.
+- cpu_critical_enter/exit (game/cd.c:2547/2554): TBD — next audit.
