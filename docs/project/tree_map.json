@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-11-28T22:54:21+00:00",
+  "generated_at": "2026-11-29T01:57:46+00:00",
   "coverage": {
-    "done": 3006,
-    "todo": 22,
-    "total": 3028,
-    "percent": 99.27,
+    "done": 3032,
+    "todo": 0,
+    "total": 3032,
+    "percent": 100.0,
     "cps_rows_remaining": 776
   },
   "inventory": {
     "game_files": 62,
-    "game_functions": 2316,
+    "game_functions": 2320,
     "renames_entries": 1882,
     "fnmap_entries": 1905,
-    "clean_table_wrappers": 2596,
+    "clean_table_wrappers": 2618,
     "generated_dispatch": {
       "br2eu_func_unique": 3876,
       "alias_body_unique": 0,
@@ -5490,46 +5490,6 @@
       ]
     },
     {
-      "file": "gfx_emit_p07.c",
-      "loc": 105,
-      "functions": 9,
-      "done": 0,
-      "todo": 9,
-      "clean_cps_rows": 0,
-      "transliteration_file": false,
-      "top_cps_symbols": []
-    },
-    {
-      "file": "gfx_emit_p01.c",
-      "loc": 214,
-      "functions": 9,
-      "done": 4,
-      "todo": 5,
-      "clean_cps_rows": 0,
-      "transliteration_file": false,
-      "top_cps_symbols": []
-    },
-    {
-      "file": "gfx_gpu_d01.c",
-      "loc": 35,
-      "functions": 4,
-      "done": 0,
-      "todo": 4,
-      "clean_cps_rows": 0,
-      "transliteration_file": false,
-      "top_cps_symbols": []
-    },
-    {
-      "file": "w2_e06.c",
-      "loc": 64,
-      "functions": 4,
-      "done": 0,
-      "todo": 4,
-      "clean_cps_rows": 0,
-      "transliteration_file": true,
-      "top_cps_symbols": []
-    },
-    {
       "file": "game.c",
       "loc": 3084,
       "functions": 87,
@@ -5704,6 +5664,16 @@
       "top_cps_symbols": []
     },
     {
+      "file": "gfx_emit_p01.c",
+      "loc": 308,
+      "functions": 10,
+      "done": 10,
+      "todo": 0,
+      "clean_cps_rows": 0,
+      "transliteration_file": false,
+      "top_cps_symbols": []
+    },
+    {
       "file": "gfx_emit_p02.c",
       "loc": 116,
       "functions": 9,
@@ -5754,6 +5724,16 @@
       "top_cps_symbols": []
     },
     {
+      "file": "gfx_emit_p07.c",
+      "loc": 261,
+      "functions": 10,
+      "done": 10,
+      "todo": 0,
+      "clean_cps_rows": 0,
+      "transliteration_file": false,
+      "top_cps_symbols": []
+    },
+    {
       "file": "gfx_emit_p08.c",
       "loc": 106,
       "functions": 9,
@@ -5768,6 +5748,16 @@
       "loc": 346,
       "functions": 6,
       "done": 6,
+      "todo": 0,
+      "clean_cps_rows": 0,
+      "transliteration_file": false,
+      "top_cps_symbols": []
+    },
+    {
+      "file": "gfx_gpu_d01.c",
+      "loc": 133,
+      "functions": 5,
+      "done": 5,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -6051,6 +6041,16 @@
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
+      "top_cps_symbols": []
+    },
+    {
+      "file": "w2_e06.c",
+      "loc": 121,
+      "functions": 5,
+      "done": 5,
+      "todo": 0,
+      "clean_cps_rows": 0,
+      "transliteration_file": true,
       "top_cps_symbols": []
     },
     {

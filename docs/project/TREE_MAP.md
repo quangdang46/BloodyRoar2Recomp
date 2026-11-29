@@ -1,6 +1,6 @@
 # Full source / function tree map — br2-recomp
 
-Generated: 2026-11-28T22:54:21+00:00 by `tools/tree_map.py`.
+Generated: 2026-11-29T01:57:46+00:00 by `tools/tree_map.py`.
 
 This is the coverage map for the clean-room reconstruction. `game/*.c` is the deliverable clean source; `generated/` is the read-only recompiler oracle/fallback; `src/clean_table.c` is the regenerated guest-address dispatch table.
 
@@ -8,15 +8,15 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 
 | Metric | Value |
 |---|---|
-| Clean-port units done | 3006 |
-| Clean-port units todo | 22 |
-| Coverage | 99.27% |
+| Clean-port units done | 3032 |
+| Clean-port units todo | 0 |
+| Coverage | 100.0% |
 | Load-bearing clean_cps.map rows | 776 |
 | game/*.c files | 62 |
-| game/*.c functions | 2316 |
+| game/*.c functions | 2320 |
 | renames.map entries | 1882 |
 | fnmap.c entries | 1905 |
-| clean_table wrappers | 2596 |
+| clean_table wrappers | 2618 |
 | generated br2eu_func_* unique | 3876 |
 | generated alias bodies unique | 0 |
 | generated dispatch case labels | 0 |
@@ -53,10 +53,6 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | cd.c | 11699 | 325 | 479 | 0 | 164 | cd_job_exec 50; cd_job_poll 43; cd_intc_dispatch 20; cd_chan_slot_set 20 |
 | cd_irq_probe.c | 5003 | 23 | 131 | 0 | 126 | cpst_8018cfdc 25; cpst_801a0c68 17; cpst_801a1a40 8; cpst_8019a00c 8 |
 | cd_cps_tail.c | 719 | 15 | 22 | 0 | 22 | cpst_80199bc8 3; cpst_80199cf0 3; cpst_80199c0c 2; cpst_80199c78 2 |
-| gfx_emit_p07.c | 105 | 9 | 0 | 9 | 0 |  |
-| gfx_emit_p01.c | 214 | 9 | 4 | 5 | 0 |  |
-| gfx_gpu_d01.c | 35 | 4 | 0 | 4 | 0 |  |
-| w2_e06.c | 64 | 4 | 0 | 4 | 0 |  |
 | game.c | 3084 | 87 | 87 | 0 | 2 | cd_file_read_seq_b 1; cd_chan_attr_issue 1 |
 | display_modes.c | 124 | 10 | 10 | 0 | 1 | ptr_table_80122170 1 |
 | action.c | 1041 | 25 | 25 | 0 | 0 |  |
@@ -73,13 +69,16 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | fx_record_update.c | 434 | 2 | 2 | 0 | 0 |  |
 | gfx.c | 12445 | 292 | 292 | 0 | 0 |  |
 | gfx_emit_p00.c | 877 | 13 | 13 | 0 | 0 |  |
+| gfx_emit_p01.c | 308 | 10 | 10 | 0 | 0 |  |
 | gfx_emit_p02.c | 116 | 9 | 9 | 0 | 0 |  |
 | gfx_emit_p03.c | 361 | 10 | 10 | 0 | 0 |  |
 | gfx_emit_p04.c | 163 | 12 | 12 | 0 | 0 |  |
 | gfx_emit_p05.c | 1455 | 11 | 11 | 0 | 0 |  |
 | gfx_emit_p06.c | 242 | 10 | 10 | 0 | 0 |  |
+| gfx_emit_p07.c | 261 | 10 | 10 | 0 | 0 |  |
 | gfx_emit_p08.c | 106 | 9 | 9 | 0 | 0 |  |
 | gfx_emit_p09.c | 346 | 6 | 6 | 0 | 0 |  |
+| gfx_gpu_d01.c | 133 | 5 | 5 | 0 | 0 |  |
 | gfx_gpu_d02.c | 376 | 4 | 4 | 0 | 0 |  |
 | gfx_gpu_d03.c | 395 | 4 | 4 | 0 | 0 |  |
 | gfx_gpu_d06.c | 463 | 4 | 4 | 0 | 0 |  |
@@ -108,6 +107,7 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | scriptop_wait_chk.c | 2077 | 11 | 11 | 0 | 0 |  |
 | task_packet_transform.c | 675 | 7 | 7 | 0 | 0 |  |
 | vm.c | 1888 | 60 | 60 | 0 | 0 |  |
+| w2_e06.c | 121 | 5 | 5 | 0 | 0 |  |
 | w4_e02.c | 127 | 3 | 3 | 0 | 0 |  |
 | w5_e00.c | 341 | 5 | 5 | 0 | 0 |  |
 | w5_e01.c | 491 | 4 | 4 | 0 | 0 |  |
