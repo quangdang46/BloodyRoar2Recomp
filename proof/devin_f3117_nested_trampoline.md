@@ -97,3 +97,23 @@ ZERO writes all run; ctxepc silent). Two live options:
    Trace func_1FC06C54's caller chain or the scheduler's ctx handoff —
    likely a TCB field read that yielded a small offset. pcctx_wild/kctx
    rings around f3117 may name the dispatch site.
+
+## :20735 update — op12 NULL result refines the model
+- New swctx op=12 (interp transferred-branch watch on targets in
+  [0x1FC06634,0x1FC066B0)) fired ZERO times at the f3117 wedge.
+- Main ring tail confirms: no op1/op11/op12 anywhere in the last 512
+  events; only op2@0xBFC06694 (suspicious-s0 epilogue) recurring from
+  f3115 — the bad-s0 signature predates the fatal wild resume by >1 frame.
+- fn_entry (PSX_FN_FILTER=0x1FC06600:0x1FC06700) still shows exactly ONE
+  f3117 entry: func=0x1FC06634 {a0=0x28, ra=0xBFC06694, s0=0x20000001}.
+- Conclusion: the outer activation is NOT a dirty_ram_interp tail-transfer
+  into the trampoline. Remaining candidates: (a) compiled goto-threading
+  (j 0xBFC06634 inside func_1FC06C54 emitted as intra-flow — skips
+  fn_entry + all swctx checks), or (b) the kernel module running as a
+  COMPILED OVERLAY (overlay_loader path — dispatches record fn_entry but
+  not psx_check_interrupts_at). Note func_1FC06C54 (0x1FC06C54) was OUTSIDE
+  the fn filter window [0x1FC06600,0x1FC06700) — its f3117 entries, if any,
+  were never recorded. Next run should widen filter to 0x1FC06000:0x1FC07000.
+- The resumed ctx supplied a0=0x28 — consistent with a thread ctx saved
+  while pc=0xBFC06634 (trampoline entry) and a0 already 0x28, i.e. a
+  saved-mid-trampoline context whose a0 slot is stale/wrong.

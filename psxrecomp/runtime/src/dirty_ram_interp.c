@@ -3407,6 +3407,20 @@ static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_
                 cpu->pc = target;  /* surfaced; trampoline re-dispatches flat */
             }
 #endif
+#ifndef PSX_NO_DEBUG_TOOLS
+            /* devin-di op=12: interp->trampoline transfer watch — an
+             * interpreted control transfer landing inside
+             * func_1FC06634/SaveContext means the OUTER ctx-switch
+             * activation ran dirty-side (invisible to fn_entry and to
+             * compiled-boundary swctx ops). Logs a0/ra/s0 at the handoff. */
+            {
+                uint32_t tp = target & 0x1FFFFFFFu;
+                if (tp >= 0x1FC06634u && tp < 0x1FC066B0u) {
+                    extern void swctx_log_tramp_entry(CPUState*, uint32_t);
+                    swctx_log_tramp_entry(cpu, target);
+                }
+            }
+#endif
             uint32_t target_phys = target & 0x1FFFFFFFu;
             if (allow_local_dirty_flow && target != 0 &&
                 target != stop_addr &&

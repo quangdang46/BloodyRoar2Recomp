@@ -699,6 +699,41 @@ void swctx_log_tbl(CPUState* cpu, uint32_t pc)
     g_swctx_seq++;
 }
 
+/* devin-di op=12: interp->trampoline transfer watch. The f3117 bad
+ * func_1FC06634 activation produced NO op1/op11/fn_entry-pair — p17's
+ * static read is that the OUTER activation ran interpreted (dirty kernel
+ * page) and handed a0=0x28 into the compiled trampoline. This hook is
+ * called from dirty_ram_interp's transferred branch when an interpreted
+ * control transfer lands in [0x1FC06634,0x1FC066B0): catches the outer
+ * activation's a0/ra/s0 directly, ungated. Always hot-mirrored (rare). */
+void swctx_log_tramp_entry(CPUState* cpu, uint32_t target)
+{
+    extern uint64_t s_frame_count;
+    extern int      g_psx_dispatch_depth;
+    PcCtxEntry* e = &g_swctx_ring[g_swctx_seq & (SWCTX_RING_CAP - 1u)];
+    e->seq    = g_swctx_seq;
+    e->cycle  = psx_get_cycle_count();
+    e->frame  = (uint32_t)s_frame_count;
+    e->op     = 12u;
+    e->pc     = target;
+    e->gpr10  = cpu->gpr[10];
+    e->gpr10b = 0;
+    e->gpr4   = cpu->gpr[4];
+    e->gpr16  = cpu->gpr[16];
+    e->gpr31  = cpu->gpr[31];
+    e->aux    = cpu->gpr[29];
+    e->tcb    = cpu->gpr[8];
+    e->in_exc = (uint32_t)in_exception;
+    e->depth  = (uint32_t)g_psx_dispatch_depth;
+    g_swctx_seq++;
+    {
+        PcCtxEntry *src = &g_swctx_ring[(g_swctx_seq - 1u) & (SWCTX_RING_CAP - 1u)];
+        PcCtxEntry *h = &g_swctx_hot[g_swctx_hot_seq & (SWCTX_HOT_CAP - 1u)];
+        *h = *src;
+        h->seq = g_swctx_hot_seq++;
+    }
+}
+
 static void swctx_check(CPUState* cpu, uint32_t resume_pc)
 {
     uint32_t p = resume_pc & 0x1FFFFFFFu;
