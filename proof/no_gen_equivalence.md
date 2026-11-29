@@ -43,12 +43,24 @@ clean port; the entire interpreter volume is BIOS/kernel low-RAM
 `gen_fallback_full` was already 0 on every audited path — the generated
 C was dead code on all exercised routes in BOTH builds.
 
+## Extended surfaces (unlock-all + memcard, :4621)
+
+- `br2.enhancement.unlock-all` enabled via `build-nogen/mods/state.toml`
+  (local bundled manifest patched to a `game_id="*"` target — our disc
+  rip's sha256 differs from the shipped manifest's). Verified live:
+  `0x801C124C/1242/1228/1254` all read `0xFFFF`.
+- `--memcard-dir /tmp/br2-memcard` active for card-present paths.
+- Full versus round completed on no-gen (fight ~7k frames, round end,
+  return to char-select): `text_insns` remained **0**.
+
 ## Residual unexercised surfaces (text_insns tripwire)
 
 memcard save/load dialogs (`mc_slot_action` case-4 needs real card
 flags), endings/results variants, boss stages, versus battle-types != 4,
-2-player versus. Peer lanes :4612 (sustain) / :4613 (auto-relaunch) run
-the instrumented binary; any `text_insns>0` localizes via `text_pages`.
+2-player versus, unlocked bonus content (Gado/Shen Long movesets, custom
+options pages, movies/pictures gallery). Peer lanes :4612 (sustain) /
+:4613 (auto-relaunch) run the instrumented binary; any `text_insns>0`
+localizes via `text_pages`.
 
 ## Launch note
 
