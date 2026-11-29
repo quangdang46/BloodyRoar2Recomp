@@ -1627,6 +1627,25 @@ static int read_sector_at(int min, int sec, int sect) {
             memcpy(user_data, raw_data + RAW_USER_DATA_OFFSET, SECTOR_SIZE);
         } else if (!iso_read_sector(iso_handle, lba, user_data, SECTOR_SIZE)) {
             memset(user_data, 0, sizeof(user_data));
+            if (lba >= 0 && (uint32_t)lba >= iso_sector_count(iso_handle)) {
+                /* Faithful read error (DuckStation DoSectorRead ->
+                 * WaitForReadToComplete fail -> StopReadingWithError): an
+                 * LBA at/past the last image segment cannot be read — the
+                 * drive reports an error and stops, it does NOT fabricate
+                 * zero sectors. Zero-fill + INT1 let guests stream forever
+                 * past disc end (BR2 :20744 ran ~12K sectors past the last
+                 * segment while the consumer waited for a terminator that
+                 * could never arrive). */
+                trace_cdrom('E', 0, (uint32_t)lba, 0);
+                response_clear();
+                response_push(stat_reg | CDSTAT_ERROR);
+                response_push(0x80); /* ERROR_REASON_NOT_READY */
+                set_irq(CDIRQ_ERROR);
+                fire_cdrom_irq();
+                stop_read_stream();
+                stat_reg &= (uint8_t)~(CDSTAT_READ | CDSTAT_PLAY | CDSTAT_SEEK);
+                return 0;
+            }
         }
         if (subq_replacements_active) update_last_valid_subq((uint32_t)lba);
     } else {
@@ -1637,8 +1656,12 @@ static int read_sector_at(int min, int sec, int sect) {
     delivery.xa_audio_delivered =
         (uint8_t)maybe_deliver_xa_audio(raw_data, lba, &delivery);
     delivery.data_delivered = 1;
-    if (delivery.xa_audio_delivered ||
-        ((mode_reg & 0x08u) && xa_is_audio_realtime(&delivery))) {
+    /* DuckStation ProcessDataSector: audio+realtime XA sectors are withheld
+     * from the CPU whenever xa_enable (mode bit6) is set — the channel
+     * filter (bit3) gates ONLY the SPU audio path inside
+     * ProcessXAADPCMSector, never host delivery. Gating the withhold on
+     * bit3 let filter-off realtime-XA sectors leak into the data ring. */
+    if ((mode_reg & 0x40u) && xa_is_audio_realtime(&delivery)) {
         delivery.data_delivered = 0;
         delivery.skip_reason = CDROM_SKIP_XA_AUDIO_REALTIME;
     }

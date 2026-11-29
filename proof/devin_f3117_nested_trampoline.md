@@ -243,3 +243,229 @@ callback-iter runs CD handlers → exception/thread ctx machinery picks a
 thread ctx whose epc=0xBFC06634 (saved mid-trampoline, kernel-legit) but
 whose volatile a0-a3 are stale (a0=0x28) → nested trampoline re-entry →
 *(0x28)=0x801FF3E0 wild resume → ADEL.
+
+## Session 2 update — excursion fully captured (run :20742, swctx_ring)
+
+### Trampoline func_1FC06634 semantics (disasm-verified, generated/OpenBIOS_full.c)
+Saves {s0→+56, ra→+52, sp→+40, fp→+44, gp→+48}; optional regfile clear
+(t0=*(ctx+28) count, t1=*(ctx+24) ptr, writes 0 to t1..t1+4*count);
+if t3=*(ctx+32)!=0: t2=*(ctx+0)=epc, sp=t3+*(ctx+36), fp=sp;
+gp=*(ctx+4); a0=a1; a1=a2; jalr ra,t2 (ra=0xBFC06694). Epilogue
+0xBFC06694 restores ONLY {ra,sp,fp,gp,s0} then jr ra — NOT a full
+thread switch; a0-a3/s1-s7 pass through. So inner a0=outer a1 (arg
+shift), NOT a ctx field.
+
+### swctx_ring f3117 capture (seq 797399-797406)
+- Every ODD frame f3111/3113/3115: op2@0xBFC06694 epilogue-resume with
+  residual a0=0x28 + paired a0=0x801FC6D0/0x1F8001F0/0x0 — ROUTINE,
+  survives. ~38 epilogue hits/frame total (op2 needs suspicious s0;
+  s0=0x20000001 present since ~f1720 = likely legit kernel value).
+- f3117 fatal: op7@pc=0x801FF3E0 (interp executing CD-table-as-code,
+  depth=2, tcb=0x801FF3E0) x3 same cycle → op6@0x801FF404 sp=0x74 →
+  op2@0xBFC06694 sp=0x20 → op3/op4 halt. t2=*(ctx+0)=0x801FF3E0 was
+  loaded ⇒ t3=*(ctx+32)!=0 at that instant (phys 0x48=0 post-wedge —
+  later zeroed or timing-dependent).
+- fn_entry is BLIND to the excursion: zero game/BIOS func entries
+  f3027-3117 under filter [0x100000,0x200000) — IRQ/cont dispatch and
+  intra-OpenBIOS gotos bypass fn_entry entirely.
+- get_registers at wedge: ra=0xBFC06694 a0=0x28 t0=0x801FF3E0
+  sp=fp=0x801FFFF0 pc=0x00000000 cop0_epc=0x8019A648 — matches
+  jalr-into-data model.
+
+### RAM forensics (:20741 post-wedge, full 2MB dump /tmp/r41.json)
+- ZERO words ==0xBFC06634 anywhere in RAM — poisoned ctx+0 consumed or
+  never resided in dumped RAM.
+- phys 0x28=0x801FF3E0 (the wild "epc"), 0x40=0, 0x44=0x60621E80,
+  0x48-0x4F=0 — pseudo-ctx fields for a0=0x28 all read ~0 post-wedge.
+- phys 0x8FE8 = exception-format ctx captured at wedge: regs match
+  fn_entry tail exactly (a0=0xB83,a1=0x8000,a2=0x801E17BC,a3=0x16,
+  s0=0x20000001,s1=0x801FEB28,s2=0x801BCD18,s3=8). TCB ctx-slot region.
+- CD cursors post-wedge: BE7C0(head)=2, BE7D0=0, BE7D4(tail)=1,
+  BE7D8=0xFFFFFFFF — consistent with cd_cmd_queue_service having run
+  correctly (head=BE7D0+processed). NOT wild.
+- gwatch phys 0x8000-0x9FFF: ZERO writes after frame 16 — either ctx
+  saves bypass that path or KUSEG/KSEG aliasing hid them.
+
+### Module IRQ handler map (capstone on RAM phys 0x2000-0x3FFF)
+- 0x27C0-0x2828: SaveContext part1 + jal 0x279C + jalr 0x3554
+  (func_0x3554 = SIO/duplex status check, ends jr k0 ctx-restore).
+- 0x285C-0x28F0: SaveContext part2 — full regfile → k0 ctx
+  (+0x10 a0..+0x1C a3, +0x20..+0x64 t0-t9, +0x40..+0x5C s0-s7,
+  +0x6C k1, +0x70 gp, +0x74 sp, +0x78 fp, +0x7C ra, +0x80..+0x90 cp0/hi/lo).
+- 0x28F4: sp=*(0x4B84) kernel saved-sp; s3=*(0x100) bucket table.
+- 0x2910-0x296C: callback iter — 4 buckets, node+8=handler jalr,
+  node+4=second cb if v0.
+- 0x2970-0x29C8: restore-A — a0=*(0x4BF8) current ctx; ra=ctx[0],
+  gp=ctx[0x2C], sp=ctx[4], fp=ctx[8], s0-s7=ctx[0xC..0x28]; jr ra.
+- 0x29CC-0x2A78: restore-B — full regfile from ctx (+4..+0x7C),
+  mtlo/hi, mtc0, jr k0=ctx[0x80] (epc).
+
+### OpenBIOS func_1FC06634 call sites (generated/OpenBIOS_full.c)
+- jal @0xBFC06574 and @0xBFC065C0 (inside func_1FC063E4-family):
+  a0=s0(dynamic ctx), a1=1 — scheduler thread-switch.
+- j @0xBFC06C74 (func_1FC06C54): fixed a0=0x8D98,a1=1,a2=0.
+- Fallback fallthrough @92927.
+None pass a1=0x28 — the fatal activation's a1=0x28 came from arg
+shift of an UNKNOWN caller or a ctx whose epc chained here.
+
+### Working hypothesis (f3117)
+A thread ctx legitimately saved mid-trampoline (epc=0xBFC06634,
+kernel-nested switch) gets re-selected; trampoline re-enters with
+a0=caller-a1. Normally t3=*(a0+32)==0 → t2 stale → harmless epilogue
+return (the routine odd-frame a0=0x28 hits). At f3117 the pseudo-ctx
+fields at phys 0x40-0x4C transiently held t3!=0 → t2=*(0x28)=
+0x801FF3E0 loaded → jalr into CD-table data → interp executes
+data-as-code → sp collapse → halt. Trigger = a WRITE to phys
+0x40-0x4C (or the ctx ptr itself) in the frames before f3117.
+
+## Session 3 update — survivor run + phys-0x28 block proven boot-static (:20744)
+
+### Survivor run :20744 (PID 35006) — blew past f3117, still running
+Launched with gwatch page0 + CD cursors + wtrace phys 0x20-0x80 + TCB
+region. Reached f28000+ (frame counter still climbing at last check).
+The wedge is STOCHASTIC/timing-dependent, not deterministic per-build:
+same binary wedged :20739/:20741/:20742 at exactly f3117 but :20744
+survived the same excursion window.
+
+### wtrace_all phys 0x20-0x80 on :20744 (armed ~f0, 236766 writes)
+- ONLY phys 0x44 written in the whole range — every frame, pc=0x28F0
+  ra=0x293C (module SaveContext tail `sw a0,0x88(k0)` store).
+- phys 0x28+0 = 0x801FF3E0 NEVER written post-arm => the low-mem struct
+  is BOOT-STATIC kernel data (written before wtrace armed, or via
+  DB32/DMA path invisible to wtrace_all). p17's live dump confirms:
+  +0=0x801FF3E0 (CD-rec-table ptr), +4=0xB, +0xC=0x1F800028,
+  +0x20=0x801E6260, +0x24=1 — a persistent kernel struct, present on
+  BOTH survivor and wedged runs.
+- Trampoline ctx+0x50..0x78 stores did NOT appear => either the
+  odd-frame excursions are far rarer on the survivor (swctx ring held
+  only 3 entries: op1@f170, op4+op5@f3118) or interp-side stores bypass
+  wtrace_all. Open instrumentation question.
+
+### gwatch 0x9000-0x97FF on :20744
+ALL hits at frame 102 (boot thread creation, store_pc 0xBFC207B4-
+0xBFC20858 = module code writing ctx saves with epc=0xBFC0574C-class
+values). ZERO post-boot writes => per-IRQ ctx saves do NOT target the
+0x9000 TCB-pool range; the active IRQ ctx lives at phys 0x8FE8 (0x18
+below the originally armed window — now covered by gwatch 0x8FC0+0x140).
+
+### TCB0 post-mortem — all 3 wedged runs BYTE-IDENTICAL (phys 0x8FD0-0x90CF)
+TCBH@0x8FD0 -> TCB0@0x8FE0 (single active TCB; TCB1-3 unused).
+Exception ctx at 0x8FE8 holds the interrupted context at the fatal IRQ:
+  a0=0xB83 a1=0x8000 a2=0x801E17BC a3=0x16
+  +0x38=0x8019A5D8  <- vsync_wait_n ENTRY (code, not task ptr)
+  ra/epc slots: 0x8019A648 (vsync_wait_n poll-loop head),
+                0x8019A53C (cd_timer_read sign-bit check, cd.c:523)
+  s0=0x20000001 s1=0x801FEB28 s2=0x801BCD18 s3=8
+  sp=0x801FFF60 fp=0x801FFFF0
+=> The interrupted thread was in the game's NORMAL vblank/frame-pacing
+   wait (vsync_wait_n polls frame counter @0x801BDDE0). Identical across
+   :20739/:20741/:20742 = deterministic wedge at same scheduler state.
+   Survivor TCB0 (sampled live f28000) shows unrelated mid-IRQ state.
+
+### CD queue state does NOT discriminate
+Survivor :20744 live: BE7C0 head=2 > BE7D4 tail=1, BE7D8=0xFFFFFFFF —
+byte-identical shape to wedged post-service state. p17's
+cd_cmd_queue_drain wild-write theory NOT supported by cursor state;
+cursors are legit post-service values on both outcomes.
+
+### Revised model (session 3)
+- phys-0x28 block = legit boot-static kernel struct; *(0x28)=0x801FF3E0
+  is a stable field (likely "current CD record" ptr — the struct sits
+  adjacent to CD queue globals 0x6540/0x4BF8).
+- func_1FC06634 invoked with a0=0x28 is ROUTINE (odd-frame epilogue
+  returns survive); the trampoline treats it as ctx and jalr's into
+  *(0x28)=CD-record data — usually a survivable NOP-sled decode.
+- Fatal requires the excursion to actually reach the wild jalr with
+  t3=*(0x28+32)=phys 0x48 !=0 at that instant AND unlucky decode —
+  OR a nested/second excursion (depth=2 seen on :20742).
+- Since survivor ran f3118 excursion (op4+op5) and survived with sp
+  restored, the kill condition is transient, not a persistent field.
+- Open: WHO legitimately calls func_1FC06634 with a0=0x28 — likely the
+  scheduler ctx-lookup returning this kernel struct for a specific
+  thread state; and whether phys 0x40-0x4C transiently flip during CD
+  DMA (wtrace showed NO writes to 0x40-0x4C post-arm on survivor —
+  consistent with "fatal needs a rare transient").
+
+## Session 3b — :20744 survived f3117 then SOFT-LOCKED (~f3118+)
+
+### Post-wedge state (:20744, frames 35000-60000)
+- GPU frozen: gp0_writes static at 39428 from ~f3118 onward;
+  last_world3d_frame=3118; display disabled=1; only vsync advancing.
+- CPU parked at kernel idle: pc=cop0_epc=0xBFC05E08 (exception-stub
+  region), i_stat=0, i_mask=0xD — ALL threads asleep.
+- CD deferred coroutine ARMED but never resumed: cd_ctx_save frame
+  @0x801BCD50 holds ra=0x8019A87C (cd_chan_full_init mid-body,
+  cd.c:6601-6614 contract), registered via B0/0x19 -> mem[0x4C18]=
+  {0x330C,0x2B5C,0x23,0x23}.
+- Resume path needed: CD IRQ -> module ExceptionHandler -> IntRP iter
+  -> cd_intc_dispatch(0x8019a8ec) -> cd_ctx_restore(0x8019adcc).
+
+### CD device state during lock (cdrom_trace_dump, 1.4M entries)
+- reading=1, read_cmd=0x1B (ReadS), read_delay counts down ~222k
+  cycles then RE-ARMS each frame; sector_pos pinned at 0;
+  sector_avail=1, resp_read=1; stat=0x22; irq_enable=0x07;
+  irq_flag=0x00; pending_cmd=0x09 (Pause, pending=0 = stale).
+- Game polls 0x1F801800/803 ~70x/frame — actively driving CD, but
+  sector_pos never advances and no command-complete INT2 observed.
+- INTC timeout counter @0x801BDDB0 = 0 (mask drains or never sets).
+
+### Interpretation
+Two-wall model: wall-1 = f3117 stochastic ADEL wedge (nested
+trampoline excursion, depth=2). wall-2 = post-survival CD deferred-
+coroutine starvation — the armed cd_chan_full_init never gets its
+INT2/resume, game logic deadlocks with only vsync+idle running.
+Both consistent with IRQ-timing divergence vs real HW (per-block-edge
+checkpoints widen every race window). The CD/IRQ CPS frontier
+(768 clean_cps.map rows, ~all 0x8018-0x801A band) is the same code
+region as both walls — likely ONE root: IRQ delivery/resume timing
+in the CD interrupt path.
+
+## Session 4 — :20744 soft-lock post-mortem (f3118+)
+
+Survivor :20744 passed f3117 AND f3118, then parked: CPU at kernel idle
+pc=0xBFC05E08, irqctx_ring repeating `istat=0x4 cdrom_active=0 i_mask=0xD
+take_pc=BFC05E08` — INT2 (CD) latched as pending (istat bit2 set = reason
+visible) but never delivered to a handler; all threads asleep.
+
+Key corrections vs earlier read:
+- NOT a CD IRQ drop in the device/INTC path: sector LBAs advance ~3/frame
+  steadily (0x3249F@f61542 -> 0x37FE2@f69290 -> 0x3931C@f70923); INT1 fires
+  per sector; CD bit2 present in irqctx ring constantly. The CD stream is
+  HEALTHY and the game consumes each sector.
+- The wedge is consumer-side: game never finishes whatever it's streaming
+  (mode_reg=0xCA = CD-XA; GPU last_world3d_frame frozen at 3118, display off
+  => FMV/streamed-audio handoff).
+- SPU smoking gun: spu_status cd_on=1, cd_push_frames=70560 (cumulative
+  pushes into ring), cd_frames=0 rendered, cd_underflow_frames=20,583,745 —
+  the CD-audio ring is empty while cd_on, underflow counted on every audio
+  render since early in the run. XA decode path may not be feeding
+  spu_cd_audio_push for this stream's coding type, OR the game is waiting on
+  an XA data-ready/buffer-level event that never arrives -> all threads
+  asleep forever. NEXT: verify xa_coding of streamed sectors vs the decode
+  branch in cdrom.c (~line 1537-1606, 2053), and whether game-side waits on
+  XA channel ready flags.
+
+## Session 4b — :20744 soft-lock ROOT CAUSE + faithful fixes (cdrom.c)
+
+p17 sector-history forensics + DuckStation cdrom.cpp (master) comparison:
+
+1. EOF ZERO-FILL BUG (fixed): reads with lba >= iso_sector_count (past last
+   image segment) fell through to memset(user_data,0) + data_delivered=1 +
+   INT1 — the drive fabricated zero sectors forever. :20744 streamed ~12K
+   sectors past the last segment while the game waited for a terminator.
+   DuckStation: WaitForReadToComplete fail -> StopReadingWithError ->
+   async response (stat|ERROR, 0x80 NOT_READY) + INT5 + drive state clear.
+   FIX: read_sector_at now detects lba>=iso_sector_count on total read
+   failure, pushes (stat_reg|CDSTAT_ERROR, 0x80), set_irq(CDIRQ_ERROR),
+   stop_read_stream(), clears READ/PLAY/SEEK (keeps MOTOR), returns 0.
+   Trace kind 'E' marks the event. Inter-track gaps (< sector_count) keep
+   legacy zero-fill.
+
+2. XA WITHHOLD GATE (fixed): audio+realtime XA sectors were withheld from
+   the CPU only when mode bit3 (xa_filter) set. DuckStation withholds
+   whenever mode bit6 (xa_enable) && mode2 && realtime && audio — filter
+   gates only the SPU path. FIX: condition now (mode_reg & 0x40).
+   (For BR2 mode=0xCA both bits set — no behavior change this title, but
+   faithful for filter-off titles.)
+
+Verification: build clean (JP+US), run :20750 launched on patched binary.

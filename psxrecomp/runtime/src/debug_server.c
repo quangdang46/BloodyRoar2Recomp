@@ -2448,6 +2448,9 @@ typedef struct {
     uint32_t last_t0;
     uint32_t last_fp;
     uint32_t last_v0;
+    uint32_t last_a0;
+    uint32_t last_ra;
+    uint32_t last_sp;
     uint32_t last_mode;
     uint32_t last_depth;
     uint32_t last_ot_base;
@@ -2462,6 +2465,9 @@ typedef struct {
     uint32_t t0;
     uint32_t fp;
     uint32_t v0;
+    uint32_t a0;
+    uint32_t ra;
+    uint32_t sp;
     uint32_t mode;
     uint32_t depth;
     uint32_t ot_base;
@@ -2642,6 +2648,9 @@ static inline void pc_probe_observe(uint32_t block_leader_phys)
             uint32_t t0 = cpu->gpr[8];
             uint32_t fp = cpu->gpr[30];
             uint32_t v0 = cpu->gpr[2];
+            uint32_t a0 = cpu->gpr[4];
+            uint32_t ra = cpu->gpr[31];
+            uint32_t sp = cpu->gpr[29];
             uint32_t a1 = cpu->gpr[5];
             uint32_t a2 = cpu->gpr[6];
             uint32_t t7 = cpu->gpr[15];
@@ -2806,6 +2815,9 @@ static inline void pc_probe_observe(uint32_t block_leader_phys)
             s->last_t0 = t0;
             s->last_fp = fp;
             s->last_v0 = v0;
+            s->last_a0 = a0;
+            s->last_ra = ra;
+            s->last_sp = sp;
             s->last_mode = mode;
             s->last_depth = depth;
             s->last_ot_base = ot_base;
@@ -2821,6 +2833,9 @@ static inline void pc_probe_observe(uint32_t block_leader_phys)
                 sm->t0 = t0;
                 sm->fp = fp;
                 sm->v0 = v0;
+                sm->a0 = a0;
+                sm->ra = ra;
+                sm->sp = sp;
                 sm->mode = mode;
                 sm->depth = depth;
                 sm->ot_base = ot_base;
@@ -4641,7 +4656,7 @@ static void handle_wildfn_ring(int id, const char *json)
  * the ring on :20721.) Raw DB32()= writes bypass all funnels — accepted
  * residual gap (kernel ctx saves are generated code).
  * Row: {seq, frame, pc, phys, val, sp, ra}. */
-#define CTXEPC_RING_CAP 2048u
+#define CTXEPC_RING_CAP 65536u
 static uint64_t g_ctxepc_seq = 0;
 typedef struct { uint32_t seq, frame, pc, phys, val, sp, ra, pad; } CtxEpcEntry;
 static CtxEpcEntry g_ctxepc_ring[CTXEPC_RING_CAP];
@@ -11119,12 +11134,14 @@ static void handle_pc_probe_dump(int id, const char *json)
         snprintf(buf, sizeof(buf),
                  "%s{\"pc\":\"0x%08X\",\"count\":%llu,\"t0_zero\":%u,\"t0_nonzero\":%u,"
                  "\"last_t0\":\"0x%08X\",\"last_fp\":\"0x%08X\",\"last_v0\":\"0x%08X\","
+                 "\"last_a0\":\"0x%08X\",\"last_ra\":\"0x%08X\",\"last_sp\":\"0x%08X\","
                  "\"last_mode\":\"0x%08X\",\"last_depth\":\"0x%08X\","
                  "\"last_ot_base\":\"0x%08X\",\"last_ot_index\":\"0x%08X\","
                  "\"last_frame\":%u}",
                  (i == 0) ? "" : ",",
                  s->pc, (unsigned long long)s->count, s->t0_zero, s->t0_nonzero,
                  s->last_t0, s->last_fp, s->last_v0,
+                 s->last_a0, s->last_ra, s->last_sp,
                  s->last_mode, s->last_depth, s->last_ot_base, s->last_ot_index,
                  s->last_frame);
         send_line(buf);
@@ -11134,10 +11151,12 @@ static void handle_pc_probe_dump(int id, const char *json)
         const PcProbeSample *sm = &s_pc_probe_samples[i];
         snprintf(buf, sizeof(buf),
                  "%s{\"pc\":\"0x%08X\",\"frame\":%u,\"t0\":\"0x%08X\","
-                 "\"fp\":\"0x%08X\",\"v0\":\"0x%08X\",\"mode\":\"0x%08X\","
+                 "\"fp\":\"0x%08X\",\"v0\":\"0x%08X\",\"a0\":\"0x%08X\","
+                 "\"ra\":\"0x%08X\",\"sp\":\"0x%08X\",\"mode\":\"0x%08X\","
                  "\"depth\":\"0x%08X\",\"ot_base\":\"0x%08X\",\"ot_index\":\"0x%08X\"}",
                  (i == 0) ? "" : ",",
                  sm->pc, sm->frame, sm->t0, sm->fp, sm->v0,
+                 sm->a0, sm->ra, sm->sp,
                  sm->mode, sm->depth, sm->ot_base, sm->ot_index);
         send_line(buf);
     }
