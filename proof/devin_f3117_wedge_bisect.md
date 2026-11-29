@@ -156,3 +156,41 @@ Root cause narrowed to ctx-SELECTION, not write-side poison:
 Probes landed (master): wildfn_ring cc6463fa, ctxepc_ring
 cc8e7c89+631edb0e+3b6c22a1, swctx hot[] 19e70332+8abf6710+cb6d0f21.
 Coordinator branch: op7/op8/op9/op11/op12, PSX_FN_FILTER runs.
+
+## Kernel data map (live RAM, :20744 survivor f23000+)
+
+- phys 0x00-0x1FF = kernel globals: dword_100@0x100=0x8DE0 (IntRP
+  queues), dword_108@0x108=0x8FD0 (TCBH, 1 entry), dword_110@0x110=
+  0x8FE0 (TCB table, 4x192B -> 0x8FE0-0x92E0), dword_124@0x120=0x8E08
+  (EvCB). TCB1-3 unused; only TCB0 active (game runs single kernel
+  thread; game threads are user-space).
+- phys 0x28 block = boot-static kernel struct (wtrace_all: only
+  phys 0x44 written per-frame by module SaveContext tail pc=0x28F0
+  ra=0x293C; +0=0x801FF3E0 NEVER written post-arm => static since
+  boot, legit kernel data NOT poison). +0=0x801FF3E0 (CD-rec ptr),
+  +4=0xB, +0xC=0x1F800028, +0x20=0x801E6260.
+- phys 0x400+ = ExceptionStub copies (0xBFC05E6C).
+- phys 0x6538/6540/6544 = module queue sentinel/head/tail
+  (head=0x92E0, tail=0x801FF658 live).
+- phys 0x4BF8 = 0x801BCD50 (current-ctx ptr, Restore@0x8000296C src).
+- phys 0x4B84 = IRQ sp-save slot (module lw sp,0x4b84(sp) entry).
+
+## Wedged-vs-survivor diffs (:20739/:20742 vs :20744)
+
+- phys 0x40-0x4C: survivor {01000000,1,801E6260,1} vs wedged zeros —
+  likely POST-FAULT zeroing, not causal.
+- TCB0 reg-save @0x8FE0: wedged holds excursion-adjacent values
+  (+0x20=0x801E17BC=a2, +0x24=0x16=a3, +0x28=0x8019A5D8=swctx-tcb)
+  but NOT the fatal regs (no 0xBFC06694/0x28) — it's the last
+  HANDLED exception (CD IRQ/VBLANK), not the fatal AdEL.
+- jalr target 0x801FF3E0 bytes IDENTICAL all instances (zero
+  NOP-sled + ptrs 801d05b0/801d0238/801d020c/801d051c/801d05f8).
+
+## Revised model
+
+ctx=0x28 excursion is ROUTINE but frequency varies by run: survivor
+fired ONCE (f3118, recovered via func_1FC06C54 return 0xBFC07140);
+wedged runs fired EVERY ODD FRAME (thread yield-looping). Fatal =
+unlucky pass: either depth=2 nested excursion or transient record
+bytes mid-CD-DMA. Upstream suspect: whatever makes a thread yield
+every odd frame + CD command possibly never completing.
