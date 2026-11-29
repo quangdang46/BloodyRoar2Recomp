@@ -176,3 +176,20 @@ in beq delay slot, bounded irqcheck spin, cd_jal for timeout jals).
 - cpst_8019a00c body audited: faithful 150-line CPS transliteration,
   gpr macros direct, 7 callee targets {0x8019A3F0, 0x8018E300,
   0x8018E310, 0x8019A378, 0x80199FE0, 0x8019A194, 0x8019A320}.
+
+## Round 7 — swctx_ring capture on a00c+master-HEAD build (:20705)
+
+Build = master 70314aad (swctx_ring) + a00c rows re-enabled, wedged f3117
+identical. swctx_ring (op=2 = IRQ-check site at resume_pc=BFC06694 with
+suspicious s0): 784k records, ring window frames 3031-3117 — EVERY record
+has s0=0x20000001. The counter-s0 at the LoadContext epilogue approach is
+STEADY STATE for 86+ frames pre-death, not a one-time poison.
+
+Per-frame pattern is a periodic triple of SwitchThread epilogue approaches
+(3 threads cycling). At f3117 the third approach (the 0x801FC6D0/0x801968CC
+thread class) shows aux=gpr[29]=0x00000020 — WILD sp — vs steady
+0x801FFF90/0x801FFFB0 all prior frames, with tcb=0x801FF3E0. The fatal
+resume delivered a live sp=0x20 (size/index-class value, not an address),
+then s0=counter -> 'lw ra,52(s0)' AdEL 0x20000035. New leading question:
+which ctx-restore path put 0x20 into gpr[29] — wrong save-slot index, or a
+stack slot overwritten between save and restore.
