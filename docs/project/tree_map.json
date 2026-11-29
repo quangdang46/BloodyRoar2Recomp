@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-11-29T09:40:32+00:00",
+  "generated_at": "2026-11-29T10:55:52+00:00",
   "coverage": {
-    "done": 3054,
+    "done": 3169,
     "todo": 0,
-    "total": 3054,
+    "total": 3169,
     "percent": 100.0,
-    "cps_rows_remaining": 768
+    "cps_rows_remaining": 905
   },
   "inventory": {
     "game_files": 62,
     "game_functions": 2349,
     "renames_entries": 1882,
     "fnmap_entries": 1905,
-    "clean_table_wrappers": 2610,
+    "clean_table_wrappers": 2746,
     "generated_dispatch": {
       "br2eu_func_unique": 3876,
       "alias_body_unique": 0,
@@ -20,20 +20,27 @@
     }
   },
   "remaining_cps_rows": {
-    "total": 768,
+    "total": 905,
     "by_band": {
       "0x8012xxxx": 1,
       "0x8015xxxx": 2,
       "0x8018xxxx": 32,
-      "0x8019xxxx": 637,
-      "0x801Axxxx": 96
+      "0x8019xxxx": 751,
+      "0x801Axxxx": 119
     },
     "by_file": {
       "recon_8019.c": 461,
       "cd.c": 164,
-      "cd_irq_probe.c": 118,
+      "cd_irq_probe.c": 126,
+      "gfx_gpu_d06.c": 32,
+      "gfx_gpu_d02.c": 30,
+      "w5_e01.c": 30,
+      "gfx_gpu_d03.c": 29,
       "cd_cps_tail.c": 22,
+      "w4_e02.c": 3,
+      "gfx_gpu_d07.c": 3,
       "game.c": 2,
+      "w5_e00.c": 2,
       "display_modes.c": 1
     },
     "bands": {
@@ -87,12 +94,19 @@
         ]
       },
       "0x8019xxxx": {
-        "rows": 637,
+        "rows": 751,
         "files": {
           "recon_8019.c": 403,
           "cd.c": 164,
-          "cd_irq_probe.c": 48,
-          "cd_cps_tail.c": 22
+          "cd_irq_probe.c": 56,
+          "gfx_gpu_d06.c": 32,
+          "gfx_gpu_d02.c": 30,
+          "gfx_gpu_d03.c": 29,
+          "cd_cps_tail.c": 22,
+          "w5_e01.c": 7,
+          "w4_e02.c": 3,
+          "gfx_gpu_d07.c": 3,
+          "w5_e00.c": 2
         },
         "top_symbols": [
           {
@@ -146,22 +160,23 @@
             "file": "recon_8019.c"
           },
           {
+            "symbol": "gpu_image_transfer_dma",
+            "rows": 28,
+            "file": "gfx_gpu_d06.c"
+          },
+          {
             "symbol": "cd_read_setup_cps",
             "rows": 25,
             "file": "recon_8019.c"
-          },
-          {
-            "symbol": "cd_intc_dispatch",
-            "rows": 20,
-            "file": "cd.c"
           }
         ]
       },
       "0x801Axxxx": {
-        "rows": 96,
+        "rows": 119,
         "files": {
           "recon_8019.c": 58,
-          "cd_irq_probe.c": 38
+          "cd_irq_probe.c": 38,
+          "w5_e01.c": 23
         },
         "top_symbols": [
           {
@@ -180,6 +195,11 @@
             "file": "cd_irq_probe.c"
           },
           {
+            "symbol": "cd_hw_chan_release_all",
+            "rows": 12,
+            "file": "w5_e01.c"
+          },
+          {
             "symbol": "cpst_801a1a40",
             "rows": 8,
             "file": "cd_irq_probe.c"
@@ -190,9 +210,19 @@
             "file": "cd_irq_probe.c"
           },
           {
+            "symbol": "cd_cmd_rec_arm_extent",
+            "rows": 7,
+            "file": "w5_e01.c"
+          },
+          {
             "symbol": "cpst_801a0be0",
             "rows": 5,
             "file": "cd_irq_probe.c"
+          },
+          {
+            "symbol": "cd_cmd_rec_arm_op",
+            "rows": 4,
+            "file": "w5_e01.c"
           },
           {
             "symbol": "scene_prim_tag_dispatch",
@@ -286,6 +316,13 @@
         "band": "0x8019xxxx"
       },
       {
+        "symbol": "gpu_image_transfer_dma",
+        "rows": 28,
+        "file": "gfx_gpu_d06.c",
+        "span": "0x80192B80-0x80192DE0",
+        "band": "0x8019xxxx"
+      },
+      {
         "symbol": "cd_read_setup_cps",
         "rows": 25,
         "file": "recon_8019.c",
@@ -305,6 +342,13 @@
         "file": "recon_8019.c",
         "span": "0x801A0660-0x801A0780",
         "band": "0x801Axxxx"
+      },
+      {
+        "symbol": "gpu_callback_state_flags",
+        "rows": 22,
+        "file": "gfx_gpu_d02.c",
+        "span": "0x80191AA4-0x80191B6C",
+        "band": "0x8019xxxx"
       },
       {
         "symbol": "cd_chan_slot_set",
@@ -342,10 +386,38 @@
         "band": "0x8019xxxx"
       },
       {
+        "symbol": "cd_hw_chan_release_all",
+        "rows": 12,
+        "file": "w5_e01.c",
+        "span": "0x801A0DDC-0x801A0E80",
+        "band": "0x801Axxxx"
+      },
+      {
         "symbol": "cd_dma_chan_reset",
         "rows": 11,
         "file": "cd.c",
         "span": "0x8019B7E0-0x8019B88C",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "draw_env_timing_status_store",
+        "rows": 11,
+        "file": "gfx_gpu_d03.c",
+        "span": "0x80191C08-0x80191C78",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "draw_env_timing_span_clamp",
+        "rows": 10,
+        "file": "gfx_gpu_d03.c",
+        "span": "0x80191D0C-0x80191D78",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "cpst_8019a00c",
+        "rows": 8,
+        "file": "cd_irq_probe.c",
+        "span": "0x8019A00C-0x8019A074",
         "band": "0x8019xxxx"
       },
       {
@@ -360,6 +432,13 @@
         "rows": 8,
         "file": "cd_irq_probe.c",
         "span": "0x801A36F0-0x801A382C",
+        "band": "0x801Axxxx"
+      },
+      {
+        "symbol": "cd_cmd_rec_arm_extent",
+        "rows": 7,
+        "file": "w5_e01.c",
+        "span": "0x801A2808-0x801A28C8",
         "band": "0x801Axxxx"
       },
       {
@@ -384,6 +463,13 @@
         "band": "0x8019xxxx"
       },
       {
+        "symbol": "gpu_state_patch_submit_3w",
+        "rows": 7,
+        "file": "w5_e01.c",
+        "span": "0x8019E600-0x8019E65C",
+        "band": "0x8019xxxx"
+      },
+      {
         "symbol": "cpst_8019a378",
         "rows": 6,
         "file": "cd_irq_probe.c",
@@ -405,6 +491,13 @@
         "band": "0x8019xxxx"
       },
       {
+        "symbol": "draw_env_timing_interpolate",
+        "rows": 6,
+        "file": "gfx_gpu_d03.c",
+        "span": "0x80191C88-0x80191D08",
+        "band": "0x8019xxxx"
+      },
+      {
         "symbol": "cpst_8019e39c",
         "rows": 5,
         "file": "cd_irq_probe.c",
@@ -417,6 +510,27 @@
         "file": "cd_irq_probe.c",
         "span": "0x801A0BE0-0x801A0C58",
         "band": "0x801Axxxx"
+      },
+      {
+        "symbol": "gpu_callback_descriptor_match",
+        "rows": 5,
+        "file": "gfx_gpu_d02.c",
+        "span": "0x80191B90-0x80191BF8",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "cd_cmd_rec_arm_op",
+        "rows": 4,
+        "file": "w5_e01.c",
+        "span": "0x801A2EC8-0x801A2F44",
+        "band": "0x801Axxxx"
+      },
+      {
+        "symbol": "gpu_command_words_send",
+        "rows": 4,
+        "file": "gfx_gpu_d06.c",
+        "span": "0x80192E38-0x80192E70",
+        "band": "0x8019xxxx"
       },
       {
         "symbol": "cpst_80199bc8",
@@ -475,6 +589,27 @@
         "band": "0x8019xxxx"
       },
       {
+        "symbol": "draw_env_timing_axis_limit",
+        "rows": 2,
+        "file": "gfx_gpu_d03.c",
+        "span": "0x80191D80-0x80191D8C",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "gpu_callback_dispatch",
+        "rows": 2,
+        "file": "gfx_gpu_d02.c",
+        "span": "0x80191B80-0x80191B88",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "vec3_s32_h_normalize_store_tail",
+        "rows": 2,
+        "file": "gfx_gpu_d07.c",
+        "span": "0x8019466C-0x80194678",
+        "band": "0x8019xxxx"
+      },
+      {
         "symbol": "cd_chan_attr_issue",
         "rows": 1,
         "file": "game.c",
@@ -500,6 +635,20 @@
         "rows": 1,
         "file": "cd.c",
         "span": "0x8019A87C-0x8019A87C",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "cd_kobj_mcall_58",
+        "rows": 1,
+        "file": "w5_e00.c",
+        "span": "0x8019A350-0x8019A350",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "cd_kobj_mcall_5c",
+        "rows": 1,
+        "file": "w5_e00.c",
+        "span": "0x8019A364-0x8019A364",
         "band": "0x8019xxxx"
       },
       {
@@ -619,6 +768,41 @@
         "rows": 1,
         "file": "cd_irq_probe.c",
         "span": "0x8019A8DC-0x8019A8DC",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "fixed_point_ret_neg1",
+        "rows": 1,
+        "file": "w4_e02.c",
+        "span": "0x80194614-0x80194614",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "fixed_recip_neg_exp",
+        "rows": 1,
+        "file": "w4_e02.c",
+        "span": "0x80194940-0x80194940",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "fixed_rsqrt_q12_zero_result",
+        "rows": 1,
+        "file": "gfx_gpu_d07.c",
+        "span": "0x8019457C-0x8019457C",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "gpu_callback_resume_next",
+        "rows": 1,
+        "file": "gfx_gpu_d02.c",
+        "span": "0x80191C04-0x80191C04",
+        "band": "0x8019xxxx"
+      },
+      {
+        "symbol": "gte_screen_init_defer_mfhi",
+        "rows": 1,
+        "file": "w4_e02.c",
+        "span": "0x80194470-0x80194470",
         "band": "0x8019xxxx"
       },
       {
@@ -4978,6 +5162,54 @@
         "band": "0x8019xxxx"
       },
       {
+        "addr": 2149163020,
+        "symbol": "cpst_8019a00c",
+        "file": "cd_irq_probe.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149163064,
+        "symbol": "cpst_8019a00c",
+        "file": "cd_irq_probe.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149163072,
+        "symbol": "cpst_8019a00c",
+        "file": "cd_irq_probe.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149163080,
+        "symbol": "cpst_8019a00c",
+        "file": "cd_irq_probe.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149163088,
+        "symbol": "cpst_8019a00c",
+        "file": "cd_irq_probe.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149163096,
+        "symbol": "cpst_8019a00c",
+        "file": "cd_irq_probe.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149163104,
+        "symbol": "cpst_8019a00c",
+        "file": "cd_irq_probe.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149163124,
+        "symbol": "cpst_8019a00c",
+        "file": "cd_irq_probe.c",
+        "band": "0x8019xxxx"
+      },
+      {
         "addr": 2149190624,
         "symbol": "cpst_801a0be0",
         "file": "cd_irq_probe.c",
@@ -5258,6 +5490,780 @@
         "symbol": "cpst_801a0c68",
         "file": "cd_irq_probe.c",
         "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149129224,
+        "symbol": "draw_env_timing_status_store",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129232,
+        "symbol": "draw_env_timing_status_store",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129252,
+        "symbol": "draw_env_timing_status_store",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129256,
+        "symbol": "draw_env_timing_status_store",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129272,
+        "symbol": "draw_env_timing_status_store",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129276,
+        "symbol": "draw_env_timing_status_store",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129296,
+        "symbol": "draw_env_timing_status_store",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129308,
+        "symbol": "draw_env_timing_status_store",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129320,
+        "symbol": "draw_env_timing_status_store",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129332,
+        "symbol": "draw_env_timing_status_store",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129336,
+        "symbol": "draw_env_timing_status_store",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129352,
+        "symbol": "draw_env_timing_interpolate",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129428,
+        "symbol": "draw_env_timing_interpolate",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129440,
+        "symbol": "draw_env_timing_interpolate",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129460,
+        "symbol": "draw_env_timing_interpolate",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129468,
+        "symbol": "draw_env_timing_interpolate",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129480,
+        "symbol": "draw_env_timing_interpolate",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129484,
+        "symbol": "draw_env_timing_span_clamp",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129520,
+        "symbol": "draw_env_timing_span_clamp",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129532,
+        "symbol": "draw_env_timing_span_clamp",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129536,
+        "symbol": "draw_env_timing_span_clamp",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129540,
+        "symbol": "draw_env_timing_span_clamp",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129548,
+        "symbol": "draw_env_timing_span_clamp",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129560,
+        "symbol": "draw_env_timing_span_clamp",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129568,
+        "symbol": "draw_env_timing_span_clamp",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129572,
+        "symbol": "draw_env_timing_span_clamp",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129592,
+        "symbol": "draw_env_timing_span_clamp",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129600,
+        "symbol": "draw_env_timing_axis_limit",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129612,
+        "symbol": "draw_env_timing_axis_limit",
+        "file": "gfx_gpu_d03.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149128868,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149128876,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149128896,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149128900,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149128916,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149128920,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149128936,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149128940,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149128960,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149128964,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149128984,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149128992,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129000,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129008,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129016,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129024,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129032,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129036,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129052,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129056,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129064,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129068,
+        "symbol": "gpu_callback_state_flags",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129088,
+        "symbol": "gpu_callback_dispatch",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129096,
+        "symbol": "gpu_callback_dispatch",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129104,
+        "symbol": "gpu_callback_descriptor_match",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129136,
+        "symbol": "gpu_callback_descriptor_match",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129160,
+        "symbol": "gpu_callback_descriptor_match",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129184,
+        "symbol": "gpu_callback_descriptor_match",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129208,
+        "symbol": "gpu_callback_descriptor_match",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149129220,
+        "symbol": "gpu_callback_resume_next",
+        "file": "gfx_gpu_d02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133184,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133224,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133240,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133268,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133276,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133280,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133296,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133328,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133336,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133340,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133344,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133388,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133396,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133440,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133444,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133452,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133460,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133492,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133612,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133616,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133624,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133632,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133664,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133680,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133712,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133720,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133788,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133792,
+        "symbol": "gpu_image_transfer_dma",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133880,
+        "symbol": "gpu_command_words_send",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133904,
+        "symbol": "gpu_command_words_send",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133908,
+        "symbol": "gpu_command_words_send",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149133936,
+        "symbol": "gpu_command_words_send",
+        "file": "gfx_gpu_d06.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149163856,
+        "symbol": "cd_kobj_mcall_58",
+        "file": "w5_e00.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149163876,
+        "symbol": "cd_kobj_mcall_5c",
+        "file": "w5_e00.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149180928,
+        "symbol": "gpu_state_patch_submit_3w",
+        "file": "w5_e01.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149180944,
+        "symbol": "gpu_state_patch_submit_3w",
+        "file": "w5_e01.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149180960,
+        "symbol": "gpu_state_patch_submit_3w",
+        "file": "w5_e01.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149180980,
+        "symbol": "gpu_state_patch_submit_3w",
+        "file": "w5_e01.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181004,
+        "symbol": "gpu_state_patch_submit_3w",
+        "file": "w5_e01.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181012,
+        "symbol": "gpu_state_patch_submit_3w",
+        "file": "w5_e01.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149181020,
+        "symbol": "gpu_state_patch_submit_3w",
+        "file": "w5_e01.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149191132,
+        "symbol": "cd_hw_chan_release_all",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149191148,
+        "symbol": "cd_hw_chan_release_all",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149191164,
+        "symbol": "cd_hw_chan_release_all",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149191180,
+        "symbol": "cd_hw_chan_release_all",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149191196,
+        "symbol": "cd_hw_chan_release_all",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149191212,
+        "symbol": "cd_hw_chan_release_all",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149191228,
+        "symbol": "cd_hw_chan_release_all",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149191244,
+        "symbol": "cd_hw_chan_release_all",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149191260,
+        "symbol": "cd_hw_chan_release_all",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149191276,
+        "symbol": "cd_hw_chan_release_all",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149191288,
+        "symbol": "cd_hw_chan_release_all",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149191296,
+        "symbol": "cd_hw_chan_release_all",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149197832,
+        "symbol": "cd_cmd_rec_arm_extent",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149197860,
+        "symbol": "cd_cmd_rec_arm_extent",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149197876,
+        "symbol": "cd_cmd_rec_arm_extent",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149197896,
+        "symbol": "cd_cmd_rec_arm_extent",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149197904,
+        "symbol": "cd_cmd_rec_arm_extent",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149197912,
+        "symbol": "cd_cmd_rec_arm_extent",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149198024,
+        "symbol": "cd_cmd_rec_arm_extent",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149199560,
+        "symbol": "cd_cmd_rec_arm_op",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149199612,
+        "symbol": "cd_cmd_rec_arm_op",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149199620,
+        "symbol": "cd_cmd_rec_arm_op",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149199684,
+        "symbol": "cd_cmd_rec_arm_op",
+        "file": "w5_e01.c",
+        "band": "0x801Axxxx"
+      },
+      {
+        "addr": 2149139568,
+        "symbol": "gte_screen_init_defer_mfhi",
+        "file": "w4_e02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149139836,
+        "symbol": "fixed_rsqrt_q12_zero_result",
+        "file": "gfx_gpu_d07.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149139988,
+        "symbol": "fixed_point_ret_neg1",
+        "file": "w4_e02.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149140076,
+        "symbol": "vec3_s32_h_normalize_store_tail",
+        "file": "gfx_gpu_d07.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149140088,
+        "symbol": "vec3_s32_h_normalize_store_tail",
+        "file": "gfx_gpu_d07.c",
+        "band": "0x8019xxxx"
+      },
+      {
+        "addr": 2149140800,
+        "symbol": "fixed_recip_neg_exp",
+        "file": "w4_e02.c",
+        "band": "0x8019xxxx"
       }
     ]
   },
@@ -5352,9 +6358,9 @@
       "file": "cd_irq_probe.c",
       "loc": 5619,
       "functions": 40,
-      "done": 141,
+      "done": 148,
       "todo": 0,
-      "clean_cps_rows": 118,
+      "clean_cps_rows": 126,
       "transliteration_file": true,
       "top_cps_symbols": [
         {
@@ -5367,6 +6373,10 @@
         },
         {
           "symbol": "cpst_801a1a40",
+          "rows": 8
+        },
+        {
+          "symbol": "cpst_8019a00c",
           "rows": 8
         },
         {
@@ -5384,10 +6394,106 @@
         {
           "symbol": "cpst_8019b308",
           "rows": 7
+        }
+      ]
+    },
+    {
+      "file": "gfx_gpu_d06.c",
+      "loc": 758,
+      "functions": 4,
+      "done": 34,
+      "todo": 0,
+      "clean_cps_rows": 32,
+      "transliteration_file": false,
+      "top_cps_symbols": [
+        {
+          "symbol": "gpu_image_transfer_dma",
+          "rows": 28
         },
         {
-          "symbol": "cpst_8019e4c8",
+          "symbol": "gpu_command_words_send",
+          "rows": 4
+        }
+      ]
+    },
+    {
+      "file": "gfx_gpu_d02.c",
+      "loc": 544,
+      "functions": 4,
+      "done": 30,
+      "todo": 0,
+      "clean_cps_rows": 30,
+      "transliteration_file": false,
+      "top_cps_symbols": [
+        {
+          "symbol": "gpu_callback_state_flags",
+          "rows": 22
+        },
+        {
+          "symbol": "gpu_callback_descriptor_match",
+          "rows": 5
+        },
+        {
+          "symbol": "gpu_callback_dispatch",
+          "rows": 2
+        },
+        {
+          "symbol": "gpu_callback_resume_next",
+          "rows": 1
+        }
+      ]
+    },
+    {
+      "file": "w5_e01.c",
+      "loc": 723,
+      "functions": 4,
+      "done": 30,
+      "todo": 0,
+      "clean_cps_rows": 30,
+      "transliteration_file": true,
+      "top_cps_symbols": [
+        {
+          "symbol": "cd_hw_chan_release_all",
+          "rows": 12
+        },
+        {
+          "symbol": "gpu_state_patch_submit_3w",
+          "rows": 7
+        },
+        {
+          "symbol": "cd_cmd_rec_arm_extent",
+          "rows": 7
+        },
+        {
+          "symbol": "cd_cmd_rec_arm_op",
+          "rows": 4
+        }
+      ]
+    },
+    {
+      "file": "gfx_gpu_d03.c",
+      "loc": 587,
+      "functions": 4,
+      "done": 29,
+      "todo": 0,
+      "clean_cps_rows": 29,
+      "transliteration_file": false,
+      "top_cps_symbols": [
+        {
+          "symbol": "draw_env_timing_status_store",
+          "rows": 11
+        },
+        {
+          "symbol": "draw_env_timing_span_clamp",
+          "rows": 10
+        },
+        {
+          "symbol": "draw_env_timing_interpolate",
           "rows": 6
+        },
+        {
+          "symbol": "draw_env_timing_axis_limit",
+          "rows": 2
         }
       ]
     },
@@ -5435,6 +6541,48 @@
       ]
     },
     {
+      "file": "gfx_gpu_d07.c",
+      "loc": 121,
+      "functions": 2,
+      "done": 3,
+      "todo": 0,
+      "clean_cps_rows": 3,
+      "transliteration_file": false,
+      "top_cps_symbols": [
+        {
+          "symbol": "vec3_s32_h_normalize_store_tail",
+          "rows": 2
+        },
+        {
+          "symbol": "fixed_rsqrt_q12_zero_result",
+          "rows": 1
+        }
+      ]
+    },
+    {
+      "file": "w4_e02.c",
+      "loc": 156,
+      "functions": 3,
+      "done": 3,
+      "todo": 0,
+      "clean_cps_rows": 3,
+      "transliteration_file": true,
+      "top_cps_symbols": [
+        {
+          "symbol": "gte_screen_init_defer_mfhi",
+          "rows": 1
+        },
+        {
+          "symbol": "fixed_point_ret_neg1",
+          "rows": 1
+        },
+        {
+          "symbol": "fixed_recip_neg_exp",
+          "rows": 1
+        }
+      ]
+    },
+    {
       "file": "game.c",
       "loc": 3084,
       "functions": 87,
@@ -5449,6 +6597,25 @@
         },
         {
           "symbol": "cd_chan_attr_issue",
+          "rows": 1
+        }
+      ]
+    },
+    {
+      "file": "w5_e00.c",
+      "loc": 474,
+      "functions": 5,
+      "done": 5,
+      "todo": 0,
+      "clean_cps_rows": 2,
+      "transliteration_file": true,
+      "top_cps_symbols": [
+        {
+          "symbol": "cd_kobj_mcall_58",
+          "rows": 1
+        },
+        {
+          "symbol": "cd_kobj_mcall_5c",
           "rows": 1
         }
       ]
@@ -5709,46 +6876,6 @@
       "top_cps_symbols": []
     },
     {
-      "file": "gfx_gpu_d02.c",
-      "loc": 376,
-      "functions": 4,
-      "done": 4,
-      "todo": 0,
-      "clean_cps_rows": 0,
-      "transliteration_file": false,
-      "top_cps_symbols": []
-    },
-    {
-      "file": "gfx_gpu_d03.c",
-      "loc": 395,
-      "functions": 4,
-      "done": 4,
-      "todo": 0,
-      "clean_cps_rows": 0,
-      "transliteration_file": false,
-      "top_cps_symbols": []
-    },
-    {
-      "file": "gfx_gpu_d06.c",
-      "loc": 463,
-      "functions": 4,
-      "done": 4,
-      "todo": 0,
-      "clean_cps_rows": 0,
-      "transliteration_file": false,
-      "top_cps_symbols": []
-    },
-    {
-      "file": "gfx_gpu_d07.c",
-      "loc": 49,
-      "functions": 2,
-      "done": 2,
-      "todo": 0,
-      "clean_cps_rows": 0,
-      "transliteration_file": false,
-      "top_cps_symbols": []
-    },
-    {
       "file": "hitbox_xform.c",
       "loc": 1102,
       "functions": 9,
@@ -5993,36 +7120,6 @@
       "loc": 121,
       "functions": 5,
       "done": 5,
-      "todo": 0,
-      "clean_cps_rows": 0,
-      "transliteration_file": true,
-      "top_cps_symbols": []
-    },
-    {
-      "file": "w4_e02.c",
-      "loc": 127,
-      "functions": 3,
-      "done": 3,
-      "todo": 0,
-      "clean_cps_rows": 0,
-      "transliteration_file": true,
-      "top_cps_symbols": []
-    },
-    {
-      "file": "w5_e00.c",
-      "loc": 341,
-      "functions": 5,
-      "done": 5,
-      "todo": 0,
-      "clean_cps_rows": 0,
-      "transliteration_file": true,
-      "top_cps_symbols": []
-    },
-    {
-      "file": "w5_e01.c",
-      "loc": 491,
-      "functions": 4,
-      "done": 4,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": true,
