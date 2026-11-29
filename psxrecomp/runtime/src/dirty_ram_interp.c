@@ -1399,6 +1399,7 @@ static int interp_enter_compiled(CPUState *cpu, uint32_t target) {
         && interp_host_stack_used() > psx_mixed_stack_watermark()) {
         cpu->pc = target;
         g_psx_call_bail = 1;
+        psx_bail_snap_state(cpu);
         return 1;
     }
     g_mixed_depth++;

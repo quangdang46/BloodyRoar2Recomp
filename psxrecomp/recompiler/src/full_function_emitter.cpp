@@ -2189,9 +2189,13 @@ void FullFunctionEmitter::emit_dispatch(
     out += "                return;  /* propagate to the enclosing call site */\n";
     out += "            }\n";
     out += "            /* Outermost: flatten — host stack above is clean, keep\n";
-    out += "             * executing the wild flow as a tail dispatch. */\n";
+    out += "             * executing the wild flow as a tail dispatch.  Restore the\n";
+    out += "             * gpr[]/hi/lo snapshot taken at first bail detection: clean-C\n";
+    out += "             * epilogues on the unwind path clobbered the guest register\n";
+    out += "             * state the wild flow must resume with (f3117). */\n";
     out += "            g_psx_call_bail = 0;\n";
     out += "            g_psx_bail_flattened++;\n";
+    out += "            psx_bail_restore_state(cpu);\n";
     out += "            addr = cpu->pc;\n";
     out += "            continue;\n";
     out += "        }\n";
@@ -2205,10 +2209,12 @@ void FullFunctionEmitter::emit_dispatch(
     out += "                 * suspended C continuation. */\n";
     out += "                g_psx_call_bail = 1;\n";
     out += "                g_psx_bail_first++;\n";
+    out += "                psx_bail_snap_state(cpu);\n";
     out += "                cpu->pc = cpu->gpr[31];\n";
     out += "                if (outermost) {\n";
     out += "                    g_psx_call_bail = 0;\n";
     out += "                    g_psx_bail_flattened++;\n";
+    out += "                    psx_bail_restore_state(cpu);\n";
     out += "                    addr = cpu->pc;\n";
     out += "                    continue;\n";
     out += "                }\n";
