@@ -1299,7 +1299,22 @@ int psx_syscall(CPUState* cpu, uint32_t code) {
                      * Record the full *(0x108)->ctx->+0x88 chain + writer-side
                      * state at the exact commit so the freeze dump names the
                      * guilty context block. */
-                    if (saved_epc >= 0x801BC000u && saved_epc < 0x801CD000u) {
+                    /* f3117 whole-ctx corruption tripwire (:20708 op6 saw
+                     * interpreted exec ON THE STACK pc=0x801FF404 with the
+                     * full gpr[] stack-sourced — ctx_base pointed into the
+                     * kernel stack, not a pool TCB). The restore below trusts
+                     * ctx_base blindly; widen the badctx latch to fire on ANY
+                     * of: the legacy CD data-block epc, a ctx_base outside the
+                     * TCB pool (once the pool is initialized), or an epc inside
+                     * the kernel stack window — the three poison shapes. */
+                    {
+                        int ctx_base_bad = (cpu->read_word(0x110u) != 0u &&
+                                            cpu->read_word(0x114u) != 0u &&
+                                            !psx_is_valid_tcb(cpu, ctx_base));
+                        int epc_stack    = (saved_epc >= 0x801FE000u &&
+                                            saved_epc <  0x80200000u);
+                        if ((saved_epc >= 0x801BC000u && saved_epc < 0x801CD000u) ||
+                            ctx_base_bad || epc_stack) {
                         extern uint64_t g_badctx_seq; extern uint32_t g_badctx_ring[][8];
                         uint32_t i = (uint32_t)(g_badctx_seq & 15u);
                         g_badctx_ring[i][0] = (uint32_t)g_badctx_seq;
@@ -1311,6 +1326,7 @@ int psx_syscall(CPUState* cpu, uint32_t code) {
                         g_badctx_ring[i][6] = cpu->pc;          /* syscall site */
                         g_badctx_ring[i][7] = cpu->gpr[31];     /* ra */
                         g_badctx_seq++;
+                        }
                     }
                     /* Restore ALL GPRs from TCB save area.
                      * Layout: offset 0 = $zero (skip), 4 = $at, ... 124 = $ra,
