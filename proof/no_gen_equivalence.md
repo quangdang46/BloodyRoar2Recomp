@@ -147,3 +147,29 @@ host-pointer arithmetic on values that are actually guest-space addresses:
   transliteration idiom (~463 sites) — host arith equals guest EA
   semantics for all valid guest states; diverges only on corrupt state
   (loud SIGSEGV or adjacent-heap read). Not mass-converted.
+
+## Residual interp observation — :4626 2P-mode lane (bounded, one-shot)
+
+At ~f97k the 2P-mode lane (`mode_monitor row3`, dual-pad mash) recorded a
+single bounded interpreter burst: `insns_run=48172`, `blocks_run=40413`,
+`text_miss_dispatches=40413`. All per_pc rows cluster at phys
+`0x001Axxxx`/`0x0017D3xx` (guest `0x801Axxxx`/`0x8017D3xx`) — above the
+kernel bless window `[0x500,0x4BA0)`, i.e. game-space code reached via
+text-miss dispatch, consistent with a runtime-installed module/overlay
+path (rule 18: install-at-runtime RAM is interpreted, faithful).
+
+Counters froze at 48172 across the next ~6k frames (f97k→f103k) while
+gameplay continued (`gs=8 dat1=8` fight state live) — a one-shot event,
+not steady-state interp. The other four lanes remained literal
+`insns_run=0`/`blocks_run=0`/`text_insns=0` throughout
+(:4621 arcade f231k, :4622 versus f89k, :4624 versus+bt-sweep f303k,
+:4625 options f159k at time of observation).
+
+Interpretation: 2P-mode entry exercised a code path (likely a
+mode-specific module or coroutine segment) absent from `fnmap.c`'s
+~1,905-entry clean table — dispatch fell back to dirty-RAM interp for
+that segment, executed it once, and returned to the native path.
+Correctness unaffected (interp is faithful); coverage gap is bounded
+and mode-specific. If the burst recurs per 2P match it would indicate
+a hot unported loop worth porting; single-shot init/module-load is
+acceptable residual.
