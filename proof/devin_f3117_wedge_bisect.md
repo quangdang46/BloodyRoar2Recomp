@@ -326,3 +326,43 @@ every odd frame + CD command possibly never completing.
   exception entry -> IntRP 4-bucket iter -> module handlers ->
   Restore -> game resume (SIO call ra=0x8019AA9C). No trampoline
   entry in window — consistent with indirect-call theory.
+
+## IRQ->EPC->TCB poison path CONFIRMED (interrupts.c)
+
+The epc=0xBFC06634 ctx is born at the jal boundary, not mid-prologue:
+
+1. Generated code emits `psx_check_interrupts_at(cpu, 0xBFC06634)`
+   BEFORE `cpu->pc = 0xBFC06634` at every `jal` site
+   (OpenBIOS_full.c:92209, 92462; tail-j site 92922-92928).
+2. `psx_check_interrupts_at` latches `s_compiled_interrupt_resume_pc =
+   resume_pc` (interrupts.c:3150-3152).
+3. If IRQ taken at that check: `real_pc = s_compiled_interrupt_resume_pc`
+   (interrupts.c:2292-2293) -> `COP0_EPC = 0xBFC06634`,
+   `g_exception_real_epc = 0xBFC06634` (interrupts.c:2328-2334).
+   resume_in_rom gate passes (0xBFC06634 is dispatchable).
+4. Recompiled exception handler saves EPC into interrupted thread's
+   TCB -> if ChangeThread suspends it there, ctx.epc = trampoline ENTRY.
+5. Resume: RestoreCtx loads {ra,sp,fp,s0-s7,gp} — NOT a0-a3 (verified:
+   SaveCtx 0xBFC066B0 / RestoreCtx 0xBFC066EC save-set excludes arg
+   regs; doc's a0=EntryInt/a1=1 special-case applies ONLY to the
+   exception-return path, which I verified IS faithful at module
+   restore@0x2970). Re-entered prologue sees a0 = resumer's leftover
+   (0x28 observed) -> `jalr *(0x28)` wild.
+
+Every trampoline invocation (~2/frame, a0 cycling ctx pool) is a
+lottery ticket: IRQ pending exactly at the jal-boundary check ->
+epc=entry ctx. f3117 = the hit; depth=2 = nested dispatch context.
+This is architecturally faithful to HW (IRQ between jal and target
+first-insn sets EPC=target on real silicon too) — the divergence
+candidate is narrower: whether real kernel resume preserves a0-a3
+(TCB save-set) or never resumes at epc=entry in practice.
+
+## tramp_ring probe (0c77346c, mine/master)
+
+Always-on ring in debug_server_log_call_entry fires on EVERY
+func_1FC06634 entry via any dispatch path (jal/jalr/j/svc), records
+{seq,frame,a0-a3,ra,sp,s0,gp,t1,t2,in_exc} + a028 counter. ra
+discriminates: 0xBFC0657C/0xBFC065C8 = static jal sites in 648C;
+0xBFC07140 = via 6C54 tail-j; 0xBFC06694-ish/stale = resume-path;
+0x8000xxxx/0x801xxxxx = kernel-module or game caller. 4K entries ≈
+last ~2K frames. Coordinator cherry-picked into :20752 build.
