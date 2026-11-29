@@ -4602,7 +4602,7 @@ static void handle_wildfn_ring(int id, const char *json)
  * and sub-0x1000 values also count as wild. Raw DB32()= writes bypass all
  * funnels — accepted residual gap (kernel ctx saves are generated code).
  * Row: {seq, frame, pc, phys, val, sp, ra}. */
-#define CTXEPC_RING_CAP 256u
+#define CTXEPC_RING_CAP 8192u
 static uint64_t g_ctxepc_seq = 0;
 typedef struct { uint32_t seq, frame, pc, phys, val, sp, ra, pad; } CtxEpcEntry;
 static CtxEpcEntry g_ctxepc_ring[CTXEPC_RING_CAP];
@@ -4635,24 +4635,33 @@ static inline void ctxepc_note_write(uint32_t phys, uint32_t new_val)
 
 static void handle_ctxepc_ring(int id, const char *json)
 {
-    (void)json;
-    char buf[8192];
+    int count = json_get_int(json, "count", 256);
+    if (count < 0) count = 0;
+    if (count > (int)CTXEPC_RING_CAP) count = (int)CTXEPC_RING_CAP;
+    uint64_t total = g_ctxepc_seq;
+    uint64_t avail = (total < CTXEPC_RING_CAP) ? total : CTXEPC_RING_CAP;
+    if ((uint64_t)count > avail) count = (int)avail;
+    uint64_t start = total - (uint64_t)count;
+    char *buf = (char *)malloc(256 + (size_t)count * 200);
+    if (!buf) { send_err(id, "oom"); return; }
     size_t pos = 0;
-    pos += snprintf(buf + pos, sizeof(buf) - pos,
-                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"entries\":[",
-                    id, (unsigned long long)g_ctxepc_seq);
-    for (int s = 0; s < CTXEPC_RING_CAP; s++) {
-        CtxEpcEntry *e = &g_ctxepc_ring[s];
-        if (e->seq == 0 && e->val == 0) continue;
-        pos += snprintf(buf + pos, sizeof(buf) - pos,
+    pos += snprintf(buf + pos, 256 + (size_t)count * 200 - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"available\":%llu,\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)avail);
+    int emitted = 0;
+    for (uint64_t s = start; s < total && emitted < count; s++) {
+        CtxEpcEntry *e = &g_ctxepc_ring[s & (CTXEPC_RING_CAP - 1u)];
+        pos += snprintf(buf + pos, 256 + (size_t)count * 200 - pos,
                         "%s{\"seq\":%u,\"frame\":%u,\"pc\":\"0x%08X\","
                         "\"phys\":\"0x%05X\",\"val\":\"0x%08X\","
                         "\"sp\":\"0x%08X\",\"ra\":\"0x%08X\"}",
-                        pos > 0 && buf[pos-1] != '[' ? "," : "",
+                        emitted == 0 ? "" : ",",
                         e->seq, e->frame, e->pc, e->phys, e->val, e->sp, e->ra);
+        emitted++;
     }
-    pos += snprintf(buf + pos, sizeof(buf) - pos, "]}\n");
+    pos += snprintf(buf + pos, 256 + (size_t)count * 200 - pos, "]}\n");
     debug_server_send_line(buf);
+    free(buf);
 }
 
 /* Selective BIOS-window context ring mirror (layout must match
