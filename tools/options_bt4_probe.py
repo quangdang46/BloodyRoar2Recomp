@@ -65,7 +65,8 @@ while time.time()-T0<420:
     if gs==5 and ph==2: log('MODE MENU sig=(%d,%d)'%(m,sub)); break
     if gs==5 and ph==1:
         press(START,4); log('title tap'); time.sleep(0.6)
-    elif gs in (3,4,6): time.sleep(0.5)
+    elif gs in (3,4,6):
+        press(START,30); time.sleep(1.2)   # exit_attract: START skips demo -> title
     elif gs==8:
         log('overshot into gs=8 — cannot quit; restart instance'); time.sleep(2)
     elif gs==11:
@@ -103,23 +104,61 @@ if s4:
         v=rd(a+off,4)
         log('s4+0x%02x ='%off, v.hex() if v else '?')
 
-# probe: tap inc/dec and row-nav buttons; watch 0x1f80009b + gs/ph
-seen=set()
-for rnd in range(40):
-    s=st()
-    if s is None: time.sleep(0.5); continue
-    gs,ph,m,sub,e=s
-    key=(gs,ph,m,sub)
-    if key not in seen:
-        seen.add(key); log('state gs=%d ph=%d 9b=%d 9c=%d edge=%s'%(gs,ph,m,sub,e))
-    if m==4:
-        log('*** 0x1f80009b==4 BATTLE-TYPE REACHED gs=%d ph=%d ***'%(gs,ph)); break
-    if gs==8 and ph==0xf0:
-        log('*** gs=8 ph=0xf0 versus-battle entry ***'); break
-    # cycle: down-row, inc, down-row, dec — watch for counter movement
-    press(DOWN,8); time.sleep(0.4)
-    press(CIRCLE,8); time.sleep(0.4)
-    press(DOWN,8); time.sleep(0.4)
-    press(SQUARE,8); time.sleep(0.4)
-log('final state',st(),'gen_fallback:')
+# locate the live stepper desc: scan guest RAM for the stored guest
+# callback u32 0x8015bdc0 (desc_b_f0c). desc base = hit-0x0c.
+import re
+def scan_for(pat_hex):
+    pat=bytes.fromhex(pat_hex); hits=[]
+    for base in range(0x0,0x200000,0x10000):
+        r=cmd({"cmd":"read_ram","addr":hex(base),"len":"0x10000"},to=25)
+        if not r.get('ok') or not r.get('hex'): continue
+        b=bytes.fromhex(r['hex'])
+        i=0
+        while True:
+            j=b.find(pat,i)
+            if j<0: break
+            hits.append(base+j); i=j+1
+    return hits
+hits=scan_for('c0bd1580')
+log('desc cb hits:',[hex(h) for h in hits])
+for h in hits:
+    desc=h-0x0c
+    d=rd(desc,0x28)
+    if len(d)>=0x28:
+        log('desc@%08x:'%desc, d.hex())
+        # f06=max u16 @+6, f08=cursor u16 @+8, rows f14.. @+0x14
+        import struct
+        vals=struct.unpack('<13H',d[:26])
+        log('  u16s:',[hex(v) for v in vals])
+# now spam edges while watching 9b
+hit=False
+for rnd in range(120):
+    b=rd(0x1f800000,4)
+    if len(b)<4 or b[0]!=11:
+        log('left options rnd',rnd,'gs=',b[0] if b else '?'); break
+    for m in (CIRCLE,SQUARE,CROSS,TRI):
+        press(m,5); time.sleep(0.28)
+        b=rd(0x1f800000,4)
+        if len(b)>=3 and b[2]==4:
+            log('*** 9b==4 rnd',rnd,'mask',hex(m),'***'); hit=True; break
+    if hit: break
+    if rnd%20==0: log('rnd',rnd,'9b=',b[2] if len(b)>2 else '?')
+log('final 9b/state',rd(0x1f800000,4).hex())
 log(cmd({"cmd":"gen_fallback_full","count":64}))
+
+# --- deterministic edge injection (verified on :4600, e4127011) ---
+# press() edges are racy (~1-frame window at 0x1f80007e). write_ram the edge
+# word directly instead: guest clears it each frame but menu_stepper polls once
+# per frame, so a tight write_ram spam lands reliably.
+#   wr_edge(0x2000) == press-mask 0xDFFF  (sel1 counter step -> 9b=4 path)
+#   wr_edge(0x4000) == CROSS edge      (0xBFFF)
+#   wr_edge(0x0800) == START edge      (0xFFF7)
+#   wr_edge(0x0020) == UP edge         (0xFFDF); 0x0040 == DOWN (0xFFBF)
+# Live stepper desc: scan RAM for cb u32 0x8015bdc0 -> desc=hit-0x0c (seen @
+# 0x1fff40). sel parked @desc+8 (==1), sel1 counter @desc+0x14 (0..3),
+# 9b write at g[0x9b]=desc-independent 0x1f80009b. With counter==3 the
+# dlg_code==3 branch re-fires every frame -> 9b stays 4.
+# RESIDUAL: options->versus exit (gs=8 ph=0xf0) did NOT trigger via START/
+# CROSS/UP/DOWN edge spam after poking g+0x68=0xe0 (memcard flag). Likely
+# needs row-select + confirm sequence or versus char-select records; peer
+# tracing the step_arg/wait-loop consumer in menu.c/save.c.
