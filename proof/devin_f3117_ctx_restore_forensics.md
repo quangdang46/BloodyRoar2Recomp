@@ -245,3 +245,23 @@ STRUCT FIELDS read at wrong offsets, i.e. the resume consumed a ctx
 pointer that is itself a stack/TCB-interior address, OR the current-TCB
 pointer (PCB[0]) went wild and ctx loads read stack slots as gpr[].
 Not a single-register clobber — a bad ctx base.
+
+## Round 11 — all probes (:20709): p17 op4/5 bracket + op6 interp writer
+
+:20709 reproduces identical wedge. Tail sequence @f3117:
+  op6 pc=0x801FF404 sp=0x74 s0=counter ra=BFC06694 a0=0x28 gpr8=0x801FF3E0
+      (interpreted stack-as-code, whole-ctx garbage)
+  op3 IRQ-entry epc=BFC06694 sp=0x20 (wild already live)
+  op4 block-boundary transition g10b(prev resume_pc)=0x80187EE0
+  op2 approach BFC06694 sp=0x20 → FATAL.
+
+Caveat on op4 attribution: 0x80187EE0 is the last COMPILED-block boundary
+before the wild state was observed; the actual sp writes (0x74→0x20)
+occurred while executing interpreted stack data at 0x801FF404+, which
+has no block boundaries — so the true writer is UPSTREAM of that:
+the resume that delivered {epc=stack, sp=0x74, s0=counter, gpr8=stack}
+as a unit. That signature = LoadContext/SwitchThread consuming a ctx
+pointer that addresses stack/TCB-interior memory (ctx fields read as
+gpr slots: a0=0x28 = the epilogue's own lw-offset constant). Next: log
+op1 (func_1FC06634 entry) filtered to suspicious a0, or watch who writes
+the current-ctx pointer the switch consumes.
