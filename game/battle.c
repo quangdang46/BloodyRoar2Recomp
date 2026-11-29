@@ -7594,6 +7594,8 @@ static uint32_t br2_waypoint_jal(uint32_t fn,uint32_t link)
   if (!cpu || fn == 0) return 0;
   if (br2_bail_pending()) return cpu->gpr[2];
   ra = cpu->gpr[31]; pc = cpu->pc; sp = cpu->gpr[29];
+  uint32_t cs[10];
+  br2_cs_save(cpu, cs);
   cpu->gpr[31] = link;
   if (clean_try_dispatch(cpu,fn)) {
     /* CPS callees tail-dispatch mid-chain: keep driving cpu->pc until
@@ -7603,13 +7605,16 @@ static uint32_t br2_waypoint_jal(uint32_t fn,uint32_t link)
     if (br2_bail_pending()) return cpu->gpr[2];
     uint32_t r = cpu->gpr[2];
     cpu->gpr[31] = ra; cpu->pc = pc;
+    br2_cs_restore(cpu, cs);
     return r;
   }
   psx_dispatch_call(cpu,fn,link);
+  if (br2_bail_pending()) return cpu->gpr[2];
   cpu->gpr[29] = sp;
   {
     uint32_t r = cpu->gpr[2];
     cpu->gpr[31] = ra; cpu->pc = pc;
+    br2_cs_restore(cpu, cs);
     return r;
   }
 }

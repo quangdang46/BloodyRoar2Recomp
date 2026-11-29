@@ -288,6 +288,11 @@ extern uint64_t g_psx_bail_anomaly;    /* bail flag seen where impossible   */
 #ifndef PSX_OVERLAY_DLL_BUILD
 extern void psx_bail_record(uint32_t site_ra, uint32_t site_sp,
                             uint32_t wild_pc, uint32_t guest_sp);
+/* gpr[]/hi/lo snapshot taken at first bail detection (traps.c); restored by
+ * the outermost trampoline when it flattens the wild return, so the resumed
+ * flow sees the register state it actually had (f3117). */
+extern void psx_bail_snap_state(CPUState *cpu);
+extern void psx_bail_restore_state(CPUState *cpu);
 #endif
 
 /* Validate a direct call site after the callee's C return.
@@ -318,6 +323,7 @@ static inline int psx_call_contract(CPUState* cpu, uint32_t site_ra,
         g_psx_bail_first++;
 #ifndef PSX_OVERLAY_DLL_BUILD
         psx_bail_record(site_ra, site_sp, cpu->gpr[31], cpu->gpr[29]);
+        psx_bail_snap_state(cpu);
 #endif
         cpu->pc = cpu->gpr[31];
         return 1;
@@ -354,6 +360,18 @@ static inline void debug_server_log_call_entry(uint32_t func_addr) {
 #ifdef __cplusplus
 }
 #endif
+#endif
+
+/* clean_bridge.c — callee-saved snapshot helpers for the game/*.c *_jal
+ * helpers: save/restore s0-s7/$gp/$fp (gpr[16..23,28,30]) around a nested
+ * guest call. out/in are uint32_t[10]. */
+#ifdef __cplusplus
+extern "C" {
+#endif
+void br2_cs_save(CPUState *cpu, uint32_t out[10]);
+void br2_cs_restore(CPUState *cpu, const uint32_t in[10]);
+#ifdef __cplusplus
+}
 #endif
 
 #endif /* PSXRECOMP_CPU_STATE_H */
