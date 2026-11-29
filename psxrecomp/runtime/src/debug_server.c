@@ -4556,6 +4556,35 @@ static void handle_badctx_ring(int id, const char *json)
     debug_server_send_line(buf);
 }
 
+/* wildfn ring mirror (layout matches traps.c g_wildfn_ring
+ * field-for-field): call_* bridge entries whose target fn landed in a
+ * data window (kernel-data phys<0x10000, top-of-RAM 0x1FE000-0x1FFFFF,
+ * scratchpad). seq==0 rows are ambiguous with empty slots. */
+extern uint64_t g_wildfn_seq;
+extern uint32_t g_wildfn_ring[32][8];
+
+static void handle_wildfn_ring(int id, const char *json)
+{
+    (void)json;
+    char buf[4096];
+    size_t pos = 0;
+    pos += snprintf(buf + pos, sizeof(buf) - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"entries\":[",
+                    id, (unsigned long long)g_wildfn_seq);
+    for (int s = 0; s < 32; s++) {
+        uint32_t *e = g_wildfn_ring[s];
+        pos += snprintf(buf + pos, sizeof(buf) - pos,
+                        "%s{\"seq\":%u,\"fn\":\"0x%08X\",\"ra\":\"0x%08X\","
+                        "\"pc\":\"0x%08X\",\"a0\":\"0x%08X\","
+                        "\"a1\":\"0x%08X\",\"a2\":\"0x%08X\","
+                        "\"a3\":\"0x%08X\"}",
+                        s ? "," : "",
+                        e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7]);
+    }
+    pos += snprintf(buf + pos, sizeof(buf) - pos, "]}\n");
+    debug_server_send_line(buf);
+}
+
 /* Selective BIOS-window context ring mirror (layout must match
  * interrupts.c PcCtxEntry field-for-field). op: 1=block-leader check,
  * 2=IRQ delivery entry, 3=IRQ exit decision. Window: 0xBFC06000-0xBFC08000. */
@@ -15455,6 +15484,7 @@ static const CmdEntry s_commands[] = {
     { "wild_tcb_ring",     handle_wild_tcb_ring },
     { "kctx_escape_ring",  handle_kctx_escape_ring },
     { "badctx_ring",       handle_badctx_ring },
+    { "wildfn_ring",       handle_wildfn_ring },
     { "sreg_trace_dump",   handle_sreg_trace_dump },
     { "sreg_trace_find",   handle_sreg_trace_find },
     { "sreg_trace_stats",  handle_sreg_trace_stats },

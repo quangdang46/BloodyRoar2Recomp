@@ -332,6 +332,33 @@ uint64_t g_thread_ctx_ring_seq = 0;
 uint64_t g_badctx_seq = 0;
 uint32_t g_badctx_ring[16][8];
 
+/* wildfn ring (f3117 wedge): clean-bridge call_* entries whose target fn
+ * landed in a guest DATA window — fed by src/clean_bridge.c wildfn_check,
+ * which tests phys<0x10000 / top-of-RAM / scratchpad before calling
+ * br2_wildfn_note. Row: {seq, fn, ra, pc, a0, a1, a2, a3}; ra is the
+ * synthetic jalr link (e.g. 0x801a1c34) naming the exact call site.
+ * Storage lives here (not clean_bridge.c) so runtime targets that compile
+ * debug_server.c without the BR2 game bridge still link. */
+#define WILDFN_RING_CAP 32u
+uint64_t g_wildfn_seq = 0;
+uint32_t g_wildfn_ring[WILDFN_RING_CAP][8];
+
+void br2_wildfn_note(uint32_t fn, uint32_t ra, uint32_t pc,
+                     uint32_t a0, uint32_t a1,
+                     uint32_t a2, uint32_t a3)
+{
+    uint32_t i = (uint32_t)(g_wildfn_seq & (WILDFN_RING_CAP - 1u));
+    g_wildfn_ring[i][0] = (uint32_t)g_wildfn_seq;
+    g_wildfn_ring[i][1] = fn;
+    g_wildfn_ring[i][2] = ra;
+    g_wildfn_ring[i][3] = pc;
+    g_wildfn_ring[i][4] = a0;
+    g_wildfn_ring[i][5] = a1;
+    g_wildfn_ring[i][6] = a2;
+    g_wildfn_ring[i][7] = a3;
+    g_wildfn_seq++;
+}
+
 extern uint64_t s_frame_count;
 
 static void thread_ctx_ring_log(CPUState* cpu, uint32_t tcb,
