@@ -311,49 +311,13 @@ WRAP_OK_DELEGATE = {
 # wrapper so dispatch falls through to generated, matching the proven
 # PSX_CPS_KEEP boot config. fn_lookup still resolves them for indirect calls.
 GENERATED_ONLY = {
-    # NOTE: 0x80126234 (guest_main) was excluded here after a bisect blamed it
-    # for the attract-exit regression — but the real defect turned out to be
-    # ctx_fn_send (0x801a30c0) dropping a1-a3 on its fn-ptr jalr. With that
-    # fixed, guest_main's clean port is restored and verified (ARM + attract
-    # exit + versus). See save.c ctx_fn_send.
-    #
-    # 0x8019-0x801A band audit (devin-aj, proof/devin_aj_8019_801a_band.md):
-    # the w4_e02/w5_e00/w5_e01/gfx_gpu_d02/d03/d06/d07 clean_cps.map rows were
-    # RETIRED — every piece addr has faithful generated dispatch coverage and
-    # the clean bodies are non-timing-faithful CPS duplicates of the same
-    # br2eu_func_* (they keep cpu->pc yields but drop the per-insn
-    # psx_cyc_step/psx_slice_block/icache instrumentation generated carries).
-    # Their fnmap ports would otherwise emit flag-0 wrappers that clobber
-    # cpu->pc on return and truncate the CPS yields, so the entries are
-    # forced generated-authoritative here (bodies remain as dead code, same
-    # disposition as the retired cpst_* clusters). 0x80194470
-    # (gte_screen_init_defer_mfhi) has no fnmap entry and needs no row.
-    0x80191aa4,   # gpu_callback_state_flags
-    0x80191b80,   # gpu_callback_dispatch
-    0x80191b90,   # gpu_callback_descriptor_match
-    0x80191c04,   # gpu_callback_resume_next
-    0x80191c08,   # draw_env_timing_status_store
-    0x80191c88,   # draw_env_timing_interpolate
-    0x80191d0c,   # draw_env_timing_span_clamp
-    0x80191d80,   # draw_env_timing_axis_limit
-    0x80192b80,   # gpu_image_transfer_dma
-    0x80192e38,   # gpu_command_words_send
-    0x8019457c,   # fixed_rsqrt_q12_zero_result
-    0x80194614,   # fixed_point_ret_neg1
-    0x8019466c,   # vec3_s32_h_normalize_store_tail
-    0x80194940,   # fixed_recip_neg_exp
-    0x8019a350,   # cd_kobj_mcall_58
-    0x8019a364,   # cd_kobj_mcall_5c
-    # 0x8019e4c8/0x8019e55c/0x8019e5cc (cd_kobj_b56/b57_commit, param_copy)
-    # REMOVED from this set: their clean_cps.map rows now name the
-    # timing-faithful cpst_ transliterations (game/cd_irq_probe.c, the
-    # 13-cold-CD-band port), not the fnmap delegate ports the veto was
-    # written for. The fnmap ports remain for fn_lookup/direct C callers;
-    # dispatch reaches the CPS bodies via flag-1 rows.
-    0x8019e600,   # gpu_state_patch_submit_3w
-    0x801a0ddc,   # cd_hw_chan_release_all
-    0x801a2808,   # cd_cmd_rec_arm_extent
-    0x801a2ec8,   # cd_cmd_rec_arm_op
+    # EMPTY — the 0x8019-0x801A band veto (devin-aj, proof/devin_aj_8019_801a_band.md)
+    # is lifted: all 24 retired symbols' bodies were re-instrumented to carry
+    # the full per-insn psx_cyc_*/psx_slice_block/icache timing contract
+    # (proof/devin_gpu_band_rows.md, devin_gpu_dma_math_rows.md,
+    # devin_cd_kobj_rows.md) and their clean_cps.map rows restored, so the
+    # clean CPS path is now the timing-faithful authority. The set + skip
+    # mechanism below stays for future vetoes.
 }
 
 # Fnmap clean ports that are transliterations of multi-piece CPS clusters
