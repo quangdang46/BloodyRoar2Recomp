@@ -10903,13 +10903,18 @@ uint32_t indexed_task_spawn(uint32_t f8,uint32_t sel,
 }
 
 /* task_spawn_var_b — task spawn variant @0x8014af0c (44 insns):
- * blk = task_node_alloc(1,2,0,0x8014aee0,0x8014af04,0x20); stores
+ * blk = task_node_alloc(1,2,0,0x8014aae0,0x8014af04,0x20); stores
  * a0..a3 at +0/+4/+8/+0xc, a2-4 at +0x10, u16 zeros at
- * +0x14,+0x16,+0x18,+0x1a,+0x1c,+0x1e; return blk. */
+ * +0x14,+0x16,+0x18,+0x1a,+0x1c,+0x1e; return blk.
+ * Guest passes cb=0x8014AAE0 (sprite_record_tick entry, verified in
+ * generated br2eu_func_8014AF0C: a3=0x80150000-21792=0x8014AAE0,
+ * stack arg=0x8014AF04). 0x8014AEE0 is only the CPS resume piece —
+ * dispatching it fresh skips the 0x58 prologue and the tail epilogue
+ * pops a foreign stack frame (PC=0 flake). */
 uint32_t task_spawn_var_b(uint32_t f0,uint32_t f4,
                       uint32_t f8,uint32_t fc)
 {
-  uint32_t blk = task_node_alloc(1, 2, 0, 0x8014aee0u, 0x8014af04u, 0x20);
+  uint32_t blk = task_node_alloc(1, 2, 0, 0x8014aae0u, 0x8014af04u, 0x20);
   uint32_t inner;
   if (blk == 0) return 0;
   inner = MB32(blk + 0x10);
