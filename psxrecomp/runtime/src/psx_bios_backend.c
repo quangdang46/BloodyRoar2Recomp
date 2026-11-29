@@ -44,6 +44,13 @@ int g_psx_dispatch_depth = 0;
 
 void psx_dispatch(CPUState *cpu, uint32_t addr)
 {
+    /* Bail-unwind resume (f3117): restore the gpr[]/hi/lo snapshot taken at
+     * bail detection before the wild target dispatches — same contract as
+     * psx_dispatch_game_compiled. BIOS-range wild targets (e.g. the
+     * 0xBFC06694 LoadContext epilogue) resume through here. */
+    { extern int g_bail_snap_valid;
+      extern void psx_bail_restore_state(CPUState *cpu);
+      if (g_bail_snap_valid) psx_bail_restore_state(cpu); }
     if (!psx_bios_active || !psx_bios_active->dispatch) return;
     psx_bios_active->dispatch(cpu, addr);
 }
@@ -51,6 +58,9 @@ void psx_dispatch(CPUState *cpu, uint32_t addr)
 /* psx dispatch call: if (!psx_bios_active || !psx_bios_active->dispatch_call) return */
 void psx_dispatch_call(CPUState *cpu, uint32_t addr, uint32_t return_addr)
 {
+    { extern int g_bail_snap_valid;
+      extern void psx_bail_restore_state(CPUState *cpu);
+      if (g_bail_snap_valid) psx_bail_restore_state(cpu); }
     if (!psx_bios_active || !psx_bios_active->dispatch_call) return;
     psx_bios_active->dispatch_call(cpu, addr, return_addr);
 }

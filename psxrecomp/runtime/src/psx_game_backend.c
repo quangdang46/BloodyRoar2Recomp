@@ -186,6 +186,15 @@ uint32_t psx_gen_fallback_inregion_at(uint32_t i) {
  * fail-closed default before selection guarantees no regional code can run
  * against the wrong image during early boot. */
 int psx_dispatch_game_compiled(CPUState* cpu, uint32_t addr) {
+    /* Bail-unwind resume (f3117): a bail begun at interp_enter_compiled (or a
+     * nested generated frame) snapshots the guest gpr[]/hi/lo at detection
+     * (psx_bail_snap_state); clean-C epilogues on the unwind path then clobber
+     * cpu->gpr[] before the wild target is dispatched. Game generated code has
+     * no emitted flatten trampoline, so the restore lands here — the runtime
+     * dispatch entry every wild-flow resume passes through. Idempotent: the
+     * snapshot self-clears on first restore. */
+    { extern int g_bail_snap_valid;
+      if (g_bail_snap_valid) psx_bail_restore_state(cpu); }
     /* PSX_NO_CLEAN=1 forces every dispatch onto the generated path — an A/B
      * diagnostic to isolate whether a clean/CPS transliteration wedges boot
      * vs the runtime/hardware layer. Default off = normal clean-first order. */
