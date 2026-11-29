@@ -747,6 +747,13 @@ static void swctx_check(CPUState* cpu, uint32_t resume_pc)
         }
     } else if (p == 0x1FC06694u && swctx_suspicious_s0(cpu->gpr[16])) {
         swctx_log(cpu, 2u, resume_pc);
+        /* f3117: gpr10b is unused for op2 — stash cpu->pc (the block entry
+         * containing the jr/jalr/b that targeted the epilogue) so the dump
+         * names the CALL SITE of the poisoned-s0 epilogue invocation. */
+        {
+            PcCtxEntry *e = &g_swctx_ring[(g_swctx_seq - 1u) & (SWCTX_RING_CAP - 1u)];
+            e->gpr10b = cpu->pc;
+        }
     } else if (p >= 0x1FC06638u && p < 0x1FC06694u) {
         /* devin-di op=11: resume ANYWHERE inside func_1FC06634's body
          * (ctx+0 fn-ptr load through jalr ra,t2 @0xBFC0668C). op1 only
