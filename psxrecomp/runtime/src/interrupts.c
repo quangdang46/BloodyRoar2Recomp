@@ -777,6 +777,41 @@ static void swctx_sp_watch(CPUState* cpu, uint32_t resume_pc)
         e->depth  = (uint32_t)g_psx_dispatch_depth;
         g_swctx_seq++;
     }
+    /* devin-di op=9: table-interior resume at a COMPILED block boundary —
+     * op8 proved the interp JR/JALR path is clean, so the wild dispatch
+     * arrives via a compiled block terminator or host resume. gpr10b =
+     * previous boundary resume_pc = entry pc of the block that executed
+     * the bad jump — the function to disassemble. Fires once per episode. */
+    {
+        static int s_tbl9_armed = 1;
+        uint32_t p = resume_pc & 0x1FFFFFFFu;
+        int in_tbl = (p >= 0x1FE000u && p < 0x200000u);
+        if (in_tbl) {
+            if (s_tbl9_armed) {
+                s_tbl9_armed = 0;
+                extern uint64_t s_frame_count;
+                extern int      g_psx_dispatch_depth;
+                PcCtxEntry* e = &g_swctx_ring[g_swctx_seq & (SWCTX_RING_CAP - 1u)];
+                e->seq    = g_swctx_seq;
+                e->cycle  = psx_get_cycle_count();
+                e->frame  = (uint32_t)s_frame_count;
+                e->op     = 9u;
+                e->pc     = resume_pc;
+                e->gpr10  = cpu->gpr[10];
+                e->gpr10b = s_prev_pc;
+                e->gpr4   = cpu->gpr[4];
+                e->gpr16  = cpu->gpr[16];
+                e->gpr31  = cpu->gpr[31];
+                e->aux    = sp;
+                e->tcb    = cpu->gpr[8];
+                e->in_exc = (uint32_t)in_exception;
+                e->depth  = (uint32_t)g_psx_dispatch_depth;
+                g_swctx_seq++;
+            }
+        } else {
+            s_tbl9_armed = 1;
+        }
+    }
     s_prev_pc = resume_pc;
     s_prev_sp = sp;
 }
