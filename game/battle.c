@@ -2615,15 +2615,19 @@ LAB_80173de8:
             sprite_rect_set_a((int)guest_of(pkt),(int)*tA,(int)tB[-2],
                          mips_div_lo((int32_t)((int)tB[-1] *
                          ((int)*(short *)guest_at((uint32_t)(uintptr_t)((t1 + 0xb0) ))- *(int *)(aux + 8))),(int32_t)(int)*(short *)guest_at((uint32_t)(uintptr_t)((t1 + 0xb0)))), (int)*tB); /* guest div @0x80174294 */
-            w0[t8 * 0x30 + -0x1ff82c19] = rd[-1];
-            w0[t8 * 0x30 + -0x1ff82c17] = rd[1];
+            { uint32_t _w0e = br2_gaddr(w0) + (uint32_t)(t8 * 0x30 + -0x1ff82c19) * 4u;
+              *(uint32_t *)guest_at(_w0e) = rd[-1]; }
+            { uint32_t _w0e = br2_gaddr(w0) + (uint32_t)(t8 * 0x30 + -0x1ff82c17) * 4u;
+              *(uint32_t *)guest_at(_w0e) = rd[1]; }
             w1 = o14;
           }
         }
         *(short *)(rd + -2) = (short)el[4];
         *(short *)rd = (short)el[8];
-        w0[t8 * 0x30 + -0x1ff82c1a] = rd[-2];
-        w0[t8 * 0x30 + -0x1ff82c18] = *rd;
+        { uint32_t _w0e = br2_gaddr(w0) + (uint32_t)(t8 * 0x30 + -0x1ff82c1a) * 4u;
+          *(uint32_t *)guest_at(_w0e) = rd[-2]; }
+        { uint32_t _w0e = br2_gaddr(w0) + (uint32_t)(t8 * 0x30 + -0x1ff82c18) * 4u;
+          *(uint32_t *)guest_at(_w0e) = *rd; }
         if (0 < *(short *)guest_at((uint32_t)(uintptr_t)((t1 + 0xac)))) {
           *pkt = *(uint32_t *)guest_at((uint32_t)(uintptr_t)((*(int *)guest_at((uint32_t)(uintptr_t)((fighter + 8) ))+ 0x2038) ))| 0x5000000;
           *(uint32_t *)guest_at((uint32_t)(uintptr_t)((*(int *)guest_at((uint32_t)(uintptr_t)((fighter + 8) ))+ 0x2038) ))= guest_of(pkt) & 0xffffff;
