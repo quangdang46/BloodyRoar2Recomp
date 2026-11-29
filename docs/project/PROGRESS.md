@@ -75,3 +75,16 @@ this is the one-page dashboard.
   vdev-macos-arm64.zip`, staged app boots past wedge headless :20410.
   arm64-only; user supplies own disc (game.toml auto-resolves disc+BIOS).
 - Soak fleet running :20401-3 + witness :20340/:20342 at time of writing.
+
+## f3117 faithful-fix forensics (post-noon backlog, agent/devin-di @2da93942)
+
+Exonerated by runtime probes: flat e->cost (MUL=1 global), per-row cost=0,
+body barrier/defer hand-patch, dispatch-level PSX_CPS_DEFER wrap on all CPS
+entries, dispatch-entry IRQ check, call_bail unwind (identical counters both
+worlds), IRQ delivery timing (irqctx_ring f3000-3117 histograms+cycles match
+within ~4-6). Body is insn-for-insn identical to generated. Conclusion:
+guest-STATE divergence — a00c chain leaves a GPR/stack slot wrong
+(s0=0x20000001 → +0x34 = 0x20000035 AdEL in BIOS RestoreContext). Lead:
+flag-0 clean callees nesting game_jal/call_guest losing callee-saved regs,
+or CPS continuation re-entry skipping a restore. See
+proof/devin_dj_a00c_forensics.md (experiment branch).
