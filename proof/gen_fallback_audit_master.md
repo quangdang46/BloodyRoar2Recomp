@@ -199,3 +199,19 @@ Poking g+0x68=0xe0 (memcard slot0 flag) + START/CROSS/UP/DOWN edge spam
 did not exit options; likely needs row-select+confirm sequence or
 versus char-select records. Peer tracing step_arg/wait-loop consumer.
 Normal versus fight already covered by versus_fight_mash lane.
+
+## versus battle-type=4 FIGHT — CONFIRMED RUNNING CLEAN (:4600)
+
+Full path executed: options sel1 counter->3 latched g[0x9b]=4 (write_ram
+edge injection, deterministic); exited options via rotating real-button
+sweep (gs 11->5); attract gs=6 -> START skip -> versus init gs=8
+ph=0xf1->4->8 with 9b=4 preserved globally; versus_fight_mash drove
+char-select -> FIGHT at frame 331820, sustained ~145fps mashing.
+gen_fallback_full total=0 throughout — versus bt=4 fight executes
+clean-source.
+
+Correction to earlier note: sel1 arm's (&0xe0)->mc_slot_action+gs8/f0 is
+the in-options confirm path needing real memcard/slot1 flags (unreachable
+headless); the actual versus entry latches 9b globally then enters via
+mode-menu->attract->versus. mc_slot_action case-4 remains the only
+uncovered branch in this family (needs slot1 pressed or card flag).
