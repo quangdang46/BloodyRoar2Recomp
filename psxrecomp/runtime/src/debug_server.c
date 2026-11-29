@@ -3080,6 +3080,8 @@ static void handle_dirty_ram_stats(int id, const char *json)
     extern uint64_t g_dirty_ram_guard_yields;
     extern uint64_t g_dirty_ram_native_handoffs;
     extern uint64_t g_dirty_ram_text_miss_dispatches;
+    extern uint64_t g_dirty_ram_text_insns;
+    extern uint32_t g_dirty_ram_text_page_insns[DIRTY_RAM_TEXT_PAGE_COUNT];
     extern uint32_t dirty_ram_get_bitmap(void);
     extern uint32_t dirty_ram_get_bitmap_word(uint32_t word_index);
     extern uint32_t dirty_ram_get_bitmap_word_count(void);
@@ -3098,7 +3100,7 @@ static void handle_dirty_ram_stats(int id, const char *json)
              "{\"id\":%d,\"ok\":true,\"blocks_run\":%llu,"
              "\"insns_run\":%llu,\"aborts\":%llu,"
              "\"guard_yields\":%llu,\"native_handoffs\":%llu,"
-             "\"text_miss_dispatches\":%llu,"
+             "\"text_miss_dispatches\":%llu,\"text_insns\":%llu,"
              "\"dirty_bitmap\":\"0x%08X\",\"per_pc\":[",
              id,
              (unsigned long long)g_dirty_ram_blocks_run,
@@ -3107,6 +3109,7 @@ static void handle_dirty_ram_stats(int id, const char *json)
              (unsigned long long)g_dirty_ram_guard_yields,
              (unsigned long long)g_dirty_ram_native_handoffs,
              (unsigned long long)g_dirty_ram_text_miss_dispatches,
+             (unsigned long long)g_dirty_ram_text_insns,
              (unsigned)dirty_ram_get_bitmap());
 
     int first = 1;
@@ -3129,6 +3132,19 @@ static void handle_dirty_ram_stats(int id, const char *json)
         first = 0;
         /* Reserve enough tail room for all bitmap/guard diagnostics below. */
         if (n >= (int)sizeof(buf) - 2048) break;
+    }
+    n += snprintf(buf + n, sizeof(buf) - n, "],\"text_pages\":[");
+    {
+        int tp_first = 1, tp_emitted = 0;
+        for (uint32_t i = 0; i < DIRTY_RAM_TEXT_PAGE_COUNT; i++) {
+            uint32_t c = g_dirty_ram_text_page_insns[i];
+            if (!c) continue;
+            n += snprintf(buf + n, sizeof(buf) - n,
+                          "%s{\"p\":\"0x%05X\",\"n\":%u}",
+                          tp_first ? "" : ",", (unsigned)(i << DIRTY_RAM_TEXT_PAGE_SHIFT), c);
+            tp_first = 0;
+            if (++tp_emitted >= 512 || n >= (int)sizeof(buf) - 2048) break;
+        }
     }
     n += snprintf(buf + n, sizeof(buf) - n, "],\"dirty_bitmap_words\":[");
     uint32_t word_count = dirty_ram_get_bitmap_word_count();

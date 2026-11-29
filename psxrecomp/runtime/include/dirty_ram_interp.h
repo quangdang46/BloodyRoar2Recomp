@@ -199,6 +199,16 @@ extern uint64_t g_dirty_ram_text_miss_dispatches; /* clean_game_text_miss
                                                    * interp entries total —
                                                    * the no-gen build's
                                                    * interp-hit counter */
+/* No-gen interp-volume signal: dispatch-entry counters miss internally
+ * chained execution (the interpreter follows branches/calls inside one
+ * dispatch, so unported callees never re-enter the per-PC table). These
+ * count RETIRED instructions whose PC sits inside the game text image —
+ * the true "how much game code runs interpreted" rate, plus a 4 KiB-page
+ * histogram for fn-level localization of the hot spots. */
+extern uint64_t g_dirty_ram_text_insns;
+#define DIRTY_RAM_TEXT_PAGE_SHIFT 12u
+#define DIRTY_RAM_TEXT_PAGE_COUNT ((2u * 1024u * 1024u) >> DIRTY_RAM_TEXT_PAGE_SHIFT)
+extern uint32_t g_dirty_ram_text_page_insns[DIRTY_RAM_TEXT_PAGE_COUNT];
 extern uint64_t g_dirty_ram_unsupported_midblock;
 extern uint32_t g_dirty_ram_last_unsupported_entry;
 extern uint32_t g_dirty_ram_last_unsupported_entry_ra;

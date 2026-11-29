@@ -47,6 +47,8 @@ uint64_t g_dirty_ram_aborts     = 0;
 uint64_t g_dirty_ram_guard_yields = 0;
 uint64_t g_dirty_ram_native_handoffs = 0;
 uint64_t g_dirty_ram_text_miss_dispatches = 0;
+uint64_t g_dirty_ram_text_insns = 0;
+uint32_t g_dirty_ram_text_page_insns[DIRTY_RAM_TEXT_PAGE_COUNT] = {0};
 /* Scheduling-contract pump telemetry (see dirty_ram_dispatch). Always-on:
  * g_dirty_pump_max_gap_insns is the largest interpreted-insn gap ever seen
  * between two interrupt pumps — must stay bounded (~4096 + one block) once the
@@ -1546,6 +1548,19 @@ static int exec_one_fetched(CPUState *cpu, uint32_t pc, uint32_t insn,
 static int exec_one_fetched_inner(CPUState *cpu, uint32_t pc, uint32_t insn,
                                   uint32_t *next_pc_out) {
     exec_pc_table_record(pc);
+    {
+        /* Text-image interp volume: count every retired insn whose PC is
+         * inside the game text image [g_text_image_lo, g_overlay_region_floor).
+         * Two compares on already-masked phys; overlays above the floor and
+         * BIOS/kernel RAM below the lo bound are excluded by construction. */
+        uint32_t tp = pc & 0x1FFFFFFFu;
+        if (tp >= g_text_image_lo && tp < g_overlay_region_floor) {
+            g_dirty_ram_text_insns++;
+            uint32_t pidx = tp >> DIRTY_RAM_TEXT_PAGE_SHIFT;
+            if (pidx < DIRTY_RAM_TEXT_PAGE_COUNT)
+                g_dirty_ram_text_page_insns[pidx]++;
+        }
+    }
     uint32_t opc  = op_field(insn);
     uint32_t rs   = rs_field(insn);
     uint32_t rt   = rt_field(insn);
