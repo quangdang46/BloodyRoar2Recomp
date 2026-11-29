@@ -4526,6 +4526,36 @@ static void handle_kctx_escape_ring(int id, const char *json)
     debug_server_send_line(buf);
 }
 
+/* badctx ring mirror (layout matches traps.c g_badctx_ring field-for-field):
+ * manual-RFE ctx commits that produced a bogus resume — legacy CD data-block
+ * epc, ctx_base outside the TCB pool, or epc inside the 0x801FFxxx record/
+ * stack window. Emitted unconditionally: seq==0 rows are ambiguous with
+ * empty slots, so consumers should treat the row set as a snapshot. */
+extern uint64_t g_badctx_seq;
+extern uint32_t g_badctx_ring[16][8];
+
+static void handle_badctx_ring(int id, const char *json)
+{
+    (void)json;
+    char buf[4096];
+    size_t pos = 0;
+    pos += snprintf(buf + pos, sizeof(buf) - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"entries\":[",
+                    id, (unsigned long long)g_badctx_seq);
+    for (int s = 0; s < 16; s++) {
+        uint32_t *e = g_badctx_ring[s];
+        pos += snprintf(buf + pos, sizeof(buf) - pos,
+                        "%s{\"seq\":%u,\"target_tcb\":\"0x%08X\","
+                        "\"tcb_ptr_addr\":\"0x%08X\",\"ctx_base\":\"0x%08X\","
+                        "\"save_area\":\"0x%08X\",\"saved_epc\":\"0x%08X\","
+                        "\"site_pc\":\"0x%08X\",\"ra\":\"0x%08X\"}",
+                        s ? "," : "",
+                        e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7]);
+    }
+    pos += snprintf(buf + pos, sizeof(buf) - pos, "]}\n");
+    debug_server_send_line(buf);
+}
+
 /* Selective BIOS-window context ring mirror (layout must match
  * interrupts.c PcCtxEntry field-for-field). op: 1=block-leader check,
  * 2=IRQ delivery entry, 3=IRQ exit decision. Window: 0xBFC06000-0xBFC08000. */
@@ -15424,6 +15454,7 @@ static const CmdEntry s_commands[] = {
     { "swctx_ring",        handle_swctx_ring },
     { "wild_tcb_ring",     handle_wild_tcb_ring },
     { "kctx_escape_ring",  handle_kctx_escape_ring },
+    { "badctx_ring",       handle_badctx_ring },
     { "sreg_trace_dump",   handle_sreg_trace_dump },
     { "sreg_trace_find",   handle_sreg_trace_find },
     { "sreg_trace_stats",  handle_sreg_trace_stats },
