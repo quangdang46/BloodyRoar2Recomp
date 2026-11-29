@@ -47,7 +47,19 @@ void *guest_at(uint32_t addr)
  * clean-function call so sp-relative guest buffers resolve to real guest
  * RAM. Standalone builds keep the arena-top default. */
 static uint32_t g_guest_sp = 0x801ff000;
-uint32_t guest_sp(void) { return g_guest_sp; }
+uint32_t guest_sp(void)
+{
+    /* Prefer the live CPUState $sp: the mirror is only synced at clean
+     * dispatch boundaries and by frame ops, so after a TCB restore /
+     * scheduler escape it can hold a FOREIGN thread's sp — buffer staging
+     * at guest_sp()-N would then write into the wrong thread's frame
+     * (f3117 s0-via-sp-skew wedge class). Mirror stays as standalone
+     * fallback when no CPUState is bound. */
+    extern CPUState *clean_cpu_state(void);
+    CPUState *c = clean_cpu_state();
+    if (c) return c->gpr[29];
+    return g_guest_sp;
+}
 void guest_sp_set(uint32_t sp) { g_guest_sp = sp; }
 
 uint8_t * _g_pad_buffer;
@@ -988,6 +1000,13 @@ __attribute__((weak))
 void br2_guest_frame_abandon(void)
 {
     if (g_bind_frm_depth > 0) g_bind_frm_depth--;
+}
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((weak))
+#endif
+void br2_guest_frame_reset(void)
+{
+    g_bind_frm_depth = 0;
 }
 
 /* COP2 register-ABI GTE functions — clean ports of the guest leaf

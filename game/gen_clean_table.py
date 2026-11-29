@@ -932,7 +932,14 @@ int clean_try_dispatch(CPUState *cpu, uint32_t addr) {
         _cps_defer = (_d && _d[0] == '1');
     }
     if (_cps && _cps_defer) psx_cyc_bb_defer_begin();
+    /* Clean-C activations are non-reentrant across a cooperative thread
+     * switch: mark the nesting so the IRQ path defers ChangeThread honors
+     * until a true dispatch-level boundary (see g_clean_call_depth). The
+     * decrement is skipped by scheduler-escape longjmps; the scheduler
+     * landing resets it (traps.c). */
+    { extern int g_clean_call_depth; g_clean_call_depth++; }
     e->fn(cpu);
+    { extern int g_clean_call_depth; g_clean_call_depth--; }
     if (_cps && _cps_defer) psx_cyc_bb_defer_end();
     if (!_cps && (!_framed || !br2_bail_pending())) cpu->gpr[29] = _saved_sp;
     guest_sp_set(cpu->gpr[29]);

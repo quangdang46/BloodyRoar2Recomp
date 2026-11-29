@@ -48,6 +48,18 @@
  * handler dispatch (see psx_check_interrupts). */
 extern int g_dirty_interp_active;
 extern uint32_t g_dirty_safe_resume_pc;
+/* g_clean_call_depth — nesting depth of live clean-C dispatch activations
+ * (clean_try_dispatch -> wrapper -> nested cd_jal/call_guest -> ...), bumped
+ * by the generated clean_table dispatch and defined here so builds without
+ * the clean sources (psx-runtime-us) still link. Clean C functions are NOT
+ * reentrant across a cooperative thread switch: semantic ports hold C
+ * locals + br2_guest_frame records + synchronous-call continuations that a
+ * scheduler-escape longjmp destroys. The IRQ path treats depth>0 as "not
+ * outermost" — defer the ChangeThread and keep defer-honor pending until a
+ * dispatch-level boundary, like g_call_unit_depth for overlay call units.
+ * Reset to 0 at the psx_scheduler_run escape landing (traps.c) since the
+ * longjmp skips the per-dispatch decrement. */
+int g_clean_call_depth = 0;
 
 /* IRQ-delivery context ring (MMX6 VSync-vs-CD-DMA hunt; dumped via `irqctx_ring`). */
 #define IRQCTX_RING_CAP 4096u
@@ -1920,6 +1932,12 @@ void psx_check_interrupts_run(CPUState* cpu) {
                 /* Not a real suspend boundary: dirty interpreter pump sites expose
                  * committed PCs for IRQ timing, but the matching CPUState may not
                  * be materialized yet. */
+            } else if (g_clean_call_depth != 0) {
+                /* Inside a live clean-C dispatch activation: honoring here would
+                 * longjmp out of non-reentrant clean frames (semantic ports'
+                 * C locals, br2_guest_frame records, synchronous-call
+                 * continuations) — the f3117 truncation. Keep pending until a
+                 * dispatch-level boundary. */
             } else if (resume_pc != 0u && (resume_pc & 0x3u) == 0u &&
                        psx_is_dispatchable(resume_pc)) {
                 /* Materialized clean boundary: re-save the deferred thread cleanly
@@ -2773,7 +2791,8 @@ irq_deliver_eval:
              * async-poll callback) — switching there commits a poisoned TCB context
              * and the resumed thread faults on a smeared jumptable index. */
             extern int g_call_unit_depth;
-            int at_outermost = (g_psx_dispatch_depth == 0 && g_call_unit_depth == 0);
+            int at_outermost = (g_psx_dispatch_depth == 0 && g_call_unit_depth == 0 &&
+                                g_clean_call_depth == 0);
             /* Defer only when nested AND the outgoing thread has a valid resume PC
              * of its OWN (g_exception_real_epc — the architectural EPC latched for
              * THIS delivery). The guest handler's in-exception ReturnFromException

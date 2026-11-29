@@ -12836,6 +12836,8 @@ static void handle_call_bail(int id, const char *json) {
     extern void psx_bail_ledger_top(uint32_t *site_ra, uint32_t *wild_pc,
                                     uint32_t *site_sp, uint32_t *guest_sp,
                                     uint64_t *count, uint32_t *unique);
+    extern int      br2_guest_frame_depth(void);
+    extern uint32_t br2_guest_frame_sp_at(int i);
     uint32_t lt_ra = 0, lt_wild = 0, lt_ssp = 0, lt_gsp = 0, lt_uniq = 0;
     uint64_t lt_count = 0;
     psx_bail_ledger_top(&lt_ra, &lt_wild, &lt_ssp, &lt_gsp, &lt_count, &lt_uniq);
@@ -12852,6 +12854,7 @@ static void handle_call_bail(int id, const char *json) {
              "\"ledger_top_fn\":\"0x%08X\",\"ledger_top_wild\":\"0x%08X\","
              "\"ledger_top_site_sp\":\"0x%08X\",\"ledger_top_guest_sp\":\"0x%08X\","
              "\"ledger_top_count\":%llu,\"ledger_unique\":%u,"
+             "\"frm_depth\":%d,\"frm_sp\":[\"0x%08X\",\"0x%08X\",\"0x%08X\",\"0x%08X\"],"
              "\"pc\":\"0x%08X\",\"ra\":\"0x%08X\",\"sp\":\"0x%08X\",\"v0\":\"0x%08X\"}\n",
              id, g_psx_call_bail,
              (unsigned long long)g_psx_bail_first,
@@ -12866,6 +12869,9 @@ static void handle_call_bail(int id, const char *json) {
              g_bail_first_frame, g_bail_first_in_exc,
              lt_ra, lt_wild, lt_ssp, lt_gsp,
              (unsigned long long)lt_count, lt_uniq,
+             br2_guest_frame_depth(),
+             br2_guest_frame_sp_at(0), br2_guest_frame_sp_at(1),
+             br2_guest_frame_sp_at(2), br2_guest_frame_sp_at(3),
              cpu ? cpu->pc : 0u, cpu ? cpu->gpr[31] : 0u,
              cpu ? cpu->gpr[29] : 0u, cpu ? cpu->gpr[2] : 0u);
 }
@@ -16495,6 +16501,9 @@ __attribute__((weak)) uint32_t br2_dbg_clean_hit_count(void) { return 0; }
 __attribute__((weak)) uint32_t br2_dbg_clean_hit_at(uint32_t i, uint64_t *cnt) { (void)i; (void)cnt; return 0; }
 __attribute__((weak)) uint32_t br2_dbg_svc_count(void) { return 0; }
 __attribute__((weak)) int br2_dbg_svc_ent(uint32_t i, uint32_t out[8]) { (void)i; (void)out; return 0; }
+__attribute__((weak)) int br2_guest_frame_depth(void) { return 0; }
+__attribute__((weak)) uint32_t br2_guest_frame_sp_at(int i) { (void)i; return 0; }
+__attribute__((weak)) void br2_guest_frame_reset(void) {}
 
 /* BR2 debug bridge: set pad. */
 void br2_set_pad(int slot, int buttons) {
