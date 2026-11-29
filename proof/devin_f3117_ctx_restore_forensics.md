@@ -47,6 +47,32 @@ s2=0x801BCD18 s3=0x00000008).
    site_ra=0x000029CC (guest RFE trampoline), wild_pc=0xBFC06694.
    frm_depth=0 at halt.
 
+## Round 2 — fix probes (all still wedge identically @f3117)
+
+- `g_clean_call_depth` unit-marker (br2_unit_enter/leave around
+  call_guest/call_guest4/br2_call_clean/br2_call_generated + existing
+  clean_try_dispatch bump; PSX_CLEAN_UNIT_DEFER default on): :20002
+  FATAL same signature. Switch-truncation-inside-clean-call FALSIFIED
+  as sole cause (hazard real, not this bug).
+- `br2_guest_frame_reset()` (g_frm_depth=0) at psx_scheduler_run escape
+  landing, alongside existing g_clean_call_depth/g_call_unit_depth
+  resets; weak stubs for bind.c/debug_server.c link variants: :20004
+  FATAL same signature, call_bail identical (drops=10 unwinds=1
+  last_fn=0x80192634 site_ra=0x29CC wild=0xBFC06694, frm_depth=0,
+  frm_sp stale {0x801FFFF0,0x00000020,0x801BDD08,0x801BDD08}).
+- Missing piece vs p17's master fix: guest_sp() mirror — bind.c
+  g_guest_sp only synced at clean dispatch boundaries / frame ops, so
+  post-TCB-restore it can hold a foreign thread's sp and guest_sp()-N
+  buffer staging writes into the wrong frame. Ported p17's
+  guest_sp()->live cpu->gpr[29] preference; :20005 A/B running.
+
+## gwatch operational note
+
+gwatch ring is FIFO cap 32768 — boot-time kernel ctx-save burst fills
+it by ~f185 (dropped=394k, oor=2.1M on :20003). To catch the f3117
+poison write: gwatch_reset + re-arm around f3000, or arm narrow range
+late. :20003 data covered boot only — writer still unnamed.
+
 ## Interpretation
 
 The bail ledger is the remaining lead: a call dispatched from the
