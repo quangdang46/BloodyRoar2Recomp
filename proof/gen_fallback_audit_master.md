@@ -100,3 +100,59 @@ structural (dispatch is address-keyed).
 - Live verify :4490: [after-attract-exit] total=0 distinct=0 — the ×306 burst is GONE
 - Also committed 8c4e98ae: regwin_init_40 (0x80135740, twin of regwin_init_dc)
 - Remaining observed surface: sprite_record_tick CPS pieces (0x8014AEEC/EF4 — possible mid-fn thread entry, peer investigating); versus/options coverage gated on PC=0 flake fix (peer owns)
+
+## FINAL — first completely-clean audit (0ece72a1, 2026-11-30)
+
+`gen_fallback_full` **total=0 distinct=0 across the entire :4588 run** on
+the definitive binary (HEAD + regwin ports + task_cb restore). First audit
+with zero generated-fallback dispatches in any phase.
+
+### PC=0 family — CLOSED (three root causes, same bug class)
+
+All three were bad mid-function/CPS-piece callback addresses or ABI
+mismatches stored into the task system; each fresh-entered past the
+prologue and the shared epilogue popped `ra=0` off the CallCtx stack:
+
+- `4c34d24f` — `task_spawn_var_b` stored CPS tail piece `0x8014aee0`
+  instead of entry `0x8014aae0` (sprite-task tick cb).
+- `3f4603a2` — `options_menu_alloc` stored piece `0x8015B810` of
+  `menu_stepper_row_dispatch`; ported as `task_cb_8015b810` reproducing
+  the piece's observable effect (helper call + v0=0).
+- `4b7e11f1` — `task_packet_emit` cb typo `0x8014dbd8`→`0x8013dbd8`.
+- `c1989f07` — `task_invoke` ABI: `sprite_record_tick` takes guest u32
+  `rec`, was missing from the guest-u32 case list → host pointer
+  truncation → tag-scan wedge (not PC=0 but same invoke path).
+
+### Residual fallback surface — CLEARED
+
+- `0x8013583C/48/98` regwin gap fns → clean ports `regwin_init_sh2`,
+  `regwin_init_0c_dc`, `regwin_init_0c_114` (0ece72a1).
+- `0x801AE7F8/0x801AF97C/0x801AF9B0` attract-exit burst → cleared earlier
+  by 5d995f53; not observed on any post-fix run.
+
+### Coverage verified on final binary
+
+- fb_audit :4588: attract → title → mode-menu → arcade-fight →
+  post-arcade → back-to-menu → options — total=0 everywhere.
+- versus fight: full match cycle (versus_nav_final + mash), gs=8 ph=8,
+  match completed, total=0.
+- options menu: gs=11 system_config_menu_b sustained, piece-cb ticks,
+  total=0, no PC=0.
+- arcade long-tail (:4595): repeated fight → gs=9 results →
+  char-select cycles, total=0 (in progress at write time).
+
+### DIAG cleanup (8b2b0ebc)
+
+VECWR×3 (memory.c) + VECGA (clean_bridge.c) fprintf hunt reverted —
+root cause (fighter+0xbc NULL, 5ec74ec5) closed; vector-page
+observability remains via debug_server_trace_write_check /
+parity_trace_note_write rings. PSX_SHELLWIN_INTERP probe kept dormant
+(env-gated, default-off) until class-B exception-return pc=0 is
+root-caused.
+
+### Remaining before generated/ removal
+
+Coverage-proven ≠ reachability-proven: generated/ stays linked as the
+fallback for unported functions on uncovered paths (boss/ending
+sequences, versus battle-type=4, memcard save). Removal is a build-flag
+flip once a full-mode sweep shows total=0 everywhere.
