@@ -353,6 +353,9 @@
 801357dc regwin_init_dc
 80135804 regwin_init_sh
 8013580c regwin_init_0c
+8013583c regwin_init_sh2
+80135848 regwin_init_0c_dc
+80135898 regwin_init_0c_114
 80155c14 battle_sides_commit
 8018bba8 pad_slot_state_walk
 80127c60 results_record_build
@@ -555,6 +558,7 @@
 8016f588 status_text_display
 80160598 dialog_sel_dispatch
 8015b190 menu_stepper_row_dispatch
+8015b810 task_cb_8015b810
 8015bdc0 dialog_sel_dispatch_wide
 8015caa8 dialog_msg_dispatch
 80170d38 save_channel_init_commit

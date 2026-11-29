@@ -1102,7 +1102,6 @@ extern void menu_stepper_input(void);
 extern void menu_stepper_masked_sweep(void);
 extern void menu_stepper_redraw(void);
 extern void menu_stepper_row_dispatch(void);
-extern void task_cb_8015b810(void);
 extern void menu_stepper_sm(void);
 extern void menu_stepper_state_advance(void);
 extern void midpoint_angles_set(void);
@@ -1565,10 +1564,13 @@ extern void rect_prim_spawn(void);
 extern void rect_prim_tick(void);
 extern void rectbl_entry_resolve(void);
 extern void regwin_init_0c(void);
+extern void regwin_init_0c_114(void);
+extern void regwin_init_0c_dc(void);
 extern void regwin_init_40(void);
 extern void regwin_init_68(void);
 extern void regwin_init_dc(void);
 extern void regwin_init_sh(void);
+extern void regwin_init_sh2(void);
 extern void reset_combat_record(void);
 extern void reset_combat_slots(void);
 extern void reset_guest(void);
@@ -1811,6 +1813,7 @@ extern void task_alloc_wrap_c(void);
 extern void task_alloc_wrap_d(void);
 extern void task_alloc_wrap_e(void);
 extern void task_alloc_wrap_f(void);
+extern void task_cb_8015b810(void);
 extern void task_cb_voice_line(void);
 extern void task_heads_clear(void);
 extern void task_node_alloc(void);
@@ -2079,6 +2082,9 @@ const Br2FnEnt fn_table[] = {
   { 0x801357dc, (void *)regwin_init_dc },
   { 0x80135804, (void *)regwin_init_sh },
   { 0x8013580c, (void *)regwin_init_0c },
+  { 0x8013583c, (void *)regwin_init_sh2 },
+  { 0x80135848, (void *)regwin_init_0c_dc },
+  { 0x80135898, (void *)regwin_init_0c_114 },
   { 0x801358e8, (void *)per_side_setup },
   { 0x80135a14, (void *)terrain_packet_gen },
   { 0x80136090, (void *)record_table_select },
