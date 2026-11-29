@@ -283,3 +283,18 @@ either *(rec+12) sub-ptr chain resolving into the table, or a fn-ptr
 slot read at wrong record offset by a clean CD port. The a00c CD-IRQ
 drain path (cpst_8019a00c→cd_cmd_sequence→queue drain/flush) is the
 prime suspect since the wedge is CD-IRQ deterministic.
+
+## Round 13 — s4-s7 bridge preservation (:20713): FALSIFIED for f3117
+
+Extended br2_call_generated/br2_call_clean s0-s3 save/restore to full
+s0-s7 (gpr[16-23]) and added s0-s7 preservation to call_guest/call_guest4
+(previously saved no s-regs at all). Faithful per MIPS callee-saved ABI —
+clean ports DO use gpr[20-23] as live s4-s7 (bind.c:1847-49/2326-29
+scratchpad+frame spills, battle.c:7651-54, cd.c CPS tails). Result: :20713
+wedged f3117 IDENTICAL (ADEL 0x20000035, PC=ra=BFC06694, s0=0x20000001).
+s4-s7 leak class EXONERATED as the wedge mechanism (fix kept — faithful).
+Also: badctx tripwire EMPTY again (:20710) — manual-RFE + scheduler-latch
+paths don't commit the bad ctx. gwatch on epc/sp slots kills the process
+(mprotect trap storm vs starvation watchdog) — not viable on hot slots.
+Remaining: guest-kernel ChangeThread/RFE jr-k0 chain writing the bad epc,
+or *(rec+0xC)/idx*240 sub-record walk in dev_cmd_seq (save.c:10685).

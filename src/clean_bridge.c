@@ -494,16 +494,20 @@ void br2_clean_call_drive(CPUState *cpu, uint32_t entry_ra)
 uint32_t call_guest(uint32_t fn, uint32_t a, uint32_t b)
 {
     CPUState *cpu = g_clean_cpu;
-    uint32_t a0, a1, ra, pc, v0;
+    uint32_t a0, a1, ra, pc, v0, s0, s1, s2, s3, s4, s5, s6, s7;
     if (!cpu || fn == 0) return 0;
     a0 = cpu->gpr[4]; a1 = cpu->gpr[5];
     ra = cpu->gpr[31]; pc = cpu->pc; v0 = cpu->gpr[2];
+    s0 = cpu->gpr[16]; s1 = cpu->gpr[17]; s2 = cpu->gpr[18]; s3 = cpu->gpr[19];
+    s4 = cpu->gpr[20]; s5 = cpu->gpr[21]; s6 = cpu->gpr[22]; s7 = cpu->gpr[23];
     cpu->gpr[4] = a;
     cpu->gpr[5] = b;
     if (clean_try_dispatch(cpu, fn)) {
         br2_clean_call_drive(cpu, ra);
         uint32_t r = cpu->gpr[2];
         cpu->gpr[4] = a0; cpu->gpr[5] = a1;
+        cpu->gpr[16] = s0; cpu->gpr[17] = s1; cpu->gpr[18] = s2; cpu->gpr[19] = s3;
+        cpu->gpr[20] = s4; cpu->gpr[21] = s5; cpu->gpr[22] = s6; cpu->gpr[23] = s7;
         cpu->gpr[31] = ra; cpu->pc = pc; cpu->gpr[2] = v0;
         return r;
     }
@@ -523,6 +527,8 @@ uint32_t call_guest(uint32_t fn, uint32_t a, uint32_t b)
     {
         uint32_t r = cpu->gpr[2];
         cpu->gpr[4] = a0; cpu->gpr[5] = a1;
+        cpu->gpr[16] = s0; cpu->gpr[17] = s1; cpu->gpr[18] = s2; cpu->gpr[19] = s3;
+        cpu->gpr[20] = s4; cpu->gpr[21] = s5; cpu->gpr[22] = s6; cpu->gpr[23] = s7;
         cpu->gpr[31] = ra; cpu->pc = pc; cpu->gpr[2] = v0;
         return r;
     }
@@ -550,6 +556,7 @@ uint32_t call_guest4(uint32_t fn, uint32_t a0, uint32_t a1,
 {
     CPUState *cpu = g_clean_cpu;
     uint32_t r0, r1, r2, r3, r8, ra, pc, v0;
+    uint32_t s0, s1, s2, s3, s4, s5, s6, s7;
     if (!cpu || fn == 0) return 0;
     if (g_psx_call_bail) {
         g_br2_bail_drops++;
@@ -566,6 +573,8 @@ uint32_t call_guest4(uint32_t fn, uint32_t a0, uint32_t a1,
      * `sw $s6,0x3E0($t0)` — a stale $t0 turns that into an AdES. */
     r8 = cpu->gpr[8];
     ra = cpu->gpr[31]; pc = cpu->pc; v0 = cpu->gpr[2];
+    s0 = cpu->gpr[16]; s1 = cpu->gpr[17]; s2 = cpu->gpr[18]; s3 = cpu->gpr[19];
+    s4 = cpu->gpr[20]; s5 = cpu->gpr[21]; s6 = cpu->gpr[22]; s7 = cpu->gpr[23];
     cpu->gpr[4] = a0; cpu->gpr[5] = a1;
     cpu->gpr[6] = a2; cpu->gpr[7] = a3;
     cpu->gpr[8] = fn;
@@ -594,6 +603,8 @@ uint32_t call_guest4(uint32_t fn, uint32_t a0, uint32_t a1,
         cpu->gpr[4] = r0; cpu->gpr[5] = r1;
         cpu->gpr[6] = r2; cpu->gpr[7] = r3;
         cpu->gpr[8] = r8;
+        cpu->gpr[16] = s0; cpu->gpr[17] = s1; cpu->gpr[18] = s2; cpu->gpr[19] = s3;
+        cpu->gpr[20] = s4; cpu->gpr[21] = s5; cpu->gpr[22] = s6; cpu->gpr[23] = s7;
         cpu->gpr[31] = ra; cpu->pc = pc; cpu->gpr[2] = v0;
         return r;
     }
@@ -622,7 +633,7 @@ uint32_t br2_call_generated(uint32_t fn, uint32_t a0, uint32_t a1,
                             uint32_t a2, uint32_t a3)
 {
     CPUState *cpu = g_clean_cpu;
-    uint32_t ra, pc, sp, s0, s1, s2, s3;
+    uint32_t ra, pc, sp, s0, s1, s2, s3, s4, s5, s6, s7;
     if (!cpu || fn == 0) return 0;
     /* Bail-unwind in flight (g_psx_call_bail): a prior generated frame detected
      * wild flow and is unwinding host frames toward the outermost dispatch. Do
@@ -639,6 +650,7 @@ uint32_t br2_call_generated(uint32_t fn, uint32_t a0, uint32_t a1,
     }
     ra = cpu->gpr[31]; pc = cpu->pc; sp = cpu->gpr[29];
     s0 = cpu->gpr[16]; s1 = cpu->gpr[17]; s2 = cpu->gpr[18]; s3 = cpu->gpr[19];
+    s4 = cpu->gpr[20]; s5 = cpu->gpr[21]; s6 = cpu->gpr[22]; s7 = cpu->gpr[23];
     cpu->gpr[4] = a0; cpu->gpr[5] = a1;
     cpu->gpr[6] = a2; cpu->gpr[7] = a3;
     if (ra != 0) {
@@ -659,6 +671,8 @@ uint32_t br2_call_generated(uint32_t fn, uint32_t a0, uint32_t a1,
     cpu->gpr[31] = ra; cpu->gpr[29] = sp; cpu->pc = pc;
     cpu->gpr[16] = s0; cpu->gpr[17] = s1;
     cpu->gpr[18] = s2; cpu->gpr[19] = s3;
+    cpu->gpr[20] = s4; cpu->gpr[21] = s5;
+    cpu->gpr[22] = s6; cpu->gpr[23] = s7;
     return cpu->gpr[2];
 }
 
@@ -679,7 +693,7 @@ uint32_t br2_call_clean(uint32_t fn, uint32_t a0, uint32_t a1,
                         uint32_t a2, uint32_t a3)
 {
     CPUState *cpu = g_clean_cpu;
-    uint32_t ra, pc, sp, s0, s1, s2, s3;
+    uint32_t ra, pc, sp, s0, s1, s2, s3, s4, s5, s6, s7;
     if (!cpu || fn == 0) return 0;
     if (g_psx_call_bail) {
         g_br2_bail_drops++;
@@ -689,6 +703,7 @@ uint32_t br2_call_clean(uint32_t fn, uint32_t a0, uint32_t a1,
     }
     ra = cpu->gpr[31]; pc = cpu->pc; sp = cpu->gpr[29];
     s0 = cpu->gpr[16]; s1 = cpu->gpr[17]; s2 = cpu->gpr[18]; s3 = cpu->gpr[19];
+    s4 = cpu->gpr[20]; s5 = cpu->gpr[21]; s6 = cpu->gpr[22]; s7 = cpu->gpr[23];
     cpu->gpr[4] = a0; cpu->gpr[5] = a1;
     cpu->gpr[6] = a2; cpu->gpr[7] = a3;
     cpu->gpr[8] = fn;
@@ -710,6 +725,8 @@ uint32_t br2_call_clean(uint32_t fn, uint32_t a0, uint32_t a1,
     cpu->gpr[31] = ra; cpu->gpr[29] = sp; cpu->pc = pc;
     cpu->gpr[16] = s0; cpu->gpr[17] = s1;
     cpu->gpr[18] = s2; cpu->gpr[19] = s3;
+    cpu->gpr[20] = s4; cpu->gpr[21] = s5;
+    cpu->gpr[22] = s6; cpu->gpr[23] = s7;
     return cpu->gpr[2];
 }
 
