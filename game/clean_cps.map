@@ -7723,12 +7723,19 @@
 8019e524 cpst_8019e4c8
 8019e53c cpst_8019e4c8
 8019e548 cpst_8019e4c8
-# cpst_8019a00c (cd_cmd_sequence) rows RETIRED — deterministic boot wedge:
-# clean port wedges at f3117 (ADEL 0x20000035, PC=ra=0xBFC06694, a0=0x28,
-# s0=0x20000001); generated survives f227k+. Necessary+sufficient per
-# PSX_CPS_KEEP bisect (:20317-20, :20337 a00c-only wedges f3138). Faithful
-# instruction port but diverges under IRQ-inside-critical-section timing;
-# body remains in game/cd_irq_probe.c as dead code pending root-cause fix.
+# cpst_8019a00c (cd_cmd_sequence) — RE-ENABLED under the bb_defer wrapper
+# fix (gen_clean_table.py holds g_psx_cyc_bb_defer across CPS body calls,
+# matching generated br2eu_func_* batching). Previously retired for the
+# deterministic f3117 wedge (ADEL 0x20000035, PC=ra=0xBFC06694,
+# a0=0x28, s0=0x20000001); body lives in game/cd_irq_probe.c.
+8019a00c cpst_8019a00c
+8019a038 cpst_8019a00c
+8019a040 cpst_8019a00c
+8019a048 cpst_8019a00c
+8019a050 cpst_8019a00c
+8019a058 cpst_8019a00c
+8019a060 cpst_8019a00c
+8019a074 cpst_8019a00c
 801a0be0 cpst_801a0be0
 801a0bf0 cpst_801a0be0
 801a0c10 cpst_801a0be0
