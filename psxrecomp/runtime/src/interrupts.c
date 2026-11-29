@@ -50,7 +50,7 @@ extern int g_dirty_interp_active;
 extern uint32_t g_dirty_safe_resume_pc;
 
 /* IRQ-delivery context ring (MMX6 VSync-vs-CD-DMA hunt; dumped via `irqctx_ring`). */
-#define IRQCTX_RING_CAP 4096u
+#define IRQCTX_RING_CAP 32768u
 typedef struct {
     uint64_t seq, cycle;
     uint32_t frame, istat, imask, sr, d44, cdrom_active, is_vblank;

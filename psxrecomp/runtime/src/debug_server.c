@@ -10727,7 +10727,7 @@ static void handle_irqctx_ring(int id, const char *json)
     typedef DbgIrqCtxEntry E;
     extern E g_irqctx_ring[]; extern uint64_t g_irqctx_seq;
     /* Ring cap must track IRQCTX_RING_CAP in interrupts.c. */
-    uint32_t cap = 4096u;
+    uint32_t cap = 32768u;
     /* Optional frame-window filter + newest-N count so a deep ring can be
      * windowed to the delivery window of interest (ring-buffer discipline). */
     int frame_lo = json_get_int(json, "frame_lo", -1);
@@ -16386,7 +16386,7 @@ void br2_dbg_irq_diag(uint32_t *out) {
 void br2_dbg_irqctx_stats(uint32_t *out) {
     if (!out) return;
     extern DbgIrqCtxEntry g_irqctx_ring[]; extern uint64_t g_irqctx_seq;
-    const uint32_t cap = 4096u;
+    const uint32_t cap = 32768u;
     uint64_t total = g_irqctx_seq;
     uint32_t avail = total < cap ? (uint32_t)total : cap;
     uint32_t c_vb = 0, c_cd = 0, c_dma = 0, c_oth = 0, c_cda = 0, c_dmd = 0,
