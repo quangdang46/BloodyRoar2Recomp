@@ -1978,9 +1978,32 @@ void FullFunctionEmitter::emit_dispatch(
     out += "    uint32_t w1 = cpu->read_word(phys + 4u);\n";
     out += "    uint32_t w2 = cpu->read_word(phys + 8u);\n";
     out += "    uint32_t w3 = cpu->read_word(phys + 12u);\n";
-    out += "    if ((w0 & 0xFFFF0000u) != 0x3C080000u ||\n";
-    out += "        (w1 & 0xFFFF0000u) != 0x25080000u ||\n";
-    out += "        w2 != 0x01000008u || w3 != 0u) return 0;\n";
+    out += "    int retail_shape =\n";
+    out += "        (w0 & 0xFFFF0000u) == 0x3C080000u &&\n";
+    out += "        (w1 & 0xFFFF0000u) == 0x25080000u &&\n";
+    out += "        w2 == 0x01000008u && w3 == 0u;\n";
+    out += "    if (!retail_shape) {\n";
+    out += "        /* OpenBIOS kernel gate shape (phys 0xA0/0xB0/0xC0):\n";
+    out += "         *   addiu t0,zero,imm ; jr t0 ; nop ; nop\n";
+    out += "         * i.e. li t0,target ; jr t0 — an absolute tail jump to a\n";
+    out += "         * per-vector kernel handler (targets 0x2A80/0x2AA0/0x2AC0).\n";
+    out += "         * Same byte-guard discipline: any deviation falls through\n";
+    out += "         * to the interpreter. */\n";
+    out += "        if ((w0 & 0xFFFF0000u) != 0x24080000u ||\n";
+    out += "            w1 != 0x01000008u || w2 != 0u || w3 != 0u) return 0;\n";
+    out += "#ifdef PSX_ENABLE_BLOCK_CYCLES\n";
+    out += "        psx_icache_fetch(cpu, addr);\n";
+    out += fmt::format("        psx_cyc_step(cpu, 0x{:X}u);\n",
+                       psx_cyc_dep_res_mask(0x24080000u));
+    out += fmt::format("        psx_cyc_step(cpu, 0x{:X}u);\n",
+                       psx_cyc_dep_res_mask(0x01000008u));
+    out += fmt::format("        psx_cyc_step(cpu, 0x{:X}u);\n",
+                       psx_cyc_dep_res_mask(0x00000000u));
+    out += "#endif\n";
+    out += "        cpu->gpr[8] = (uint32_t)(int32_t)(int16_t)(w0 & 0xFFFFu);\n";
+    out += "        cpu->pc = cpu->gpr[8];\n";
+    out += "        return 1;\n";
+    out += "    }\n";
     out += "#ifdef PSX_ENABLE_BLOCK_CYCLES\n";
     out += "    psx_icache_fetch(cpu, addr);\n";
     out += fmt::format("    psx_cyc_step(cpu, 0x{:X}u);\n",
