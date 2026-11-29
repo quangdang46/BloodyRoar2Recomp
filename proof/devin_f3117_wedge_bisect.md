@@ -237,3 +237,22 @@ every odd frame + CD command possibly never completing.
 - NEXT PROBE: ctxepc value filter widen to 0xBFC00000-0xC0000000
   to catch the ctx.epc=0xBFC06634 WRITE (code addr, currently
   outside [0x1FF000,0x1FFF00) window).
+
+## Scheduler + complete recipe (session 2 final)
+
+- SaveCtx = func@0xBFC066B0 (stores ra@0,sp@4,fp@8,s0-7@12-40,gp@44);
+  ALL 10 scheduler call sites inside func_1FC06C7C (Exec/thread
+  dispatch 0xBFC06C7C-0xBFC071C8+); 11th in func_1FC0175C (create).
+- RestoreCtx-ish = func@0xBFC066EC (2 callers: 0xBFC00E3C,0xBFC04340).
+- Trampoline callers CONFIRMED fixed-ctx only: func_1FC0648C
+  (s0=0x8598) + func_1FC06C54 (a0=0x8D98) + self-resume jalr.
+- f3117 recipe: IRQ at trampoline-entry edge -> TCB epc=0xBFC06634
+  -> IntRP cb (CD complete) reschedules -> func_1FC06C7C SaveCtx
+  parks thread w/ entry-epc -> module-Restore resumes w/ stale
+  a0-a3 (skips them) -> *(stale-a0)=wild. a0=0x28 = scheduler
+  leftover (index/count), not a pointer.
+- C1 scan: 0xBFC06634 absent in all 2MB on survivor => poison ctx
+  transient; epilogue-epc (0xBFC06694) sites found at 0x801B8470/
+  0x801FC670/0x801FFD78/0x801FFFAC (stack frames, one refs 0x8D98).
+- Faithfulness note: recomp exposes EVERY block edge to IRQ checks;
+  trampoline prologue window (~10 insns) is the lottery.
