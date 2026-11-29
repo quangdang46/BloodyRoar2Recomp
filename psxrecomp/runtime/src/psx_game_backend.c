@@ -106,15 +106,16 @@ static void gen_fb_note(uint32_t addr) {
         g_gen_fb_ring[g_gen_fb_pos] = addr;
         g_gen_fb_pos = (g_gen_fb_pos + 1) & (BR2_FB_RING - 1);
     }
-    gen_fb_full_note(addr);
 }
 
-/* Full-range generated-fallback histogram: EVERY declined dispatch addr,
- * any guest range, counted per-addr in an open-addressing table. The
- * 128-entry band ring above answers "what ran recently in the CD band";
- * this answers "which generated entries are hottest across the whole
- * image" for generated->0 coverage audits. Read via the
- * "gen_fallback_full" debug command (count-sorted desc). */
+/* Full-range generated-fallback histogram: per-addr count of dispatches
+ * that actually EXECUTED a generated body (clean_try_dispatch declined
+ * AND backend dispatch_compiled returned 1). Clean-declined addrs that
+ * fall through to the faithful dirty-RAM interpreter are NOT counted —
+ * they are the sanctioned path for runtime-installed code, not generated
+ * fallback. The 128-entry band ring above still records every declined
+ * dispatch for coverage audits. Read via the "gen_fallback_full" debug
+ * command (count-sorted desc). */
 #define BR2_FB_FULL_BITS 14
 #define BR2_FB_FULL_SIZE (1u << BR2_FB_FULL_BITS)
 #define BR2_FB_FULL_MASK (BR2_FB_FULL_SIZE - 1u)
@@ -196,7 +197,14 @@ int psx_dispatch_game_compiled(CPUState* cpu, uint32_t addr) {
     if (!_no_clean && clean_try_dispatch(cpu, addr)) return 1;
     gen_fb_note(addr);
     const PsxGameBackend* be = psx_game_backend_active();
-    return be ? be->dispatch_compiled(cpu, addr) : 0;
+    int _r = be ? be->dispatch_compiled(cpu, addr) : 0;
+    /* Count only dispatches that actually executed a generated body.
+     * Clean-declined addrs that fall through to the faithful dirty-RAM
+     * interpreter (runtime-installed stubs, e.g. the phys-0xB0 exception
+     * vector) are architecture-sanctioned, not generated fallback —
+     * the "generated -> 0" audit metric is generated-body executions. */
+    if (_r) gen_fb_full_note(addr);
+    return _r;
 }
 
 /* psx game is function entry: return be ? be->is_function_entry(addr) : 0 */
