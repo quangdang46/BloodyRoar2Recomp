@@ -225,3 +225,21 @@ restore routine — the restore is likely the tail of the same dispatcher:
 after running callbacks it restores the interrupted ctx and jr ra.
 If a callback (CD IRQ handler chain) corrupted the current-ctx or the
 ready-queue, the restore picks the bad ctx.
+
+## :20739 module SaveContext fully decoded (0x800027xx-0x800028F0)
+
+Big ~0x94B ctx (EXCEPTION/IRQ frame — saves COP0 too):
+  +0x10 a0, +0x14 a1, +0x18 a2, +0x1c a3
+  +0x20..+0x34 t0-t5, +0x38 t6, +0x3c t7, +0x40..+0x5c s0-s7
+  +0x60 t8, +0x64 t9, +0x6c k1, +0x70 gp, +0x74 sp, +0x78 fp
+  +0x80 v1, +0x84 mflo, +0x88 mfhi, +0x8c mfc0(t4), +0x90 mfc0(t5)
+(ram/ra/epc fields presumably +0..+0xC stored before 0x2800.)
+This is the kernel EXCEPTION ctx — separate from BOTH the trampoline ctx
+(+0 epc/+4 gp/+52 ra/+56 s0) and the small restore ctx (+0 pc/+4 sp/+8 fp/
++0xC s0../+0x2C gp). THREE ctx layouts confirmed in kernel+BIOS.
+
+Working model for f3117: CD IRQ at f3117 → cd_intc_dispatch → module
+callback-iter runs CD handlers → exception/thread ctx machinery picks a
+thread ctx whose epc=0xBFC06634 (saved mid-trampoline, kernel-legit) but
+whose volatile a0-a3 are stale (a0=0x28) → nested trampoline re-entry →
+*(0x28)=0x801FF3E0 wild resume → ADEL.
