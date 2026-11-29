@@ -178,3 +178,24 @@ cap=64) zero crashes, all valid JSON; wildfn_ring truncates at ~3.8KB.
 Peer independently reproduced + confirmed clean. fb_audit re-run on
 :4600 (e4127011) in progress — first full-phase audit on the final
 binary including the debug-server fix.
+
+## versus battle-type=4 (0x1f80009b=4) — options-write path PROVEN
+
+Instance :4600 (e4127011+), reached OPTIONS (gs=11) via fb_audit-style nav.
+Decoded live stepper desc by scanning guest RAM for cb u32 0x8015bdc0
+(dialog_sel_dispatch_wide) -> desc @0x1fff40, cb field @+0x0c, max=0xb,
+sel parked @+8 ==1, sel==1 counter @+0x14.
+
+Edge injection: press() edges racy (~1-frame window). Deterministic
+alternative verified — write_ram the edge word 0x1f80007e directly in a
+tight loop; menu polls once/frame so spam lands reliably. Edge 0x2000
+(=press-mask 0xDFFF) steps sel1 counter; counter==3 fires dlg_code==3 ->
+g[0x9b]=4 WRITE confirmed (state read (11,1,4,0)). gen_fallback_full
+total=0 throughout — dialog_sel_dispatch_wide sel1/dlg3 branch executes
+clean-source.
+
+Residual gap: options->versus FIGHT entry (gs=8 ph=0xf0) not yet reached.
+Poking g+0x68=0xe0 (memcard slot0 flag) + START/CROSS/UP/DOWN edge spam
+did not exit options; likely needs row-select+confirm sequence or
+versus char-select records. Peer tracing step_arg/wait-loop consumer.
+Normal versus fight already covered by versus_fight_mash lane.
