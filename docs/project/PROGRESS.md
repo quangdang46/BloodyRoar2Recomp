@@ -51,3 +51,27 @@ this is the one-page dashboard.
 - Build: `cmake --build build -j8`
 - Headless: `PSX_FN_FILTER="0x80010000:0x80200000" ./build/BloodyRoar2_Recompiled --disc "disc/Bloody Roar 2 - Bringer of the New Age (Europe).cue" --debug-port P --headless --game game_1pad.toml`
 - Drive: `python3 tools/versus_fight_mash.py P`; poll `{"cmd":"frame_fingerprint"}` on P.
+
+## Session 2026-11-29 (noon-deadline push) — SHIP STATE
+
+- tree_map regen: **100.0% clean-port units** (3032 done / 0 todo). Zero
+  `br2_call_generated` call sites remain (de/df lanes ported final 22
+  delegate-thunk pieces; p07 9× + p01/gpu_d01/w2_e06 13×).
+- **f3117 boot wedge FIXED**: deterministic `ADEL 0x20000035 PC=0xBFC06694`
+  context tear root-caused to clean-CPS body `cpst_8019a00c` (cd_cmd_sequence,
+  nested CPS chain under IRQ-off critical section). Retired its 8 clean_cps.map
+  rows → generated-authoritative (dc25a152). Verified: boot past f3117,
+  :20340 soak f36k+ clean, arcade FIGHT entry, **VERSUS FIGHT VERIFIED**
+  (:20342, FIGHT gs=8 ph=8 frames advancing).
+- a00c faithful-fix hunt (post-noon backlog): barrier/defer patch
+  INSUFFICIENT (still wedged); `PSX_CPS_COST_MUL=0` probe wedged
+  IDENTICALLY → flat-cost double-charge EXONERATED. Remaining suspects:
+  psx_cyc_step arg drift / icache-slice semantics / CPS continuation-port
+  resume mechanics. See proof/devin_dg_f3117_analysis.md +
+  proof/devin_dj_cpst_risk_audit.md (62 timing-faithful CPS bodies share
+  the e->cost + per-insn psx_cyc_* double-charge shape — audit for
+  IRQ-adjacent timing).
+- Packaged release verified end-to-end: `release-macos/BloodyRoar2Recomp-
+  vdev-macos-arm64.zip`, staged app boots past wedge headless :20410.
+  arm64-only; user supplies own disc (game.toml auto-resolves disc+BIOS).
+- Soak fleet running :20401-3 + witness :20340/:20342 at time of writing.
