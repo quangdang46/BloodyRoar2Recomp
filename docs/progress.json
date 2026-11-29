@@ -1,8 +1,8 @@
 {
-  "done": 3006,
-  "todo": 22,
-  "total": 3028,
-  "percent": 99.27,
+  "done": 3025,
+  "todo": 0,
+  "total": 3025,
+  "percent": 100.0,
   "groups": [
     {
       "name": "recon_8019",
@@ -43,7 +43,7 @@
     {
       "name": "cd_irq_probe",
       "label": "cd_irq_probe",
-      "done": 131,
+      "done": 124,
       "todo": 0
     },
     {
@@ -155,6 +155,12 @@
       "todo": 0
     },
     {
+      "name": "gfx_emit_p01",
+      "label": "gfx_emit_p01",
+      "done": 10,
+      "todo": 0
+    },
+    {
       "name": "gfx_emit_p03",
       "label": "gfx_emit_p03",
       "done": 10,
@@ -167,28 +173,22 @@
       "todo": 0
     },
     {
+      "name": "gfx_emit_p07",
+      "label": "gfx_emit_p07",
+      "done": 10,
+      "todo": 0
+    },
+    {
       "name": "fighter_fsm",
       "label": "fighter_fsm",
       "done": 9,
       "todo": 0
     },
     {
-      "name": "gfx_emit_p01",
-      "label": "gfx_emit_p01",
-      "done": 4,
-      "todo": 5
-    },
-    {
       "name": "gfx_emit_p02",
       "label": "gfx_emit_p02",
       "done": 9,
       "todo": 0
-    },
-    {
-      "name": "gfx_emit_p07",
-      "label": "gfx_emit_p07",
-      "done": 0,
-      "todo": 9
     },
     {
       "name": "gfx_emit_p08",
@@ -245,6 +245,12 @@
       "todo": 0
     },
     {
+      "name": "gfx_gpu_d01",
+      "label": "gfx_gpu_d01",
+      "done": 5,
+      "todo": 0
+    },
+    {
       "name": "mc_poll_alt",
       "label": "mc_poll_alt",
       "done": 5,
@@ -253,6 +259,12 @@
     {
       "name": "recon_80137",
       "label": "recon_80137",
+      "done": 5,
+      "todo": 0
+    },
+    {
+      "name": "w2_e06",
+      "label": "w2_e06",
       "done": 5,
       "todo": 0
     },
@@ -267,12 +279,6 @@
       "label": "action_table",
       "done": 4,
       "todo": 0
-    },
-    {
-      "name": "gfx_gpu_d01",
-      "label": "gfx_gpu_d01",
-      "done": 0,
-      "todo": 4
     },
     {
       "name": "gfx_gpu_d02",
@@ -297,12 +303,6 @@
       "label": "ko_count",
       "done": 4,
       "todo": 0
-    },
-    {
-      "name": "w2_e06",
-      "label": "w2_e06",
-      "done": 0,
-      "todo": 4
     },
     {
       "name": "w5_e01",
@@ -377,5 +377,5 @@
       "todo": 0
     }
   ],
-  "cps_rows_remaining": 776
+  "cps_rows_remaining": 768
 }
