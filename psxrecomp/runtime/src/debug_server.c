@@ -14982,6 +14982,8 @@ extern void     guest_watch_range(int i, uint32_t *lo, uint32_t *hi);
 extern int      guest_watch_dump(char *buf, size_t cap, int max, int newest_first);
 extern void     guest_watch_diag(uint64_t *segv_pc, uint64_t *segv_addr,
                                  uint64_t *trap_pc, uint64_t *patch_fail);
+extern void     guest_watch_set_vfilter(uint32_t lo, uint32_t hi);
+extern uint64_t guest_watch_filtered(void);
 
 /* Handle the 'gwatch' debug command. */
 static void handle_gwatch(int id, const char *json)
@@ -14992,6 +14994,19 @@ static void handle_gwatch(int id, const char *json)
     }
     len = (uint32_t)json_get_int(json, "len", 4);
     uint32_t addr = hex_to_u32(abuf);
+    /* Optional value filter: {"vlo":"0x801F0000","vhi":"0x80200000"} records
+     * only writes whose new first guest word is in [vlo,vhi). "vlo" alone is
+     * an exact-match filter (vhi = vlo+1). Lets a hot watched page keep its
+     * ring for the one interesting store instead of millions of benign ones. */
+    {
+        char vb[40];
+        if (json_get_str(json, "vlo", vb, sizeof(vb))) {
+            uint32_t vlo = hex_to_u32(vb);
+            uint32_t vhi = vlo + 1;
+            if (json_get_str(json, "vhi", vb, sizeof(vb))) vhi = hex_to_u32(vb);
+            guest_watch_set_vfilter(vlo, vhi);
+        }
+    }
     int r = guest_watch_add(addr, len);
     if (r == 0) {
         send_fmt("{\"id\":%d,\"ok\":true,\"armed\":%d,\"ranges\":%d,"
@@ -15023,12 +15038,13 @@ static void handle_gwatch_dump(int id, const char *json)
     guest_watch_diag(&d_segv_pc, &d_segv_addr, &d_trap_pc, &d_patch_fail);
     int hn = snprintf(head, sizeof(head),
         "{\"id\":%d,\"ok\":true,\"total\":%llu,\"oor\":%llu,"
-        "\"dropped\":%llu,\"armed\":%d,\"pending\":%d,"
+        "\"dropped\":%llu,\"filtered\":%llu,\"armed\":%d,\"pending\":%d,"
         "\"segv_pc\":\"0x%llX\",\"segv_addr\":\"0x%llX\","
         "\"trap_pc\":\"0x%llX\",\"patch_fail\":%llu,\"entries\":",
         id, (unsigned long long)guest_watch_total(),
         (unsigned long long)guest_watch_oor(),
         (unsigned long long)guest_watch_dropped(),
+        (unsigned long long)guest_watch_filtered(),
         guest_watch_armed(), guest_watch_pending(),
         (unsigned long long)d_segv_pc, (unsigned long long)d_segv_addr,
         (unsigned long long)d_trap_pc, (unsigned long long)d_patch_fail);
