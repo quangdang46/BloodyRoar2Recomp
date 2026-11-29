@@ -117,3 +117,42 @@ gpr[16]=0x20000001 (or shifts ctx save). Candidates audited:
 - cd_subchan_table_install (game/cd.c:2582): host-local s0, no gpr[16]
   writes; calls FUN_8018e300/FUN_8018e310 + bios_tramp_c003/c002.
 - cpu_critical_enter/exit (game/cd.c:2547/2554): TBD — next audit.
+
+## f3117 nested-trampoline resolution (session 2, master @ cb6d0f21)
+
+Root cause narrowed to ctx-SELECTION, not write-side poison:
+
+- func_1FC06634 (BIOS ctx trampoline): saves s0/ra/sp/fp/gp into
+  ctx+{56,52,40,44,48}; t2=lw 0(ctx); gp=lw 4(ctx); a0=a1,a1=a2;
+  jalr ra=0xBFC06694,t2. Single ctx for save+resume.
+- fn_entry (PSX_FN_FILTER) caught exactly 2 entries all run:
+  f170 legit (a0=0x8D98, ra=0xBFC07140 via func_1FC06C54 tail-j)
+  and f3117 "entry" (a0=0x28, ra=0xBFC06694 = jalr artifact) =
+  trampoline SELF-RESUME: *(ctx+0)=0xBFC06634 sent jalr back to
+  its own entry pc.
+- phys 0x28 stably holds 0x801FF3E0 (CD record-table ptr) — a LEGIT
+  low-mem kernel/task-struct field, NOT a poison write. ctxepc/wtrace
+  confirm zero writes to it all run.
+- Outer activation invisible to fn_entry/op12 => ran via module
+  restore path (phys 0x2000-0x3FFF OpenBIOS kernel image, compiled-
+  overlay): SaveContext@0x800028C0 (3rd ctx layout ~0x90B),
+  callback-iter@0x80002914 (jalr node+8/node+4 handlers),
+  Restore@0x8000296C: a0=*(0x4BF8) current-ctx, jr ra=ctx[0].
+- Kernel callback registry *(0x100)=0x8DE0, 4 buckets; GAME handlers:
+  0x801A189C = cd_cmd_queue_service (record-table drain!),
+  0x801A1834 = op_flag_fn_check (read-only + call_guest(fp@0x801BE7A8)
+  — exonerated, wildfn_ring empty).
+- Write-side capability found: cd_cmd_queue_drain (cd.c:11668) uses
+  head=BE7C0 UNBOUNDED vs tail BE7D4 only -> rec=0x801ff080+head*240
+  wraps anywhere; selector==0 path DB32(0x801be7d8+head*4)=0 wild
+  zero-write; callees deref rec. All DB32/guest_at = ctxepc gap.
+  BE7C0 writers: only cd.c:11642/11687; BE7D0/D4 generated-managed.
+- Routine-vs-fatal: a0=0x28 epilogue returns fire EVERY ODD FRAME
+  (f3111/3113/3115) and survive; f3117 fatal needs 2nd condition
+  (depth=2 nested?). s0=0x20000001 is routine residual.
+- C1 (the self-resume ctx) is persistent ready-pool, epc write >500f
+  old; slot consumed/overwritten post-wedge.
+
+Probes landed (master): wildfn_ring cc6463fa, ctxepc_ring
+cc8e7c89+631edb0e+3b6c22a1, swctx hot[] 19e70332+8abf6710+cb6d0f21.
+Coordinator branch: op7/op8/op9/op11/op12, PSX_FN_FILTER runs.
