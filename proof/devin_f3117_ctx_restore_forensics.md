@@ -193,3 +193,18 @@ resume delivered a live sp=0x20 (size/index-class value, not an address),
 then s0=counter -> 'lw ra,52(s0)' AdEL 0x20000035. New leading question:
 which ctx-restore path put 0x20 into gpr[29] — wrong save-slot index, or a
 stack slot overwritten between save and restore.
+
+## Round 8 — wild-sp op=3 probe (:20706): sp=0x20 present at BFC06694 check, in_exc=0
+
+Added swctx op=3 (gpr[29]<0x1000 at IRQ-check sites, once per episode;
+0x10000 threshold flooded on legit kernel exception sp=0x8548 — fixed to
+0x1000). Result: the single true hit seq798168 @f3117, resume_pc=
+BFC06694, in_exc=0, gpr[29]=0x00000020, s0=0x20000001 — wild sp live in
+the thread context at the SAME epilogue-approach site where all prior
+frames showed sp=0x801FFFB0. The 0x20 arrived via ctx-restore (TCB/RFE
+guest path) or earlier in the thread's execution — the check site itself
+is innocent. wild_tcb_ring tail: last wild dispatch addr=0x801FF3E0
+(stack-as-code) at f3117 site=2 with slot_resume=0x8019A648.
+Next discriminator: p17's IRQ-entry saved_gpr op=3 (6a0c585f) — if an
+IRQ-entry snapshot catches gpr[29]=0x20 before this check, the poison
+entered via IRQ save; if not, it came through guest ctx restore.

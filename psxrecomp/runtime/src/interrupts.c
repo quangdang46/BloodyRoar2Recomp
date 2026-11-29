@@ -607,6 +607,21 @@ static void swctx_check(CPUState* cpu, uint32_t resume_pc)
     } else if (p == 0x1FC06694u && swctx_suspicious_s0(cpu->gpr[16])) {
         swctx_log(cpu, 2u, resume_pc);
     }
+    /* devin-di: wild-sp transition probe — gpr[29] is never legitimately
+     * <0x1000; log once per episode (re-arms when sp is sane again) so the
+     * FIRST check site that observes the poisoned sp names where it went
+     * wild. op=3, pc field = the check site's resume_pc. */
+    {
+        static int s_wild_sp_logged;
+        if (cpu->gpr[29] < 0x1000u) {
+            if (!s_wild_sp_logged) {
+                s_wild_sp_logged = 1;
+                swctx_log(cpu, 3u, resume_pc);
+            }
+        } else {
+            s_wild_sp_logged = 0;
+        }
+    }
 }
 /* Guest-cycle deadline: IRQ delivery is blocked while psx_get_cycle_count() is
  * below this. 0 = no cooldown active. Counted in guest cycles (not calls) so both
