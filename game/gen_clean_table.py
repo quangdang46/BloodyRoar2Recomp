@@ -514,6 +514,23 @@ CPS_CONTINUATION_PORTS = {
     0x8018ebd4,   # printf_core_piece_ebd4     (gfx_emit_p07)
     0x8018ef6c,   # sprintf_core_engine        (gfx_emit_p07 -> cpst_8018ef6c)
     0x8018f220,   # sprintf_core_engine_piece_f220 (gfx_emit_p07 -> cpst_8018ef6c)
+    # devin-df piece ports: gfx_emit_p01 pad_slot_state_walk resumes,
+    # gfx_gpu_d01 text_format/draw_env pieces, w2_e06 scriptop_wait
+    # resumes — every body tail-dispatches cpu->pc into shared generated
+    # parent blocks, so flag-0 would clobber the continuation pc to $ra.
+    0x8018371c,   # scriptop_wait_fragment_8018371c   (w2_e06)
+    0x801837b0,   # scriptop_wait_fragment_801837b0   (w2_e06)
+    0x801838b0,   # scriptop_wait_fragment_801838b0   (w2_e06)
+    0x801838e8,   # scriptop_wait_fragment_801838e8   (w2_e06)
+    0x8018bc2c,   # pad_slot_walk_case6_resume        (gfx_emit_p01)
+    0x8018bc78,   # pad_slot_walk_decay_resume        (gfx_emit_p01)
+    0x8018bcb4,   # pad_slot_walk_case2_resume        (gfx_emit_p01)
+    0x8018bcd0,   # pad_slot_walk_case01_resume       (gfx_emit_p01)
+    0x8018bce4,   # pad_slot_walk_tail_resume         (gfx_emit_p01)
+    0x80190ca4,   # text_format_copy_byte_fragment    (gfx_gpu_d01)
+    0x80190cc4,   # text_format_measure_string_fragment (gfx_gpu_d01)
+    0x80190ce4,   # text_format_width_check_fragment  (gfx_gpu_d01)
+    0x80191a78,   # draw_env_field_compare_fragment   (gfx_gpu_d01)
 }
 
 # Guest addrs whose leading param is a HOST pointer even though declared as a

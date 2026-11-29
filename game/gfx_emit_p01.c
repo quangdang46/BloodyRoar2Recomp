@@ -1,3 +1,28 @@
+/* gfx_emit_p01.c — clean CPS-piece ports.
+ *
+ * dbg_marker_mode_set pieces (0x8018BAF0/0x8018BB48/0x8018BB4C): interior
+ * blocks of dbg_marker_mode_set (guest 0x8018BABC, clean-ported in
+ * game/save.c). Transcribed op-by-op from
+ * generated/SLES_017.22_full_41.c.
+ *
+ * pad_slot_state_walk pieces (0x8018BC2C/0x8018BC78/0x8018BCB4/0x8018BCD0/
+ * 0x8018BCE4): CPS resume entries inside pad_slot_state_walk (guest
+ * 0x8018BBA8, clean-ported in game/menu.c). Each port below transcribes
+ * the entry's own basic block(s) from the generated alias body
+ * br2eu_psx_alias_body_8018BBA8 (SLES_017.22_full_41.c). Every control
+ * transfer out of the ported block(s) is expressed as the CPS
+ * tail-dispatch the generated body uses: psx_check_interrupts_at(resume)
+ * + cpu->pc = resume-block + return gpr[2]. The dispatcher then re-enters
+ * the generated alias body at exactly that block (every block addr is in
+ * the generated dispatch table) with the live guest register image in
+ * cpu->gpr[] — observably identical to the generated goto/CPS split.
+ * Fallthrough continuations (no interrupt check in the generated body)
+ * are inlined, matching the p06 convention.
+ *
+ * Register map (MIPS): gpr[16]=s0 pair-A base, gpr[17]=s1 pair-B base,
+ * gpr[18]=s2 flag/cursor byte, gpr[19]=s3 record cursor, gpr[20]=s4 loop
+ * bound base, gpr[29]=sp, gpr[31]=ra.
+ */
 #include <stdint.h>
 #include <stdarg.h>
 #include <stdlib.h>
@@ -15,9 +40,21 @@ extern void     br2_st8(uint32_t a, uint8_t v);
 extern void     br2_st16(uint32_t a, uint16_t v);
 extern int      psx_ws_cull_sltiu(uint32_t sx, uint32_t imm);
 extern uint32_t br2_call_generated(uint32_t addr, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3);
+extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
 
 #define DB16(a) (*(uint16_t *)guest_at(a))
 #define DB32(a) (*(uint32_t *)guest_at(a))
+
+/* CPS tail-dispatch into a shared pad_slot_state_walk block: identical to
+ * the generated `psx_check_interrupts_at(cpu, T); goto/pc = T` — the check
+ * runs, then control leaves this host frame with cpu->pc = T so the
+ * dispatcher resumes the generated alias body at that exact block. */
+static uint32_t pad_walk_tail_dispatch(CPUState *cpu, uint32_t target)
+{
+  psx_check_interrupts_at(cpu, target);
+  cpu->pc = target;
+  return cpu->gpr[2];
+}
 
 /* ======== dbg_marker_mode_set CPS pieces (parent 0x8018BABC, already
  * clean-ported as dbg_marker_mode_set in game/save.c) ======== */
@@ -135,50 +172,107 @@ block_8018BB04:
  * already clean-ported as pad_slot_state_walk in game/menu.c) ========
  *
  * The five addresses below are interior CPS resume points inside
- * pad_slot_state_walk: the generated alias stubs
- * (br2eu_psx_alias_body_8018BBA8) re-enter the parent body at that block
- * with the live CPS register/frame image. The clean pad_slot_state_walk
- * has no CPS frame — it runs the whole switch atomically — so these PCs
- * are unreachable while the parent stays clean, and no external jal/j
- * targets them (verified: only the parent's own psx_check_interrupts_at
- * splits reference these addresses). Faithful treatment per AGENTS.md §4:
- * self-delegate so gen_clean_table leaves them generated-authoritative;
- * if the generated parent ever resumes at one of these PCs the exact
- * generated piece body runs. */
+ * pad_slot_state_walk. Each port transcribes the entry's own basic
+ * block(s) from br2eu_psx_alias_body_8018BBA8; transfers into the
+ * parent's shared blocks tail-dispatch to the generated block addr so
+ * the live CPS register/frame image is preserved exactly. */
 
-/* 0x8018BC2C — pad_slot_state_walk case-6 body (flag==0 -> field_get /
- * set_fwd / cmd_fwd init sequence, then flag=1). */
+/* 0x8018BC2C — case-6 body head: lb v0,0(s2); bnez -> BC74 (store flag=1
+ * path) else BC3C (init sequence + jal 0x801A13A8). Delay slot BC38 is
+ * `li v0,1`, so v0 is 1 on both arms. Disasm block_8018BC2C. */
 uint32_t pad_slot_walk_case6_resume(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
 {
-  return br2_call_generated(0x8018BC2Cu, a0, a1, a2, a3);
+  CPUState *cpu = clean_cpu_state();
+  int _bc;
+  (void)a0; (void)a1; (void)a2; (void)a3;
+
+  _bc = ((int32_t)(int8_t)br2_ld8(cpu->gpr[18]) != 0); /* lb v0,0(s2); bnez */
+  cpu->gpr[2] = 1;                                     /* delay: li v0,1 */
+  if (_bc) return pad_walk_tail_dispatch(cpu, 0x8018BC74u);
+  return pad_walk_tail_dispatch(cpu, 0x8018BC3Cu);
 }
 
-/* 0x8018BC78 — pad_slot_state_walk case4/5 body (first countdown byte
- * of the s0a/s1a pair: nonzero -> decrement, zero -> clear pair flag). */
+/* 0x8018BC78 — first countdown byte of the s0a/s1a pair: lb v0,0(s0)
+ * (sign) + lbu v1,0(s0); bnez -> BC90 (store v1-1 back) else BC88
+ * (j BC94, delay sb zero,0(s1)). Delay slot BC84 computes v0 = v1-1.
+ * Disasm block_8018BC78. */
 uint32_t pad_slot_walk_decay_resume(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
 {
-  return br2_call_generated(0x8018BC78u, a0, a1, a2, a3);
+  CPUState *cpu = clean_cpu_state();
+  int _bc;
+  (void)a0; (void)a1; (void)a2; (void)a3;
+
+  _bc = ((int32_t)(int8_t)br2_ld8(cpu->gpr[16]) != 0); /* lb v0,0(s0); bnez */
+  cpu->gpr[3] = br2_ld8(cpu->gpr[16]);                 /* lbu v1,0(s0) */
+  cpu->gpr[2] = cpu->gpr[3] + 0xFFFFFFFFu;             /* delay: addiu v0,v1,-1 */
+  if (_bc) return pad_walk_tail_dispatch(cpu, 0x8018BC90u);
+  return pad_walk_tail_dispatch(cpu, 0x8018BC88u);
 }
 
-/* 0x8018BCB4 — pad_slot_state_walk case-2 body (clear all four bytes,
- * flag=1). */
+/* 0x8018BCB4 — case-2 body: li v0,1; clear all four countdown bytes
+ * (s1+1, s1+0, s0+1, s0+0), then j BCE4 with delay `sb v0,0(s2)` (flag=1).
+ * Disasm block_8018BCB4. */
 uint32_t pad_slot_walk_case2_resume(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
 {
-  return br2_call_generated(0x8018BCB4u, a0, a1, a2, a3);
+  CPUState *cpu = clean_cpu_state();
+  (void)a0; (void)a1; (void)a2; (void)a3;
+
+  cpu->gpr[2] = 1;                                     /* li v0,1 */
+  br2_st8(cpu->gpr[17] + 1, 0);                        /* sb zero,1(s1) */
+  br2_st8(cpu->gpr[17], 0);                            /* sb zero,0(s1) */
+  br2_st8(cpu->gpr[16] + 1, 0);                        /* sb zero,1(s0) */
+  br2_st8(cpu->gpr[16], 0);                            /* sb zero,0(s0) */
+  br2_st8(cpu->gpr[18], (uint8_t)cpu->gpr[2]);         /* delay: sb v0,0(s2) */
+  return pad_walk_tail_dispatch(cpu, 0x8018BCE4u);     /* j BCE4 */
 }
 
-/* 0x8018BCD0 — pad_slot_state_walk case0/1 body (clear all four bytes,
- * flag=0). */
+/* 0x8018BCD0 — case0/1 body: clear all four countdown bytes and the flag
+ * byte (sb zero,0(s2)), then FALL THROUGH into block_8018BCE4 (no
+ * interrupt check on fallthrough — inlined). Disasm
+ * blocks_8018BCD0/8018BCE4. */
 uint32_t pad_slot_walk_case01_resume(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
 {
-  return br2_call_generated(0x8018BCD0u, a0, a1, a2, a3);
+  CPUState *cpu = clean_cpu_state();
+  int _bc;
+  (void)a0; (void)a1; (void)a2; (void)a3;
+
+  br2_st8(cpu->gpr[17] + 1, 0);                        /* sb zero,1(s1) */
+  br2_st8(cpu->gpr[17], 0);                            /* sb zero,0(s1) */
+  br2_st8(cpu->gpr[16] + 1, 0);                        /* sb zero,1(s0) */
+  br2_st8(cpu->gpr[16], 0);                            /* sb zero,0(s0) */
+  br2_st8(cpu->gpr[18], 0);                            /* sb zero,0(s2) */
+  /* fall through to block_8018BCE4 (loop tail) */
+  cpu->gpr[18] = cpu->gpr[18] + 1;                     /* addiu s2,s2,1 */
+  cpu->gpr[16] = cpu->gpr[16] + 2;                     /* addiu s0,s0,2 */
+  cpu->gpr[17] = cpu->gpr[17] + 2;                     /* addiu s1,s1,2 */
+  cpu->gpr[2]  = cpu->gpr[20] + 2;                     /* addiu v0,s4,2 */
+  _bc = ((int32_t)cpu->gpr[18] < (int32_t)cpu->gpr[2]);/* slt v0,s2,v0 */
+  cpu->gpr[2]  = _bc ? 1u : 0u;
+  cpu->gpr[19] = cpu->gpr[19] + 16;                    /* delay: addiu s3,s3,16 */
+  if (cpu->gpr[2] != cpu->gpr[0])                      /* bnez -> BC00 loop head */
+    return pad_walk_tail_dispatch(cpu, 0x8018BC00u);
+  return pad_walk_tail_dispatch(cpu, 0x8018BD00u);     /* -> BD00 epilogue */
 }
 
-/* 0x8018BCE4 — pad_slot_state_walk loop tail (s3 += 0x10, s2a/s0a/s1a +=
- * stride, loop while s2a < 0x801f596a, else epilogue). */
+/* 0x8018BCE4 — loop tail: s2 += 1, s0/s1 += 2, v0 = s4+2; slt v0,s2,v0;
+ * bnez -> BC00 (loop head) else BD00 (epilogue). Delay slot BCFC is
+ * `addiu s3,s3,16` (always executes). Disasm block_8018BCE4. */
 uint32_t pad_slot_walk_tail_resume(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
 {
-  return br2_call_generated(0x8018BCE4u, a0, a1, a2, a3);
+  CPUState *cpu = clean_cpu_state();
+  int _bc;
+  (void)a0; (void)a1; (void)a2; (void)a3;
+
+  cpu->gpr[18] = cpu->gpr[18] + 1;                     /* addiu s2,s2,1 */
+  cpu->gpr[16] = cpu->gpr[16] + 2;                     /* addiu s0,s0,2 */
+  cpu->gpr[17] = cpu->gpr[17] + 2;                     /* addiu s1,s1,2 */
+  cpu->gpr[2]  = cpu->gpr[20] + 2;                     /* addiu v0,s4,2 */
+  _bc = ((int32_t)cpu->gpr[18] < (int32_t)cpu->gpr[2]);/* slt v0,s2,v0 */
+  cpu->gpr[2]  = _bc ? 1u : 0u;
+  cpu->gpr[19] = cpu->gpr[19] + 16;                    /* delay: addiu s3,s3,16 */
+  if (cpu->gpr[2] != cpu->gpr[0])                      /* bnez -> BC00 loop head */
+    return pad_walk_tail_dispatch(cpu, 0x8018BC00u);
+  return pad_walk_tail_dispatch(cpu, 0x8018BD00u);     /* -> BD00 epilogue */
 }
 
 /* ======== 0x8018C0F8 ======== */
