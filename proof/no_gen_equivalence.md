@@ -211,3 +211,53 @@ miss_total=0` with 6.5M+ static hits within ~10k frames of 2P-mode
 play — burst eliminated. Remaining unported funcs in the region are
 cold; the 104-func gap is tracked as residual coverage debt, exercised
 only if their specific opcodes appear.
+
+## Versus-mode wedge family — forensics + heap_serialize fix (fea2eace)
+
+Three simultaneous live wedges across both builds (:4622 no-gen f88901,
+peer :4623 no-gen f151945, peer :4615 gen f137192) — all versus-mode,
+all IRQ-storm-correlated, all identical signature: a `call_guest*`
+dispatch through a record/table whose fn field held a data value,
+fail-fast parked at pc=0 on the IRQ stack (sp=0x801FFFB0,
+ra=0xBFC06694). Three DIFFERENT wild-call sites:
+
+- **:4622** — `prim_list_gte_invoke` record walk (battle.c:13114
+  `call_guest4(rp[3],rp[2],prim_a1,a2,rp[1])`): ~48 valid
+  `prim_emit_*` callbacks then `fn=0x1385DAFC`. Value absent from all
+  guest RAM + scratchpad post-mortem except kernel low-mem 0x80000040 —
+  consistent with host-stack garbage, not guest data.
+- **:4623** — `per_side_setup` (menu.c:4942) dispatch table
+  `0x801b1774 + s8(DAT_1f800098)*4`: `fn=0x00D400D4`. Verified
+  0x00D400D4x6 at 0x801b17f4-0x801b1808 is NORMAL game data (identical
+  on healthy lanes) — the scratchpad char-index byte held ~0x20-0x25,
+  out of the 0-8 valid range produced by every in-tree writer
+  (menu.c:2137/3615/3618, game.c:2831). Upstream bad-byte writer TBD
+  (peer armed wtrace on :4627).
+- **:4615** — after `desc_frag_op_dispatch` x4: `fn=0x06000000` (GPU
+  command word) with a0=0x1F8002F8 scratchpad — third distinct site.
+
+### heap_serialize scr[] overflow — FIXED (fea2eace)
+
+`heap_serialize` (menu.c:16803, guest 0x8016b7c0) stages emit records
+in `uint32_t scr[128]` (32 x 16B) but `emit_n` was **unbounded**: a
+serialize pass emitting >32 records made the trailer copy loop read
+past the host stack buffer and write host-stack words — including
+host-pointer low-32 halves — into guest emit-record fn fields. A
+poisoned fn then dispatches wild via `call_guest4` -> pc=0 park,
+exactly the :4622 signature (0x1385DAFC is a plausible arm64 user
+pointer low word). Versus-mode heap_serialize passes (larger character
+data) are the suspected trigger; rarity matches the observed wedge
+rate (~3 per ~1M frames).
+
+Fix: `HSER_SCR_CAP=32` guard on all emit sites (B7C0_EMIT macro + the
+tag-0x01000000 double-emit path), overflows traced via
+`decomp_trace_record` tag 40 instead of smashing the host frame.
+Valid runs never exceed the guest's own 16-entry staging bound, so no
+faithful behavior changes. Both `build/` and `build-nogen/` rebuilt;
+:4622 relaunched on the fixed binary (versus_fight_mash driving).
+
+Status: candidate fix for the :4622 class — unproven until a lane
+survives past the previous wedge horizon or tag-40 fires. The :4623
+(bad index byte) and :4615 (desc-frag record) classes remain open;
+shared trigger environment is the versus CD-IRQ storm driving
+IRQ-stack callback walks.
