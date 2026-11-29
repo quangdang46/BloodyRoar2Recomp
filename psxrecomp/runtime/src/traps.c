@@ -1146,14 +1146,17 @@ void psx_scheduler_run(CPUState* cpu)
         }
 
         uint32_t run_pc;
+        uint32_t run_tcb = 0;
         int from_top_resume = 0;
         if (g_sched_escape.reason == PSX_RUN_RESUME_CURRENT &&
             g_sched_escape.resume_pc != 0u) {
             /* Same-thread RFE: GPRs already committed by the RFE; just re-dispatch. */
             run_pc = g_sched_escape.resume_pc;
             from_top_resume = 1;
+            run_tcb = psx_current_tcb_ptr(cpu);
         } else {
             uint32_t cur = psx_current_tcb_ptr(cpu);
+            run_tcb = cur;
             if (psx_is_valid_tcb(cpu, cur)) {
                 g_wedge_ctx_site = 6u;
                 run_pc = psx_restore_context_from_tcb(cpu, cur);
@@ -1169,6 +1172,27 @@ void psx_scheduler_run(CPUState* cpu)
             } else {
                 run_pc = cpu->pc; /* boot / pre-TCB: run the raw PC */
             }
+        }
+
+        /* f3117 scheduler-commit latch (badctx_ring was EMPTY on the
+         * manual-RFE path — the whole-ctx poison must enter here): a valid
+         * pool TCB can still hold a poisoned epc slot, and psx_is_dispatchable
+         * only rejects 0/sentinel, so a table-interior resume_pc (0x801FFxxx
+         * CD record window) dispatches straight into interpreted data-code.
+         * Log before dispatch — do NOT block: the wedge must still reproduce
+         * so the post-mortem rings stay comparable. */
+        if (run_pc >= 0x801FE000u && run_pc < 0x80200000u) {
+            extern uint64_t g_badctx_seq; extern uint32_t g_badctx_ring[][8];
+            uint32_t bi = (uint32_t)(g_badctx_seq & 15u);
+            g_badctx_ring[bi][0] = (uint32_t)g_badctx_seq;
+            g_badctx_ring[bi][1] = cpu->gpr[5];          /* target_tcb arg */
+            g_badctx_ring[bi][2] = cpu->read_word(0x108u); /* *(0x108) PCB ptr */
+            g_badctx_ring[bi][3] = run_tcb;              /* ctx_base consumed */
+            g_badctx_ring[bi][4] = run_tcb ? run_tcb + 8u : 0u;
+            g_badctx_ring[bi][5] = run_pc;               /* committed epc */
+            g_badctx_ring[bi][6] = cpu->pc;              /* pre-dispatch pc */
+            g_badctx_ring[bi][7] = cpu->gpr[31];         /* ra */
+            g_badctx_seq++;
         }
 
         cpu->pc = run_pc;
