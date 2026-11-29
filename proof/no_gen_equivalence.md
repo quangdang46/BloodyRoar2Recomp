@@ -173,3 +173,19 @@ Correctness unaffected (interp is faithful); coverage gap is bounded
 and mode-specific. If the burst recurs per 2P match it would indicate
 a hot unported loop worth porting; single-shot init/module-load is
 acceptable residual.
+
+### :4626 recurrence detail (updated)
+
+The burst is NOT one-shot — `insns_run` resumed growing after a frozen
+window: 48172 → 52176 → 60184 across ~3 min of continued 2P-mode play
+(~90 insns/sec steady leak, vs ~0 on all other lanes). per_pc refinement:
+the hot PCs are **interior blocks** of the GPU packet op-handler region —
+phys `0x001AD7D0-0x001AD808` sits inside `op_ctx_fc_set`
+(0x801ad6f0..0x801ad810) and phys `0x001AD9B4-0x001AD9D0` inside
+`op_gp_deref_store14` (0x801ad994..0x801ad9d4). Neither region is in
+`clean_cps.map`. Interpretation: the GPU op-walk dispatch reaches these
+handlers at interior/non-entry addresses (op-table jump targets or
+shared tails), so `fnmap` entry-dispatch never fires and dirty-RAM interp
+executes them — a real but small coverage gap exercised only by the 2P
+fight's opcode mix. Porting path: add the interior entry PCs to fnmap
+(or fix the op-table dispatch to enter at function heads).
