@@ -75,10 +75,10 @@ void chk_atk2_self(void)
 block_80183DC8:
     v0 = cpu->read_word(s3 + 88);  /* lw v0,0x58(s3) — state0 */
     /* nop */  /* 0x80183DCC: 0x00000000 */
-    int cond_v0_ge_0 = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
+    int state0_ge_0 = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v1 = zero;  /* move v1,zero */
-    if (cond_v0_ge_0) {
+    if (state0_ge_0) {
         psx_check_interrupts_at(cpu, 0x80183DE4u);
         goto block_80183DE4;  /* taken */
     } else {
@@ -128,10 +128,10 @@ void chk_atk2_foe(void)
 block_80183DF4:
     v0 = cpu->read_word(s0 + 88);  /* lw v0,0x58(s0) — foe state0 */
     /* nop */  /* 0x80183DF8: 0x00000000 */
-    int cond_v0_ge_0 = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
+    int state0_ge_0 = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v1 = zero;  /* move v1,zero */
-    if (cond_v0_ge_0) {
+    if (state0_ge_0) {
         psx_check_interrupts_at(cpu, 0x80183E10u);
         goto block_80183E10;  /* taken */
     } else {
@@ -182,10 +182,10 @@ void chk_atk1_self(void)
 block_80183E20:
     v0 = cpu->read_word(s3 + 88);  /* lw v0,0x58(s3) — state0 */
     /* nop */  /* 0x80183E24: 0x00000000 */
-    int cond_v0_ge_0 = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
+    int state0_ge_0 = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v1 = zero;  /* move v1,zero */
-    if (cond_v0_ge_0) {
+    if (state0_ge_0) {
         psx_check_interrupts_at(cpu, 0x80183E4Cu);
         goto block_80183E4C;  /* taken */
     } else {
@@ -195,10 +195,10 @@ block_80183E20:
 block_80183E30:
     v0 = (int32_t)(int16_t)cpu->read_half(s3 + 186);  /* lh v0,0xba(s3) — atkwin2 */
     /* nop */  /* 0x80183E34: 0x00000000 */
-    int cond_v0_ne_zero = (v0 != zero);  /* save branch cond before delay slot */
+    int atkwin2_ne_0 = (v0 != zero);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v0 = 1;  /* li v0,1 — return value (both paths) */
-    if (cond_v0_ne_zero) {
+    if (atkwin2_ne_0) {
         psx_check_interrupts_at(cpu, 0x80183E50u);
         goto block_80183E50;  /* taken — atkwin2 != 0 -> res 0 */
     } else {
@@ -251,10 +251,10 @@ void chk_atk1_foe(void)
 block_80183E5C:
     v0 = cpu->read_word(s0 + 88);  /* lw v0,0x58(s0) — foe state0 */
     /* nop */  /* 0x80183E60: 0x00000000 */
-    int cond_v0_ge_0 = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
+    int state0_ge_0 = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v1 = zero;  /* move v1,zero */
-    if (cond_v0_ge_0) {
+    if (state0_ge_0) {
         psx_check_interrupts_at(cpu, 0x80183E88u);
         goto block_80183E88;  /* taken */
     } else {
@@ -264,10 +264,10 @@ block_80183E5C:
 block_80183E6C:
     v0 = (int32_t)(int16_t)cpu->read_half(s0 + 186);  /* lh v0,0xba(s0) — foe atkwin2 */
     /* nop */  /* 0x80183E70: 0x00000000 */
-    int cond_v0_ne_zero = (v0 != zero);  /* save branch cond before delay slot */
+    int atkwin2_ne_0 = (v0 != zero);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v0 = 1;  /* li v0,1 — return value (both paths) */
-    if (cond_v0_ne_zero) {
+    if (atkwin2_ne_0) {
         psx_check_interrupts_at(cpu, 0x80183E8Cu);
         goto block_80183E8C;  /* taken — atkwin2 != 0 -> res 0 */
     } else {
@@ -320,10 +320,10 @@ void chk_atk3_self(void)
 block_80183E98:
     v0 = cpu->read_word(s3 + 88);  /* lw v0,0x58(s3) — state0 */
     /* nop */  /* 0x80183E9C: 0x00000000 */
-    int cond_v0_ge_0 = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
+    int state0_ge_0 = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v1 = zero;  /* move v1,zero */
-    if (cond_v0_ge_0) {
+    if (state0_ge_0) {
         psx_check_interrupts_at(cpu, 0x80183EB4u);
         goto block_80183EB4;  /* taken */
     } else {
@@ -372,10 +372,10 @@ void chk_atk3_foe(void)
 block_80183EC4:
     v0 = cpu->read_word(s0 + 88);  /* lw v0,0x58(s0) — foe state0 */
     /* nop */  /* 0x80183EC8: 0x00000000 */
-    int cond_v0_ge_0 = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
+    int state0_ge_0 = ((int32_t)v0 >= 0);  /* save branch cond before delay slot */
     /* delay slot (always executes) */
     v1 = zero;  /* move v1,zero */
-    if (cond_v0_ge_0) {
+    if (state0_ge_0) {
         psx_check_interrupts_at(cpu, 0x80183EE0u);
         goto block_80183EE0;  /* taken */
     } else {
