@@ -19107,7 +19107,10 @@ void paired_task_cb(int arg)
 }
 
 /* guest task_packet_emit @0x8013e0f0 — allocates a type-0xb task node
- * (callback 0x8014dbd8, args 0/0xc4) and fills the node's +0x10 packet
+ * (callback 0x8013dbd8 = task_packet_transform entry, guest-verified in
+ * br2eu_func_8013E0F0: a3 = 0x80140000-0x2428; was mis-stored as
+ * 0x8014dbd8, a mid-battle_frame instruction -> piece-entry PC=0),
+ * args 0/0xc4) and fills the node's +0x10 packet
  * buffer: u16 angle fields from lut_cos/lut_sin(hdg+0x400)>>6 at +0xb8/+0xbc
  * (hdg = f+0x4e heading; ang is stored raw at +0xc0/+0xc2), a 3x3 u16
  * matrix copied column-wise from a1 (+0xa0..+0xb4) with the two middle
@@ -19123,7 +19126,7 @@ void task_packet_emit(int f,int m,int ang)
   int i;
   int j;
 
-  node = (int)(intptr_t)task_node_alloc(1,2,0xb,0x8014dbd8,0,0xc4);
+  node = (int)(intptr_t)task_node_alloc(1,2,0xb,0x8013dbd8,0,0xc4);
   if (node == 0) {
     return;
   }
