@@ -213,6 +213,41 @@ on a fixed region -> next.
 
 ## 5. Status / Log (update every session)
 
+- **2026-11-29 (BR2 f3117 wedge CLOSED + past-EOF verified live):**
+  - **f3117 ADEL root cause = re-enabled `cpst_8019a00c` CPS rows**
+    (commit `0209dc52`, re-retired). The "poisoned" pair
+    `{ra=0xBFC06694, s0=0x20000001}` was never corruption — it is the live
+    register file of the `cd_cmd_sequence` (0x8019A00C) coroutine whose
+    args are literally `a0=0x20000001`/`a1=0x801FEB28` (cd.c:2283). With
+    the rows CPS-enabled, coroutine IRQ/resume timing diverged and it was
+    resumed into the OpenBIOS trampoline epilogue with s0=mask live →
+    `lw ra,52(s0)` at 0x20000035 → ADEL. Real parked ctx lives at
+    scratchpad 0x1F8003F8/3FC (mprotect gwatch can't see it — explains
+    TOTAL=0).
+  - **Survivor proof**: :20860 passed f3117 → frame 96,450+ (~25 min
+    gameplay, live CD streaming, zero fatals).
+  - **Past-EOF fix verified end-to-end** on scratch :20870: injected
+    SetLoc 99:59:59 (lba 449834) + ReadS via `write_ram` MMIO → INT5
+    (irq_flag=0x05), stat READ|SEEK|PLAY cleared, 2-byte error response
+    consumed by the game's own driver, zero fabricated sectors, stream
+    stopped, game continued. Matches DuckStation StopReadingWithError.
+    XA withhold bit6 confirmed live in sector history.
+  - **Generated coverage ≈ 0**: `gen_fallback_full` on :20860 shows
+    total=10 hits ever — 9 are the deliberately-retired a00c continuation
+    PCs (each once) + BIOS 0xB0. Game code no longer touches generated/.
+  - Also committed: `ea03905f` clean_table cost=0 for self-charging CPS
+    bodies (per-insn psx_cyc_* + flat e->cost was double-charging; 780
+    CPS rows + 40 ports zeroed — faithful fix, kept though NOT the wedge
+    cause); `0e57110b` g10b call-site probe merge.
+  - Open debt: faithful fix for the CPS IRQ-timing divergence that makes
+    cpst_8019a00c un-portable (p17 divergence-hunt agent diffing
+    psx_check_interrupts_at placement/resume coverage). Until then the
+    rows stay retired. Remaining CPS corpus: ~768 clean_cps.map rows,
+    all CD/IRQ coroutines; gfx cluster (prim_emit_xform_a/b,
+    scene_prim_tag_dispatch, op_row4_tbl_fetch, op_verts) under port
+    evaluation.
+  - Proof: `proof/devin_dk_f3117_closed_eof_verified.md`.
+
 - **2026-11-29 (CDROM faithfulness fixes from BR2 forensics — two divergences
   found via DuckStation cdrom.cpp comparison, both fixed in
   `runtime/src/cdrom.c`):**
