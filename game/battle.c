@@ -14166,7 +14166,7 @@ LAB_8013683c:
           }
           angle_pair_rotmat((int)*(short *)(pr + 0x28),(int)*(short *)(pr + 0x2a),pr);
         }
-        gte_rtps_xform3_t((uint32_t *)(uintptr_t)pos,(uint16_t *)(uintptr_t)pr,(uint32_t *)xf);
+        gte_rtps_xform3_t((uint32_t *)guest_at(pos),(uint16_t *)(uintptr_t)pr,(uint32_t *)xf);
         setCopControlWord(2,0,xf[0]);
         setCopControlWord(2,0x800,xf[1]);
         setCopControlWord(2,0x1000,xf[2]);
