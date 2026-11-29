@@ -222,3 +222,26 @@ most plausibly arrives via the guest exception-return (RFE/eret) restore
 reading a poisoned save slot, or a ctx slot outside the compared TCB
 window. Next probe: watch guest writes of small values to the IRQ
 save-area sp slot / RFE gpr[29] restore source.
+
+## Round 10 — interp writer probe (:20708): f3117 anomaly is a WHOLE-CTX corruption into stack-as-code
+
+Added op=6 (renumbered from 4 — p17 owns op4/5): dirty_ram_interp
+exec_one_fetched_inner checks gpr[29]<0x1000 at each interpreted insn
+entry; logs previous executed pc+insn via swctx_ring. Also: 240 benign
+op-entries @pc=0x28F4 in_exc=1 are the kernel exception prologue's
+`lui sp,0` (0x3C1D0000) — transient legit, re-arms each frame.
+
+DECISIVE entry seq797398 @f3117 (in_exc=0, depth=2):
+  pc=0x801FF404 — INTERPRETED EXECUTION ON THE STACK (stack-as-code)
+  sp=0x00000074, s0=0x20000001, ra=0xBFC06694, a0=0x28,
+  gpr8(tcb proxy)=0x801FF3E0 — a STACK address where steady-state frames
+  show real TCBs (0x8018CFDC/0x80196E14/0x801968CC).
+Followed by op2/op3 @BFC06694 sp=0x20 tcb=0x801FF3E0 → FATAL.
+
+Interpretation: at f3117 the resumed context is wholesale wrong — epc
+points into the kernel stack, sp=0x74→0x20, s0=counter, gpr8=stack ptr,
+a0=0x28 (the epilogue's lw-offset constant). Registers look like CTX
+STRUCT FIELDS read at wrong offsets, i.e. the resume consumed a ctx
+pointer that is itself a stack/TCB-interior address, OR the current-TCB
+pointer (PCB[0]) went wild and ctx loads read stack slots as gpr[].
+Not a single-register clobber — a bad ctx base.
