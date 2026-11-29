@@ -1,7 +1,7 @@
 {
-  "done": 3025,
+  "done": 3054,
   "todo": 0,
-  "total": 3025,
+  "total": 3054,
   "percent": 100.0,
   "groups": [
     {
@@ -43,7 +43,7 @@
     {
       "name": "cd_irq_probe",
       "label": "cd_irq_probe",
-      "done": 124,
+      "done": 141,
       "todo": 0
     },
     {
@@ -83,15 +83,15 @@
       "todo": 0
     },
     {
-      "name": "action",
-      "label": "action",
-      "done": 25,
+      "name": "cd_cps_tail",
+      "label": "cd_cps_tail",
+      "done": 27,
       "todo": 0
     },
     {
-      "name": "cd_cps_tail",
-      "label": "cd_cps_tail",
-      "done": 22,
+      "name": "action",
+      "label": "action",
+      "done": 25,
       "todo": 0
     },
     {
@@ -125,6 +125,12 @@
       "todo": 0
     },
     {
+      "name": "recon_80138",
+      "label": "recon_80138",
+      "done": 12,
+      "todo": 0
+    },
+    {
       "name": "scriptop_bsr_ret",
       "label": "scriptop_bsr_ret",
       "done": 12,
@@ -133,6 +139,12 @@
     {
       "name": "gfx_emit_p05",
       "label": "gfx_emit_p05",
+      "done": 11,
+      "todo": 0
+    },
+    {
+      "name": "recon_8013",
+      "label": "recon_8013",
       "done": 11,
       "todo": 0
     },
@@ -203,12 +215,6 @@
       "todo": 0
     },
     {
-      "name": "recon_8013",
-      "label": "recon_8013",
-      "done": 9,
-      "todo": 0
-    },
-    {
       "name": "scriptop_chk_atk",
       "label": "scriptop_chk_atk",
       "done": 8,
@@ -218,12 +224,6 @@
       "name": "scriptop_wait_atk",
       "label": "scriptop_wait_atk",
       "done": 8,
-      "todo": 0
-    },
-    {
-      "name": "recon_80138",
-      "label": "recon_80138",
-      "done": 7,
       "todo": 0
     },
     {
