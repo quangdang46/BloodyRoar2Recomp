@@ -67,3 +67,41 @@ localizes via `text_pages`.
 The no-gen binary is cwd-sensitive: launch from `build-nogen/` (or pass
 absolute `--game`/`--disc`); it exits silently if the game config's
 relative `disc` path cannot resolve.
+
+## Zero-interpreter milestone (post kernel-bless patch3 + OpenBIOS gate)
+
+Two follow-on fixes removed the last interpreter volume (previously
+BIOS/kernel low-RAM only, `text_insns` was already 0):
+
+1. `4250c6b8` — kernel bless patch 3: 6 runtime-installed words baked into
+   `openbios.bin` (LOCAL PATCH 3, `bios/OpenBIOS.toml`). `kernel_bless`
+   mismatch 9 -> 0; the ~90 M-insn call-gate stub hotspot went native.
+2. `c3b3bd5e` — emitter `psx_bios_try_native_call_stub` gained the
+   OpenBIOS A0/B0/C0 gate shape (`addiu t0,zero,imm ; jr t0 ; nop ; nop`,
+   byte-guarded, fails closed to interp). Covers the residual 0xA0/0xB0/0xC0
+   vector-gate interp calls.
+
+### Verified live (build-nogen, fresh emitter, patched openbios.bin)
+
+| Instance | Surface | Result |
+|---|---|---|
+| :4624 | versus rounds + memcard-dir + unlock-all, f50k+ (`versus_fight_mash`, multiple LEFT FIGHT cycles) | `insns_run=0`, `blocks_run=0`, `text_insns=0`, `per_pc=[]` |
+| :4624 | steady-state counters | `kernel_bless` clean=208 mismatch=0 native_hits=6.5M; `dispatch_stats` static_hits=9.7M miss_total=0; `gen_fallback_full` total=0; `dirty_reject_log` total=0; `overlay_loader` inactive |
+| :4621 | arcade mode vs AI (`arcade_fight_mash`), LEFT FIGHT gs8/ph3 f10k+ | `insns_run=0`, `text_insns=0` |
+
+`insns_run=0`/`blocks_run=0`/`per_pc=[]` means the dirty-RAM interpreter
+executed **zero instructions** — not merely zero game-text insns. Every
+exercised dispatch resolved to clean C, recompiled OpenBIOS, or
+kernel-blessed native code. The no-gen binary links no generated game C
+(`BR2_NO_GENERATED=ON`, zero `br2eu_*` symbols), so there is no generated
+fallback to hide behind: an unported executed path would necessarily show
+up as interp insns.
+
+### Caveat found during verification
+
+Peer fleet initially showed `insns_run=6.6M` residual — root-caused to a
+STALE `psxrecomp-bios` emitter binary (regen reproduced pre-gate
+dispatch; per_pc held only 0xA0/0xB0/0xC0 stub rows at 2 insns/hit).
+Emitter rebuild -> regen -> `grep -c 24080000 generated/OpenBIOS_dispatch.c`
+is the required sequence; entry count alone does not prove regen picked up
+template changes.
