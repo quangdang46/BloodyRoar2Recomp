@@ -1538,8 +1538,32 @@ static int exec_one_fetched(CPUState *cpu, uint32_t pc, uint32_t insn,
     return rv;
 }
 
+extern void swctx_log_insn(CPUState *cpu, uint32_t pc, uint32_t insn);
+
 static int exec_one_fetched_inner(CPUState *cpu, uint32_t pc, uint32_t insn,
                                   uint32_t *next_pc_out) {
+    /* devin-di op=6 probe (f3117; renumbered — p17 owns op4/5): catch the interpreted instruction that
+     * leaves gpr[29] wild (<0x1000 — legit kernel exception sp bottoms out
+     * ~0x8000, so 0x20-class values are never valid). Checks at entry: a
+     * wild sp observed here was written by the PREVIOUS executed insn
+     * (s_w4_pc/s_w4_insn). Re-arms when sp is sane again. NOTE: writes made
+     * by recompiled-BIOS C or host IRQ restore between interpreter calls
+     * are not visible here — a stale s_w4_pc blame means host-side write. */
+    {
+        static uint32_t s_w4_pc   = 0;
+        static uint32_t s_w4_insn = 0;
+        static int      s_w4_armed = 1;
+        if (cpu->gpr[29] < 0x1000u) {
+            if (s_w4_armed) {
+                s_w4_armed = 0;
+                swctx_log_insn(cpu, s_w4_pc, s_w4_insn);
+            }
+        } else {
+            s_w4_armed = 1;
+        }
+        s_w4_pc   = pc;
+        s_w4_insn = insn;
+    }
     exec_pc_table_record(pc);
     uint32_t opc  = op_field(insn);
     uint32_t rs   = rs_field(insn);

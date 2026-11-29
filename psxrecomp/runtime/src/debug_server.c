@@ -4648,12 +4648,13 @@ static void handle_swctx_ring(int id, const char *json)
                         "\"op\":%u,\"pc\":\"0x%08X\",\"t2\":\"0x%08X\","
                         "\"a0\":\"0x%08X\",\"ra\":\"0x%08X\","
                         "\"sp\":\"0x%08X\",\"tcb\":\"0x%08X\","
-                        "\"in_exc\":%u,\"depth\":%u,\"s0\":\"0x%08X\"}",
+                        "\"in_exc\":%u,\"depth\":%u,\"s0\":\"0x%08X\","
+                        "\"g10b\":\"0x%08X\"}",
                         emitted == 0 ? "" : ",",
                         (unsigned long long)e->seq, (unsigned long long)e->cycle,
                         e->frame, e->op, e->pc, e->gpr10,
                         e->gpr4, e->gpr31, e->aux, e->tcb, e->in_exc,
-                        e->depth, e->gpr16);
+                        e->depth, e->gpr16, e->gpr10b);
         emitted++;
     }
     pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");

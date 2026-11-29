@@ -599,6 +599,32 @@ static void swctx_log(CPUState* cpu, uint32_t op, uint32_t pc)
     g_swctx_seq++;
 }
 
+/* devin-di op=6 (renumbered from 4 — p17 owns op4/5): interpreter-side wild-sp writer probe. Called from
+ * dirty_ram_interp when an executed instruction leaves gpr[29] < 0x1000.
+ * pc = the instruction that made the write (previous executed insn),
+ * insn = its encoding. gpr10b carries the insn word for the debug dump. */
+void swctx_log_insn(CPUState* cpu, uint32_t pc, uint32_t insn)
+{
+    extern uint64_t s_frame_count;
+    extern int      g_psx_dispatch_depth;
+    PcCtxEntry* e = &g_swctx_ring[g_swctx_seq & (SWCTX_RING_CAP - 1u)];
+    e->seq    = g_swctx_seq;
+    e->cycle  = psx_get_cycle_count();
+    e->frame  = (uint32_t)s_frame_count;
+    e->op     = 6u;
+    e->pc     = pc;
+    e->gpr10  = cpu->gpr[10];
+    e->gpr10b = insn;
+    e->gpr4   = cpu->gpr[4];
+    e->gpr16  = cpu->gpr[16];
+    e->gpr31  = cpu->gpr[31];
+    e->aux    = cpu->gpr[29];
+    e->tcb    = cpu->gpr[8];
+    e->in_exc = (uint32_t)in_exception;
+    e->depth  = (uint32_t)g_psx_dispatch_depth;
+    g_swctx_seq++;
+}
+
 static void swctx_check(CPUState* cpu, uint32_t resume_pc)
 {
     uint32_t p = resume_pc & 0x1FFFFFFFu;
