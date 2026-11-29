@@ -3630,6 +3630,7 @@ static void handle_fntrace_armed(int id, const char *json)
     pos += snprintf(buf + pos, BUF_SZ - pos,
                     "{\"id\":%d,\"ok\":true,\"count\":%u,\"targets\":[", id, n);
     for (uint32_t i = 0; i < n; i++) {
+        if (pos > BUF_SZ - 256) break;
         pos += snprintf(buf + pos, BUF_SZ - pos,
                         "%s\"0x%08X\"", (i == 0) ? "" : ",", fntrace_arm_get(i));
     }
@@ -4555,6 +4556,7 @@ static void handle_kctx_escape_ring(int id, const char *json)
                     id, (unsigned long long)g_kctx_escape_count);
     int emitted = 0;
     for (int s = 0; s < 16; s++) {
+        if (pos > sizeof(buf) - 256) break;
         uint32_t *e = g_kctx_escape_ring[s];
         if (e[0] == 0u) continue;
         pos += snprintf(buf + pos, sizeof(buf) - pos,
@@ -4586,6 +4588,7 @@ static void handle_badctx_ring(int id, const char *json)
                     "{\"id\":%d,\"ok\":true,\"total\":%llu,\"entries\":[",
                     id, (unsigned long long)g_badctx_seq);
     for (int s = 0; s < 16; s++) {
+        if (pos > sizeof(buf) - 256) break;
         uint32_t *e = g_badctx_ring[s];
         pos += snprintf(buf + pos, sizeof(buf) - pos,
                         "%s{\"seq\":%u,\"target_tcb\":\"0x%08X\","
@@ -4615,6 +4618,7 @@ static void handle_wildfn_ring(int id, const char *json)
                     "{\"id\":%d,\"ok\":true,\"total\":%llu,\"entries\":[",
                     id, (unsigned long long)g_wildfn_seq);
     for (int s = 0; s < 32; s++) {
+        if (pos > sizeof(buf) - 256) break;
         uint32_t *e = g_wildfn_ring[s];
         pos += snprintf(buf + pos, sizeof(buf) - pos,
                         "%s{\"seq\":%u,\"fn\":\"0x%08X\",\"ra\":\"0x%08X\","
@@ -4770,6 +4774,7 @@ static void handle_ctxepc_ring(int id, const char *json)
                     id, (unsigned long long)total);
     /* newest-first: walk seq descending from total-1 */
     for (uint64_t s = total; s-- > oldest && emitted < (uint64_t)count; ) {
+        if (pos > BUF_SZ - 512) break;
         CtxEpcEntry *e = &g_ctxepc_ring[s & (CTXEPC_RING_CAP - 1u)];
         if (e->seq == 0 && e->val == 0) continue;
         pos += snprintf(out + pos, BUF_SZ - pos,
@@ -7153,6 +7158,7 @@ static void handle_gpu_opcodes(int id, const char *json)
     int pos = snprintf(buf, sizeof(buf), "{\"id\":%d,\"ok\":true,\"opcodes\":{", id);
     int first = 1;
     for (int i = 0; i < 256; i++) {
+        if (pos > sizeof(buf) - 256) break;
         uint32_t cnt = gpu_get_opcode_count((uint8_t)i);
         if (cnt > 0) {
             pos += snprintf(buf + pos, sizeof(buf) - pos, "%s\"0x%02X\":%u",
@@ -7274,11 +7280,13 @@ static void handle_gte_state(int id, const char *json)
     int pos = snprintf(buf, sizeof(buf), "{\"id\":%d,\"ok\":true,\"gte_exec\":%llu,\"gte_ctrl\":[",
                        id, (unsigned long long)gte_get_exec_count());
     for (int i = 0; i < 32; i++) {
+        if (pos > sizeof(buf) - 256) break;
         pos += snprintf(buf + pos, sizeof(buf) - pos, "%s\"0x%08X\"",
                        i ? "," : "", s_cpu->gte_ctrl[i]);
     }
     pos += snprintf(buf + pos, sizeof(buf) - pos, "],\"gte_data\":[");
     for (int i = 0; i < 32; i++) {
+        if (pos > sizeof(buf) - 256) break;
         pos += snprintf(buf + pos, sizeof(buf) - pos, "%s\"0x%08X\"",
                        i ? "," : "", s_cpu->gte_data[i]);
     }
@@ -10992,6 +11000,7 @@ static void handle_wtrace_ranges(int id, const char *json)
     pos += snprintf(buf + pos, BUF_SZ - pos,
                     "{\"id\":%d,\"ok\":true,\"count\":%d,\"ranges\":[", id, s_wtrace_range_count);
     for (int i = 0; i < s_wtrace_range_count; i++) {
+        if (pos > BUF_SZ - 256) break;
         pos += snprintf(buf + pos, BUF_SZ - pos,
                         "%s{\"slot\":%d,\"lo\":\"0x%08X\",\"hi\":\"0x%08X\"}",
                         (i == 0) ? "" : ",",
@@ -14655,6 +14664,7 @@ static void handle_overlay_dump(int id, const char *json)
                     "{\"id\":%d,\"ok\":true,\"regions\":[", id);
 
     for (uint32_t page = lo_page; page < bw * 32u; page++) {
+        if (pos > (int)sizeof(out) - 1024) break;
         uint32_t word = dirty_ram_get_bitmap_word(page >> 5);
         int dirty = (word >> (page & 31u)) & 1u;
 
