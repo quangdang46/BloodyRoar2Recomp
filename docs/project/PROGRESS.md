@@ -88,3 +88,16 @@ guest-STATE divergence — a00c chain leaves a GPR/stack slot wrong
 flag-0 clean callees nesting game_jal/call_guest losing callee-saved regs,
 or CPS continuation re-entry skipping a restore. See
 proof/devin_dj_a00c_forensics.md (experiment branch).
+
+## f3117 fault chain (de403efc, agent/devin-di)
+
+Nailed the fatal path: IRQ at epc=0x8019A648 inside clean CPS body
+(cd.c vsync-wait re-poll) → kernel ctx-switch → `OpenBIOS_func_1FC06634`
+(LoadContext) executes `lw ra,52(s0)` with s0=a0=ctx=**0x20000001** → AdEL
+0x20000035. Both BIOS callers pass FIXED ctx pointers (0x8548 via s0,
+0x8DA8 via a0→v1), and psx_syscall cases 1/2 (EnterCritical/ExitCritical)
+verified NOT to clobber gpr[3]/gpr[16]. Remaining mechanism: IRQ/exception
+restore inside the BIOS ctx-switch window writes a wrong GPR (a0/v1/s0) —
+i.e. saved_gpr vs live-gpr divergence in the guest-committed RFE path
+(same family p17's traps.c instrumentation targets). Frozen dump:
+agent-devin-de/psx_freeze_dump_psx-runtime_1795921694_0.json.
