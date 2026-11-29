@@ -493,3 +493,25 @@ swctx op2 call-site @f5732f52 (gpr10b=cpu->pc block entry).
 - OPEN: who writes s0=0x20000001 into parked ctx slot 0x801FFF88.
   gwatch armed :20851 (coordinator build) on 0x801FFF88+40 from
   ~f200 + desc28 poll — will name writer PC at poison transition.
+
+=== ROOT CAUSE (session 7, coordinator + gwatch) ===
+- Poison pair = cd_cmd_sequence's OWN ARGS: guest 0x8019A014-24 does
+  s0=a0,s1=a1,s2=a2,s3=a3. Caller cd_read_param_set (0x80199F30)
+  invokes with a0=0x20000001, a1=0x801FEB28 => {s0=0x20000001,
+  s1=0x801FEB28} = "poison" is the coroutine's legit live regs,
+  parked mid-body. NOT memory corruption.
+- cpst_8019a00c clean_cps.map rows were RETIRED for this exact
+  signature (f3117 ADEL 0x20000035 PC=ra=0xBFC06694 a0=0x28
+  s0=0x20000001) but re-enabled by probe experiment => wedge =
+  known bisect result recurring. Re-retired (8 rows), regen 2611
+  wrappers, rebuild pending :20860 verdict.
+- gwatch evidence (:20851/:20852, coordinator build): poison live
+  in regs by ~f1100-1776; ALL 0x801FFF88-window + spad 0x1F8003F8
+  writes = routine prologue sw / ctx-save mirrors of live regs
+  (store_pc 0xBFC04978/0xBFC205FC/0xBFC057D4) — mirror-not-source.
+- spad 0x1F8003F8/3FC = authoritative parked slot, written ~5x/frame
+  by ctx saves; 0x801FFF88 = stack-frame mirror.
+- phys 0x28 entry=0x801FF3E0 identical healthy+wedged; 0x801FF3E0 =
+  stack-range addr holding zeros+ptr table = dormant excursion noise.
+- REMAINING: root-cause the CPS timing divergence that forced the
+  8019a00c retirement (the real fix), then mode sweep + long run.
