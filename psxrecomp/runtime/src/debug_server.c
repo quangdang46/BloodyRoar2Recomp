@@ -4594,7 +4594,8 @@ static void handle_wildfn_ring(int id, const char *json)
  * (br2_trace_store) pass through.
  *
  * Filter: word writes into kernel-data phys<0x10000 (TCB pool 0x8FE0+
- * 4*0xC0, PCB 0x8FD0, fixed ctxs, kernel tables) whose VALUE lands in the
+ * 4*0xC0, PCB 0x8FD0, fixed ctxs, kernel tables) OR scratchpad
+ * 0x1F800000-0x1F8003FF (alt ctx/save-area home) whose VALUE lands in the
  * record-table-interior window phys[0x1FE000,0x1FFF00) — deliberately
  * EXCLUDING >=0x1FFF00 where legitimate sp saves (0x801FFFxx stack addrs)
  * live, which is what would flood the ring on every ctx save. Scratchpad
@@ -4617,7 +4618,8 @@ static inline int ctxepc_wild_val(uint32_t val)
 static inline void ctxepc_note_write(uint32_t phys, uint32_t new_val)
 {
     extern CPUState *debug_cpu_ptr;
-    if (phys >= 0x10000u) return;
+    if (phys >= 0x10000u &&
+        !(phys >= 0x1F800000u && phys <= 0x1F8003FFu)) return;
     if (!ctxepc_wild_val(new_val)) return;
     CtxEpcEntry *e = &g_ctxepc_ring[g_ctxepc_seq & (CTXEPC_RING_CAP - 1u)];
     e->seq   = (uint32_t)g_ctxepc_seq;
