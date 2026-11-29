@@ -2255,3 +2255,34 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   `PSX_HLE_SCHEDULER=0` both still crash byte-identically -> deferred
   switch + HLE scheduler exonerated. Signature byte-identical across
   5 instances = deterministic guest state.
+
+### Session update 52 (delegate-thunk sweep COMPLETE — tree_map 100%, f3117 wedge under bisect)
+
+- **Last 22 `br2_call_generated` units retired** via the p06 CPS-piece
+  pattern (op-by-op entry-block transcription + `psx_check_interrupts_at`
+  / `cpu->pc` tail-dispatch into shared parent blocks): devin-de
+  `768223df` ported gfx_emit_p07's 9 printf/sprintf pieces (merged
+  `7ff5620a`); devin-df `e83e05b8`+`0ed08aa8` ported 13 pieces across
+  gfx_emit_p01/gfx_gpu_d01/w2_e06 AND flagged all 13 CLEAN_ENT_CPS
+  (flag-0 wrappers force `pc=$ra` on return and would clobber the
+  tail-dispatch — caught in review before merge; merged `4f27ac55`).
+- **tree_map = 100.0% clean-port** (3032 done / 0 todo, commit
+  `e196d3ff`); zero `br2_call_generated(` call sites remain in game/*.c.
+  Residual = 776 load-bearing clean_cps.map rows (CD/IRQ coroutine
+  transliterations, the §4-hard frontier).
+- **⚠ KNOWN MASTER REGRESSION — f3117 fatal halt**: every fresh
+  headless instance deterministically dies at frame ~3117 with
+  `FATAL: ADEL addr=0x20000035 PC=0xBFC06694` (OpenBIOS ctx dispatch,
+  corrupted `s0=0x20000001`). Reproduced on unmodified master, HLE
+  on/off, PSX_HLE_SCHEDULER=0, 8728514c reverted. NOT caused by the
+  delegate sweep (pre-dates it; verified identical before merges).
+  Bisect via PSX_CPS_KEEP isolates points at coverage-dependent IRQ
+  resume across bodies in 0x8019A000-0x8019A5D8 (cpst_8019a00c,
+  a378, a3f0, timer) — non-monotonic survival, no single poison body.
+- **Latent flag anomaly flagged for follow-up**: gfx_emit_p06's 9
+  printf pieces are flag-0 yet tail-dispatch cpu->pc (same clobber
+  hazard as df's pre-fix state) — likely dead/unreached entries, under
+  review (proof/devin_dh_cps_fidelity_review.md pending).
+- Orchestration: herdr panes w80:p1 (devin-de→dg wedge analysis),
+  w91:p1 (devin-df→dh fidelity review); peer w60:p17 owns runtime
+  bisect lane. Roster/log: data/orchestrator/.
