@@ -3079,6 +3079,7 @@ static void handle_dirty_ram_stats(int id, const char *json)
     extern uint64_t g_dirty_ram_aborts;
     extern uint64_t g_dirty_ram_guard_yields;
     extern uint64_t g_dirty_ram_native_handoffs;
+    extern uint64_t g_dirty_ram_text_miss_dispatches;
     extern uint32_t dirty_ram_get_bitmap(void);
     extern uint32_t dirty_ram_get_bitmap_word(uint32_t word_index);
     extern uint32_t dirty_ram_get_bitmap_word_count(void);
@@ -3097,6 +3098,7 @@ static void handle_dirty_ram_stats(int id, const char *json)
              "{\"id\":%d,\"ok\":true,\"blocks_run\":%llu,"
              "\"insns_run\":%llu,\"aborts\":%llu,"
              "\"guard_yields\":%llu,\"native_handoffs\":%llu,"
+             "\"text_miss_dispatches\":%llu,"
              "\"dirty_bitmap\":\"0x%08X\",\"per_pc\":[",
              id,
              (unsigned long long)g_dirty_ram_blocks_run,
@@ -3104,6 +3106,7 @@ static void handle_dirty_ram_stats(int id, const char *json)
              (unsigned long long)g_dirty_ram_aborts,
              (unsigned long long)g_dirty_ram_guard_yields,
              (unsigned long long)g_dirty_ram_native_handoffs,
+             (unsigned long long)g_dirty_ram_text_miss_dispatches,
              (unsigned)dirty_ram_get_bitmap());
 
     int first = 1;
@@ -3113,7 +3116,7 @@ static void handle_dirty_ram_stats(int id, const char *json)
         n += snprintf(buf + n, sizeof(buf) - n,
                       "%s{\"pc\":\"0x%08X\",\"hits\":%llu,\"insns\":%llu,"
                       "\"entries\":%llu,\"occ_crc\":\"0x%08X\","
-                      "\"occ_ok\":%u,\"ext_ra\":\"0x%08X\"}",
+                      "\"occ_ok\":%u,\"ext_ra\":\"0x%08X\",\"tm_hits\":%llu}",
                       first ? "" : ",",
                       (unsigned)e->pc,
                       (unsigned long long)e->hits,
@@ -3121,7 +3124,8 @@ static void handle_dirty_ram_stats(int id, const char *json)
                       (unsigned long long)e->entry_hits,
                       (unsigned)e->occ_crc,
                       (unsigned)e->occ_ok,
-                      (unsigned)e->last_ext_ra);
+                      (unsigned)e->last_ext_ra,
+                      (unsigned long long)e->tm_hits);
         first = 0;
         /* Reserve enough tail room for all bitmap/guard diagnostics below. */
         if (n >= (int)sizeof(buf) - 2048) break;

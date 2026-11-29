@@ -195,6 +195,10 @@ extern uint64_t g_dirty_window_dispatches;  /* interp dispatches inside a
                                              * pressure signal, step 2.8) */
 extern uint64_t g_dirty_ram_aborts;         /* unsupported-opcode aborts */
 extern uint64_t g_dirty_ram_guard_yields;   /* long dirty loops yielded */
+extern uint64_t g_dirty_ram_text_miss_dispatches; /* clean_game_text_miss
+                                                   * interp entries total —
+                                                   * the no-gen build's
+                                                   * interp-hit counter */
 extern uint64_t g_dirty_ram_unsupported_midblock;
 extern uint32_t g_dirty_ram_last_unsupported_entry;
 extern uint32_t g_dirty_ram_last_unsupported_entry_ra;
@@ -248,6 +252,13 @@ typedef struct {
                           * effect-handler tables) diagnosis made durable and
                           * session-long instead of ring-bounded; the full
                           * call/jalr/jr transfer split stays in the fp-log ring. */
+    /* No-generated build signal: dispatches at this PC that arrived via
+     * clean_game_text_miss — i.e. PCs inside the game text image that the
+     * generated build would have executed natively but the clean-ports-only
+     * build interprets. In the gen build this stays ~0 (only diverged/dirty
+     * text pages qualify); in the no-gen build it IS the interp-hit rate —
+     * a hot fn showing large tm_hits is the perf-cliff alarm peer asked for. */
+    uint64_t tm_hits;
 } DirtyRamPcEntry;
 extern DirtyRamPcEntry g_dirty_ram_pc_table[DIRTY_RAM_PC_TABLE_SIZE];
 /* Every aligned main-RAM word is a possible instruction PC.  Execution

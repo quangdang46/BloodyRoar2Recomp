@@ -40,6 +40,12 @@ option(BR2_BUILD_JAPAN "Build the isolated Japan/Asia SLPS-01842 target" OFF)
 # the boot disc's serial. Requires all three generated/ sets to be present.
 option(BR2_BUILD_UNIVERSAL "Build the combined EU+USA+Japan universal target" OFF)
 
+# No-generated build: link only the clean-room ports (game/) + faithful
+# dirty-RAM interpreter for unported addrs. The generated/ C is excluded
+# and src/clean_backend.c supplies the PsxGameBackend descriptor. EU target
+# only; coverage-audited via gen_fallback_full before flipping.
+option(BR2_NO_GENERATED "Build EU runtime without generated/ game C" OFF)
+
 # --- Dual-region runtime targets ------------------------------------------
 # Europe (SLES-01722) is the primary target (psx-runtime -> BloodyRoar2_Recompiled).
 # USA (SCUS-94424) is a second target (psx-runtime-us -> BloodyRoar2_Recompiled_USA).
@@ -72,12 +78,17 @@ list(APPEND _BR2_CLEAN_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/clean_table.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/clean_bridge.c"
 )
+if(BR2_NO_GENERATED)
+    list(APPEND _BR2_CLEAN_SOURCES
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/clean_backend.c")
+endif()
 # game/ ports intentionally pun guest pointers through u32/host-pointer
 # casts; newer clang promotes incompatible-pointer-types to an error.
 set_source_files_properties(${_BR2_CLEAN_SOURCES} PROPERTIES
     COMPILE_OPTIONS "-Wno-error=incompatible-pointer-types;-Wno-incompatible-pointer-types")
 
 psxrecomp_add_game_runtime(psx-runtime
+    NO_GENERATED ${BR2_NO_GENERATED}
     PGXP
     ENABLE_NETPLAY_IF_PRESENT
     ENABLE_SETUP_WIZARD

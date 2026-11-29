@@ -46,6 +46,7 @@ uint64_t g_dirty_window_dispatches = 0;  /* capture-window interp dispatches */
 uint64_t g_dirty_ram_aborts     = 0;
 uint64_t g_dirty_ram_guard_yields = 0;
 uint64_t g_dirty_ram_native_handoffs = 0;
+uint64_t g_dirty_ram_text_miss_dispatches = 0;
 /* Scheduling-contract pump telemetry (see dirty_ram_dispatch). Always-on:
  * g_dirty_pump_max_gap_insns is the largest interpreted-insn gap ever seen
  * between two interrupt pumps — must stay bounded (~4096 + one block) once the
@@ -3062,6 +3063,10 @@ static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_
     /* Per-PC entry counter (visible via dirty_ram_stats). */
     DirtyRamPcEntry *pc_entry = pc_table_get_or_insert(phys);
     if (pc_entry) pc_entry->hits++;
+    if (clean_game_text_miss) {
+        g_dirty_ram_text_miss_dispatches++;
+        if (pc_entry) pc_entry->tm_hits++;
+    }
     {
         uint32_t word = phys >> 2;
         g_dirty_ram_dispatch_pc_bitmap[word >> 5] |= 1u << (word & 31u);
