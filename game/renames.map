@@ -348,6 +348,7 @@
 8012fb04 battle_field_set
 8012f024 battle_struct_init
 801358e8 per_side_setup
+80135740 regwin_init_40
 80135768 regwin_init_68
 801357dc regwin_init_dc
 80135804 regwin_init_sh

@@ -1561,6 +1561,7 @@ extern void rect_prim_spawn(void);
 extern void rect_prim_tick(void);
 extern void rectbl_entry_resolve(void);
 extern void regwin_init_0c(void);
+extern void regwin_init_40(void);
 extern void regwin_init_68(void);
 extern void regwin_init_dc(void);
 extern void regwin_init_sh(void);
@@ -2069,6 +2070,7 @@ const Br2FnEnt fn_table[] = {
   { 0x8013514c, (void *)channel_script_emit },
   { 0x80135180, (void *)fighter_trail_emit },
   { 0x80135724, (void *)burst_slot_active },
+  { 0x80135740, (void *)regwin_init_40 },
   { 0x80135768, (void *)regwin_init_68 },
   { 0x801357dc, (void *)regwin_init_dc },
   { 0x80135804, (void *)regwin_init_sh },

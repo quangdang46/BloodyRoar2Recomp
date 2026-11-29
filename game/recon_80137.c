@@ -86,6 +86,27 @@ uint32_t regwin_init_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
     return c->gpr[2];
 }
 
+/* regwin_init_40 — guest 0x80135740 (fn 691, 1 block, jr ra).
+ * Byte-identical twin of regwin_init_dc: a0+{116..144} = 0x1000/0
+ * pattern (middle register window), delay-slot store at +144.
+ * Returns v0 = 0x1000.
+ * Disasm generated/SLES_017.22_full_06.c br2eu_func_80135740. */
+uint32_t regwin_init_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+{
+    CPUState *c = clean_cpu_state();
+    (void)a1; (void)a2; (void)a3;
+    c->gpr[2] = 4096;
+    c->write_word(a0 + 116, c->gpr[2]);
+    c->write_word(a0 + 120, c->gpr[0]);
+    c->write_word(a0 + 124, c->gpr[2]);
+    c->write_word(a0 + 128, c->gpr[0]);
+    c->write_word(a0 + 132, c->gpr[2]);
+    c->write_word(a0 + 136, c->gpr[0]);
+    c->write_word(a0 + 140, c->gpr[0]);
+    c->write_word(a0 + 144, c->gpr[0]);            /* jr-ra delay slot */
+    return c->gpr[2];
+}
+
 /* regwin_init_dc — guest 0x801357DC (fn 693, 1 block, jr ra).
  * Same shape as regwin_init_68 but only the middle window:
  * a0+{116..144} = 0x1000/0 alternating (7 stores + delay-slot store
