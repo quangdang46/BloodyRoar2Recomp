@@ -1,6 +1,6 @@
 # Full source / function tree map — br2-recomp
 
-Generated: 2026-11-29T02:10:02+00:00 by `tools/tree_map.py`.
+Generated: 2026-11-29T02:12:57+00:00 by `tools/tree_map.py`.
 
 This is the coverage map for the clean-room reconstruction. `game/*.c` is the deliverable clean source; `generated/` is the read-only recompiler oracle/fallback; `src/clean_table.c` is the regenerated guest-address dispatch table.
 
@@ -78,7 +78,7 @@ This is the coverage map for the clean-room reconstruction. `game/*.c` is the de
 | gfx_emit_p07.c | 261 | 10 | 10 | 0 | 0 |  |
 | gfx_emit_p08.c | 106 | 9 | 9 | 0 | 0 |  |
 | gfx_emit_p09.c | 346 | 6 | 6 | 0 | 0 |  |
-| gfx_gpu_d01.c | 133 | 5 | 5 | 0 | 0 |  |
+| gfx_gpu_d01.c | 137 | 5 | 5 | 0 | 0 |  |
 | gfx_gpu_d02.c | 376 | 4 | 4 | 0 | 0 |  |
 | gfx_gpu_d03.c | 395 | 4 | 4 | 0 | 0 |  |
 | gfx_gpu_d06.c | 463 | 4 | 4 | 0 | 0 |  |
