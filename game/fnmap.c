@@ -692,6 +692,7 @@ extern void empty_leaf_b(void);
 extern void empty_leaf_c(void);
 extern void empty_leaf_d(void);
 extern void empty_leaf_e(void);
+extern void empty_leaf_f(void);
 extern void empty_ret(void);
 extern void engine_record_pair_update(void);
 extern void engine_tables_restore(void);
@@ -2227,6 +2228,7 @@ const Br2FnEnt fn_table[] = {
   { 0x8014950c, (void *)record_init_sweep },
   { 0x8014a5bc, (void *)side_flag_merge },
   { 0x8014a6a8, (void *)ctx_flag_set },
+  { 0x8014a700, (void *)empty_leaf_f },
   { 0x8014a708, (void *)engine_record_pair_update },
   { 0x8014a804, (void *)victory_jingle_schedule },
   { 0x8014a918, (void *)gpu_side_packet_emit },

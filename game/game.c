@@ -2927,6 +2927,7 @@ void empty_leaf_a(void) { }
 void empty_leaf_b(void) { }
 void empty_leaf_c(void) { }
 void empty_leaf_d(void) { }
+void empty_leaf_f(void) { }
 
 /* clear_f0300_records — clear 0x34-stride records @0x801f0300, count =
  * s16 @0x801f04a8+0x14. Disasm 0x801360cc-0x80136108+. */
