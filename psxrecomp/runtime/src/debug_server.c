@@ -4597,13 +4597,17 @@ static void handle_wildfn_ring(int id, const char *json)
  * 4*0xC0, PCB 0x8FD0, fixed ctxs, kernel tables), main RAM
  * phys<0x1FE000 (game heap/BSS ctx blocks), OR scratchpad
  * 0x1F800000-0x1F8003FF whose VALUE lands in the record-table-interior
- * window phys[0x1FE000,0x1FFF00) — deliberately EXCLUDING >=0x1FFF00
- * where legitimate sp saves (0x801FFFxx stack addrs) live, which is what
- * would flood the ring on every ctx save. Targets in [0x1FE000,0x200000)
+ * window phys[0x1FF000,0x1FFF00) — the CD record table starts at
+ * 0x801FF080 so poison epc values are >=0x1FF080; LO=0x1FF000 excludes
+ * the 0x801FEBxx kernel-struct pointers that were steady-state FPs.
+ * >=0x1FFF00 excluded: legitimate sp saves (0x801FFFxx stack addrs).
+ * Targets in [0x1FE000,0x200000)
  * are skipped: that's the record table + stacks themselves, where
  * table-interior pointer writes are legitimate hot traffic. Scratchpad
- * and sub-0x1000 values also count as wild. Raw DB32()= writes bypass all
- * funnels — accepted residual gap (kernel ctx saves are generated code).
+ * values also count as wild. (sub-0x1000 values were dropped: kernel ctx
+ * saves write small ids/counts constantly — ~120 entries/frame flooded
+ * the ring on :20721.) Raw DB32()= writes bypass all funnels — accepted
+ * residual gap (kernel ctx saves are generated code).
  * Row: {seq, frame, pc, phys, val, sp, ra}. */
 #define CTXEPC_RING_CAP 2048u
 static uint64_t g_ctxepc_seq = 0;
@@ -4613,9 +4617,8 @@ static CtxEpcEntry g_ctxepc_ring[CTXEPC_RING_CAP];
 static inline int ctxepc_wild_val(uint32_t val)
 {
     uint32_t pv = val & 0x1FFFFFFFu;
-    return (pv >= 0x1FE000u && pv < 0x1FFF00u) ||
-           (val >= 0x1F800000u && val < 0x1F800400u) ||
-           pv < 0x1000u;
+    return (pv >= 0x1FF000u && pv < 0x1FFF00u) ||
+           (val >= 0x1F800000u && val < 0x1F800400u);
 }
 
 static inline void ctxepc_note_write(uint32_t phys, uint32_t new_val)
