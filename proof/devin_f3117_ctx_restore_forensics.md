@@ -121,3 +121,20 @@ re-publish a stale frame?
 - RAM dump analysis: /tmp/wedged_ram.json (2MB frozen :19994)
 - gwatch dump: /tmp/gwatch_dump.json (:19999, 2048 entries f2954-3117)
 - irqctx tail: /tmp/irqctx_20002.json (:20002 post-fix wedge)
+
+## Round 4 — semantic-path ra-link fix (falsified as wedge cause, kept as faithful fix)
+
+Subagent caller audit found semantic `cd_timer_read` (game/cd.c ~L519) reaches
+`vsync_wait_n_b` via `call_guest4(0x8019a5d8)` WITHOUT writing the guest jal's
+ra link — it forwards whatever gpr[31] is live (e.g. LoadContext's
+0xBFC06694 on a freshly resumed thread). Faithful guest `jal` would leave
+ra=A518/A53C. Fix applied: gpr[31] set to the faithful link around both
+call_guest4 sites (save/restore). Test :20701 (a00c clean enabled): still
+wedges f3117 IDENTICAL — so the wedged thread's {epc=A648, ra=BFC06694}
+image does NOT come through the semantic path; consistent with p17's
+finding that ra=BFC06694 is the legit jalr-t2 link live across the whole
+CPS tail-chain (no jal between LoadContext and the IRQ check). The ra-link
+fix is still correct faithfulness (semantic port must emulate jal) and is
+kept; the wedge mechanism remains the read-side/parked-stack-slot class
+p17 is pursuing (saved-s0 slot overwritten during park / resume skipping
+a restore).

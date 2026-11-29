@@ -61,10 +61,14 @@ static uint32_t cd_jal(uint32_t fn, uint32_t link)
         extern void br2_clean_call_drive(CPUState *, uint32_t);
         br2_clean_call_drive(cpu, link);
         uint32_t r = cpu->gpr[2];
-        cpu->gpr[31] = ra; cpu->pc = pc;
+        /* Bail unwind in flight: cpu->pc is the wild-flow resume target —
+         * do not restore ra/pc/sp (same contract as the bridge callers). */
+        if (g_psx_call_bail) return r;
+        cpu->gpr[31] = ra; cpu->pc = pc; cpu->gpr[29] = sp;
         return r;
     }
     psx_dispatch_call(cpu, fn, link);
+    if (g_psx_call_bail) return cpu->gpr[2];
     cpu->gpr[29] = sp;
     {
         uint32_t r = cpu->gpr[2];
@@ -511,14 +515,29 @@ uint32_t cd_timer_read(int mode)
     a1v = (uint32_t)mode - 1u;
   }
   a0v = v0;
-  /* jal vsync_wait_n: a2/a3 are live caller leftovers. */
-  call_guest4(0x8019a5d8u, a0v, a1v,
-              clean_cpu_state()->gpr[6], clean_cpu_state()->gpr[7]);
+  /* jal vsync_wait_n: a2/a3 are live caller leftovers; the guest jal writes
+   * ra = A518/A53C — a ctx save inside vsync_wait_n must see that link, not
+   * whatever stale ra the clean-C caller happens to carry (e.g. the
+   * LoadContext jalr-t2 token 0xBFC06694 on a freshly resumed thread). */
+  {
+    CPUState *c = clean_cpu_state();
+    uint32_t ra_save = c->gpr[31];
+    c->gpr[31] = 0x8019A518u;
+    call_guest4(0x8019a5d8u, a0v, a1v,
+                c->gpr[6], c->gpr[7]);
+    c->gpr[31] = ra_save;
+  }
 
   s0 = br2_ld32(br2_ld32(0x801bcca8));         /* reload counter sample */
-  call_guest4(0x8019a5d8u,
+  {
+    CPUState *c = clean_cpu_state();
+    uint32_t ra_save = c->gpr[31];
+    c->gpr[31] = 0x8019A53Cu;
+    call_guest4(0x8019a5d8u,
                      br2_ld32(0x801bdde0) + 1u, 1u,
-                     clean_cpu_state()->gpr[6], clean_cpu_state()->gpr[7]); /* jal vsync_wait_n */
+                     c->gpr[6], c->gpr[7]); /* jal vsync_wait_n */
+    c->gpr[31] = ra_save;
+  }
 
   /* @0x8019A53C: if bit 0x00400000 of the sample is set, wait for the
    * counter's sign bit (vs s0) to flip — @0x8019A54C/0x8019A56C loop. */
