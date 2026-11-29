@@ -15952,6 +15952,27 @@ uint32_t heap_record_emit(uint32_t heap,uint32_t dst,uint32_t src,
   return srcw;
 }
 
+/* task_cb_8015b810 — options-menu task tick cb. The guest stores this
+ * MID-FUNCTION piece of menu_stepper_row_dispatch as the cb (verified in
+ * generated br2eu_func_8014B938: a3 = 0x80150000-0x47F0 = 0x8015B810).
+ * The piece is one shared case-arm + the function epilogue:
+ *   a0 = s0; a1 = 0x80121114; jal 0x8012CF64
+ *   (print_dispatch_selfdesc_guest); v0 = 0; j 0x8015B98C
+ *   (lw ra,0x18(sp); lw s1,0x14; lw s0,0x10; jr ra; addiu sp,0x20).
+ * On hardware the epilogue unwinds the task_invoke frame, which has the
+ * identical 0x20 layout, so the piece tail-returns correctly. Our
+ * task_invoke is clean C with no guest frame, so the faithful port
+ * reproduces the observable effect: run the helper with the piece's
+ * computed args and return v0 = 0. s0 is the live gpr[16], exactly what
+ * a fresh jalr would observe. */
+void task_cb_8015b810(void)
+{
+  CPUState *c_ = clean_cpu_state();
+  uint32_t s0 = c_ ? c_->gpr[16] : 0;
+  call_guest(0x8012cf64u, s0, 0x80121114u);
+  if (c_) c_->gpr[2] = 0;
+}
+
 /* options_menu_alloc @0x8014b938 — allocate + init the options-menu object:
  * task_node_alloc(2,2,0,0x8015b810,0,0x24bc); on success s6 =
  * MB32(blk+0x10); loop1 i=0..99 fills per-entry fields via
