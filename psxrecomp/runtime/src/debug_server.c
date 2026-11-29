@@ -2141,11 +2141,43 @@ void debug_server_log_call_entry_fn(uint32_t func_addr) {
 #ifdef PSX_NO_DEBUG_TOOLS
 /* Release: inlined in cpu_state.h for every generated TU. */
 #else
+/* f3117 wedge probe: dedicated always-on ring for func_1FC06634
+ * (bounded-stack call service / thread-switch family) entries. Every
+ * dispatch path (jal/jalr/j tail-jump/svc) funnels through
+ * log_call_entry, so ra=gpr31 names the caller instruction — the only
+ * way to identify who invokes it with a0=0x28. Bypasses fn_trace
+ * filters entirely; 4K entries ≈ last ~2K frames of the ~2/frame
+ * cadence, always retaining the wedge window. */
+#define TRAMP_ENTRY_CAP 4096
+typedef struct {
+    uint64_t seq;
+    uint32_t frame;
+    uint32_t a0, a1, a2, a3;
+    uint32_t ra, sp, s0, t1, t2, gp;
+    uint32_t in_exc;
+} TrampEntry;
+static TrampEntry  s_tramp_ring[TRAMP_ENTRY_CAP];
+static uint64_t    s_tramp_seq = 0;
+static uint64_t    s_tramp_a028 = 0;   /* entries with a0==0x28 */
+
 void debug_server_log_call_entry(uint32_t func_addr) {
     /* Whole-call native replay is diagnostic and must not double-consume or
      * overwrite live trace/stack-watch state. Architectural CPU state is
      * compared by the caller; these observers are intentionally inert. */
     { extern int g_ls_replay_active; if (g_ls_replay_active) return; }
+    if ((func_addr & 0x1FFFFFFFu) == 0x1FC06634u && debug_cpu_ptr) {
+        TrampEntry *te = &s_tramp_ring[s_tramp_seq & (TRAMP_ENTRY_CAP - 1u)];
+        te->seq   = s_tramp_seq;
+        te->frame = (uint32_t)s_frame_count;
+        te->a0 = debug_cpu_ptr->gpr[4];  te->a1 = debug_cpu_ptr->gpr[5];
+        te->a2 = debug_cpu_ptr->gpr[6];  te->a3 = debug_cpu_ptr->gpr[7];
+        te->ra = debug_cpu_ptr->gpr[31]; te->sp = debug_cpu_ptr->gpr[29];
+        te->s0 = debug_cpu_ptr->gpr[16]; te->t1 = debug_cpu_ptr->gpr[9];
+        te->t2 = debug_cpu_ptr->gpr[10]; te->gp = debug_cpu_ptr->gpr[28];
+        te->in_exc = (uint32_t)psx_get_in_exception();
+        if (te->a0 == 0x28u) s_tramp_a028++;
+        s_tramp_seq++;
+    }
     g_psx_last_fn_entry = func_addr;
 #ifdef PSX_STACK_GUARD
     g_psx_recent_fn[g_psx_recent_fn_i++ & (PSX_RECENT_FN_CAP - 1u)] = func_addr;
@@ -13396,6 +13428,42 @@ static void handle_fn_entry_tail(int id, const char *json) {
     free(buf);
 }
 
+/* Handle the 'tramp ring' debug command — dump func_1FC06634 entry records. */
+static void handle_tramp_ring(int id, const char *json)
+{
+    int count = json_get_int(json, "count", 256);
+    if (count < 1) count = 1;
+    if (count > TRAMP_ENTRY_CAP) count = TRAMP_ENTRY_CAP;
+    uint64_t total = s_tramp_seq;
+    uint64_t avail = (total < TRAMP_ENTRY_CAP) ? total : TRAMP_ENTRY_CAP;
+    if ((uint64_t)count > avail) count = (int)avail;
+    uint64_t start = total - (uint64_t)count;
+    const size_t BUF_SZ = 256u + (size_t)count * 400u + 64u;
+    char *buf = (char *)malloc(BUF_SZ);
+    if (!buf) { send_err(id, "oom"); return; }
+    size_t pos = 0;
+    pos += snprintf(buf + pos, BUF_SZ - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"a028\":%llu,\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)s_tramp_a028);
+    int emitted = 0;
+    for (uint64_t s = start; s < total && emitted < count && pos < BUF_SZ - 400; s++) {
+        const TrampEntry *e = &s_tramp_ring[s & (TRAMP_ENTRY_CAP - 1u)];
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+            "%s{\"seq\":%llu,\"frame\":%u,"
+            "\"a0\":\"0x%08X\",\"a1\":\"0x%08X\",\"a2\":\"0x%08X\",\"a3\":\"0x%08X\","
+            "\"ra\":\"0x%08X\",\"sp\":\"0x%08X\",\"s0\":\"0x%08X\",\"gp\":\"0x%08X\","
+            "\"t1\":\"0x%08X\",\"t2\":\"0x%08X\",\"exc\":%u}",
+            emitted == 0 ? "" : ",",
+            (unsigned long long)e->seq, e->frame,
+            e->a0, e->a1, e->a2, e->a3,
+            e->ra, e->sp, e->s0, e->gp, e->t1, e->t2, e->in_exc);
+        emitted++;
+    }
+    pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
+    debug_server_send_line(buf);
+    free(buf);
+}
+
 /* Handle the 'fn exit dump' debug command. */
 static void handle_fn_exit_dump(int id, const char *json) {
     if (!s_fn_exit) { send_err(id, "not initialized"); return; }
@@ -15773,6 +15841,7 @@ static const CmdEntry s_commands[] = {
     { "fn_stats",          handle_fn_stats },
     { "fn_entry_dump",     handle_fn_entry_dump },
     { "fn_entry_tail",     handle_fn_entry_tail },
+    { "tramp_ring",        handle_tramp_ring },
     { "fn_exit_dump",      handle_fn_exit_dump },
     { "overlay_dump",      handle_overlay_dump },
     { "cd_read_log",       handle_cd_read_log },
