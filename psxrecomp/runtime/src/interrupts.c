@@ -2342,6 +2342,12 @@ irq_deliver_eval:
     if (pcctx_window(g_exception_real_epc))
         pcctx_log(cpu, 2u, g_exception_real_epc, cpu->gpr[10], 0u,
                   i_stat & i_mask, entry_tcb);
+    /* Wild-sp IRQ entry probe (f3117: fatal swctx approach carried
+     * gpr[29]=0x20 — a ctx restore delivered a non-pointer sp). If the
+     * interrupted context's sp is a small non-pointer value, the poison
+     * was already live at IRQ entry; log op=3 into swctx_ring. */
+    if (saved_gpr[29] != 0u && saved_gpr[29] < 0x1000u)
+        swctx_log(cpu, 3u, g_exception_real_epc);
 
     /* Dispatch the BIOS exception handler.
      * BEV (SR bit 22) selects between 0x80000080 and 0xBFC00180.
