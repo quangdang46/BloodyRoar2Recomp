@@ -110,6 +110,9 @@ while time.time() - t0 < 1800:
     now = time.time()
     if stage == "title" and gs == 5 and ph == 1:
         if now - sent.get('t', 0) >= 0.5: press(START, 30, 0); sent['t'] = now
+    if stage == "title" and gs == 6:
+        # attract: START skips the demo -> title (gs=5 ph=1)
+        if now - sent.get('a', 0) >= 0.9: press(START, 20, 0); sent['a'] = now
     if stage == "menu" or (gs == 5 and ph == 2):
         stage = "menu"
         if gs == 5 and ph == 2:
