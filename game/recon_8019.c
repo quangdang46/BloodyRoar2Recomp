@@ -53,6 +53,7 @@ static uint32_t rs_jal(uint32_t fn, uint32_t link)
         return r;
     }
     psx_dispatch_call(cpu, fn, link);
+    if (br2_bail_pending()) return cpu->gpr[2];
     cpu->gpr[29] = sp;
     {
         uint32_t r = cpu->gpr[2];
@@ -77,11 +78,13 @@ static uint32_t ao_jal(uint32_t fn, uint32_t link)
     if (clean_try_dispatch(cpu, fn)) {
         extern void br2_clean_call_drive(CPUState *, uint32_t);
         br2_clean_call_drive(cpu, link);
+        if (br2_bail_pending()) return cpu->gpr[2];
         uint32_t r = cpu->gpr[2];
         cpu->gpr[31] = ra; cpu->pc = pc;
         return r;
     }
     psx_dispatch_call(cpu, fn, link);
+    if (br2_bail_pending()) return cpu->gpr[2];
     cpu->gpr[29] = sp;
     {
         uint32_t r = cpu->gpr[2];

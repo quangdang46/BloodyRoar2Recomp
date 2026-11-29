@@ -897,12 +897,20 @@ int clean_try_dispatch(CPUState *cpu, uint32_t addr) {
     if (_cps) psx_cyc_bb_defer_begin();
     e->fn(cpu);
     if (_cps) psx_cyc_bb_defer_end();
-    if (!_cps && (!_framed || !br2_bail_pending())) cpu->gpr[29] = _saved_sp;
+    /* Bail unwind in flight: the callee abandoned its guest frame mid-body
+     * (generated CPS frames skip the epilogue identically), so $sp must stay
+     * decremented and cpu->pc must keep the wild-flow target the unwind
+     * latched. Restoring _saved_sp or rewriting cpu->pc = $ra here would
+     * clobber the unwind state the outermost flatten resumes from — the
+     * f3117 sp=0x20/epc-mix wedge family. Mirror br2_guest_frame_abandon. */
+    if (!_cps && !br2_bail_pending()) cpu->gpr[29] = _saved_sp;
     guest_sp_set(cpu->gpr[29]);
-    if (_cps) {
-        if (cpu->pc == addr) cpu->pc = cpu->gpr[31];
-    } else {
-        cpu->pc = cpu->gpr[31];
+    if (!br2_bail_pending()) {
+        if (_cps) {
+            if (cpu->pc == addr) cpu->pc = cpu->gpr[31];
+        } else {
+            cpu->pc = cpu->gpr[31];
+        }
     }
     if (e->cost) {
         /* PSX_CPS_COST_MUL=<pct> — diagnostic: scale the flat per-dispatch
