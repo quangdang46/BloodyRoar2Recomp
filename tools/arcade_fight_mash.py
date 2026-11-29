@@ -74,6 +74,12 @@ def dump_wedge(tag):
         ("dispatch_tail", {"cmd":"dispatch_tail","count":64}),
         ("current_tcb", {"cmd":"current_tcb"}),
         ("bios_svc_tail", {"cmd":"bios_svc_trace","count":256}),
+        ("wedge_ctx_ring", {"cmd":"wedge_ctx_ring","count":64}),
+        ("thread_ctx_ring", {"cmd":"thread_ctx_ring","count":64}),
+        ("irqctx_ring", {"cmd":"irqctx_ring","count":64}),
+        ("pcctx_ring", {"cmd":"pcctx_ring","count":24}),
+        ("pcctx_wild", {"cmd":"pcctx_wild","count":8}),
+        ("wild_tcb_ring", {"cmd":"wild_tcb_ring","count":8}),
     ]:
         out[name] = cmd(c, 20)
     cells = [0x801bcb24,0x801bcb0c,0x801bc848,0x801bc84c,0x801bc854,0x801bc858,

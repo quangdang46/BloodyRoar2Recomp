@@ -365,6 +365,40 @@ static void freeze_dump_device_state_json(FILE *f) {
         fputs("]},", f);
     }
 
+    /* wedgectx: devin-azc TCB save/restore + guest-RFE ledger (traps.c
+     * WedgeCtxEntry). Each row carries resume_pc + gpr[10] (t2, the
+     * SwitchThread jalr target) + gpr[4] (a0 ctx) + site/in_exc/depth —
+     * the discriminator for TCB-poison vs saved_gpr-poison on the
+     * ra=0xBFC06694 wild-dispatch wedge. */
+    {
+        typedef struct {
+            uint64_t seq, cycle;
+            uint32_t frame, op, site, tcb, resume_pc, gpr10, gpr4,
+                     gpr29, gpr31, pc, in_exc, depth;
+        } FdWedgeCtx;
+        extern FdWedgeCtx g_wedge_ctx_ring[];
+        extern uint64_t   g_wedge_ctx_seq;
+        fputs("\"wedgectx\":{\"seq\":\"0x", f);
+        fprintf(f, "%llX\",\"tail\":[", (unsigned long long)g_wedge_ctx_seq);
+        uint64_t total = g_wedge_ctx_seq;
+        uint32_t avail = total < 256ull ? (uint32_t)total : 256u;
+        uint32_t n = avail < 24 ? avail : 24;
+        for (uint32_t j = 0; j < n; j++) {
+            if (j) fputs(",", f);
+            uint64_t idx = total - 1 - j;
+            FdWedgeCtx *e = &g_wedge_ctx_ring[idx & 255u];
+            fprintf(f, "{\"seq\":%llu,\"cyc\":%llu,\"fr\":%u,\"op\":%u,"
+                       "\"site\":%u,\"tcb\":\"0x%08X\",\"pc\":\"0x%08X\","
+                       "\"t2\":\"0x%08X\",\"a0\":\"0x%08X\",\"sp\":\"0x%08X\","
+                       "\"ra\":\"0x%08X\",\"xpc\":\"0x%08X\",\"exc\":%u,\"dep\":%u}",
+                    (unsigned long long)e->seq, (unsigned long long)e->cycle,
+                    e->frame, e->op, e->site, e->tcb, e->pc, e->gpr10,
+                    e->gpr4, e->gpr29, e->gpr31, e->resume_pc,
+                    e->in_exc, e->depth);
+        }
+        fputs("]},", f);
+    }
+
     /* badval scan: locate every guest-RAM word whose VALUE is a pointer into
      * the CD read-session data block 0x801BC000-0x801CD000 — the bogus
      * saved-PC candidates (observed dispatched as code: 0x801BCB98,

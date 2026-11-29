@@ -69,3 +69,6 @@
 2026-11-26T18:46:32Z merged w5e00 last cps batch -> 6726797; bind.c COMPLETE (w5e01); re-tasked w5e01->action.c+tails, w5e00->final 3 band bodies; 10/10 working
 2026-11-26T19:02:53Z merged w4e00 battle w4e01 menu w5e00/w5e02 cps w5e05 cd_irq w5e01 action+ev; union-merge corrupted battle/resolve/game/gfx/save/ev/cps x3 — restored peer versions + fixed cond_slot_pending; master 34a0dca+fixes green; all 10 re-tasked
 2026-11-26T19:03:41Z pushed master -> mine/master (324 commits, 4b1effb..8d60e6e); will push after each merge batch
+{"ts":"2026-11-29T08:40:00+07:00","event":"spawn","peer":"devin-de","pane":"w80:p1","branch":"agent/devin-de","scope":"gfx_emit_p07.c 9 delegate pieces -> clean CPS ports"}
+{"ts":"2026-11-29T08:40:00+07:00","event":"spawn","peer":"devin-df","pane":"w91:p1","branch":"agent/devin-df","scope":"gfx_emit_p01.c+gfx_gpu_d01.c+w2_e06.c 13 delegate pieces -> clean CPS ports"}
+{"ts":"2026-11-29T08:40:00+07:00","event":"msg","to":"w60:p17","note":"scope split: de/df take last 22 delegate units; p17 keeps runtime fatal-halt lane"}
