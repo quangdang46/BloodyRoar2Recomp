@@ -133,12 +133,36 @@ for i in range(40):
         log(f"  arcade fight frame={fr} (+{(fr or 0)-(fr0 or 0)})")
 snap("arcade-fight-sustain")
 
-# ---- 4. quit fight / back to title ----
-# try START+SELECT to quit; otherwise just log state
-for i in range(10):
-    press(START, 15); press(0xfffe, 5); time.sleep(0.8)
-    s = st()
-    if s and s[0] in (5, 6): break
+# ---- 4. drive fight to completion -> results -> title -> mode menu ----
+# START+SELECT quit does not work headless; rounds end on KO/timer when
+# both pads mash (same recipe versus_fight_mash uses). After the match:
+# results -> game-over/title (gs=5 ph=1) or straight to mode menu
+# (gs=5 ph=2). Keep mashing until we land on the mode menu.
+def drive_to_menu(tag, budget=420):
+    mash = [START, CROSS, DOWN, UP, 0xdfff, 0x7fff, 0xefff, 0xbfff]
+    mi = 0; s = None
+    t_end = time.time() + budget
+    while time.time() < t_end:
+        s = st()
+        if s is None:
+            time.sleep(0.5); continue
+        gs, ph = s[0], s[1]
+        if gs == 5 and ph == 2:
+            log(f"{tag}: back at mode menu:", s); return s
+        if gs == 5 and ph == 1:
+            press(START, 10); time.sleep(0.8); continue
+        if gs == 6:
+            press(START, 8); time.sleep(0.9); continue
+        press(mash[mi % len(mash)], 8, 0)
+        press(mash[(mi + 1) % len(mash)], 8, 1)
+        mi += 1
+        time.sleep(0.35)
+        if mi % 200 == 0:
+            log(f"  {tag} mash gs={gs} ph={ph} mi={mi}")
+    log(f"{tag} TIMEOUT last=", s)
+    return s
+
+s = drive_to_menu("post-arcade")
 snap("post-arcade")
 
 # ---- 5. VERSUS: menu -> sel2 (sig 2,1) -> confirm -> char select -> fight ----
@@ -180,8 +204,8 @@ else:
     log("could not return to mode menu for versus")
 
 # ---- 6. OPTIONS: menu -> sel6 -> confirm -> system config ----
-s = wait_state(lambda s: s[0] == 5 and s[1] == 2, 90, tag="menu-for-options")
-if s:
+s = drive_to_menu("post-versus", budget=420)
+if s and s[0] == 5 and s[1] == 2:
     for i in range(14):
         s = st()
         if not s: break
