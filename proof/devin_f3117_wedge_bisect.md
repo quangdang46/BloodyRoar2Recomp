@@ -515,3 +515,23 @@ swctx op2 call-site @f5732f52 (gpr10b=cpu->pc block entry).
   stack-range addr holding zeros+ptr table = dormant excursion noise.
 - REMAINING: root-cause the CPS timing divergence that forced the
   8019a00c retirement (the real fix), then mode sweep + long run.
+
+=== RESIDUAL DIVERGENCE — defer mechanism (session 7 late) ===
+- Drive-contract fix (br2_clean_call_drive_at replicating
+  psx_dispatch_impl) = necessary but INSUFFICIENT: a00c re-enable
+  still wedged byte-identical (:20894). Enum-state idiom body also
+  wedges identically (:20894 on 2060aa49) => body semantics exonerated.
+- ROOT CAUSE CANDIDATE (verified in psx_cyc.h): psx_cyc_charge with
+  g_psx_cyc_bb_defer>0 batches UNCONDITIONALLY into g_psx_cyc_batch
+  (no psx_next_service_cycle limit, no psx_devices_service_to_now);
+  generated br2eu_func_* wraps each fn in psx_cyc_bb_defer_begin +
+  flush-before-every-check => ALL device/IRQ servicing deferred to
+  block boundaries. Raw CPS psx_cyc_step hits psx_advance_cycles
+  mid-block when batch crosses next_service_cycle => IRQ/timer/CD
+  deadlines service INSIDE the block = IRQ-inside-critical-section
+  divergence. psx_check_interrupts_at flushes batch on entry anyway
+  => explicit generated flush is redundant => wrapping clean CPS
+  body calls in defer_begin/defer_end = identical timing, ONE-POINT
+  fix in the dispatch wrapper (gen_clean_table.py / clean_try_dispatch).
+- Prior PSX_CPS_DEFER=1 test wrapped the WHOLE call (wrong
+  granularity); per-block defer inside body is the generated semantic.
