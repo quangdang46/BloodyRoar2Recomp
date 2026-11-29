@@ -213,6 +213,34 @@ on a fixed region -> next.
 
 ## 5. Status / Log (update every session)
 
+- **2026-11-29 (CDROM faithfulness fixes from BR2 forensics — two divergences
+  found via DuckStation cdrom.cpp comparison, both fixed in
+  `runtime/src/cdrom.c`):**
+  - **Past-EOF zero-fill → faithful read error.** `read_sector_at` memset
+    zeros + delivered `data_delivered=1` + INT1 for ANY failed sector read;
+    past the last image segment this fabricated valid-looking zero sectors
+    forever (BR2 :20744 streamed ~12K LBAs past disc end while the game
+    waited for a terminator that could never arrive → all-threads-asleep
+    soft-lock). Now `lba >= iso_sector_count` on total read failure raises
+    `(stat|CDSTAT_ERROR, 0x80 NOT_READY)` + `CDIRQ_ERROR` (INT5) +
+    `stop_read_stream()` + clears READ/PLAY/SEEK, matching DuckStation
+    `DoSectorRead → WaitForReadToComplete fail → StopReadingWithError`.
+    Inter-track gaps keep legacy zero-fill (conservative).
+  - **XA audio+realtime withhold gate corrected.** Audio+realtime XA
+    sectors were withheld from the CPU data path only when mode bit3
+    (`xa_filter`) was set. DuckStation `ProcessDataSector` withholds
+    whenever `xa_enable` (bit6) && mode2 && realtime && audio — the filter
+    gates only the SPU audio path (`ProcessXAADPCMSector`). Gate changed
+    bit3→bit6; no behavior change for BR2 (mode 0xCA sets both) but
+    faithful for filter-off titles.
+  - Also: `pc_probe` slots/samples now record `a0`/`ra`/`sp` (entry-hook
+    forensics), and `tramp_ring` probe cherry-picked from `mine/master`
+    @0c77346c (always-on func_1FC06634 entry ring {a0-a3,ra,sp,s0,gp,t1,t2,
+    in_exc}) for the stochastic f3117 ADEL wedge hunt.
+  - Verification: BR2 :20752 instrumented run pending; :20750 reproduced
+    f3117 ADEL wedge deterministically on the patched build (wedge is
+    independent of these CD fixes — separate kernel-trampoline issue).
+
 - **2026-11-15 (battle path reached LIVE — same frame-counter freeze wall now
   hit from `battle_frame`, not just save-menu; VBlank counter confirmed
   advancing during menus):**
