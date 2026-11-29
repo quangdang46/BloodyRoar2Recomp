@@ -597,8 +597,11 @@
 801ad908 op_hpair_accum
 801add14 op_u16_idx_copy
 801ae0b4 op_u32_idx_copy_n
+801ae7f8 op_u32_idx_copy_ctx
 801af938 op_call_rtps3_a
 801af93c op_call_rtps3_b
+801af97c op_call_rtps3_t_a
+801af980 op_call_rtps3_t_b
 801ae268 op_u16_idx_set
 801ad944 op_u16_off2_copy
 801ad950 op_u32_off2_copy

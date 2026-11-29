@@ -8577,6 +8577,75 @@ uint32_t op_call_rtps3_b(uint32_t a0, uint32_t a1)
   return op_rtps3_go(a0, a1, cpu->gpr[2]);
 }
 
+/* Shared tail of 0x801af97c/0x801af980: byte-identical body to
+ * op_rtps3_go except the jal target is gte_rtps_xform3_t (the RT+TR
+ * variant, guest 0x80194C50) instead of gte_rtps_xform3 (0x80194960).
+ * base = *(v0in+8); in = *(base+lh(a0+2)); out = *(base+lh(a0+4));
+ * gte_rtps_xform3_t(a1, in, out); guest v0 after the jal = the out
+ * pointer (the _t variant also returns `out`). */
+static uint32_t op_rtps3_t_go(uint32_t a0, uint32_t a1, uint32_t v0in)
+{
+  extern uint32_t * gte_rtps_xform3_t(uint32_t *rt,uint16_t *in,uint32_t *out);
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  uint32_t base = *(uint32_t *)guest_at(v0in + 8);
+  uint32_t in_a  = *(uint32_t *)guest_at(base + (uint32_t)p[1]);
+  uint32_t out_a = *(uint32_t *)guest_at(base + (uint32_t)p[2]);
+  gte_rtps_xform3_t((uint32_t *)guest_at(a1),(uint16_t *)guest_at(in_a),(uint32_t *)guest_at(out_a));
+  return out_a;
+}
+
+/* 0x801af97c — `lw v0,0x4c(gp)` then falls into the 0x801af980 body. */
+uint32_t op_call_rtps3_t_a(uint32_t a0, uint32_t a1)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  uint32_t v0in = *(uint32_t *)guest_at(cpu->gpr[28] + 0x4c);
+  return op_rtps3_t_go(a0, a1, v0in);
+}
+
+/* 0x801af980 — same body with caller-live v0 as the table pointer. */
+uint32_t op_call_rtps3_t_b(uint32_t a0, uint32_t a1)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  return op_rtps3_t_go(a0, a1, cpu->gpr[2]);
+}
+
+/* 0x801ae7f8 — ctx-table word copy, sibling of op_u32_idx_copy_n:
+ *   rec = a0, dst = a1, i = 0;
+ *   cnt = lh(rec+6); if (cnt <= 0) return cnt;      // v0 = lh value
+ *   ctx = lw(0x4c(gp));                             // gp cell -> ctx ptr
+ *   do {
+ *     table = lw(ctx+24);                           // reloaded per iter
+ *     val   = lw(table + lh(rec+4) + i*4);          // src word
+ *     sw val -> a1 + (lh(rec+2) + i)*4;             // dst word
+ *     i++;
+ *   } while (i < lh(rec+6));                        // signed slt, reloaded
+ *   return 0;                                       // v0 = slt = 0
+ * All of lh(rec+2)/lh(rec+4)/lh(rec+6)/lw(ctx+24) are re-read inside the
+ * loop exactly like the guest (the store may alias the rec fields).
+ * Disasm generated/SLES_017.22_full_53.c br2eu_func_801AE7F8. */
+uint32_t op_u32_idx_copy_ctx(uint32_t a0, uint32_t a1)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  int32_t i = 0;
+  int32_t cnt = p[3];                 /* lh(rec+6), sign-extended */
+  uint32_t ctx;
+  if (cnt <= 0) return (uint32_t)cnt; /* blez -> jr ra, v0 = cnt */
+  ctx = *(uint32_t *)guest_at(cpu->gpr[28] + 0x4c);  /* lw 0x4c(gp) */
+  do {
+    uint32_t table = *(uint32_t *)guest_at(ctx + 24);
+    uint32_t sv = *(uint32_t *)guest_at(table + (uint32_t)(p[2] + i * 4));
+    uint32_t di = a1 + (uint32_t)(p[1] + i) * 4u;
+    *(uint32_t *)guest_at(di) = sv;
+    i++;
+    cnt = p[3];                       /* lh(rec+6) reload after store */
+  } while (i < cnt);                  /* slt i<cnt (signed) */
+  return 0;                           /* v0 = slt result = 0 */
+}
+
 /* 0x801ae268 — lh v0,2(a0); lhu v1,4(a0); sll v0,1; addu v0,v0,a1;
  * sh v1,0(v0) (jr delay). u16 indexed store; v0 = target addr. */
 uint32_t op_u16_idx_set(uint32_t a0, uint32_t a1)

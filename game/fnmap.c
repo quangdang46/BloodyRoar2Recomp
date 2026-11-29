@@ -1158,6 +1158,8 @@ extern void op_call_a99e0(void);
 extern void op_call_ad38c(void);
 extern void op_call_rtps3_a(void);
 extern void op_call_rtps3_b(void);
+extern void op_call_rtps3_t_a(void);
+extern void op_call_rtps3_t_b(void);
 extern void op_cb1_store_ctx8(void);
 extern void op_cb2_store_ctx8(void);
 extern void op_cb4_store_ctx8(void);
@@ -1248,6 +1250,7 @@ extern void op_trace_print_b(void);
 extern void op_u16_idx_copy(void);
 extern void op_u16_idx_set(void);
 extern void op_u16_off2_copy(void);
+extern void op_u32_idx_copy_ctx(void);
 extern void op_u32_idx_copy_n(void);
 extern void op_u32_idx_zero(void);
 extern void op_u32_idx_zero_n(void);
@@ -3745,6 +3748,7 @@ const Br2FnEnt fn_table[] = {
   { 0x801ae65c, (void *)op_gp_deref18_add_s16 },
   { 0x801ae674, (void *)op_gbase_i16b_store },
   { 0x801ae68c, (void *)op_gp_deref8_s16_add },
+  { 0x801ae7f8, (void *)op_u32_idx_copy_ctx },
   { 0x801ae85c, (void *)op_cached_node_alloc },
   { 0x801ae8a8, (void *)op_call_ad38c },
   { 0x801ae8dc, (void *)op_ad38c_store },
@@ -3801,6 +3805,8 @@ const Br2FnEnt fn_table[] = {
   { 0x801af908, (void *)op_wrap_8dac0_b },
   { 0x801af938, (void *)op_call_rtps3_a },
   { 0x801af93c, (void *)op_call_rtps3_b },
+  { 0x801af97c, (void *)op_call_rtps3_t_a },
+  { 0x801af980, (void *)op_call_rtps3_t_b },
   { 0x801afa30, (void *)op_s16_d29c_store },
   { 0x801afa80, (void *)op_s16_d298_store },
   { 0x801afad0, (void *)op_pair_f0f8_store },
