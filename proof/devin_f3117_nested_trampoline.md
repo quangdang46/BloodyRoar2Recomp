@@ -117,3 +117,48 @@ ZERO writes all run; ctxepc silent). Two live options:
 - The resumed ctx supplied a0=0x28 — consistent with a thread ctx saved
   while pc=0xBFC06634 (trampoline entry) and a0 already 0x28, i.e. a
   saved-mid-trampoline context whose a0 slot is stale/wrong.
+
+## :20736-:20738 — trampoline semantics nailed + C1 reg signature
+
+Generated-C disasm of func_1FC06634 (OpenBIOS_full.c:92931+) gives the EXACT
+contract — a0 is a SINGLE ctx used for BOTH save and resume-source:
+
+    sw s0,56(a0); sw ra,52(a0); sw sp,40(a0); sw fp,44(a0); sw gp,48(a0)
+    t0=lw 28(a0); t3=lw 32(a0); s0=a0
+    if t0: zero-fill s-reg area via lw 24(a0) ptr, count t0
+    t2 = lw 0(a0)              ; ctx.epc  (delay slot — ALWAYS loads)
+    if t3: t1=lw 36(a0); sp=t3+t1; fp=sp
+    gp = lw 4(a0); a0=a1; a1=a2
+    jalr ra=0xBFC06694, t2     ; resume at ctx.epc with shifted args
+
+Epilogue (0xBFC06694+) restores regs via s0 (=ctx ptr) — fatal lw ra,52(s0)
+means s0 held 0x20000001 at that point.
+
+C1 (the ctx whose epc=0xBFC06634 resumed the inner activation) therefore has:
+  +0  epc   = 0xBFC06634
+  +4  gp    = ?
+  +24 ssave ptr, +28 count, +32 spbase, +36 spoff
+  +40 sp, +44 fp, +48 gp, +52 ra=0xBFC06694, +56 s0=0x20000001, +60.. s1..s7
+Inner-entry regs = C1's saved a0-a3/t-regs (volatile, meaningless):
+  a0=0x28 a1=0x801D051C a2=0x801E17BC a3=0x16 t1=0xFFF — a1/a2 verified as
+  DATA pointers (CD-table region), not ctx ptrs.
+
+Post-wedge RAM (:20735 dump): NO block contains epc=0xBFC06634 (only 2
+jump-table hits) and NO {ra=0xBFC06694, s0=0x20000001} adjacent pair —
+C1's slot was overwritten during the fatal inner activation. phys 0x50-0x60
+(0x28+40..56) shows NO inner-prologue stores → inner a0=0x28 arg writes
+either dropped (KUSEG decode) or the inner entry took a _cont path.
+
+Kernel save-ctx @phys 0x8FE8 holds C1's s0-s3 (+0x40..+0x4C) and a2/a3
+(+0x18/+0x1C) — it is the OUTGOING-save slot written during the fatal inner
+activation (SaveContext-style layout, ra@+0=0, NOT trampoline layout).
+Stack frame @0x801FFF88 holds same s0-s3 + ra=0xBFC06694@+0x24 — likely
+the exception/interrupt save of the faulting context.
+
+ctxepc_ring (:20738, frames 2590-3048 retained): ZERO writes of value
+0xBFC06634-class AND zero ctxepc writes at all after frame 3048 (flood
+stopped ~f3048, wedge f3117). The C1 epc write is either >500 frames old
+(persistent ready-pool ctx — p17's theory) or bypasses the store funnels.
+
+NEXT: fn_entry filter 0x1FC10000-0x1FC18000 to expose kernel-window module
+funcs (phys 0x500-0x8500 = ROM 0x1FC10000+ copy; module guest 0x80002xxx).

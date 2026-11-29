@@ -4618,7 +4618,11 @@ static inline int ctxepc_wild_val(uint32_t val)
 {
     uint32_t pv = val & 0x1FFFFFFFu;
     return (pv >= 0x1FF000u && pv < 0x1FFF00u) ||
-           (val >= 0x1F800000u && val < 0x1F800400u);
+           (val >= 0x1F800000u && val < 0x1F800400u) ||
+           /* devin-di: code-addr epc saves into ctx blocks. Restricted to the
+            * func_1FC06634 trampoline window — a ctx saved mid-trampoline is
+            * rare (kernel-legit nesting) and is exactly the C1 signature. */
+           (pv >= 0x1FC06634u && pv < 0x1FC066B0u);
 }
 
 static inline void ctxepc_note_write(uint32_t phys, uint32_t new_val)

@@ -3372,6 +3372,19 @@ static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_
             if (g_rfe_escape_pending)
                 psx_rfe_escape_check(cpu);
             uint32_t target = cpu->pc;
+#ifndef PSX_NO_DEBUG_TOOLS
+            /* devin-di op=12: interp->trampoline transfer watch — placed BEFORE
+             * pump_boundary/overlay early-returns so every interp transfer
+             * landing inside func_1FC06634/SaveContext is seen regardless of
+             * which handoff consumes it. */
+            {
+                uint32_t tp = target & 0x1FFFFFFFu;
+                if (tp >= 0x1FC06634u && tp < 0x1FC066B0u) {
+                    extern void swctx_log_tramp_entry(CPUState*, uint32_t);
+                    swctx_log_tramp_entry(cpu, target);
+                }
+            }
+#endif
             if (target != 0u && dirty_ram_pump_boundary(cpu, target, 1)) {
                 g_dirty_ram_blocks_run++;
                 if (pc_entry) pc_entry->insns += (uint64_t)insns_executed;
@@ -3405,20 +3418,6 @@ static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_
                              cpu->gpr[29], cpu->gpr[31], 1);
 #endif
                 cpu->pc = target;  /* surfaced; trampoline re-dispatches flat */
-            }
-#endif
-#ifndef PSX_NO_DEBUG_TOOLS
-            /* devin-di op=12: interp->trampoline transfer watch — an
-             * interpreted control transfer landing inside
-             * func_1FC06634/SaveContext means the OUTER ctx-switch
-             * activation ran dirty-side (invisible to fn_entry and to
-             * compiled-boundary swctx ops). Logs a0/ra/s0 at the handoff. */
-            {
-                uint32_t tp = target & 0x1FFFFFFFu;
-                if (tp >= 0x1FC06634u && tp < 0x1FC066B0u) {
-                    extern void swctx_log_tramp_entry(CPUState*, uint32_t);
-                    swctx_log_tramp_entry(cpu, target);
-                }
             }
 #endif
             uint32_t target_phys = target & 0x1FFFFFFFu;
