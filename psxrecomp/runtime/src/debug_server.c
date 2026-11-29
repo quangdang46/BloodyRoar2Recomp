@@ -4628,6 +4628,75 @@ static void handle_wildfn_ring(int id, const char *json)
     debug_server_send_line(buf);
 }
 
+/* gp_call ring mirror (traps.c g_gp_call_ring): every clean-bridge call_*
+ * entry with live gp — the f3117 poison signature is gp=0 entering
+ * task_slot_fns_run (a0=gp_save+0x28=0x28). Row:
+ * {seq, fn, gp, ra, pc, a0, a1, frame}. */
+extern uint64_t g_gp_call_seq;
+extern uint32_t g_gp_call_ring[512][8];
+
+static void handle_gp_call_ring(int id, const char *json)
+{
+    (void)json;
+    char buf[8192];
+    size_t pos = 0;
+    uint64_t total = g_gp_call_seq;
+    /* buf holds ~50 rows; emit the NEWEST tail — the calls leading into
+     * the f3117 wedge are what matter. */
+    uint64_t start = total > 48 ? total - 48 : 0;
+    pos += snprintf(buf + pos, sizeof(buf) - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"entries\":[",
+                    id, (unsigned long long)total);
+    int first = 1;
+    for (uint64_t s = start; s < total; s++) {
+        uint32_t *e = g_gp_call_ring[s & 511u];
+        if (e[0] != (uint32_t)s) continue;   /* stale slot */
+        pos += snprintf(buf + pos, sizeof(buf) - pos,
+                        "%s{\"seq\":%u,\"fn\":\"0x%08X\",\"gp\":\"0x%08X\","
+                        "\"ra\":\"0x%08X\",\"sp\":\"0x%08X\","
+                        "\"a0\":\"0x%08X\",\"a1\":\"0x%08X\",\"frame\":%u}",
+                        first ? "" : ",", e[0], e[1], e[2], e[3], e[4],
+                        e[5], e[6], e[7]);
+        first = 0;
+        if (pos > sizeof(buf) - 256) break;
+    }
+    pos += snprintf(buf + pos, sizeof(buf) - pos, "]}\n");
+    debug_server_send_line(buf);
+}
+
+/* gp_trans ring — per-stack-page gp changes. Each thread's gp is constant;
+ * a change on the same sp page is the ctx-restore poison boundary.
+ * Row: {seq, sp, old_gp, new_gp, fn, ra, a0, frame}. */
+extern uint64_t g_gp_tr_seq;
+extern uint32_t g_gp_tr[128][8];
+
+static void handle_gp_trans_ring(int id, const char *json)
+{
+    (void)json;
+    char buf[8192];
+    size_t pos = 0;
+    uint64_t total = g_gp_tr_seq;
+    uint64_t start = total > 48 ? total - 48 : 0;
+    pos += snprintf(buf + pos, sizeof(buf) - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"entries\":[",
+                    id, (unsigned long long)total);
+    int first = 1;
+    for (uint64_t s = start; s < total; s++) {
+        uint32_t *e = g_gp_tr[s & 127u];
+        if (e[0] != (uint32_t)s) continue;
+        pos += snprintf(buf + pos, sizeof(buf) - pos,
+                        "%s{\"seq\":%u,\"sp\":\"0x%08X\",\"old_gp\":\"0x%08X\","
+                        "\"new_gp\":\"0x%08X\",\"fn\":\"0x%08X\","
+                        "\"ra\":\"0x%08X\",\"a0\":\"0x%08X\",\"frame\":%u}",
+                        first ? "" : ",", e[0], e[1], e[2], e[3], e[4],
+                        e[5], e[6], e[7]);
+        first = 0;
+        if (pos > sizeof(buf) - 256) break;
+    }
+    pos += snprintf(buf + pos, sizeof(buf) - pos, "]}\n");
+    debug_server_send_line(buf);
+}
+
 /* ctxepc ring — f3117 wedge write-side watch. The SwitchThread trampoline
  * (func_1FC06634) jalr's *(ctx+0)-class epc values; coordinator's disasm
  * showed a wild 0x801FFxxx epc produces the whole observed signature
@@ -13119,6 +13188,12 @@ static void handle_call_bail(int id, const char *json) {
     extern uint64_t g_psx_bail_flattened, g_psx_bail_anomaly;
     extern uint64_t g_br2_bail_drops, g_br2_bail_unwinds;
     extern uint32_t g_br2_bail_last_fn, g_br2_bail_last_ra;
+    extern uint32_t g_bail_diag_site_fn;
+    extern uint32_t g_bail_diag_entry_fn;
+    extern void *g_bail_diag_caller;
+    extern uint32_t g_bail_diag_site_pc, g_bail_diag_site_gpr8;
+    extern void *g_br2_badcall_caller;
+    extern uint32_t g_br2_badcall_fn, g_br2_badcall_ra;
     extern uint32_t g_bail_first_site_ra, g_bail_first_wild_pc;
     extern uint32_t g_bail_first_site_sp, g_bail_first_guest_sp;
     extern uint32_t g_bail_first_frame, g_bail_first_in_exc;
@@ -13137,6 +13212,7 @@ static void handle_call_bail(int id, const char *json) {
              "\"last_fn\":\"0x%08X\",\"last_ra\":\"0x%08X\","
              "\"site_ra\":\"0x%08X\",\"wild_pc\":\"0x%08X\","
              "\"site_sp\":\"0x%08X\",\"guest_sp\":\"0x%08X\","
+             "\"site_fn\":\"0x%08X\",\"entry_fn\":\"0x%08X\",\"caller\":\"0x%llX\",\"site_pc\":\"0x%08X\",\"site_gpr8\":\"0x%08X\",\"badcall_caller\":\"0x%llX\",\"badcall_fn\":\"0x%08X\",\"badcall_ra\":\"0x%08X\","
              "\"first_frame\":%u,\"in_exc\":%u,"
              "\"ledger_top_fn\":\"0x%08X\",\"ledger_top_wild\":\"0x%08X\","
              "\"ledger_top_site_sp\":\"0x%08X\",\"ledger_top_guest_sp\":\"0x%08X\","
@@ -13152,6 +13228,11 @@ static void handle_call_bail(int id, const char *json) {
              g_br2_bail_last_fn, g_br2_bail_last_ra,
              g_bail_first_site_ra, g_bail_first_wild_pc,
              g_bail_first_site_sp, g_bail_first_guest_sp,
+             g_bail_diag_site_fn, g_bail_diag_entry_fn,
+             (unsigned long long)(uintptr_t)g_bail_diag_caller,
+             g_bail_diag_site_pc, g_bail_diag_site_gpr8,
+             (unsigned long long)(uintptr_t)g_br2_badcall_caller,
+             g_br2_badcall_fn, g_br2_badcall_ra,
              g_bail_first_frame, g_bail_first_in_exc,
              lt_ra, lt_wild, lt_ssp, lt_gsp,
              (unsigned long long)lt_count, lt_uniq,
@@ -15694,6 +15775,8 @@ static const CmdEntry s_commands[] = {
     { "kctx_escape_ring",  handle_kctx_escape_ring },
     { "badctx_ring",       handle_badctx_ring },
     { "wildfn_ring",       handle_wildfn_ring },
+    { "gp_call_ring",      handle_gp_call_ring },
+    { "gp_trans_ring",     handle_gp_trans_ring },
     { "ctxepc_ring",       handle_ctxepc_ring },
     { "sreg_trace_dump",   handle_sreg_trace_dump },
     { "sreg_trace_find",   handle_sreg_trace_find },

@@ -37,6 +37,8 @@
 extern void br2_wildfn_note(uint32_t fn, uint32_t ra, uint32_t pc,
                             uint32_t a0, uint32_t a1,
                             uint32_t a2, uint32_t a3);
+extern void br2_gp_call_note(uint32_t fn, uint32_t gp, uint32_t ra,
+                             uint32_t pc, uint32_t a0, uint32_t a1);
 
 static void wildfn_check(CPUState *cpu, uint32_t fn,
                          uint32_t a0, uint32_t a1,
@@ -586,6 +588,7 @@ uint32_t call_guest(uint32_t fn, uint32_t a, uint32_t b)
     uint32_t a0, a1, ra, pc, v0, cs[10];
     if (!cpu || fn == 0) return 0;
     wildfn_check(cpu, fn, a, b, 0, 0);
+    br2_gp_call_note(fn, cpu->gpr[28], cpu->gpr[31], cpu->gpr[29], a, b);
     a0 = cpu->gpr[4]; a1 = cpu->gpr[5];
     ra = cpu->gpr[31]; pc = cpu->pc; v0 = cpu->gpr[2];
     BR2_CSAVE(cpu, cs);
@@ -647,6 +650,7 @@ uint32_t call_guest4(uint32_t fn, uint32_t a0, uint32_t a1,
     uint32_t r0, r1, r2, r3, r8, ra, pc, v0, cs[10];
     if (!cpu || fn == 0) return 0;
     wildfn_check(cpu, fn, a0, a1, a2, a3);
+    br2_gp_call_note(fn, cpu->gpr[28], cpu->gpr[31], cpu->gpr[29], a0, a1);
     if (g_psx_call_bail) {
         g_br2_bail_drops++;
         g_br2_bail_last_fn = fn;
@@ -724,6 +728,7 @@ uint32_t br2_call_generated(uint32_t fn, uint32_t a0, uint32_t a1,
     uint32_t ra, pc, sp, cs[10];
     if (!cpu || fn == 0) return 0;
     wildfn_check(cpu, fn, a0, a1, a2, a3);
+    br2_gp_call_note(fn, cpu->gpr[28], cpu->gpr[31], cpu->gpr[29], a0, a1);
     /* Bail-unwind in flight (g_psx_call_bail): a prior generated frame detected
      * wild flow and is unwinding host frames toward the outermost dispatch. Do
      * NOT start a fresh guest call here — it would inherit the stale bail and
@@ -781,6 +786,7 @@ uint32_t br2_call_clean(uint32_t fn, uint32_t a0, uint32_t a1,
     uint32_t ra, pc, sp, cs[10];
     if (!cpu || fn == 0) return 0;
     wildfn_check(cpu, fn, a0, a1, a2, a3);
+    br2_gp_call_note(fn, cpu->gpr[28], cpu->gpr[31], cpu->gpr[29], a0, a1);
     {   /* DIAG(f3117): name the clean-C call site that passes a stack-addr
          * fn or runs under the SwitchContext ra. Revert after use. */
         extern void *g_br2_badcall_caller;

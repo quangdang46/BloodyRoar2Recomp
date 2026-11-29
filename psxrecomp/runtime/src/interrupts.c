@@ -665,6 +665,48 @@ static void swctx_sp_watch(CPUState* cpu, uint32_t resume_pc)
     s_prev_pc = resume_pc;
     s_prev_sp = sp;
 }
+
+/* gp watch (f3117): $gp (gpr[28]) is 0x801BEEDC for the whole game thread
+ * and 0 on kernel threads. Its only writers are CRT0 init, ctx restores
+ * (OpenBIOS_full lw gp,<off>(ctx)), and kernel thread-init — no game code
+ * or IRQ path zeroes it. A block boundary showing GAME-side pc with gp==0
+ * therefore means a ctx restore loaded a ctx whose gp slot was saved as 0
+ * (save ran while the thread was inside kernel/BIC context). gpr10 carries
+ * gp itself, gpr10b the previous block-leader pc = the restore site.
+ * Game text phys ~0x10000-0x1F0000; BIOS/kernel pc masks to 0x1FC0xxxx. */
+static void swctx_gp_watch(CPUState* cpu, uint32_t resume_pc)
+{
+    static uint32_t s_prev_pc = 0;
+    static uint32_t s_hits = 0;
+    uint32_t phys = resume_pc & 0x1FFFFFFFu;
+    int game_pc = (phys >= 0x10000u && phys < 0x1F0000u);
+    /* frames <500 are boot/thread-spawn — gp=0 there is legitimate init
+     * traffic (CD coroutine ctx@0x8D98 saves gp=0 by design). The f3117
+     * poison is mid-game; skip boot so the cap survives to it. */
+    extern uint64_t s_frame_count;
+    if (cpu->gpr[28] == 0u && game_pc && s_hits < 400u &&
+        (uint32_t)s_frame_count >= 500u) {
+        extern int      g_psx_dispatch_depth;
+        s_hits++;
+        PcCtxEntry* e = &g_swctx_ring[g_swctx_seq & (SWCTX_RING_CAP - 1u)];
+        e->seq    = g_swctx_seq;
+        e->cycle  = psx_get_cycle_count();
+        e->frame  = (uint32_t)s_frame_count;
+        e->op     = 6u;
+        e->pc     = resume_pc;
+        e->gpr10  = cpu->gpr[28];              /* gp (always 0 here) */
+        e->gpr10b = s_prev_pc;                 /* prev block-leader pc */
+        e->gpr4   = cpu->gpr[4];
+        e->gpr16  = cpu->gpr[16];
+        e->gpr31  = cpu->gpr[31];
+        e->aux    = cpu->gpr[29];
+        e->tcb    = cpu->gpr[8];
+        e->in_exc = (uint32_t)in_exception;
+        e->depth  = (uint32_t)g_psx_dispatch_depth;
+        g_swctx_seq++;
+    }
+    s_prev_pc = resume_pc;
+}
 /* Guest-cycle deadline: IRQ delivery is blocked while psx_get_cycle_count() is
  * below this. 0 = no cooldown active. Counted in guest cycles (not calls) so both
  * backends make the identical delivery decision — see the cooldown constants. */
@@ -3163,6 +3205,7 @@ void psx_check_interrupts_at(CPUState* cpu, uint32_t resume_pc) {
         pcctx_wild_log(cpu, 1u, resume_pc, cpu->gpr[10], 0u, 0u, 0u);
     swctx_check(cpu, resume_pc);
     swctx_sp_watch(cpu, resume_pc);
+    swctx_gp_watch(cpu, resume_pc);
     psx_check_interrupts(cpu); /* flushes load-charge batch on entry */
     s_compiled_interrupt_resume_pc = prev;
 }

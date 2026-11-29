@@ -362,7 +362,7 @@ static inline void debug_server_log_call_entry(uint32_t func_addr) {
 #endif
 #endif
 
-/* clean_bridge.c — callee-saved snapshot helpers for the game/*.c *_jal
+/* clean_bridge.c — callee-saved snapshot helpers for the per-file *_jal
  * helpers: save/restore s0-s7/$gp/$fp (gpr[16..23,28,30]) around a nested
  * guest call. out/in are uint32_t[10]. */
 #ifdef __cplusplus

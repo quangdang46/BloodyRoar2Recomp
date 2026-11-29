@@ -145,7 +145,40 @@ uint64_t g_psx_bail_anomaly   = 0;
 uint64_t g_br2_bail_drops    = 0;
 uint64_t g_br2_bail_unwinds  = 0;
 uint32_t g_br2_bail_last_fn  = 0;
+uint32_t g_bail_diag_site_fn = 0;
+uint32_t g_bail_diag_entry_fn = 0; /* DIAG(f3117): last dispatched addr at bail set */
+void *g_bail_diag_caller = 0;
+uint32_t g_bail_diag_site_pc = 0, g_bail_diag_site_gpr8 = 0;
+void *g_br2_badcall_caller = 0;
+uint32_t g_br2_badcall_fn = 0, g_br2_badcall_ra = 0;
 uint32_t g_br2_bail_last_ra  = 0;
+
+/* Bail gpr[] snapshot (f3117): clean-C bridge frames restore callee-saved
+ * regs on unwind, destroying the guest wild-flow register state before the
+ * outermost trampoline flattens. Snapshot the full guest register file at the
+ * moment bail is FIRST raised (deepest point, before any epilogue runs) and
+ * restore it when the flatten resumes the wild pc — the resume must see the
+ * register state the wild flow actually had, not host-restored leftovers. */
+uint32_t g_bail_snap_gpr[32];
+uint32_t g_bail_snap_hi = 0, g_bail_snap_lo = 0;
+int      g_bail_snap_valid = 0;
+
+void psx_bail_snap_state(CPUState *cpu) {
+    int i;
+    for (i = 0; i < 32; i++) g_bail_snap_gpr[i] = cpu->gpr[i];
+    g_bail_snap_hi = cpu->hi;
+    g_bail_snap_lo = cpu->lo;
+    g_bail_snap_valid = 1;
+}
+
+void psx_bail_restore_state(CPUState *cpu) {
+    int i;
+    if (!g_bail_snap_valid) return;
+    for (i = 0; i < 32; i++) cpu->gpr[i] = g_bail_snap_gpr[i];
+    cpu->hi = g_bail_snap_hi;
+    cpu->lo = g_bail_snap_lo;
+    g_bail_snap_valid = 0;
+}
 
 /* ---- Deduped bail-source ledger (Tomba 2 wild-return / splash-spin diag) ----
  * psx_call_contract (cpu_state.h) calls psx_bail_record() at each FIRST-detected
@@ -357,6 +390,67 @@ void br2_wildfn_note(uint32_t fn, uint32_t ra, uint32_t pc,
     g_wildfn_ring[i][6] = a2;
     g_wildfn_ring[i][7] = a3;
     g_wildfn_seq++;
+}
+
+/* gp_call ring (f3117): EVERY clean-bridge call_* entry records live gp
+ * (gpr[28]) and sp (gpr[29] — thread discriminator: kernel coroutine
+ * stacks vs the main-thread 0x801FFxxx stack). wildfn only catches
+ * data-window targets, but the poison is gp=0 entering task_slot_fns_run
+ * (clean C, no guest block pc for op6). Row:
+ * {seq, fn, gp, ra, sp, a0, a1, frame}. */
+#define GP_CALL_RING_CAP 512u
+uint64_t g_gp_call_seq = 0;
+uint32_t g_gp_call_ring[GP_CALL_RING_CAP][8];
+
+/* gp transition detector state (see br2_gp_call_note) */
+#define GP_PG_CAP 256u
+#define GP_TR_CAP 128u
+uint64_t g_gp_tr_seq = 0;
+uint32_t g_gp_pg_page[GP_PG_CAP];
+uint32_t g_gp_pg_gp[GP_PG_CAP];
+uint32_t g_gp_tr[GP_TR_CAP][8];
+
+void br2_gp_call_note(uint32_t fn, uint32_t gp, uint32_t ra, uint32_t sp,
+                      uint32_t a0, uint32_t a1)
+{
+    uint32_t i = (uint32_t)(g_gp_call_seq & (GP_CALL_RING_CAP - 1u));
+    g_gp_call_ring[i][0] = (uint32_t)g_gp_call_seq;
+    g_gp_call_ring[i][1] = fn;
+    g_gp_call_ring[i][2] = gp;
+    g_gp_call_ring[i][3] = ra;
+    g_gp_call_ring[i][4] = sp;
+    g_gp_call_ring[i][5] = a0;
+    g_gp_call_ring[i][6] = a1;
+    g_gp_call_ring[i][7] = (uint32_t)s_frame_count;
+    g_gp_call_seq++;
+
+    /* gp-transition detector: each thread's stack pages have a CONSTANT gp
+     * (set once at thread start, never legitimately rewritten). A gp change
+     * observed on the same sp page = the ctx-restore poison boundary.
+     * Direct-mapped page->gp table; collisions only cause extra first-seen
+     * records, never a missed transition (the flip is per-page immediate). */
+    {
+        uint32_t pg = sp & ~0xFFFu;
+        uint32_t h = (pg >> 12) & (GP_PG_CAP - 1u);
+        if (g_gp_pg_page[h] == pg) {
+            if (g_gp_pg_gp[h] != gp) {
+                uint32_t j = (uint32_t)(g_gp_tr_seq & (GP_TR_CAP - 1u));
+                g_gp_tr[j][0] = (uint32_t)g_gp_tr_seq;
+                g_gp_tr[j][1] = sp;
+                g_gp_tr[j][2] = g_gp_pg_gp[h];   /* old gp */
+                g_gp_tr[j][3] = gp;              /* new gp */
+                g_gp_tr[j][4] = fn;
+                g_gp_tr[j][5] = ra;
+                g_gp_tr[j][6] = a0;
+                g_gp_tr[j][7] = (uint32_t)s_frame_count;
+                g_gp_tr_seq++;
+                g_gp_pg_gp[h] = gp;
+            }
+        } else {
+            g_gp_pg_page[h] = pg;
+            g_gp_pg_gp[h] = gp;
+        }
+    }
 }
 
 extern uint64_t s_frame_count;
