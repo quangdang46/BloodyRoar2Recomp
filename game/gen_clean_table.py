@@ -500,6 +500,20 @@ CPS_CONTINUATION_PORTS = {
     0x8018f4f0,   # gpu_pkt_cmd_f4f0          (gfx_emit_p08)
     0x8018f4fc,   # gpu_pkt_cmd_f4fc          (gfx_emit_p08)
     0x8018f608,   # gpu_pkt_cmd_f608          (gfx_emit_p08)
+    # devin-de gfx_emit_p07: printf_core/sprintf piece-entries whose clean
+    # bodies yield non-ra cpu->pc (printf_tail_dispatch into shared
+    # printf_core blocks; cpst_8018ef6c pc-switch for the sprintf pair).
+    # Flag-1 preserves the continuation pc exactly like the retired
+    # clean_cps.map rows did for the p05/p08 siblings.
+    0x8018e86c,   # printf_core_piece_e86c     (gfx_emit_p07)
+    0x8018e8cc,   # printf_core_piece_e8cc     (gfx_emit_p07)
+    0x8018e8d0,   # printf_core_piece_e8d0     (gfx_emit_p07)
+    0x8018e904,   # printf_core_piece_e904     (gfx_emit_p07)
+    0x8018e910,   # printf_core_piece_e910     (gfx_emit_p07)
+    0x8018ebc0,   # printf_core_piece_ebc0     (gfx_emit_p07)
+    0x8018ebd4,   # printf_core_piece_ebd4     (gfx_emit_p07)
+    0x8018ef6c,   # sprintf_core_engine        (gfx_emit_p07 -> cpst_8018ef6c)
+    0x8018f220,   # sprintf_core_engine_piece_f220 (gfx_emit_p07 -> cpst_8018ef6c)
 }
 
 # Guest addrs whose leading param is a HOST pointer even though declared as a
