@@ -162,3 +162,9 @@ log(cmd({"cmd":"gen_fallback_full","count":64}))
 # CROSS/UP/DOWN edge spam after poking g+0x68=0xe0 (memcard flag). Likely
 # needs row-select + confirm sequence or versus char-select records; peer
 # tracing the step_arg/wait-loop consumer in menu.c/save.c.
+#
+# EXIT RECIPE (verified :4596 no-gen, 8ede649c): after 9b=4 latches, plain
+# press() sweep exits options — TRIANGLE mask 0xefff does it where START/
+# CROSS/CIRCLE/SQUARE do not (0b010400 -> 05000400, gs=5 title, 9b=4
+# preserved). versus_fight_mash.py then drives title->mode-menu->versus->
+# FIGHT; bt=4 survives into the fight.
