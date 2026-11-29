@@ -4489,7 +4489,10 @@ void scene_node_walk(uint32_t a0)
     SCN_GPR(2)  = (SCN_GPR(3) < 17u) ? 1u : 0u;       /* sltiu v0, 17 */
     SCN_GPR(16) = SCN_GPR(5) >> 8;                    /* delay: s0 = word>>8 */
     if (SCN_GPR(2) == 0) {                            /* beqz -> self-loop */
-      for (;;) br2_irq_poll();                        /* guest spins w/ IRQs */
+      for (;;) {                                      /* guest spins w/ IRQs */
+        br2_irq_poll();
+        if (br2_bail_pending()) { br2_guest_frame_abandon(); return; }
+      }
     }
     int tbl_call = 0;                                 /* case -> L_table_call */
     int done = 0;                                     /* case -> L_exit */
