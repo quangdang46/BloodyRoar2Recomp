@@ -799,8 +799,8 @@ extern void rec16_fill(uint32_t dst,uint32_t f0,
     rec16_fill(((uint32_t)cpu->gpr[4]), ((uint32_t)cpu->gpr[5]), ((uint32_t)cpu->gpr[6]), ((uint32_t)cpu->gpr[7]));
 }
 static void wrap_80137590(CPUState *cpu) {
-extern void LAB_80137590(void);
-    LAB_80137590();
+extern void gte_copctrl_reload_task(void);
+    gte_copctrl_reload_task();
 }
 static void wrap_801375e8(CPUState *cpu) {
 extern void slot_mark2_set(int slot);
@@ -812,20 +812,20 @@ extern void node_list_walk_a(uint32_t list_holder, uint32_t node,
     node_list_walk_a(((uint32_t)cpu->gpr[4]), ((uint32_t)cpu->gpr[5]), ((uint32_t)cpu->gpr[6]), ((uint32_t)cpu->gpr[7]));
 }
 static void wrap_80137680(CPUState *cpu) {
-extern void LAB_80137680(int *ctx);
-    LAB_80137680(((int *)guest_at(cpu->gpr[4])));
+extern void chan_script_cursor_task(int *ctx);
+    chan_script_cursor_task(((int *)guest_at(cpu->gpr[4])));
 }
 static void wrap_80137824(CPUState *cpu) {
 extern void script_stream_tick(int *stream);
     script_stream_tick(((int *)guest_at(cpu->gpr[4])));
 }
 static void wrap_80137acc(CPUState *cpu) {
-extern void LAB_80137acc(int *ctx);
-    LAB_80137acc(((int *)guest_at(cpu->gpr[4])));
+extern void chan_cmd_interp_task(int *ctx);
+    chan_cmd_interp_task(((int *)guest_at(cpu->gpr[4])));
 }
 static void wrap_80137cd0(CPUState *cpu) {
-extern void LAB_80137cd0(int *ctx);
-    LAB_80137cd0(((int *)guest_at(cpu->gpr[4])));
+extern void chan_script_cursor_task_b(int *ctx);
+    chan_script_cursor_task_b(((int *)guest_at(cpu->gpr[4])));
 }
 static void wrap_80137e70(CPUState *cpu) {
 extern uint32_t task_alloc_wrap_c(uint32_t w0,uint32_t w1,int w2,uint32_t w3);
@@ -975,12 +975,12 @@ extern void paired_task_cb(int arg);
     paired_task_cb(((int)cpu->gpr[4]));
 }
 static void wrap_8013e558(CPUState *cpu) {
-extern void LAB_8013e558(uint32_t *ctx);
-    LAB_8013e558(((uint32_t *)guest_at(cpu->gpr[4])));
+extern void speech_print_task_update(uint32_t *ctx);
+    speech_print_task_update(((uint32_t *)guest_at(cpu->gpr[4])));
 }
 static void wrap_8013eb04(CPUState *cpu) {
-extern void LAB_8013eb04(int *ctx);
-    LAB_8013eb04(((int *)guest_at(cpu->gpr[4])));
+extern void speech_effect_emit_task(int *ctx);
+    speech_effect_emit_task(((int *)guest_at(cpu->gpr[4])));
 }
 static void wrap_8013ed98(CPUState *cpu) {
 extern void emit_task_spawn_b(uint32_t *pos,uint32_t ea,uint32_t eb,uint32_t fl);
@@ -1038,8 +1038,8 @@ extern void anim_workblock_init(uint32_t ent,uint32_t aidx,uint32_t v3,
     anim_workblock_init(((uint32_t)cpu->gpr[4]), ((uint32_t)cpu->gpr[5]), ((uint32_t)cpu->gpr[6]), ((uint32_t)cpu->gpr[7]), ((uint32_t)(uint32_t)cpu->read_word((cpu->gpr[29] + 16) & 0xffffffffu)), ((uint32_t)(uint32_t)cpu->read_word((cpu->gpr[29] + 20) & 0xffffffffu)));
 }
 static void wrap_80140510(CPUState *cpu) {
-extern void LAB_80140510(int *ctx);
-    LAB_80140510(((int *)guest_at(cpu->gpr[4])));
+extern void hit_spark_seq_task_update(int *ctx);
+    hit_spark_seq_task_update(((int *)guest_at(cpu->gpr[4])));
 }
 static void wrap_80140518(CPUState *cpu) {
 extern void script_entry_walk(uint32_t w);

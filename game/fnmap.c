@@ -4,13 +4,6 @@
 
 #include <stdint.h>
 
-extern void LAB_80137590(void);
-extern void LAB_80137680(void);
-extern void LAB_80137acc(void);
-extern void LAB_80137cd0(void);
-extern void LAB_8013e558(void);
-extern void LAB_8013eb04(void);
-extern void LAB_80140510(void);
 extern void action_commit(void);
 extern void action_enter_fwd(void);
 extern void action_from_input(void);
@@ -441,11 +434,14 @@ extern void chan_attr_block_write(void);
 extern void chan_attr_rec_a(void);
 extern void chan_attr_rec_b(void);
 extern void chan_blocks_reset(void);
+extern void chan_cmd_interp_task(void);
 extern void chan_flag_toggle(void);
 extern void chan_flag_toggle_entry(void);
 extern void chan_job_pump(void);
 extern void chan_reset_clear(void);
 extern void chan_reset_register(void);
+extern void chan_script_cursor_task(void);
+extern void chan_script_cursor_task_b(void);
 extern void chan_sweep_flag100(void);
 extern void chan_sweep_flag200(void);
 extern void channel_script_emit(void);
@@ -823,6 +819,7 @@ extern void gpu_texprim_pkt_emit_cps(void);
 extern void group_fx_spawn(void);
 extern void gte_avsz3_wrap(void);
 extern void gte_avsz4_wrap(void);
+extern void gte_copctrl_reload_task(void);
 extern void gte_cw_d000_set(void);
 extern void gte_dpcl_vec3(void);
 extern void gte_dpct_vec3(void);
@@ -920,6 +917,7 @@ extern void hit_elig_check(void);
 extern void hit_pose_swap(void);
 extern void hit_react_apply(void);
 extern void hit_scale_calc(void);
+extern void hit_spark_seq_task_update(void);
 extern void hit_spark_spawn(void);
 extern void hitbox_corners_xform(void);
 extern void hitbox_pair_test(void);
@@ -1734,6 +1732,8 @@ extern void slot_triple_set(void);
 extern void slot_triple_tick(void);
 extern void spark_trail_task_update(void);
 extern void speech_bubble_spawn(void);
+extern void speech_effect_emit_task(void);
+extern void speech_print_task_update(void);
 extern void sphere_pt_hit(void);
 extern void spr_attr_alloc_a(void);
 extern void spr_attr_alloc_b(void);
@@ -2111,13 +2111,13 @@ const Br2FnEnt fn_table[] = {
   { 0x80137528, (void *)battle_intro_fsm_tail },
   { 0x80137570, (void *)always_one },
   { 0x80137578, (void *)rec16_fill },
-  { 0x80137590, (void *)LAB_80137590 },
+  { 0x80137590, (void *)gte_copctrl_reload_task },
   { 0x801375e8, (void *)slot_mark2_set },
   { 0x80137600, (void *)node_list_walk_a },
-  { 0x80137680, (void *)LAB_80137680 },
+  { 0x80137680, (void *)chan_script_cursor_task },
   { 0x80137824, (void *)script_stream_tick },
-  { 0x80137acc, (void *)LAB_80137acc },
-  { 0x80137cd0, (void *)LAB_80137cd0 },
+  { 0x80137acc, (void *)chan_cmd_interp_task },
+  { 0x80137cd0, (void *)chan_script_cursor_task_b },
   { 0x80137e70, (void *)task_alloc_wrap_c },
   { 0x80137f0c, (void *)task_alloc_wrap_d },
   { 0x80137fb8, (void *)task_alloc_wrap_e },
@@ -2154,8 +2154,8 @@ const Br2FnEnt fn_table[] = {
   { 0x8013e0f0, (void *)task_packet_emit },
   { 0x8013e374, (void *)node_list_walk_d },
   { 0x8013e3f4, (void *)paired_task_cb },
-  { 0x8013e558, (void *)LAB_8013e558 },
-  { 0x8013eb04, (void *)LAB_8013eb04 },
+  { 0x8013e558, (void *)speech_print_task_update },
+  { 0x8013eb04, (void *)speech_effect_emit_task },
   { 0x8013ed98, (void *)emit_task_spawn_b },
   { 0x8013ee40, (void *)debug_strike_fx_b },
   { 0x8013f034, (void *)debug_strike_fx_a },
@@ -2169,7 +2169,7 @@ const Br2FnEnt fn_table[] = {
   { 0x8013f828, (void *)anim_workblock_tick },
   { 0x801401c8, (void *)anim_wb_init_gate },
   { 0x801401d0, (void *)anim_workblock_init },
-  { 0x80140510, (void *)LAB_80140510 },
+  { 0x80140510, (void *)hit_spark_seq_task_update },
   { 0x80140518, (void *)script_entry_walk },
   { 0x80140710, (void *)hit_spark_spawn },
   { 0x80140718, (void *)indexed_task_spawn },

@@ -774,6 +774,15 @@
 8013d7e4 confetti_burst_update
 801407cc ring_effect_task_update
 80140d38 firework_task_update
+80137590 gte_copctrl_reload_task
+80137680 chan_script_cursor_task
+80137acc chan_cmd_interp_task
+80137cd0 chan_script_cursor_task_b
+8013e558 speech_print_task_update
+8013eb04 speech_effect_emit_task
+80140510 hit_spark_seq_task_update
+80120948 battle_state_gate_tail
+80155708 post_battle_dispatch_sel
 80185c70 motion_integrator_tail
 8012e58c announce_param_block_init
 8012cdd8 scroll_offset_accumulate

@@ -168,7 +168,7 @@ extern uint8_t  *g__DAT_1f800082;
 /* guest lh/lhu @0x1f800082 — a u16 sim/pause gate, NOT a u32. Reading
  * 4 bytes at the unaligned address picks up the low half of the pointer
  * stored at 0x1f800084 (0x801BEF90 -> 0xEF900000) and the gate reads
- * nonzero forever, freezing every channel-script task (LAB_80137acc et
+ * nonzero forever, freezing every channel-script task (chan_cmd_interp_task et
  * al.) so the ROUND-FIGHT phase never advances past 0x300. menu.c:432
  * and save.c:236 already bind it as u16. */
 #define _DAT_1f800082   (*(uint16_t *)g__DAT_1f800082)
@@ -16200,8 +16200,8 @@ extern void motion_integrator_tail(int f,int n);
 extern void keyframe_advance(uint8_t *ctrl,uint8_t *motion);
 extern void spark_trail_task_update(int *rec);
 extern void confetti_burst_update(int rec);
-extern void LAB_8013e558(uint32_t *ctx);
-extern void LAB_80140510(int *ctx);
+extern void speech_print_task_update(uint32_t *ctx);
+extern void hit_spark_seq_task_update(int *ctx);
 extern void ring_effect_task_update(int rec);
 extern void firework_task_update(int rec);
 
@@ -17262,9 +17262,9 @@ void motion_integrator_tail(int f,int n)
   return;
 }
 
-/* LAB_8013e558 @0x8013e558 — speech-bubble/voice-print task update (EV2/3 path).
+/* speech_print_task_update @0x8013e558 — speech-bubble/voice-print task update (EV2/3 path).
  * Alternate entry: task callback registered via task_node_alloc. */
-void LAB_8013e558(uint32_t *ctx)
+void speech_print_task_update(uint32_t *ctx)
 {
   uint16_t sh;
   uint16_t *wp;
@@ -17335,9 +17335,9 @@ void LAB_8013e558(uint32_t *ctx)
   return;
 }
 
-/* LAB_80140510 @0x80140510 — hit-spark sequence player task update (EV22 path).
+/* hit_spark_seq_task_update @0x80140510 — hit-spark sequence player task update (EV22 path).
  * Walks {op,arg,jump} records; spawns impact bursts via impact_fx_spawn. */
-void LAB_80140510(int *ctx)
+void hit_spark_seq_task_update(int *ctx)
 {
   uint16_t w;
   uint32_t op;
@@ -17806,8 +17806,8 @@ int fighter_respawn_init(uint32_t f)
  * HOST pointer into the node's inline guest data area; fields that hold
  * guest addresses are accessed via guest_at / stored via guest_of. */
 
-/* LAB_80137590 — GTE control-word reload task (slot 9). Guest 0x80137590. */
-void LAB_80137590(void)
+/* gte_copctrl_reload_task — GTE control-word reload task (slot 9). Guest 0x80137590. */
+void gte_copctrl_reload_task(void)
 {
   setCopControlWord(2,0,((uint32_t *)g_DAT_801be838)[0]);
   setCopControlWord(2,0x800,((uint32_t *)g_DAT_801be838)[1]);
@@ -17820,11 +17820,11 @@ void LAB_80137590(void)
   return;
 }
 
-/* LAB_80137680 — channel-script cursor task. Guest 0x80137680.
+/* chan_script_cursor_task — channel-script cursor task. Guest 0x80137680.
  * Data layout (guest u32 fields): [0]/[1] output ptrs, [2] jump-table
  * base, [3] u16 table base, [4] script cursor, [5] frame countdown,
  * [6] repeat counter. */
-void LAB_80137680(int *ctx)
+void chan_script_cursor_task(int *ctx)
 {
   short w;
   uint16_t arg;
@@ -17874,11 +17874,11 @@ LAB_80137790:
   return;
 }
 
-/* LAB_80137acc — channel command interpreter task. Guest 0x80137acc.
+/* chan_cmd_interp_task — channel command interpreter task. Guest 0x80137acc.
  * [2] script cursor (guest addr), [3] handler table base (guest addr),
  * [1] record table base (guest addr); halfword +0x10 current op,
  * halfword +0x12 repeat index. */
-void LAB_80137acc(int *ctx)
+void chan_cmd_interp_task(int *ctx)
 {
   short idx;
   short op;
@@ -17954,8 +17954,8 @@ LAB_80137c14:
                 void *fn = fn_lookup(fn_g);
                 if (fn != (void *)0x0) {
                   /* Guest jalr passes a0 = ctx[0] (guest addr of the
-                   * channel state).  The clean handlers (LAB_80137590 /
-                   * LAB_80137680 / LAB_80137acc / LAB_80137cd0 family) take
+                   * channel state).  The clean handlers (gte_copctrl_reload_task /
+                   * chan_script_cursor_task / chan_cmd_interp_task / chan_script_cursor_task_b family) take
                    * host pointers into guest RAM, so resolve via guest_at;
                    * the generated fallback below gets the raw guest addr.
                    * Stage gpr[4] so a CPS callee reading cpu->gpr sees the
@@ -17999,10 +17999,10 @@ LAB_80137c14:
   } while( true );
 }
 
-/* LAB_80137cd0 — channel-script cursor task (variant B). Guest 0x80137cd0.
+/* chan_script_cursor_task_b — channel-script cursor task (variant B). Guest 0x80137cd0.
  * [1] kill-notify ptr, [2] u16 table base, [3] jump-table base,
  * [4] script cursor; halfword +0x14 countdown, halfword +0x16 repeat index. */
-void LAB_80137cd0(int *ctx)
+void chan_script_cursor_task_b(int *ctx)
 {
   short w;
   uint32_t operand;
@@ -18072,10 +18072,10 @@ void LAB_80137cd0(int *ctx)
   return;
 }
 
-/* LAB_8013eb04 — speech/effect emitter task (spawns 0x8013e72c subtasks).
+/* speech_effect_emit_task — speech/effect emitter task (spawns 0x8013e72c subtasks).
  * Guest 0x8013eb04. Data: [4] flag, [5] record-table base, [6] cursor,
  * halfword +0x1c index, u16 +0x1e countdown; [2]/[3] receive RTPS outputs. */
-void LAB_8013eb04(int *ctx)
+void speech_effect_emit_task(int *ctx)
 {
   uint8_t pb;
   uint16_t tp;
