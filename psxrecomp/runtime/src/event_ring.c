@@ -202,6 +202,12 @@ static const char *decomp_tag_name(uint8_t t) {
         case 84: return "ssm_L30";
         case 85: return "ssm_L40";
         case 86: return "ssm_enter";
+        case 0x90: return "vrr_entry";
+        case 0x91: return "etr_entry";
+        case 0x92: return "vsc_cancel_arm";
+        case 0x93: return "vsc_tail_gate";
+        case 0x94: return "sm_case5";
+        case 0x95: return "dec_finish";
         default: return "?";
     }
 }
