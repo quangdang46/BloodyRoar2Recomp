@@ -1,7 +1,7 @@
 {
-  "done": 3189,
+  "done": 3184,
   "todo": 0,
-  "total": 3189,
+  "total": 3184,
   "percent": 100.0,
   "groups": [
     {
@@ -107,15 +107,15 @@
       "todo": 0
     },
     {
-      "name": "cd_cps_tail",
-      "label": "cd_cps_tail",
-      "done": 27,
-      "todo": 0
-    },
-    {
       "name": "action",
       "label": "action",
       "done": 25,
+      "todo": 0
+    },
+    {
+      "name": "cd_cps_tail",
+      "label": "cd_cps_tail",
+      "done": 22,
       "todo": 0
     },
     {
