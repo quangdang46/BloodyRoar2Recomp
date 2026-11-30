@@ -472,3 +472,27 @@ byte -> *4 -> MB32 -> call_guest/br2_call_clean/fn_lookup:
 
 No other scratchpad-byte->s8->fn-dispatch landmines found; the 0x98
 pair appears unique. Audit stays crash-driven for anything missed.
+
+### Generated-writer census (gap in clean-C census)
+
+The game/*.c census above covers CLEAN ports only. Sweeping
+generated/SLES_*.c for `sb +0x98` stores with scratchpad base:
+
+| store PC | enclosing fn | fnmap | live impl |
+|---|---|---|---|
+| 0x80129488 | br2eu_func_80129450 | UNMAPPED | generated runs |
+| 0x8014F190 | br2eu_func_8014CDD0 battle_frame | clean | menu.c:9052 |
+| 0x80150664/688 | br2eu_func_8014F260 select_screen_tick | clean | clean |
+| 0x8015A4E4 | br2eu_func_8015A1E4 select_phase_update | clean | save.c:3302 |
+| 0x80166EE0 | br2eu_func_80166EB0 fighter_respawn_init | clean | clean |
+| 0x80167524 | br2eu_func_80167330 battle_intro_flow | clean | clean |
+| 0x8016F1B4 | br2eu_func_8016E21C hud_state_machine | clean | save.c:5525/5548 |
+| 0x8017588C | br2eu_func_801757B8 players_ctrl_init | clean | clean |
+
+`br2eu_func_80129450` (124B leaf, CPS-split pair with thunk
+0x80129444, adjacent to menu_stepper_state_advance) copies a source
+struct's fields to dst+0x98/+0x99/+0xA0 — a globals-block
+restore/sync. dst is an arg (likely 0x1f800000); src+0x12 -> 0x98.
+NOT fnmap-mapped so the generated body executes. If src+0x12 can
+hold arbitrary bytes this is a fifth producer class invisible to
+the clean-C census — prime suspect for :4615's 0x90-class byte.
