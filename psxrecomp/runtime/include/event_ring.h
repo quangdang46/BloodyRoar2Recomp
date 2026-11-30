@@ -145,6 +145,14 @@ int  decomp_trace_dump_json_range(char *out, int cap, uint64_t seq_lo,
                                   int max_entries);
 void decomp_trace_clear(void);
 
+/* Dedicated small ring for the victory-record restore call-graph probes
+ * (menu.c tags 0x90-0x95): once-per-transition events that the hot shared
+ * decomp ring would evict before they can be dumped. Same entry shape. */
+void vrr_trace_record(uint8_t tag, uint32_t dst, uint32_t src,
+                      uint8_t mode, uint32_t len);
+int  vrr_trace_dump_json(char *out, int cap, int max_entries);
+void vrr_trace_clear(void);
+
 #ifdef __cplusplus
 }
 #endif

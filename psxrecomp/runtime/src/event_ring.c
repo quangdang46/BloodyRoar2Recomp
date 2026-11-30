@@ -202,6 +202,12 @@ static const char *decomp_tag_name(uint8_t t) {
         case 84: return "ssm_L30";
         case 85: return "ssm_L40";
         case 86: return "ssm_enter";
+        case 0x90: return "vrr_entry";
+        case 0x91: return "etr_entry";
+        case 0x92: return "vsc_cancel_arm";
+        case 0x93: return "vsc_tail_gate";
+        case 0x94: return "sm_case5";
+        case 0x95: return "dec_finish";
         default: return "?";
     }
 }
@@ -241,4 +247,59 @@ int decomp_trace_dump_json_range(char *out, int cap, uint64_t seq_lo,
     }
     n += snprintf(out + n, cap - n, "]}");
     return n;
+}
+
+/* ---- victory-record restore probe ring (wedge forensics) ----
+ * Same DecompEntry shape as the shared decomp ring but dedicated: restore
+ * events fire ~once per versus transition while the shared ring turns over
+ * in a fraction of that, so probes would be evicted before dump time. */
+#define VRR_TRACE_CAP (1u<<10)
+static DecompEntry s_vrr[VRR_TRACE_CAP];
+static uint64_t     s_vrr_seq;
+
+void vrr_trace_record(uint8_t tag, uint32_t dst, uint32_t src,
+                      uint8_t mode, uint32_t len) {
+    DecompEntry *e = &s_vrr[s_vrr_seq & (VRR_TRACE_CAP - 1u)];
+    e->seq   = s_vrr_seq++;
+    e->cycle = psx_get_cycle_count();
+    e->dst   = dst;
+    e->src   = src;
+    e->len   = len;
+    e->tag   = tag;
+    e->mode  = mode;
+    e->pad   = 0;
+}
+
+int vrr_trace_dump_json(char *out, int cap, int max_entries) {
+    uint64_t total  = s_vrr_seq;
+    uint64_t oldest = (total > (uint64_t)VRR_TRACE_CAP)
+                          ? (total - (uint64_t)VRR_TRACE_CAP) : 0;
+    uint64_t start  = (total > (uint64_t)max_entries && max_entries > 0)
+                          ? (total - (uint64_t)max_entries) : 0;
+    if (start < oldest) start = oldest;
+    uint64_t end = start + ((max_entries > 0) ? (uint64_t)max_entries : 512);
+    if (end > total) end = total;
+    int n = 0;
+    n += snprintf(out + n, cap - n,
+                  "{\"total\":%llu,\"oldest\":%llu,\"entries\":[",
+                  (unsigned long long)total, (unsigned long long)oldest);
+    int first = 1;
+    for (uint64_t s = start; s < end && n < cap - 400; s++) {
+        const DecompEntry *e = &s_vrr[s & (VRR_TRACE_CAP - 1u)];
+        n += snprintf(out + n, cap - n,
+            "%s{\"seq\":%llu,\"cycle\":%llu,\"tag\":\"%s\",\"mode\":%u,"
+            "\"dst\":\"0x%08X\",\"src\":\"0x%08X\",\"len\":\"0x%08X\"}",
+            first ? "" : ",",
+            (unsigned long long)e->seq, (unsigned long long)e->cycle,
+            decomp_tag_name(e->tag), (unsigned)e->mode,
+            e->dst, e->src, e->len);
+        first = 0;
+    }
+    n += snprintf(out + n, cap - n, "]}");
+    return n;
+}
+
+void vrr_trace_clear(void) {
+    s_vrr_seq = 0;
+    memset(s_vrr, 0, sizeof(s_vrr));
 }

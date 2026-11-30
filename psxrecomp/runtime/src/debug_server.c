@@ -14567,6 +14567,32 @@ static void handle_decomp_trace(int id, const char *json)
     debug_server_send_line(out);
     free(out);
 }
+/* vrr_trace: tail of the dedicated victory-record-restore probe ring —
+ * once-per-transition call-graph events the hot decomp ring would evict. */
+static void handle_vrr_trace(int id, const char *json)
+{
+    extern int vrr_trace_dump_json(char *out, int cap, int max_entries);
+    int n = json_get_int(json, "n", 512);
+    if (n < 1) n = 1;
+    if (n > 4096) n = 4096;
+    int cap = n * 200 + 512;
+    char *out = (char *)malloc((size_t)cap);
+    if (!out) { send_err(id, "alloc failed"); return; }
+    int w = snprintf(out, cap, "{\"id\":%d,\"ok\":true,\"ring\":", id);
+    w += vrr_trace_dump_json(out + w, cap - w, n);
+    snprintf(out + w, cap - w, "}");
+    debug_server_send_line(out);
+    free(out);
+}
+static void handle_vrr_trace_clear(int id, const char *json)
+{
+    extern void vrr_trace_clear(void);
+    vrr_trace_clear();
+    char buf[64];
+    int w = snprintf(buf, sizeof(buf), "{\"id\":%d,\"ok\":true}", id);
+    debug_server_send_line(buf);
+    (void)w;
+}
 /* Handle the 'decomp trace clear' debug command. */
 static void handle_decomp_trace_clear(int id, const char *json)
 {
@@ -16020,6 +16046,8 @@ static const CmdEntry s_commands[] = {
     { "event_ring_tail",          handle_event_ring_tail },
     { "event_ring_clear",         handle_event_ring_clear },
     { "decomp_trace",             handle_decomp_trace },
+    { "vrr_trace",                handle_vrr_trace },
+    { "vrr_trace_clear",          handle_vrr_trace_clear },
     { "decomp_trace_clear",       handle_decomp_trace_clear },
     { "overlay_diff_on",      handle_overlay_diff_on },
     { "overlay_diff_off",     handle_overlay_diff_off },
