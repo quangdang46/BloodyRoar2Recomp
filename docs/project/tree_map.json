@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-11-29T12:32:23+00:00",
+  "generated_at": "2026-11-30T17:27:59+00:00",
   "coverage": {
-    "done": 3169,
+    "done": 3202,
     "todo": 0,
-    "total": 3169,
+    "total": 3202,
     "percent": 100.0,
     "cps_rows_remaining": 905
   },
   "inventory": {
     "game_files": 62,
-    "game_functions": 2349,
-    "renames_entries": 1882,
-    "fnmap_entries": 1905,
-    "clean_table_wrappers": 2746,
+    "game_functions": 2382,
+    "renames_entries": 1949,
+    "fnmap_entries": 1920,
+    "clean_table_wrappers": 2761,
     "generated_dispatch": {
       "br2eu_func_unique": 3876,
       "alias_body_unique": 0,
@@ -6270,7 +6270,7 @@
   "files": [
     {
       "file": "recon_8019.c",
-      "loc": 16876,
+      "loc": 16887,
       "functions": 45,
       "done": 488,
       "todo": 0,
@@ -6313,7 +6313,7 @@
     },
     {
       "file": "cd.c",
-      "loc": 11699,
+      "loc": 11706,
       "functions": 325,
       "done": 479,
       "todo": 0,
@@ -6399,9 +6399,9 @@
     },
     {
       "file": "gfx_gpu_d06.c",
-      "loc": 758,
-      "functions": 4,
-      "done": 34,
+      "loc": 845,
+      "functions": 6,
+      "done": 36,
       "todo": 0,
       "clean_cps_rows": 32,
       "transliteration_file": false,
@@ -6418,9 +6418,9 @@
     },
     {
       "file": "gfx_gpu_d02.c",
-      "loc": 544,
-      "functions": 4,
-      "done": 30,
+      "loc": 637,
+      "functions": 7,
+      "done": 33,
       "todo": 0,
       "clean_cps_rows": 30,
       "transliteration_file": false,
@@ -6445,9 +6445,9 @@
     },
     {
       "file": "w5_e01.c",
-      "loc": 723,
-      "functions": 4,
-      "done": 30,
+      "loc": 819,
+      "functions": 8,
+      "done": 34,
       "todo": 0,
       "clean_cps_rows": 30,
       "transliteration_file": true,
@@ -6472,9 +6472,9 @@
     },
     {
       "file": "gfx_gpu_d03.c",
-      "loc": 587,
-      "functions": 4,
-      "done": 29,
+      "loc": 692,
+      "functions": 8,
+      "done": 33,
       "todo": 0,
       "clean_cps_rows": 29,
       "transliteration_file": false,
@@ -6542,9 +6542,9 @@
     },
     {
       "file": "gfx_gpu_d07.c",
-      "loc": 121,
-      "functions": 2,
-      "done": 3,
+      "loc": 137,
+      "functions": 3,
+      "done": 4,
       "todo": 0,
       "clean_cps_rows": 3,
       "transliteration_file": false,
@@ -6584,7 +6584,7 @@
     },
     {
       "file": "game.c",
-      "loc": 3084,
+      "loc": 3097,
       "functions": 87,
       "done": 87,
       "todo": 0,
@@ -6603,9 +6603,9 @@
     },
     {
       "file": "w5_e00.c",
-      "loc": 474,
-      "functions": 5,
-      "done": 5,
+      "loc": 537,
+      "functions": 8,
+      "done": 8,
       "todo": 0,
       "clean_cps_rows": 2,
       "transliteration_file": true,
@@ -6667,7 +6667,7 @@
     },
     {
       "file": "battle.c",
-      "loc": 19447,
+      "loc": 19461,
       "functions": 280,
       "done": 280,
       "todo": 0,
@@ -6677,7 +6677,7 @@
     },
     {
       "file": "battle_fx.c",
-      "loc": 2580,
+      "loc": 2586,
       "functions": 6,
       "done": 6,
       "todo": 0,
@@ -6697,7 +6697,7 @@
     },
     {
       "file": "bind.c",
-      "loc": 2730,
+      "loc": 2736,
       "functions": 72,
       "done": 72,
       "todo": 0,
@@ -6717,7 +6717,7 @@
     },
     {
       "file": "ev.c",
-      "loc": 2952,
+      "loc": 2958,
       "functions": 35,
       "done": 35,
       "todo": 0,
@@ -6727,7 +6727,7 @@
     },
     {
       "file": "fight.c",
-      "loc": 365,
+      "loc": 370,
       "functions": 13,
       "done": 13,
       "todo": 0,
@@ -6737,7 +6737,7 @@
     },
     {
       "file": "fighter_fsm.c",
-      "loc": 2481,
+      "loc": 2487,
       "functions": 9,
       "done": 9,
       "todo": 0,
@@ -6747,7 +6747,7 @@
     },
     {
       "file": "fx_record_update.c",
-      "loc": 434,
+      "loc": 440,
       "functions": 2,
       "done": 2,
       "todo": 0,
@@ -6757,9 +6757,9 @@
     },
     {
       "file": "gfx.c",
-      "loc": 12445,
-      "functions": 292,
-      "done": 292,
+      "loc": 12554,
+      "functions": 299,
+      "done": 299,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -6767,7 +6767,7 @@
     },
     {
       "file": "gfx_emit_p00.c",
-      "loc": 877,
+      "loc": 883,
       "functions": 13,
       "done": 13,
       "todo": 0,
@@ -6797,7 +6797,7 @@
     },
     {
       "file": "gfx_emit_p03.c",
-      "loc": 361,
+      "loc": 367,
       "functions": 10,
       "done": 10,
       "todo": 0,
@@ -6817,7 +6817,7 @@
     },
     {
       "file": "gfx_emit_p05.c",
-      "loc": 1455,
+      "loc": 1461,
       "functions": 11,
       "done": 11,
       "todo": 0,
@@ -6857,7 +6857,7 @@
     },
     {
       "file": "gfx_emit_p09.c",
-      "loc": 346,
+      "loc": 352,
       "functions": 6,
       "done": 6,
       "todo": 0,
@@ -6877,7 +6877,7 @@
     },
     {
       "file": "hitbox_xform.c",
-      "loc": 1102,
+      "loc": 1108,
       "functions": 9,
       "done": 9,
       "todo": 0,
@@ -6887,7 +6887,7 @@
     },
     {
       "file": "ko_count.c",
-      "loc": 400,
+      "loc": 406,
       "functions": 4,
       "done": 4,
       "todo": 0,
@@ -6897,7 +6897,7 @@
     },
     {
       "file": "mc_poll_alt.c",
-      "loc": 342,
+      "loc": 348,
       "functions": 5,
       "done": 5,
       "todo": 0,
@@ -6907,7 +6907,7 @@
     },
     {
       "file": "memcard_flow.c",
-      "loc": 742,
+      "loc": 748,
       "functions": 12,
       "done": 12,
       "todo": 0,
@@ -6917,9 +6917,9 @@
     },
     {
       "file": "menu.c",
-      "loc": 18429,
-      "functions": 311,
-      "done": 311,
+      "loc": 18461,
+      "functions": 312,
+      "done": 312,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -6927,7 +6927,7 @@
     },
     {
       "file": "post_battle_announce.c",
-      "loc": 384,
+      "loc": 390,
       "functions": 2,
       "done": 2,
       "todo": 0,
@@ -6937,7 +6937,7 @@
     },
     {
       "file": "recon_8013.c",
-      "loc": 3769,
+      "loc": 3775,
       "functions": 11,
       "done": 11,
       "todo": 0,
@@ -6947,9 +6947,9 @@
     },
     {
       "file": "recon_80137.c",
-      "loc": 144,
-      "functions": 5,
-      "done": 5,
+      "loc": 244,
+      "functions": 9,
+      "done": 9,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -6957,7 +6957,7 @@
     },
     {
       "file": "recon_80138.c",
-      "loc": 1240,
+      "loc": 1246,
       "functions": 12,
       "done": 12,
       "todo": 0,
@@ -6967,7 +6967,7 @@
     },
     {
       "file": "recon_8015.c",
-      "loc": 7555,
+      "loc": 7566,
       "functions": 35,
       "done": 35,
       "todo": 0,
@@ -6977,7 +6977,7 @@
     },
     {
       "file": "recon_8016.c",
-      "loc": 792,
+      "loc": 798,
       "functions": 2,
       "done": 2,
       "todo": 0,
@@ -6997,7 +6997,7 @@
     },
     {
       "file": "resolve.c",
-      "loc": 3459,
+      "loc": 3463,
       "functions": 41,
       "done": 41,
       "todo": 0,
@@ -7007,9 +7007,9 @@
     },
     {
       "file": "save.c",
-      "loc": 11624,
-      "functions": 355,
-      "done": 355,
+      "loc": 11693,
+      "functions": 359,
+      "done": 359,
       "todo": 0,
       "clean_cps_rows": 0,
       "transliteration_file": false,
@@ -7027,7 +7027,7 @@
     },
     {
       "file": "scriptop_branch.c",
-      "loc": 1039,
+      "loc": 1045,
       "functions": 3,
       "done": 3,
       "todo": 0,
@@ -7037,7 +7037,7 @@
     },
     {
       "file": "scriptop_bsr_ret.c",
-      "loc": 772,
+      "loc": 778,
       "functions": 12,
       "done": 12,
       "todo": 0,
@@ -7077,7 +7077,7 @@
     },
     {
       "file": "scriptop_wait_atk.c",
-      "loc": 568,
+      "loc": 574,
       "functions": 8,
       "done": 8,
       "todo": 0,
@@ -7087,7 +7087,7 @@
     },
     {
       "file": "scriptop_wait_chk.c",
-      "loc": 2077,
+      "loc": 2083,
       "functions": 11,
       "done": 11,
       "todo": 0,
@@ -7097,7 +7097,7 @@
     },
     {
       "file": "task_packet_transform.c",
-      "loc": 675,
+      "loc": 681,
       "functions": 7,
       "done": 7,
       "todo": 0,

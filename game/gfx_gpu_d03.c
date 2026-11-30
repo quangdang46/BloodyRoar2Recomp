@@ -12,29 +12,51 @@ extern void psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
  * br2eu_func_80191C08 / _80191C88 / _80191D0C / _80191D80 exactly; every
  * psx_check_interrupts_at and cpu->pc yield is preserved. */
 
+enum DRAW_ENV_TIMING_STATUS_STORE_state {
+  DRAW_ENV_TIMING_STATUS_STORE_ENTRY = 0,   /* 0x80191C08 — fresh dispatch entry / default */
+  DRAW_ENV_TIMING_STATUS_STORE_B80191C08,
+  DRAW_ENV_TIMING_STATUS_STORE_B80191C10,
+  DRAW_ENV_TIMING_STATUS_STORE_B80191C24,
+  DRAW_ENV_TIMING_STATUS_STORE_B80191C28,
+  DRAW_ENV_TIMING_STATUS_STORE_B80191C38,
+  DRAW_ENV_TIMING_STATUS_STORE_B80191C3C,
+  DRAW_ENV_TIMING_STATUS_STORE_B80191C50,
+  DRAW_ENV_TIMING_STATUS_STORE_B80191C5C,
+  DRAW_ENV_TIMING_STATUS_STORE_B80191C68,
+  DRAW_ENV_TIMING_STATUS_STORE_B80191C74,
+  DRAW_ENV_TIMING_STATUS_STORE_B80191C78
+};
+
+static enum DRAW_ENV_TIMING_STATUS_STORE_state DRAW_ENV_TIMING_STATUS_STORE_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80191C10: return DRAW_ENV_TIMING_STATUS_STORE_B80191C10;
+  case 0x80191C24: return DRAW_ENV_TIMING_STATUS_STORE_B80191C24;
+  case 0x80191C28: return DRAW_ENV_TIMING_STATUS_STORE_B80191C28;
+  case 0x80191C38: return DRAW_ENV_TIMING_STATUS_STORE_B80191C38;
+  case 0x80191C3C: return DRAW_ENV_TIMING_STATUS_STORE_B80191C3C;
+  case 0x80191C50: return DRAW_ENV_TIMING_STATUS_STORE_B80191C50;
+  case 0x80191C5C: return DRAW_ENV_TIMING_STATUS_STORE_B80191C5C;
+  case 0x80191C68: return DRAW_ENV_TIMING_STATUS_STORE_B80191C68;
+  case 0x80191C74: return DRAW_ENV_TIMING_STATUS_STORE_B80191C74;
+  case 0x80191C78: return DRAW_ENV_TIMING_STATUS_STORE_B80191C78;
+  default: return DRAW_ENV_TIMING_STATUS_STORE_ENTRY;
+  }
+}
+
 uint32_t draw_env_timing_status_store(void)
 {
   CPUState *cpu = clean_cpu_state();
 
-  if (cpu->pc != 0u) {
-    uint32_t continuation = cpu->pc;
-    cpu->pc = 0;
-    switch (continuation) {
-    case 0x80191C10u: goto block_80191C10;
-    case 0x80191C24u: goto block_80191C24;
-    case 0x80191C28u: goto block_80191C28;
-    case 0x80191C38u: goto block_80191C38;
-    case 0x80191C3Cu: goto block_80191C3C;
-    case 0x80191C50u: goto block_80191C50;
-    case 0x80191C5Cu: goto block_80191C5C;
-    case 0x80191C68u: goto block_80191C68;
-    case 0x80191C74u: goto block_80191C74;
-    case 0x80191C78u: goto block_80191C78;
-    default: break;
-    }
-  }
 
-block_80191C08:
+  enum DRAW_ENV_TIMING_STATUS_STORE_state st;
+  st = DRAW_ENV_TIMING_STATUS_STORE_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+
+    case DRAW_ENV_TIMING_STATUS_STORE_ENTRY:
+    case DRAW_ENV_TIMING_STATUS_STORE_B80191C08:
   if (psx_slice_block(cpu, 0x80191C08u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191C08u);
   psx_cyc_step(cpu, 0x80000000u);
@@ -45,7 +67,7 @@ block_80191C08:
   cpu->pc = 0x8019B1E4u;
   return cpu->gpr[2];
 
-block_80191C10:
+    case DRAW_ENV_TIMING_STATUS_STORE_B80191C10:
   if (psx_slice_block(cpu, 0x80191C10u, 5u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191C10u);
   psx_cyc_step(cpu, 0x20004u);
@@ -64,19 +86,21 @@ block_80191C10:
     cpu->gpr[16] = cpu->gpr[4] + 19u;
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191C28u);
-      goto block_80191C28;
+      st = DRAW_ENV_TIMING_STATUS_STORE_B80191C28; break;
     }
     psx_check_interrupts_at(cpu, 0x80191C24u);
   }
+    st = DRAW_ENV_TIMING_STATUS_STORE_B80191C24; break;
 
-block_80191C24:
+    case DRAW_ENV_TIMING_STATUS_STORE_B80191C24:
   if (psx_slice_block(cpu, 0x80191C24u, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191C24u);
   psx_cyc_step(cpu, 0x10010u);
   cpu->gpr[16] = cpu->gpr[4] + 16u;
   /* fall through */
+    st = DRAW_ENV_TIMING_STATUS_STORE_B80191C28; break;
 
-block_80191C28:
+    case DRAW_ENV_TIMING_STATUS_STORE_B80191C28:
   if (psx_slice_block(cpu, 0x80191C28u, 4u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191C28u);
   cpu->gpr[2] = (int32_t)(int16_t)
@@ -91,19 +115,21 @@ block_80191C28:
     cpu->gpr[18] = cpu->gpr[16] + cpu->gpr[2];
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191C3Cu);
-      goto block_80191C3C;
+      st = DRAW_ENV_TIMING_STATUS_STORE_B80191C3C; break;
     }
     psx_check_interrupts_at(cpu, 0x80191C38u);
   }
+    st = DRAW_ENV_TIMING_STATUS_STORE_B80191C38; break;
 
-block_80191C38:
+    case DRAW_ENV_TIMING_STATUS_STORE_B80191C38:
   if (psx_slice_block(cpu, 0x80191C38u, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191C38u);
   psx_cyc_step(cpu, 0x50000u);
   cpu->gpr[18] = cpu->gpr[16] + 240u;
   /* fall through */
+    st = DRAW_ENV_TIMING_STATUS_STORE_B80191C3C; break;
 
-block_80191C3C:
+    case DRAW_ENV_TIMING_STATUS_STORE_B80191C3C:
   if (psx_slice_block(cpu, 0x80191C3Cu, 5u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191C3Cu);
   cpu->gpr[3] = (int32_t)(int16_t)
@@ -120,12 +146,13 @@ block_80191C3C:
     cpu->gpr[6] = cpu->gpr[0];
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191C78u);
-      goto block_80191C78;
+      st = DRAW_ENV_TIMING_STATUS_STORE_B80191C78; break;
     }
     psx_check_interrupts_at(cpu, 0x80191C50u);
   }
+    st = DRAW_ENV_TIMING_STATUS_STORE_B80191C50; break;
 
-block_80191C50:
+    case DRAW_ENV_TIMING_STATUS_STORE_B80191C50:
   if (psx_slice_block(cpu, 0x80191C50u, 3u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191C50u);
   psx_cyc_step(cpu, 0xCu);   /* slti 0x80191C50 */
@@ -138,12 +165,13 @@ block_80191C50:
     cpu->gpr[6] = 1;
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191C78u);
-      goto block_80191C78;
+      st = DRAW_ENV_TIMING_STATUS_STORE_B80191C78; break;
     }
     psx_check_interrupts_at(cpu, 0x80191C5Cu);
   }
+    st = DRAW_ENV_TIMING_STATUS_STORE_B80191C5C; break;
 
-block_80191C5C:
+    case DRAW_ENV_TIMING_STATUS_STORE_B80191C5C:
   if (psx_slice_block(cpu, 0x80191C5Cu, 3u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191C5Cu);
   psx_cyc_step(cpu, 0xCu);   /* slti 0x80191C5C */
@@ -157,12 +185,13 @@ block_80191C5C:
     cpu->gpr[6] = 2;
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191C78u);
-      goto block_80191C78;
+      st = DRAW_ENV_TIMING_STATUS_STORE_B80191C78; break;
     }
     psx_check_interrupts_at(cpu, 0x80191C68u);
   }
+    st = DRAW_ENV_TIMING_STATUS_STORE_B80191C68; break;
 
-block_80191C68:
+    case DRAW_ENV_TIMING_STATUS_STORE_B80191C68:
   if (psx_slice_block(cpu, 0x80191C68u, 3u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191C68u);
   psx_cyc_step(cpu, 0xCu);   /* slti 0x80191C68 */
@@ -176,19 +205,21 @@ block_80191C68:
     cpu->gpr[6] = 4;
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191C78u);
-      goto block_80191C78;
+      st = DRAW_ENV_TIMING_STATUS_STORE_B80191C78; break;
     }
     psx_check_interrupts_at(cpu, 0x80191C74u);
   }
+    st = DRAW_ENV_TIMING_STATUS_STORE_B80191C74; break;
 
-block_80191C74:
+    case DRAW_ENV_TIMING_STATUS_STORE_B80191C74:
   if (psx_slice_block(cpu, 0x80191C74u, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191C74u);
   psx_cyc_step(cpu, 0x41u);
   cpu->gpr[6] = 3;
   /* fall through */
+    st = DRAW_ENV_TIMING_STATUS_STORE_B80191C78; break;
 
-block_80191C78:
+    case DRAW_ENV_TIMING_STATUS_STORE_B80191C78:
   if (psx_slice_block(cpu, 0x80191C78u, 4u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191C78u);
   cpu->gpr[3] = (int32_t)(int16_t)
@@ -201,26 +232,45 @@ block_80191C78:
   cpu->gpr[2] = psx_cyc_load_byte(cpu, cpu->gpr[2] - 31716u, 2u, 0x4u);
   cpu->pc = 0x80191C88u;
   return cpu->gpr[2];
+    }
+  }
+}
+
+enum DRAW_ENV_TIMING_INTERPOLATE_state {
+  DRAW_ENV_TIMING_INTERPOLATE_ENTRY = 0,   /* 0x80191C88 — fresh dispatch entry / default */
+  DRAW_ENV_TIMING_INTERPOLATE_B80191C88,
+  DRAW_ENV_TIMING_INTERPOLATE_B80191CD4,
+  DRAW_ENV_TIMING_INTERPOLATE_B80191CE0,
+  DRAW_ENV_TIMING_INTERPOLATE_B80191CF4,
+  DRAW_ENV_TIMING_INTERPOLATE_B80191CFC,
+  DRAW_ENV_TIMING_INTERPOLATE_B80191D08
+};
+
+static enum DRAW_ENV_TIMING_INTERPOLATE_state DRAW_ENV_TIMING_INTERPOLATE_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80191CD4: return DRAW_ENV_TIMING_INTERPOLATE_B80191CD4;
+  case 0x80191CE0: return DRAW_ENV_TIMING_INTERPOLATE_B80191CE0;
+  case 0x80191CF4: return DRAW_ENV_TIMING_INTERPOLATE_B80191CF4;
+  case 0x80191CFC: return DRAW_ENV_TIMING_INTERPOLATE_B80191CFC;
+  case 0x80191D08: return DRAW_ENV_TIMING_INTERPOLATE_B80191D08;
+  default: return DRAW_ENV_TIMING_INTERPOLATE_ENTRY;
+  }
 }
 
 uint32_t draw_env_timing_interpolate(void)
 {
   CPUState *cpu = clean_cpu_state();
 
-  if (cpu->pc != 0u) {
-    uint32_t continuation = cpu->pc;
-    cpu->pc = 0;
-    switch (continuation) {
-    case 0x80191CD4u: goto block_80191CD4;
-    case 0x80191CE0u: goto block_80191CE0;
-    case 0x80191CF4u: goto block_80191CF4;
-    case 0x80191CFCu: goto block_80191CFC;
-    case 0x80191D08u: goto block_80191D08;
-    default: break;
-    }
-  }
 
-block_80191C88:
+  enum DRAW_ENV_TIMING_INTERPOLATE_state st;
+  st = DRAW_ENV_TIMING_INTERPOLATE_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+
+    case DRAW_ENV_TIMING_INTERPOLATE_ENTRY:
+    case DRAW_ENV_TIMING_INTERPOLATE_B80191C88:
   if (psx_slice_block(cpu, 0x80191C88u, 19u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191C88u);
   psx_cyc_step(cpu, 0x1u);   /* nop 0x80191C88 */
@@ -277,12 +327,13 @@ block_80191C88:
     cpu->gpr[4] = cpu->gpr[3] + cpu->gpr[7];
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191CE0u);
-      goto block_80191CE0;
+      st = DRAW_ENV_TIMING_INTERPOLATE_B80191CE0; break;
     }
     psx_check_interrupts_at(cpu, 0x80191CD4u);
   }
+    st = DRAW_ENV_TIMING_INTERPOLATE_B80191CD4; break;
 
-block_80191CD4:
+    case DRAW_ENV_TIMING_INTERPOLATE_B80191CD4:
   if (psx_slice_block(cpu, 0x80191CD4u, 3u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191CD4u);
   psx_cyc_step(cpu, 0x24u);  /* mult 0x80191CD4 */
@@ -303,8 +354,9 @@ block_80191CD4:
   psx_cyc_step(cpu, 0x84u);  /* sra 0x80191CDC */
   cpu->gpr[2] = (uint32_t)((int32_t)cpu->gpr[7] >> 8);
   /* fall through */
+    st = DRAW_ENV_TIMING_INTERPOLATE_B80191CE0; break;
 
-block_80191CE0:
+    case DRAW_ENV_TIMING_INTERPOLATE_B80191CE0:
   if (psx_slice_block(cpu, 0x80191CE0u, 5u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191CE0u);
   psx_cyc_step(cpu, 0x1Cu);  /* addu 0x80191CE0 */
@@ -325,8 +377,9 @@ block_80191CE0:
     }
     psx_check_interrupts_at(cpu, 0x80191CF4u);
   }
+    st = DRAW_ENV_TIMING_INTERPOLATE_B80191CF4; break;
 
-block_80191CF4:
+    case DRAW_ENV_TIMING_INTERPOLATE_B80191CF4:
   if (psx_slice_block(cpu, 0x80191CF4u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191CF4u);
   psx_cyc_step(cpu, 0x5u);   /* bne 0x80191CF4 */
@@ -342,8 +395,9 @@ block_80191CF4:
     }
     psx_check_interrupts_at(cpu, 0x80191CFCu);
   }
+    st = DRAW_ENV_TIMING_INTERPOLATE_B80191CFC; break;
 
-block_80191CFC:
+    case DRAW_ENV_TIMING_INTERPOLATE_B80191CFC:
   if (psx_slice_block(cpu, 0x80191CFCu, 3u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191CFCu);
   psx_cyc_step(cpu, 0x14u);  /* slti 0x80191CFC */
@@ -362,38 +416,62 @@ block_80191CFC:
     }
     psx_check_interrupts_at(cpu, 0x80191D08u);
   }
+    st = DRAW_ENV_TIMING_INTERPOLATE_B80191D08; break;
 
-block_80191D08:
+    case DRAW_ENV_TIMING_INTERPOLATE_B80191D08:
   if (psx_slice_block(cpu, 0x80191D08u, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191D08u);
   psx_cyc_step(cpu, 0x31u);
   cpu->gpr[5] = cpu->gpr[4];
   cpu->pc = 0x80191D0Cu;
   return cpu->gpr[2];
+    }
+  }
+}
+
+enum DRAW_ENV_TIMING_SPAN_CLAMP_state {
+  DRAW_ENV_TIMING_SPAN_CLAMP_ENTRY = 0,   /* 0x80191D0C — fresh dispatch entry / default */
+  DRAW_ENV_TIMING_SPAN_CLAMP_B80191D0C,
+  DRAW_ENV_TIMING_SPAN_CLAMP_B80191D30,
+  DRAW_ENV_TIMING_SPAN_CLAMP_B80191D3C,
+  DRAW_ENV_TIMING_SPAN_CLAMP_B80191D40,
+  DRAW_ENV_TIMING_SPAN_CLAMP_B80191D44,
+  DRAW_ENV_TIMING_SPAN_CLAMP_B80191D4C,
+  DRAW_ENV_TIMING_SPAN_CLAMP_B80191D58,
+  DRAW_ENV_TIMING_SPAN_CLAMP_B80191D60,
+  DRAW_ENV_TIMING_SPAN_CLAMP_B80191D64,
+  DRAW_ENV_TIMING_SPAN_CLAMP_B80191D78
+};
+
+static enum DRAW_ENV_TIMING_SPAN_CLAMP_state DRAW_ENV_TIMING_SPAN_CLAMP_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80191D30: return DRAW_ENV_TIMING_SPAN_CLAMP_B80191D30;
+  case 0x80191D3C: return DRAW_ENV_TIMING_SPAN_CLAMP_B80191D3C;
+  case 0x80191D40: return DRAW_ENV_TIMING_SPAN_CLAMP_B80191D40;
+  case 0x80191D44: return DRAW_ENV_TIMING_SPAN_CLAMP_B80191D44;
+  case 0x80191D4C: return DRAW_ENV_TIMING_SPAN_CLAMP_B80191D4C;
+  case 0x80191D58: return DRAW_ENV_TIMING_SPAN_CLAMP_B80191D58;
+  case 0x80191D60: return DRAW_ENV_TIMING_SPAN_CLAMP_B80191D60;
+  case 0x80191D64: return DRAW_ENV_TIMING_SPAN_CLAMP_B80191D64;
+  case 0x80191D78: return DRAW_ENV_TIMING_SPAN_CLAMP_B80191D78;
+  default: return DRAW_ENV_TIMING_SPAN_CLAMP_ENTRY;
+  }
 }
 
 uint32_t draw_env_timing_span_clamp(void)
 {
   CPUState *cpu = clean_cpu_state();
 
-  if (cpu->pc != 0u) {
-    uint32_t continuation = cpu->pc;
-    cpu->pc = 0;
-    switch (continuation) {
-    case 0x80191D30u: goto block_80191D30;
-    case 0x80191D3Cu: goto block_80191D3C;
-    case 0x80191D40u: goto block_80191D40;
-    case 0x80191D44u: goto block_80191D44;
-    case 0x80191D4Cu: goto block_80191D4C;
-    case 0x80191D58u: goto block_80191D58;
-    case 0x80191D60u: goto block_80191D60;
-    case 0x80191D64u: goto block_80191D64;
-    case 0x80191D78u: goto block_80191D78;
-    default: break;
-    }
-  }
 
-block_80191D0C:
+  enum DRAW_ENV_TIMING_SPAN_CLAMP_state st;
+  st = DRAW_ENV_TIMING_SPAN_CLAMP_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+
+    case DRAW_ENV_TIMING_SPAN_CLAMP_ENTRY:
+    case DRAW_ENV_TIMING_SPAN_CLAMP_B80191D0C:
   if (psx_slice_block(cpu, 0x80191D0Cu, 9u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191D0Cu);
   psx_cyc_step(cpu, 0x4u);   /* lui 0x80191D0C */
@@ -419,12 +497,13 @@ block_80191D0C:
     cpu->gpr[2] = (int32_t)cpu->gpr[16] < 19;
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191D44u);
-      goto block_80191D44;
+      st = DRAW_ENV_TIMING_SPAN_CLAMP_B80191D44; break;
     }
     psx_check_interrupts_at(cpu, 0x80191D30u);
   }
+    st = DRAW_ENV_TIMING_SPAN_CLAMP_B80191D30; break;
 
-block_80191D30:
+    case DRAW_ENV_TIMING_SPAN_CLAMP_B80191D30:
   if (psx_slice_block(cpu, 0x80191D30u, 3u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191D30u);
   psx_cyc_step(cpu, 0xCu);   /* slti 0x80191D30 */
@@ -437,26 +516,29 @@ block_80191D30:
     cpu->gpr[5] = 3260;
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191D40u);
-      goto block_80191D40;
+      st = DRAW_ENV_TIMING_SPAN_CLAMP_B80191D40; break;
     }
     psx_check_interrupts_at(cpu, 0x80191D3Cu);
   }
+    st = DRAW_ENV_TIMING_SPAN_CLAMP_B80191D3C; break;
 
-block_80191D3C:
+    case DRAW_ENV_TIMING_SPAN_CLAMP_B80191D3C:
   if (psx_slice_block(cpu, 0x80191D3Cu, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191D3Cu);
   psx_cyc_step(cpu, 0x29u);
   cpu->gpr[5] = cpu->gpr[3];
   /* fall through */
+    st = DRAW_ENV_TIMING_SPAN_CLAMP_B80191D40; break;
 
-block_80191D40:
+    case DRAW_ENV_TIMING_SPAN_CLAMP_B80191D40:
   if (psx_slice_block(cpu, 0x80191D40u, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191D40u);
   psx_cyc_step(cpu, 0x10004u);
   cpu->gpr[2] = (int32_t)cpu->gpr[16] < 19;
   /* fall through */
+    st = DRAW_ENV_TIMING_SPAN_CLAMP_B80191D44; break;
 
-block_80191D44:
+    case DRAW_ENV_TIMING_SPAN_CLAMP_B80191D44:
   if (psx_slice_block(cpu, 0x80191D44u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191D44u);
   psx_cyc_step(cpu, 0x5u);   /* bne 0x80191D44 */
@@ -467,12 +549,13 @@ block_80191D44:
     cpu->gpr[3] = cpu->gpr[5];
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191D60u);
-      goto block_80191D60;
+      st = DRAW_ENV_TIMING_SPAN_CLAMP_B80191D60; break;
     }
     psx_check_interrupts_at(cpu, 0x80191D4Cu);
   }
+    st = DRAW_ENV_TIMING_SPAN_CLAMP_B80191D4C; break;
 
-block_80191D4C:
+    case DRAW_ENV_TIMING_SPAN_CLAMP_B80191D4C:
   if (psx_slice_block(cpu, 0x80191D4Cu, 3u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191D4Cu);
   psx_cyc_step(cpu, 0x10004u); /* slti 0x80191D4C */
@@ -486,12 +569,13 @@ block_80191D4C:
     cpu->gpr[5] = 303;
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191D64u);
-      goto block_80191D64;
+      st = DRAW_ENV_TIMING_SPAN_CLAMP_B80191D64; break;
     }
     psx_check_interrupts_at(cpu, 0x80191D58u);
   }
+    st = DRAW_ENV_TIMING_SPAN_CLAMP_B80191D58; break;
 
-block_80191D58:
+    case DRAW_ENV_TIMING_SPAN_CLAMP_B80191D58:
   if (psx_slice_block(cpu, 0x80191D58u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191D58u);
   psx_cyc_step(cpu, 0x0u);   /* j 0x80191D58 */
@@ -499,16 +583,18 @@ block_80191D58:
   psx_cyc_step(cpu, 0x10021u);
   cpu->gpr[5] = cpu->gpr[16];
   psx_check_interrupts_at(cpu, 0x80191D64u);
-  goto block_80191D64;
+  st = DRAW_ENV_TIMING_SPAN_CLAMP_B80191D64; break;
+    st = DRAW_ENV_TIMING_SPAN_CLAMP_B80191D60; break;
 
-block_80191D60:
+    case DRAW_ENV_TIMING_SPAN_CLAMP_B80191D60:
   if (psx_slice_block(cpu, 0x80191D60u, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191D60u);
   psx_cyc_step(cpu, 0x21u);
   cpu->gpr[5] = 19;
   /* fall through */
+    st = DRAW_ENV_TIMING_SPAN_CLAMP_B80191D64; break;
 
-block_80191D64:
+    case DRAW_ENV_TIMING_SPAN_CLAMP_B80191D64:
   if (psx_slice_block(cpu, 0x80191D64u, 5u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191D64u);
   psx_cyc_step(cpu, 0x10021u); /* move s0,a1 0x80191D64 */
@@ -531,8 +617,9 @@ block_80191D64:
     }
     psx_check_interrupts_at(cpu, 0x80191D78u);
   }
+    st = DRAW_ENV_TIMING_SPAN_CLAMP_B80191D78; break;
 
-block_80191D78:
+    case DRAW_ENV_TIMING_SPAN_CLAMP_B80191D78:
   if (psx_slice_block(cpu, 0x80191D78u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191D78u);
   psx_cyc_step(cpu, 0x0u);   /* j 0x80191D78 */
@@ -542,22 +629,37 @@ block_80191D78:
   psx_check_interrupts_at(cpu, 0x80191E0Cu);
   cpu->pc = 0x80191E0Cu;
   return cpu->gpr[2];
+    }
+  }
+}
+
+enum DRAW_ENV_TIMING_AXIS_LIMIT_state {
+  DRAW_ENV_TIMING_AXIS_LIMIT_ENTRY = 0,   /* 0x80191D80 — fresh dispatch entry / default */
+  DRAW_ENV_TIMING_AXIS_LIMIT_B80191D80,
+  DRAW_ENV_TIMING_AXIS_LIMIT_B80191D8C
+};
+
+static enum DRAW_ENV_TIMING_AXIS_LIMIT_state DRAW_ENV_TIMING_AXIS_LIMIT_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80191D8C: return DRAW_ENV_TIMING_AXIS_LIMIT_B80191D8C;
+  default: return DRAW_ENV_TIMING_AXIS_LIMIT_ENTRY;
+  }
 }
 
 uint32_t draw_env_timing_axis_limit(void)
 {
   CPUState *cpu = clean_cpu_state();
 
-  if (cpu->pc != 0u) {
-    uint32_t continuation = cpu->pc;
-    cpu->pc = 0;
-    switch (continuation) {
-    case 0x80191D8Cu: goto block_80191D8C;
-    default: break;
-    }
-  }
 
-block_80191D80:
+  enum DRAW_ENV_TIMING_AXIS_LIMIT_state st;
+  st = DRAW_ENV_TIMING_AXIS_LIMIT_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
+
+    case DRAW_ENV_TIMING_AXIS_LIMIT_ENTRY:
+    case DRAW_ENV_TIMING_AXIS_LIMIT_B80191D80:
   if (psx_slice_block(cpu, 0x80191D80u, 3u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191D80u);
   psx_cyc_step(cpu, 0x14u);  /* slti 0x80191D80 */
@@ -575,12 +677,15 @@ block_80191D80:
     }
     psx_check_interrupts_at(cpu, 0x80191D8Cu);
   }
+    st = DRAW_ENV_TIMING_AXIS_LIMIT_B80191D8C; break;
 
-block_80191D8C:
+    case DRAW_ENV_TIMING_AXIS_LIMIT_B80191D8C:
   if (psx_slice_block(cpu, 0x80191D8Cu, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191D8Cu);
   psx_cyc_step(cpu, 0x14u);  /* slti 0x80191D8C */
   cpu->gpr[2] = (int32_t)cpu->gpr[4] < 3251;
   cpu->pc = 0x80191D90u;
   return cpu->gpr[2];
+    }
+  }
 }

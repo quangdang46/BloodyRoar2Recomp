@@ -55,47 +55,87 @@ extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
  * Keeps the per-instruction psx_cyc_step / psx_cyc_load_* / psx_icache_fetch /
  * psx_slice_block instrumentation and every psx_check_interrupts_at yield of
  * the generated twin (gen_cps_clean.py --timing form). */
+enum GPU_IMAGE_TRANSFER_DMA_state {
+  GPU_IMAGE_TRANSFER_DMA_ENTRY = 0,   /* 0x80192B80 — fresh dispatch entry / default */
+  GPU_IMAGE_TRANSFER_DMA_B80192B80,
+  GPU_IMAGE_TRANSFER_DMA_B80192BA8,
+  GPU_IMAGE_TRANSFER_DMA_B80192BB8,
+  GPU_IMAGE_TRANSFER_DMA_B80192BD4,
+  GPU_IMAGE_TRANSFER_DMA_B80192BDC,
+  GPU_IMAGE_TRANSFER_DMA_B80192BE0,
+  GPU_IMAGE_TRANSFER_DMA_B80192BF0,
+  GPU_IMAGE_TRANSFER_DMA_B80192C10,
+  GPU_IMAGE_TRANSFER_DMA_B80192C18,
+  GPU_IMAGE_TRANSFER_DMA_B80192C1C,
+  GPU_IMAGE_TRANSFER_DMA_B80192C20,
+  GPU_IMAGE_TRANSFER_DMA_B80192C4C,
+  GPU_IMAGE_TRANSFER_DMA_B80192C54,
+  GPU_IMAGE_TRANSFER_DMA_B80192C80,
+  GPU_IMAGE_TRANSFER_DMA_B80192C84,
+  GPU_IMAGE_TRANSFER_DMA_B80192C8C,
+  GPU_IMAGE_TRANSFER_DMA_B80192C94,
+  GPU_IMAGE_TRANSFER_DMA_B80192CB4,
+  GPU_IMAGE_TRANSFER_DMA_B80192D2C,
+  GPU_IMAGE_TRANSFER_DMA_B80192D30,
+  GPU_IMAGE_TRANSFER_DMA_B80192D38,
+  GPU_IMAGE_TRANSFER_DMA_B80192D40,
+  GPU_IMAGE_TRANSFER_DMA_B80192D60,
+  GPU_IMAGE_TRANSFER_DMA_B80192D70,
+  GPU_IMAGE_TRANSFER_DMA_B80192D90,
+  GPU_IMAGE_TRANSFER_DMA_B80192D98,
+  GPU_IMAGE_TRANSFER_DMA_B80192DDC,
+  GPU_IMAGE_TRANSFER_DMA_B80192DE0
+};
+
+static enum GPU_IMAGE_TRANSFER_DMA_state GPU_IMAGE_TRANSFER_DMA_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80192BA8: return GPU_IMAGE_TRANSFER_DMA_B80192BA8;
+  case 0x80192C8C: return GPU_IMAGE_TRANSFER_DMA_B80192C8C;
+  case 0x80192D38: return GPU_IMAGE_TRANSFER_DMA_B80192D38;
+  case 0x80192BB8: return GPU_IMAGE_TRANSFER_DMA_B80192BB8;
+  case 0x80192BD4: return GPU_IMAGE_TRANSFER_DMA_B80192BD4;
+  case 0x80192BDC: return GPU_IMAGE_TRANSFER_DMA_B80192BDC;
+  case 0x80192BE0: return GPU_IMAGE_TRANSFER_DMA_B80192BE0;
+  case 0x80192BF0: return GPU_IMAGE_TRANSFER_DMA_B80192BF0;
+  case 0x80192C10: return GPU_IMAGE_TRANSFER_DMA_B80192C10;
+  case 0x80192C18: return GPU_IMAGE_TRANSFER_DMA_B80192C18;
+  case 0x80192C1C: return GPU_IMAGE_TRANSFER_DMA_B80192C1C;
+  case 0x80192C20: return GPU_IMAGE_TRANSFER_DMA_B80192C20;
+  case 0x80192C4C: return GPU_IMAGE_TRANSFER_DMA_B80192C4C;
+  case 0x80192C54: return GPU_IMAGE_TRANSFER_DMA_B80192C54;
+  case 0x80192C80: return GPU_IMAGE_TRANSFER_DMA_B80192C80;
+  case 0x80192C84: return GPU_IMAGE_TRANSFER_DMA_B80192C84;
+  case 0x80192C94: return GPU_IMAGE_TRANSFER_DMA_B80192C94;
+  case 0x80192CB4: return GPU_IMAGE_TRANSFER_DMA_B80192CB4;
+  case 0x80192D2C: return GPU_IMAGE_TRANSFER_DMA_B80192D2C;
+  case 0x80192D30: return GPU_IMAGE_TRANSFER_DMA_B80192D30;
+  case 0x80192D40: return GPU_IMAGE_TRANSFER_DMA_B80192D40;
+  case 0x80192D60: return GPU_IMAGE_TRANSFER_DMA_B80192D60;
+  case 0x80192D70: return GPU_IMAGE_TRANSFER_DMA_B80192D70;
+  case 0x80192D90: return GPU_IMAGE_TRANSFER_DMA_B80192D90;
+  case 0x80192D98: return GPU_IMAGE_TRANSFER_DMA_B80192D98;
+  case 0x80192DDC: return GPU_IMAGE_TRANSFER_DMA_B80192DDC;
+  case 0x80192DE0: return GPU_IMAGE_TRANSFER_DMA_B80192DE0;
+  default: return GPU_IMAGE_TRANSFER_DMA_ENTRY;
+  }
+}
+
 void gpu_image_transfer_dma(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80192BA8u: goto block_80192BA8;
-            case 0x80192C8Cu: goto block_80192C8C;
-            case 0x80192D38u: goto block_80192D38;
-            case 0x80192BB8u: goto block_80192BB8;
-            case 0x80192BD4u: goto block_80192BD4;
-            case 0x80192BDCu: goto block_80192BDC;
-            case 0x80192BE0u: goto block_80192BE0;
-            case 0x80192BF0u: goto block_80192BF0;
-            case 0x80192C10u: goto block_80192C10;
-            case 0x80192C18u: goto block_80192C18;
-            case 0x80192C1Cu: goto block_80192C1C;
-            case 0x80192C20u: goto block_80192C20;
-            case 0x80192C4Cu: goto block_80192C4C;
-            case 0x80192C54u: goto block_80192C54;
-            case 0x80192C80u: goto block_80192C80;
-            case 0x80192C84u: goto block_80192C84;
-            case 0x80192C94u: goto block_80192C94;
-            case 0x80192CB4u: goto block_80192CB4;
-            case 0x80192D2Cu: goto block_80192D2C;
-            case 0x80192D30u: goto block_80192D30;
-            case 0x80192D40u: goto block_80192D40;
-            case 0x80192D60u: goto block_80192D60;
-            case 0x80192D70u: goto block_80192D70;
-            case 0x80192D90u: goto block_80192D90;
-            case 0x80192D98u: goto block_80192D98;
-            case 0x80192DDCu: goto block_80192DDC;
-            case 0x80192DE0u: goto block_80192DE0;
-            default: break;
-        }
-    }
+
+  enum GPU_IMAGE_TRANSFER_DMA_state st;
+  st = GPU_IMAGE_TRANSFER_DMA_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
     /* Address: 0x80192B80, Size: 640 bytes, Blocks: 28 */
 
-block_80192B80:
+    case GPU_IMAGE_TRANSFER_DMA_ENTRY:
+    case GPU_IMAGE_TRANSFER_DMA_B80192B80:
     if (psx_slice_block(cpu, 0x80192B80u, 10u, 0)) return;
     psx_icache_fetch(cpu, 0x80192B80u);
     psx_cyc_step(cpu, 0x20000000u);
@@ -124,7 +164,7 @@ block_80192B80:
     psx_check_interrupts_at(cpu, 0x801936B0u);
     cpu->pc = 0x801936B0u; return;  /* CPS jal -> cd_timeout_arm (0x801936B0) */
 
-block_80192BA8:
+    case GPU_IMAGE_TRANSFER_DMA_B80192BA8:
     if (psx_slice_block(cpu, 0x80192BA8u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80192BA8u);
     a1 = (int32_t)(int16_t)psx_cyc_load_half(cpu, s1 + 4, 5, 0x20000u);  /* 0x80192BA8: 0x86250004 */
@@ -137,12 +177,13 @@ block_80192BA8:
     a0 = v1;  /* 0x80192BB4: 0x00602021 */
     if (cond_80192BB0) {
         psx_check_interrupts_at(cpu, 0x80192BDCu);
-        goto block_80192BDC;  /* taken */
+        st = GPU_IMAGE_TRANSFER_DMA_B80192BDC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192BB8u);
     }
+    st = GPU_IMAGE_TRANSFER_DMA_B80192BB8; break;
 
-block_80192BB8:
+    case GPU_IMAGE_TRANSFER_DMA_B80192BB8:
     if (psx_slice_block(cpu, 0x80192BB8u, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x80192BB8u);
     psx_cyc_step(cpu, 0x4u);
@@ -162,12 +203,13 @@ block_80192BB8:
     /* nop */  /* 0x80192BD0: 0x00000000 */
     if (cond_80192BCC) {
         psx_check_interrupts_at(cpu, 0x80192BE0u);
-        goto block_80192BE0;  /* taken */
+        st = GPU_IMAGE_TRANSFER_DMA_B80192BE0; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192BD4u);
     }
+    st = GPU_IMAGE_TRANSFER_DMA_B80192BD4; break;
 
-block_80192BD4:
+    case GPU_IMAGE_TRANSFER_DMA_B80192BD4:
     if (psx_slice_block(cpu, 0x80192BD4u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80192BD4u);
     psx_cyc_step(cpu, 0x0u);
@@ -175,16 +217,18 @@ block_80192BD4:
     psx_cyc_step(cpu, 0x19u);
     a0 = v1;  /* 0x80192BD8: 0x00602021 */
     psx_check_interrupts_at(cpu, 0x80192BE0u);
-    goto block_80192BE0;  /* j */
+    st = GPU_IMAGE_TRANSFER_DMA_B80192BE0; break;  /* j */
+    st = GPU_IMAGE_TRANSFER_DMA_B80192BDC; break;
 
-block_80192BDC:
+    case GPU_IMAGE_TRANSFER_DMA_B80192BDC:
     if (psx_slice_block(cpu, 0x80192BDCu, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80192BDCu);
     psx_cyc_step(cpu, 0x11u);
     a0 = zero;  /* 0x80192BDC: 0x00002021 */
     /* fall through to block_80192BE0 */
+    st = GPU_IMAGE_TRANSFER_DMA_B80192BE0; break;
 
-block_80192BE0:
+    case GPU_IMAGE_TRANSFER_DMA_B80192BE0:
     if (psx_slice_block(cpu, 0x80192BE0u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80192BE0u);
     a1 = (int32_t)(int16_t)psx_cyc_load_half(cpu, s1 + 6, 5, 0x20000u);  /* 0x80192BE0: 0x86250006 */
@@ -196,12 +240,13 @@ block_80192BE0:
     cpu->write_half(s1 + 4, (uint16_t)a0);  /* 0x80192BEC: 0xA6240004 */
     if (cond_80192BE8) {
         psx_check_interrupts_at(cpu, 0x80192C18u);
-        goto block_80192C18;  /* taken */
+        st = GPU_IMAGE_TRANSFER_DMA_B80192C18; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192BF0u);
     }
+    st = GPU_IMAGE_TRANSFER_DMA_B80192BF0; break;
 
-block_80192BF0:
+    case GPU_IMAGE_TRANSFER_DMA_B80192BF0:
     if (psx_slice_block(cpu, 0x80192BF0u, 8u, 0)) return;
     psx_icache_fetch(cpu, 0x80192BF0u);
     psx_cyc_step(cpu, 0x19u);
@@ -222,12 +267,13 @@ block_80192BF0:
     v0 = a0 << 16;  /* 0x80192C0C: 0x00041400 */
     if (cond_80192C08) {
         psx_check_interrupts_at(cpu, 0x80192C20u);
-        goto block_80192C20;  /* taken */
+        st = GPU_IMAGE_TRANSFER_DMA_B80192C20; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192C10u);
     }
+    st = GPU_IMAGE_TRANSFER_DMA_B80192C10; break;
 
-block_80192C10:
+    case GPU_IMAGE_TRANSFER_DMA_B80192C10:
     if (psx_slice_block(cpu, 0x80192C10u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80192C10u);
     psx_cyc_step(cpu, 0x0u);
@@ -235,23 +281,26 @@ block_80192C10:
     psx_cyc_step(cpu, 0x19u);
     a0 = v1;  /* 0x80192C14: 0x00602021 */
     psx_check_interrupts_at(cpu, 0x80192C1Cu);
-    goto block_80192C1C;  /* j */
+    st = GPU_IMAGE_TRANSFER_DMA_B80192C1C; break;  /* j */
+    st = GPU_IMAGE_TRANSFER_DMA_B80192C18; break;
 
-block_80192C18:
+    case GPU_IMAGE_TRANSFER_DMA_B80192C18:
     if (psx_slice_block(cpu, 0x80192C18u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80192C18u);
     psx_cyc_step(cpu, 0x11u);
     a0 = zero;  /* 0x80192C18: 0x00002021 */
     /* fall through to block_80192C1C */
+    st = GPU_IMAGE_TRANSFER_DMA_B80192C1C; break;
 
-block_80192C1C:
+    case GPU_IMAGE_TRANSFER_DMA_B80192C1C:
     if (psx_slice_block(cpu, 0x80192C1Cu, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80192C1Cu);
     psx_cyc_step(cpu, 0x14u);
     v0 = a0 << 16;  /* 0x80192C1C: 0x00041400 */
     /* fall through to block_80192C20 */
+    st = GPU_IMAGE_TRANSFER_DMA_B80192C20; break;
 
-block_80192C20:
+    case GPU_IMAGE_TRANSFER_DMA_B80192C20:
     if (psx_slice_block(cpu, 0x80192C20u, 11u, 0)) return;
     psx_icache_fetch(cpu, 0x80192C20u);
     v1 = (int32_t)(int16_t)psx_cyc_load_half(cpu, s1 + 4, 3, 0x20000u);  /* 0x80192C20: 0x86230004 */
@@ -282,12 +331,13 @@ block_80192C20:
     s0 = (int32_t)v1 >> 5;  /* 0x80192C48: 0x00038143 */
     if (cond_80192C44) {
         psx_check_interrupts_at(cpu, 0x80192C54u);
-        goto block_80192C54;  /* taken */
+        st = GPU_IMAGE_TRANSFER_DMA_B80192C54; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192C4Cu);
     }
+    st = GPU_IMAGE_TRANSFER_DMA_B80192C4C; break;
 
-block_80192C4C:
+    case GPU_IMAGE_TRANSFER_DMA_B80192C4C:
     if (psx_slice_block(cpu, 0x80192C4Cu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80192C4Cu);
     psx_cyc_step(cpu, 0x0u);
@@ -296,9 +346,10 @@ block_80192C4C:
     psx_cyc_step(cpu, 0x5u);
     v0 = -1;  /* 0x80192C50: 0x2402FFFF */
     psx_check_interrupts_at(cpu, 0x80192DE0u);
-    goto block_80192DE0;  /* j */
+    st = GPU_IMAGE_TRANSFER_DMA_B80192DE0; break;  /* j */
+    st = GPU_IMAGE_TRANSFER_DMA_B80192C54; break;
 
-block_80192C54:
+    case GPU_IMAGE_TRANSFER_DMA_B80192C54:
     if (psx_slice_block(cpu, 0x80192C54u, 11u, 0)) return;
     psx_icache_fetch(cpu, 0x80192C54u);
     psx_cyc_step(cpu, 0x10009u);
@@ -326,19 +377,21 @@ block_80192C54:
     /* nop */  /* 0x80192C7C: 0x00000000 */
     if (cond_80192C78) {
         psx_check_interrupts_at(cpu, 0x80192CB4u);
-        goto block_80192CB4;  /* taken */
+        st = GPU_IMAGE_TRANSFER_DMA_B80192CB4; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192C80u);
     }
+    st = GPU_IMAGE_TRANSFER_DMA_B80192C80; break;
 
-block_80192C80:
+    case GPU_IMAGE_TRANSFER_DMA_B80192C80:
     if (psx_slice_block(cpu, 0x80192C80u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80192C80u);
     psx_cyc_step(cpu, 0x80000u);
     s3 = 0x04000000u;  /* 0x04000000 */  /* 0x80192C80: 0x3C130400 */
     /* fall through to block_80192C84 */
+    st = GPU_IMAGE_TRANSFER_DMA_B80192C84; break;
 
-block_80192C84:
+    case GPU_IMAGE_TRANSFER_DMA_B80192C84:
     if (psx_slice_block(cpu, 0x80192C84u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80192C84u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -349,7 +402,7 @@ block_80192C84:
     psx_check_interrupts_at(cpu, 0x801936E4u);
     cpu->pc = 0x801936E4u; return;  /* CPS jal -> cd_pump_watchdog (0x801936E4) */
 
-block_80192C8C:
+    case GPU_IMAGE_TRANSFER_DMA_B80192C8C:
     if (psx_slice_block(cpu, 0x80192C8Cu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80192C8Cu);
     psx_cyc_step(cpu, 0x5u);
@@ -360,12 +413,13 @@ block_80192C8C:
     v0 = -1;  /* 0x80192C90: 0x2402FFFF */
     if (cond_80192C8C) {
         psx_check_interrupts_at(cpu, 0x80192DE0u);
-        goto block_80192DE0;  /* taken */
+        st = GPU_IMAGE_TRANSFER_DMA_B80192DE0; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192C94u);
     }
+    st = GPU_IMAGE_TRANSFER_DMA_B80192C94; break;
 
-block_80192C94:
+    case GPU_IMAGE_TRANSFER_DMA_B80192C94:
     if (psx_slice_block(cpu, 0x80192C94u, 8u, 0)) return;
     psx_icache_fetch(cpu, 0x80192C94u);
     psx_cyc_step(cpu, 0x4u);
@@ -387,12 +441,13 @@ block_80192C94:
     /* nop */  /* 0x80192CB0: 0x00000000 */
     if (cond_80192CAC) {
         psx_check_interrupts_at(cpu, 0x80192C84u);
-        goto block_80192C84;  /* taken */
+        st = GPU_IMAGE_TRANSFER_DMA_B80192C84; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192CB4u);
     }
+    st = GPU_IMAGE_TRANSFER_DMA_B80192CB4; break;
 
-block_80192CB4:
+    case GPU_IMAGE_TRANSFER_DMA_B80192CB4:
     if (psx_slice_block(cpu, 0x80192CB4u, 30u, 0)) return;
     psx_icache_fetch(cpu, 0x80192CB4u);
     psx_cyc_step(cpu, 0x8u);
@@ -456,19 +511,21 @@ block_80192CB4:
     /* nop */  /* 0x80192D28: 0x00000000 */
     if (cond_80192D24) {
         psx_check_interrupts_at(cpu, 0x80192D60u);
-        goto block_80192D60;  /* taken */
+        st = GPU_IMAGE_TRANSFER_DMA_B80192D60; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192D2Cu);
     }
+    st = GPU_IMAGE_TRANSFER_DMA_B80192D2C; break;
 
-block_80192D2C:
+    case GPU_IMAGE_TRANSFER_DMA_B80192D2C:
     if (psx_slice_block(cpu, 0x80192D2Cu, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80192D2Cu);
     psx_cyc_step(cpu, 0x20000u);
     s1 = 0x08000000u;  /* 0x08000000 */  /* 0x80192D2C: 0x3C110800 */
     /* fall through to block_80192D30 */
+    st = GPU_IMAGE_TRANSFER_DMA_B80192D30; break;
 
-block_80192D30:
+    case GPU_IMAGE_TRANSFER_DMA_B80192D30:
     if (psx_slice_block(cpu, 0x80192D30u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80192D30u);
     psx_cyc_step(cpu, 0x80000000u);
@@ -479,7 +536,7 @@ block_80192D30:
     psx_check_interrupts_at(cpu, 0x801936E4u);
     cpu->pc = 0x801936E4u; return;  /* CPS jal -> cd_pump_watchdog (0x801936E4) */
 
-block_80192D38:
+    case GPU_IMAGE_TRANSFER_DMA_B80192D38:
     if (psx_slice_block(cpu, 0x80192D38u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80192D38u);
     psx_cyc_step(cpu, 0x5u);
@@ -489,12 +546,13 @@ block_80192D38:
     v0 = -1;  /* 0x80192D3C: 0x2402FFFF */
     if (cond_80192D38) {
         psx_check_interrupts_at(cpu, 0x80192DE0u);
-        goto block_80192DE0;  /* taken */
+        st = GPU_IMAGE_TRANSFER_DMA_B80192DE0; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192D40u);
     }
+    st = GPU_IMAGE_TRANSFER_DMA_B80192D40; break;
 
-block_80192D40:
+    case GPU_IMAGE_TRANSFER_DMA_B80192D40:
     if (psx_slice_block(cpu, 0x80192D40u, 8u, 0)) return;
     psx_icache_fetch(cpu, 0x80192D40u);
     psx_cyc_step(cpu, 0x4u);
@@ -515,12 +573,13 @@ block_80192D40:
     /* nop */  /* 0x80192D5C: 0x00000000 */
     if (cond_80192D58) {
         psx_check_interrupts_at(cpu, 0x80192D30u);
-        goto block_80192D30;  /* taken */
+        st = GPU_IMAGE_TRANSFER_DMA_B80192D30; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192D60u);
     }
+    st = GPU_IMAGE_TRANSFER_DMA_B80192D60; break;
 
-block_80192D60:
+    case GPU_IMAGE_TRANSFER_DMA_B80192D60:
     if (psx_slice_block(cpu, 0x80192D60u, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x80192D60u);
     psx_cyc_step(cpu, 0x10000u);
@@ -534,12 +593,13 @@ block_80192D60:
     v1 = -1;  /* 0x80192D6C: 0x2403FFFF */
     if (cond_80192D68) {
         psx_check_interrupts_at(cpu, 0x80192D90u);
-        goto block_80192D90;  /* taken */
+        st = GPU_IMAGE_TRANSFER_DMA_B80192D90; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192D70u);
     }
+    st = GPU_IMAGE_TRANSFER_DMA_B80192D70; break;
 
-block_80192D70:
+    case GPU_IMAGE_TRANSFER_DMA_B80192D70:
     if (psx_slice_block(cpu, 0x80192D70u, 8u, 0)) return;
     psx_icache_fetch(cpu, 0x80192D70u);
     psx_cyc_step(cpu, 0x4u);
@@ -560,12 +620,13 @@ block_80192D70:
     s2 += 4;  /* 0x80192D8C: 0x26520004 */
     if (cond_80192D88) {
         psx_check_interrupts_at(cpu, 0x80192D70u);
-        goto block_80192D70;  /* taken */
+        st = GPU_IMAGE_TRANSFER_DMA_B80192D70; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192D90u);
     }
+    st = GPU_IMAGE_TRANSFER_DMA_B80192D90; break;
 
-block_80192D90:
+    case GPU_IMAGE_TRANSFER_DMA_B80192D90:
     if (psx_slice_block(cpu, 0x80192D90u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80192D90u);
     psx_cyc_step(cpu, 0x100001u);
@@ -575,12 +636,13 @@ block_80192D90:
     v1 = 0x04000000u;  /* 0x04000000 */  /* 0x80192D94: 0x3C030400 */
     if (cond_80192D90) {
         psx_check_interrupts_at(cpu, 0x80192DDCu);
-        goto block_80192DDC;  /* taken */
+        st = GPU_IMAGE_TRANSFER_DMA_B80192DDC; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192D98u);
     }
+    st = GPU_IMAGE_TRANSFER_DMA_B80192D98; break;
 
-block_80192D98:
+    case GPU_IMAGE_TRANSFER_DMA_B80192D98:
     if (psx_slice_block(cpu, 0x80192D98u, 17u, 0)) return;
     psx_icache_fetch(cpu, 0x80192D98u);
     psx_cyc_step(cpu, 0x4u);
@@ -618,15 +680,17 @@ block_80192D98:
     psx_cyc_step(cpu, 0x14u);
     cpu->write_word(v0, a0);  /* 0x80192DD8: 0xAC440000 */
     /* fall through to block_80192DDC */
+    st = GPU_IMAGE_TRANSFER_DMA_B80192DDC; break;
 
-block_80192DDC:
+    case GPU_IMAGE_TRANSFER_DMA_B80192DDC:
     if (psx_slice_block(cpu, 0x80192DDCu, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80192DDCu);
     psx_cyc_step(cpu, 0x5u);
     v0 = zero;  /* 0x80192DDC: 0x00001021 */
     /* fall through to block_80192DE0 */
+    st = GPU_IMAGE_TRANSFER_DMA_B80192DE0; break;
 
-block_80192DE0:
+    case GPU_IMAGE_TRANSFER_DMA_B80192DE0:
     if (psx_slice_block(cpu, 0x80192DE0u, 8u, 0)) return;
     psx_icache_fetch(cpu, 0x80192DE0u);
     ra = psx_cyc_load_word(cpu, sp + 36, 31, 0x20000000u);  /* 0x80192DE0: 0x8FBF0024 */
@@ -643,6 +707,8 @@ block_80192DE0:
     sp += 40;  /* 0x80192DFC: 0x27BD0028 */
     psx_check_interrupts_at(cpu, jt_80192DF8);
     cpu->pc = jt_80192DF8; return;  /* CPS: jr $ra */
+    }
+  }
 }
 
 /* Read the unsigned command-tag byte at 0x801FAD68 + index. */
@@ -660,23 +726,39 @@ uint32_t gpu_tag_cmd_byte_get(uint32_t index)
  * (generated/SLES_017.22_full_44.c, guest 0x80192E38): same per-instruction
  * cycle/icache/slice instrumentation as the generated twin
  * (gen_cps_clean.py --timing form). */
+enum GPU_COMMAND_WORDS_SEND_state {
+  GPU_COMMAND_WORDS_SEND_ENTRY = 0,   /* 0x80192E38 — fresh dispatch entry / default */
+  GPU_COMMAND_WORDS_SEND_B80192E38,
+  GPU_COMMAND_WORDS_SEND_B80192E50,
+  GPU_COMMAND_WORDS_SEND_B80192E54,
+  GPU_COMMAND_WORDS_SEND_B80192E70
+};
+
+static enum GPU_COMMAND_WORDS_SEND_state GPU_COMMAND_WORDS_SEND_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80192E50: return GPU_COMMAND_WORDS_SEND_B80192E50;
+  case 0x80192E54: return GPU_COMMAND_WORDS_SEND_B80192E54;
+  case 0x80192E70: return GPU_COMMAND_WORDS_SEND_B80192E70;
+  default: return GPU_COMMAND_WORDS_SEND_ENTRY;
+  }
+}
+
 void gpu_command_words_send(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80192E50u: goto block_80192E50;
-            case 0x80192E54u: goto block_80192E54;
-            case 0x80192E70u: goto block_80192E70;
-            default: break;
-        }
-    }
+
+  enum GPU_COMMAND_WORDS_SEND_state st;
+  st = GPU_COMMAND_WORDS_SEND_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
     /* Address: 0x80192E38, Size: 64 bytes, Blocks: 4 */
 
-block_80192E38:
+    case GPU_COMMAND_WORDS_SEND_ENTRY:
+    case GPU_COMMAND_WORDS_SEND_B80192E38:
     if (psx_slice_block(cpu, 0x80192E38u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x80192E38u);
     psx_cyc_step(cpu, 0x60u);
@@ -694,19 +776,21 @@ block_80192E38:
     cpu->write_word(v1, v0);  /* 0x80192E4C: 0xAC620000 */
     if (cond_80192E48) {
         psx_check_interrupts_at(cpu, 0x80192E70u);
-        goto block_80192E70;  /* taken */
+        st = GPU_COMMAND_WORDS_SEND_B80192E70; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192E50u);
     }
+    st = GPU_COMMAND_WORDS_SEND_B80192E50; break;
 
-block_80192E50:
+    case GPU_COMMAND_WORDS_SEND_B80192E50:
     if (psx_slice_block(cpu, 0x80192E50u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x80192E50u);
     psx_cyc_step(cpu, 0x21u);
     a1 = -1;  /* 0x80192E50: 0x2405FFFF */
     /* fall through to block_80192E54 */
+    st = GPU_COMMAND_WORDS_SEND_B80192E54; break;
 
-block_80192E54:
+    case GPU_COMMAND_WORDS_SEND_B80192E54:
     if (psx_slice_block(cpu, 0x80192E54u, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x80192E54u);
     v1 = psx_cyc_load_word(cpu, a0, 3, 0x10u);  /* 0x80192E54: 0x8C830000 */
@@ -725,12 +809,13 @@ block_80192E54:
     cpu->write_word(v0, v1);  /* 0x80192E6C: 0xAC430000 */
     if (cond_80192E68) {
         psx_check_interrupts_at(cpu, 0x80192E54u);
-        goto block_80192E54;  /* taken */
+        st = GPU_COMMAND_WORDS_SEND_B80192E54; break;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x80192E70u);
     }
+    st = GPU_COMMAND_WORDS_SEND_B80192E70; break;
 
-block_80192E70:
+    case GPU_COMMAND_WORDS_SEND_B80192E70:
     if (psx_slice_block(cpu, 0x80192E70u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x80192E70u);
     psx_cyc_step(cpu, 0x80000001u);
@@ -740,6 +825,8 @@ block_80192E70:
     v0 = zero;  /* 0x80192E74: 0x00001021 */
     psx_check_interrupts_at(cpu, jt_80192E70);
     cpu->pc = jt_80192E70; return;  /* CPS: jr $ra */
+    }
+  }
 }
 
 /* This two-instruction entry falls through into gte_screen_init_defer.

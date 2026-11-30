@@ -69,21 +69,35 @@ block_8019457C:
  * transliteration of br2eu_func_8019466C (generated/SLES_017.22_full_44.c,
  * guest 0x8019466C). Per-insn psx_cyc_step / psx_icache_fetch /
  * psx_slice_block kept verbatim (gen_cps_clean.py --timing form). */
+enum VEC3_S32_H_NORMALIZE_STORE_TAIL_state {
+  VEC3_S32_H_NORMALIZE_STORE_TAIL_ENTRY = 0,   /* 0x8019466C — fresh dispatch entry / default */
+  VEC3_S32_H_NORMALIZE_STORE_TAIL_B8019466C,
+  VEC3_S32_H_NORMALIZE_STORE_TAIL_B80194678
+};
+
+static enum VEC3_S32_H_NORMALIZE_STORE_TAIL_state VEC3_S32_H_NORMALIZE_STORE_TAIL_state_of(uint32_t pc)
+{
+  switch (pc) {
+  case 0x80194678: return VEC3_S32_H_NORMALIZE_STORE_TAIL_B80194678;
+  default: return VEC3_S32_H_NORMALIZE_STORE_TAIL_ENTRY;
+  }
+}
+
 void vec3_s32_h_normalize_store_tail(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-    if (cpu->pc != 0u) {
-        uint32_t _cont = cpu->pc; cpu->pc = 0;
-        switch (_cont) {
-            case 0x80194678u: goto block_80194678;
-            default: break;
-        }
-    }
+
+  enum VEC3_S32_H_NORMALIZE_STORE_TAIL_state st;
+  st = VEC3_S32_H_NORMALIZE_STORE_TAIL_state_of(cpu->pc);
+  cpu->pc = 0;
+  for (;;) {
+    switch (st) {
     /* Address: 0x8019466C, Size: 36 bytes, Blocks: 2 */
 
-block_8019466C:
+    case VEC3_S32_H_NORMALIZE_STORE_TAIL_ENTRY:
+    case VEC3_S32_H_NORMALIZE_STORE_TAIL_B8019466C:
     if (psx_slice_block(cpu, 0x8019466Cu, 3u, 0)) return;
     psx_icache_fetch(cpu, 0x8019466Cu);
     psx_cyc_step(cpu, 0x80000081u);
@@ -97,7 +111,7 @@ block_8019466C:
     psx_check_interrupts_at(cpu, 0x80194690u);
     cpu->pc = 0x80194690u; return;  /* CPS jal -> gte_vec3_normalize (0x80194690) */
 
-block_80194678:
+    case VEC3_S32_H_NORMALIZE_STORE_TAIL_B80194678:
     if (psx_slice_block(cpu, 0x80194678u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x80194678u);
     psx_cyc_step(cpu, 0x120u);
@@ -116,5 +130,7 @@ block_80194678:
     /* nop */  /* 0x8019468C: 0x00000000 */
     psx_check_interrupts_at(cpu, jt_80194688);
     cpu->pc = jt_80194688; return;  /* CPS: jr $ra */
+    }
+  }
 }
 
