@@ -392,20 +392,12 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
   }
 }
 
-enum GPU_CALLBACK_DISPATCH_state {
-  GPU_CALLBACK_DISPATCH_ENTRY = 0,   /* 0x80191B80 — fresh dispatch entry / default */
-  GPU_CALLBACK_DISPATCH_B80191B80,
-  GPU_CALLBACK_DISPATCH_B80191B88
-};
-
-static enum GPU_CALLBACK_DISPATCH_state GPU_CALLBACK_DISPATCH_state_of(uint32_t pc)
-{
-  switch (pc) {
-  case 0x80191B88: return GPU_CALLBACK_DISPATCH_B80191B88;
-  default: return GPU_CALLBACK_DISPATCH_ENTRY;
-  }
-}
-
+/* gpu_callback_dispatch @0x80191B80 — jalr v0 with ra=0x80191B88,
+ * delay-slot move a0,s0; on return store 8 -> byte s1+18 and tail-jump
+ * to piece 0x80191B90 (gpu_callback_descriptor_match).
+ *
+ * Hand port: the only cpu->pc resume value is the jalr link 0x80191B88.
+ * Every psx_* timing call preserved verbatim. */
 uint32_t gpu_callback_dispatch(uint32_t a0, uint32_t a1,
                                uint32_t a2, uint32_t a3)
 {
@@ -415,15 +407,10 @@ uint32_t gpu_callback_dispatch(uint32_t a0, uint32_t a1,
   (void)a2;
   (void)a3;
 
-
-  enum GPU_CALLBACK_DISPATCH_state st;
-  st = GPU_CALLBACK_DISPATCH_state_of(cpu->pc);
+  if (cpu->pc == 0x80191B88u) { cpu->pc = 0; goto resume_tail; }
   cpu->pc = 0;
-  for (;;) {
-    switch (st) {
 
-    case GPU_CALLBACK_DISPATCH_ENTRY:
-    case GPU_CALLBACK_DISPATCH_B80191B80:
+  /* entry 0x80191B80: jalr v0; ra=0x80191B88; delay move a0,s0. */
   if (psx_slice_block(cpu, 0x80191B80u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B80u);
   psx_cyc_step(cpu, 0x80000004u);
@@ -437,9 +424,9 @@ uint32_t gpu_callback_dispatch(uint32_t a0, uint32_t a1,
     cpu->pc = target;
     return cpu->gpr[2];
   }
-    st = GPU_CALLBACK_DISPATCH_B80191B88; break;
 
-    case GPU_CALLBACK_DISPATCH_B80191B88:
+resume_tail:
+  /* 0x80191B88: li v0,8; sb v0,18(s1); j 0x80191B90 (next piece). */
   if (psx_slice_block(cpu, 0x80191B88u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B88u);
   psx_cyc_step(cpu, 0x5u);   /* li v0,8 0x80191B88 */
@@ -449,30 +436,17 @@ uint32_t gpu_callback_dispatch(uint32_t a0, uint32_t a1,
   cpu->write_byte(cpu->gpr[17] + 18u, (uint8_t)cpu->gpr[2]);
   cpu->pc = 0x80191B90u;
   return cpu->gpr[2];
-    }
-  }
 }
 
-enum GPU_CALLBACK_DESCRIPTOR_MATCH_state {
-  GPU_CALLBACK_DESCRIPTOR_MATCH_ENTRY = 0,   /* 0x80191B90 — fresh dispatch entry / default */
-  GPU_CALLBACK_DESCRIPTOR_MATCH_B80191B90,
-  GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BB0,
-  GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BC8,
-  GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BE0,
-  GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BF8
-};
-
-static enum GPU_CALLBACK_DESCRIPTOR_MATCH_state GPU_CALLBACK_DESCRIPTOR_MATCH_state_of(uint32_t pc)
-{
-  switch (pc) {
-  case 0x80191BB0: return GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BB0;
-  case 0x80191BC8: return GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BC8;
-  case 0x80191BE0: return GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BE0;
-  case 0x80191BF8: return GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BF8;
-  default: return GPU_CALLBACK_DESCRIPTOR_MATCH_ENTRY;
-  }
-}
-
+/* gpu_callback_descriptor_match @0x80191B90 — compares four packed s16
+ * descriptor fields (gpu reg image +0/+2/+4/+6 vs s1+8/+10/+12/+14),
+ * sets v0=8 on the path, then byte-compares s1+18 vs v0; mismatch tails
+ * to 0x80191E74, match tails to 0x80191C08.
+ *
+ * Hand port: cpu->pc resume values are the four branch block PCs
+ * 0x80191BB0 / 0x80191BC8 / 0x80191BE0 / 0x80191BF8 (ISR resume via
+ * psx_check_interrupts_at). Mismatch exits tail-jump out of this
+ * function via cpu->pc. Every psx_* timing call preserved verbatim. */
 uint32_t gpu_callback_descriptor_match(uint32_t a0, uint32_t a1,
                                        uint32_t a2, uint32_t a3)
 {
@@ -482,15 +456,15 @@ uint32_t gpu_callback_descriptor_match(uint32_t a0, uint32_t a1,
   (void)a2;
   (void)a3;
 
-
-  enum GPU_CALLBACK_DESCRIPTOR_MATCH_state st;
-  st = GPU_CALLBACK_DESCRIPTOR_MATCH_state_of(cpu->pc);
+  if (cpu->pc == 0x80191BB0u) { cpu->pc = 0; goto cmp_field1; }
+  if (cpu->pc == 0x80191BC8u) { cpu->pc = 0; goto cmp_field2; }
+  if (cpu->pc == 0x80191BE0u) { cpu->pc = 0; goto cmp_field3; }
+  if (cpu->pc == 0x80191BF8u) { cpu->pc = 0; goto final_byte_cmp; }
   cpu->pc = 0;
-  for (;;) {
-    switch (st) {
 
-    case GPU_CALLBACK_DESCRIPTOR_MATCH_ENTRY:
-    case GPU_CALLBACK_DESCRIPTOR_MATCH_B80191B90:
+  /* entry 0x80191B90: a0 = 0x801BE000-ish descriptor base
+   * (0x801C0000-31852); v0 = s16 desc[0] sign-extended; v1 = s16
+   * s1[8]; mismatch -> tail 0x80191C08. */
   if (psx_slice_block(cpu, 0x80191B90u, 8u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B90u);
   psx_cyc_step(cpu, 0x10u);
@@ -517,9 +491,9 @@ uint32_t gpu_callback_descriptor_match(uint32_t a0, uint32_t a1,
     }
     psx_check_interrupts_at(cpu, 0x80191BB0u);
   }
-    st = GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BB0; break;
 
-    case GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BB0:
+cmp_field1:
+  /* 0x80191BB0: desc[1] vs s1[10]; mismatch -> tail 0x80191C08. */
   if (psx_slice_block(cpu, 0x80191BB0u, 6u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191BB0u);
   cpu->gpr[2] = psx_cyc_load_half(cpu, cpu->gpr[4] + 2u, 2u, 0x10u);
@@ -542,9 +516,9 @@ uint32_t gpu_callback_descriptor_match(uint32_t a0, uint32_t a1,
     }
     psx_check_interrupts_at(cpu, 0x80191BC8u);
   }
-    st = GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BC8; break;
 
-    case GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BC8:
+cmp_field2:
+  /* 0x80191BC8: desc[2] vs s1[12]; mismatch -> tail 0x80191C08. */
   if (psx_slice_block(cpu, 0x80191BC8u, 6u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191BC8u);
   cpu->gpr[2] = psx_cyc_load_half(cpu, cpu->gpr[4] + 4u, 2u, 0x10u);
@@ -567,9 +541,10 @@ uint32_t gpu_callback_descriptor_match(uint32_t a0, uint32_t a1,
     }
     psx_check_interrupts_at(cpu, 0x80191BE0u);
   }
-    st = GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BE0; break;
 
-    case GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BE0:
+cmp_field3:
+  /* 0x80191BE0: desc[3] vs s1[14]; v0=8 in delay slot on both paths;
+   * mismatch -> tail 0x80191C08. */
   if (psx_slice_block(cpu, 0x80191BE0u, 6u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191BE0u);
   cpu->gpr[2] = psx_cyc_load_half(cpu, cpu->gpr[4] + 6u, 2u, 0x10u);
@@ -593,9 +568,10 @@ uint32_t gpu_callback_descriptor_match(uint32_t a0, uint32_t a1,
     }
     psx_check_interrupts_at(cpu, 0x80191BF8u);
   }
-    st = GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BF8; break;
 
-    case GPU_CALLBACK_DESCRIPTOR_MATCH_B80191BF8:
+final_byte_cmp:
+  /* 0x80191BF8: v1 = byte s1[18]; if v1 != v0(=8) -> tail 0x80191E74;
+   * else tail 0x80191C08. */
   if (psx_slice_block(cpu, 0x80191BF8u, 4u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191BF8u);
   cpu->gpr[3] = psx_cyc_load_byte(cpu, cpu->gpr[17] + 18u, 3u, 0x20000u);
@@ -614,8 +590,6 @@ uint32_t gpu_callback_descriptor_match(uint32_t a0, uint32_t a1,
     psx_check_interrupts_at(cpu, 0x80191C08u);
     cpu->pc = 0x80191C08u;
     return cpu->gpr[2];
-  }
-    }
   }
 }
 
