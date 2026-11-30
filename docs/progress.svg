@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1810 1214" width="1810" height="1214">
 <rect x="0.00" y="0.00" width="1810.00" height="350.00" fill="#0d1117" stroke="#0d1117" stroke-width="0"/>
-<text x="4.00" y="21.00" font-family="sans-serif" font-size="16" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">Clean-port coverage: 100.0% (3191 done / 0 todo units, 905 CPS rows left)</text>
+<text x="4.00" y="21.00" font-family="sans-serif" font-size="16" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">Clean-port coverage: 100.0% (3190 done / 0 todo units, 905 CPS rows left)</text>
 <g><title>recon_8019: 492 done / 0 todo (100%)</title>
 <rect x="1.00" y="31.00" width="20.00" height="21.20" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="21.00" y="31.00" width="20.00" height="21.20" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
@@ -2524,18 +2524,17 @@
 <rect x="1135.00" y="252.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
 <text x="1140.00" y="268.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">recon_8015</text>
 </g>
-<g><title>gfx_gpu_d02: 31 done / 0 todo (100%)</title>
-<rect x="1361.00" y="253.00" width="20.09" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1381.09" y="253.00" width="20.09" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1401.18" y="253.00" width="20.09" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1421.27" y="253.00" width="20.09" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1441.36" y="253.00" width="20.09" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1461.45" y="253.00" width="20.09" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1481.55" y="253.00" width="20.09" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1501.64" y="253.00" width="20.09" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1521.73" y="253.00" width="20.09" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1541.82" y="253.00" width="20.09" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1561.91" y="253.00" width="20.09" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<g><title>gfx_gpu_d02: 30 done / 0 todo (100%)</title>
+<rect x="1361.00" y="253.00" width="22.10" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1383.10" y="253.00" width="22.10" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1405.20" y="253.00" width="22.10" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1427.30" y="253.00" width="22.10" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1449.40" y="253.00" width="22.10" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1471.50" y="253.00" width="22.10" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1493.60" y="253.00" width="22.10" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1515.70" y="253.00" width="22.10" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1537.80" y="253.00" width="22.10" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1559.90" y="253.00" width="22.10" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1361.00" y="276.33" width="22.10" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1383.10" y="276.33" width="22.10" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1405.20" y="276.33" width="22.10" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
