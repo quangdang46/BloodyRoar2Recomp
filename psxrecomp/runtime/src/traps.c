@@ -145,14 +145,20 @@ uint64_t g_psx_bail_anomaly   = 0;
 uint64_t g_br2_bail_drops    = 0;
 uint64_t g_br2_bail_unwinds  = 0;
 uint32_t g_br2_bail_last_fn  = 0;
+uint32_t g_bail_diag_site_fn = 0;
+uint32_t g_bail_diag_entry_fn = 0; /* DIAG(f3117): last dispatched addr at bail set */
+void *g_bail_diag_caller = 0;
+uint32_t g_bail_diag_site_pc = 0, g_bail_diag_site_gpr8 = 0;
+void *g_br2_badcall_caller = 0;
+uint32_t g_br2_badcall_fn = 0, g_br2_badcall_ra = 0;
 uint32_t g_br2_bail_last_ra  = 0;
 
-/* gpr[]/hi/lo snapshot taken at first bail detection; the outermost
- * trampoline restores it when the flatten resumes the wild pc — the resume
- * must see the register state the wild flow actually had, not host-restored
- * leftovers (f3117). Ported from agent/devin-fb-nogen: the regenerated
- * OpenBIOS_dispatch.c calls this API but the runtime half never landed on
- * master. */
+/* Bail gpr[] snapshot (f3117): clean-C bridge frames restore callee-saved
+ * regs on unwind, destroying the guest wild-flow register state before the
+ * outermost trampoline flattens. Snapshot the full guest register file at the
+ * moment bail is FIRST raised (deepest point, before any epilogue runs) and
+ * restore it when the flatten resumes the wild pc — the resume must see the
+ * register state the wild flow actually had, not host-restored leftovers. */
 uint32_t g_bail_snap_gpr[32];
 uint32_t g_bail_snap_hi = 0, g_bail_snap_lo = 0;
 uint32_t g_bail_snap_pc = 0;    /* cpu->pc at snap (wild target for interp bail) */
@@ -405,6 +411,67 @@ void br2_wildfn_note(uint32_t fn, uint32_t ra, uint32_t pc,
     g_wildfn_seq++;
 }
 
+/* gp_call ring (f3117): EVERY clean-bridge call_* entry records live gp
+ * (gpr[28]) and sp (gpr[29] — thread discriminator: kernel coroutine
+ * stacks vs the main-thread 0x801FFxxx stack). wildfn only catches
+ * data-window targets, but the poison is gp=0 entering task_slot_fns_run
+ * (clean C, no guest block pc for op6). Row:
+ * {seq, fn, gp, ra, sp, a0, a1, frame}. */
+#define GP_CALL_RING_CAP 512u
+uint64_t g_gp_call_seq = 0;
+uint32_t g_gp_call_ring[GP_CALL_RING_CAP][8];
+
+/* gp transition detector state (see br2_gp_call_note) */
+#define GP_PG_CAP 256u
+#define GP_TR_CAP 128u
+uint64_t g_gp_tr_seq = 0;
+uint32_t g_gp_pg_page[GP_PG_CAP];
+uint32_t g_gp_pg_gp[GP_PG_CAP];
+uint32_t g_gp_tr[GP_TR_CAP][8];
+
+void br2_gp_call_note(uint32_t fn, uint32_t gp, uint32_t ra, uint32_t sp,
+                      uint32_t a0, uint32_t a1)
+{
+    uint32_t i = (uint32_t)(g_gp_call_seq & (GP_CALL_RING_CAP - 1u));
+    g_gp_call_ring[i][0] = (uint32_t)g_gp_call_seq;
+    g_gp_call_ring[i][1] = fn;
+    g_gp_call_ring[i][2] = gp;
+    g_gp_call_ring[i][3] = ra;
+    g_gp_call_ring[i][4] = sp;
+    g_gp_call_ring[i][5] = a0;
+    g_gp_call_ring[i][6] = a1;
+    g_gp_call_ring[i][7] = (uint32_t)s_frame_count;
+    g_gp_call_seq++;
+
+    /* gp-transition detector: each thread's stack pages have a CONSTANT gp
+     * (set once at thread start, never legitimately rewritten). A gp change
+     * observed on the same sp page = the ctx-restore poison boundary.
+     * Direct-mapped page->gp table; collisions only cause extra first-seen
+     * records, never a missed transition (the flip is per-page immediate). */
+    {
+        uint32_t pg = sp & ~0xFFFu;
+        uint32_t h = (pg >> 12) & (GP_PG_CAP - 1u);
+        if (g_gp_pg_page[h] == pg) {
+            if (g_gp_pg_gp[h] != gp) {
+                uint32_t j = (uint32_t)(g_gp_tr_seq & (GP_TR_CAP - 1u));
+                g_gp_tr[j][0] = (uint32_t)g_gp_tr_seq;
+                g_gp_tr[j][1] = sp;
+                g_gp_tr[j][2] = g_gp_pg_gp[h];   /* old gp */
+                g_gp_tr[j][3] = gp;              /* new gp */
+                g_gp_tr[j][4] = fn;
+                g_gp_tr[j][5] = ra;
+                g_gp_tr[j][6] = a0;
+                g_gp_tr[j][7] = (uint32_t)s_frame_count;
+                g_gp_tr_seq++;
+                g_gp_pg_gp[h] = gp;
+            }
+        } else {
+            g_gp_pg_page[h] = pg;
+            g_gp_pg_gp[h] = gp;
+        }
+    }
+}
+
 extern uint64_t s_frame_count;
 
 static void thread_ctx_ring_log(CPUState* cpu, uint32_t tcb,
@@ -579,8 +646,19 @@ int      g_tcbsave_zero_inexc  = -1;
 int      g_tcbsave_zero_depth  = -1;
 int      g_tcbsave_zero_latched= 0;
 
+/* TCB context-materialization generation (BR2 wild-jalr wedge, round-trip
+ * hole): bumped on EVERY psx_save_context_to_tcb / psx_restore_context_from_tcb.
+ * The IRQ exit classifier snapshots it at exception entry; if it advanced
+ * during the handler window, the guest's own context machinery re-materialized
+ * cpu->gpr[] from a TCB — including PCB[0] round-trips (A->B->A) that leave
+ * entry_tcb == exit_tcb while the register file legitimately changed twice.
+ * In that case the entry-time saved_gpr snapshot is stale and restoring it
+ * installs foreign registers (the SwitchThread wild-jalr poison). */
+uint64_t g_tcb_ctx_gen = 0;
+
 static void psx_save_context_to_tcb(CPUState* cpu, uint32_t tcb, uint32_t resume_pc)
 {
+    g_tcb_ctx_gen++;
     psx_assert_no_sentinel_pc("save_context_to_tcb", tcb, resume_pc);
     if (resume_pc == 0u) {
         extern uint32_t g_debug_current_func_addr;
@@ -614,6 +692,7 @@ static void psx_save_context_to_tcb(CPUState* cpu, uint32_t tcb, uint32_t resume
 
 static uint32_t psx_restore_context_from_tcb(CPUState* cpu, uint32_t tcb)
 {
+    g_tcb_ctx_gen++;
     uint32_t save = tcb + 8u;
     for (int i = 1; i < 32; i++) {
         if (i == 26) continue;
@@ -1124,6 +1203,7 @@ void psx_scheduler_run(CPUState* cpu)
             overlay_loader_shadow_scheduler_escape_fixup();
             g_psx_dispatch_depth = 0;
             g_psx_call_bail      = 0;
+            psx_bail_discard_state();
             /* Soft-exit / yield longjmps out of vblank inside
              * psx_devices_service_to_now; without this the re-entrancy guard
              * stays set and every later advance skips device service forever. */

@@ -18,6 +18,7 @@
 
 #include "bios_hle.h"
 #include "cpu_state.h"
+#include "debug_server.h"
 #include "psx_bios_backend.h"
 
 /* ── State published to the rest of the runtime ─────────────────────────── */
@@ -44,6 +45,31 @@ int g_psx_dispatch_depth = 0;
 
 void psx_dispatch(CPUState *cpu, uint32_t addr)
 {
+    /* Bail-unwind resume (f3117): restore the gpr[]/hi/lo snapshot taken at
+     * bail detection before the wild target dispatches — same contract as
+     * psx_dispatch_game_compiled. BIOS-range wild targets (e.g. the
+     * 0xBFC06694 LoadContext epilogue) resume through here. Gated on
+     * !g_psx_call_bail: while the unwind is still in flight this dispatch is
+     * an unrelated mid-unwind call (IRQ/exception handler) and must NOT
+     * consume the snapshot — only the post-flatten resume may. */
+    { extern int g_bail_snap_valid;
+      extern int g_psx_call_bail;
+      extern uint32_t g_bail_snap_wild;
+      extern void psx_bail_restore_state(CPUState *cpu);
+      extern void psx_bail_discard_state(void);
+      if (!g_psx_call_bail && g_bail_snap_valid) {
+          if (((addr ^ g_bail_snap_wild) & 0x1FFFFFFFu) == 0)
+              psx_bail_restore_state(cpu);
+          else
+              psx_bail_discard_state();
+      } }
+    /* changeThreadSubFunction entry probe (BR2 wild-jalr wedge): every
+     * dispatch to 0xBFC06634 passes here with the ctx-pointer a0 live.
+     * kind 99 logs {a0, s0, ra} into thread_trace — a wild a0 AT ENTRY means
+     * caller/resume-side poison; a0 valid here but wild at the jalr means an
+     * IRQ inside the function delivered the foreign register file. */
+    if (addr == 0xBFC06634u)
+        debug_server_log_thread_event(99u, cpu, cpu->gpr[4], cpu->gpr[16], cpu->gpr[31]);
     if (!psx_bios_active || !psx_bios_active->dispatch) return;
     psx_bios_active->dispatch(cpu, addr);
 }
@@ -51,6 +77,17 @@ void psx_dispatch(CPUState *cpu, uint32_t addr)
 /* psx dispatch call: if (!psx_bios_active || !psx_bios_active->dispatch_call) return */
 void psx_dispatch_call(CPUState *cpu, uint32_t addr, uint32_t return_addr)
 {
+    { extern int g_bail_snap_valid;
+      extern int g_psx_call_bail;
+      extern uint32_t g_bail_snap_wild;
+      extern void psx_bail_restore_state(CPUState *cpu);
+      extern void psx_bail_discard_state(void);
+      if (!g_psx_call_bail && g_bail_snap_valid) {
+          if (((addr ^ g_bail_snap_wild) & 0x1FFFFFFFu) == 0)
+              psx_bail_restore_state(cpu);
+          else
+              psx_bail_discard_state();
+      } }
     if (!psx_bios_active || !psx_bios_active->dispatch_call) return;
     psx_bios_active->dispatch_call(cpu, addr, return_addr);
 }

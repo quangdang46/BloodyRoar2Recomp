@@ -1774,6 +1774,7 @@ static void mc_process_byte(uint8_t tx_byte) {
     case MC_GETID_4:
         mc_state = MC_IDLE;
         sio_rx_data = 0x80;
+        sio_stat |= SIO_STAT_ACK;
         break;
 
     case MC_ADDR_MSB:

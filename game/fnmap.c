@@ -4,58 +4,6 @@
 
 #include <stdint.h>
 
-extern void FUN_80152260(void);
-extern void FUN_80152264(void);
-extern void FUN_80153534(void);
-extern void FUN_8015353c(void);
-extern void FUN_80156458(void);
-extern void FUN_80156470(void);
-extern void FUN_8015647c(void);
-extern void FUN_80156d90(void);
-extern void FUN_80157358(void);
-extern void FUN_801573dc(void);
-extern void FUN_80157444(void);
-extern void FUN_801574cc(void);
-extern void FUN_80157574(void);
-extern void FUN_80158274(void);
-extern void FUN_80158514(void);
-extern void FUN_801597e0(void);
-extern void FUN_80159f44(void);
-extern void FUN_80159f54(void);
-extern void FUN_80159f58(void);
-extern void FUN_80159f60(void);
-extern void FUN_80159f7c(void);
-extern void FUN_8015a1dc(void);
-extern void FUN_801631b4(void);
-extern void FUN_801631d0(void);
-extern void FUN_801631fc(void);
-extern void FUN_80163220(void);
-extern void FUN_80163248(void);
-extern void FUN_80163250(void);
-extern void FUN_80163840(void);
-extern void FUN_80163848(void);
-extern void FUN_80163858(void);
-extern void FUN_80163860(void);
-extern void FUN_80163870(void);
-extern void FUN_80163878(void);
-extern void FUN_80163880(void);
-extern void FUN_80163888(void);
-extern void FUN_80163890(void);
-extern void FUN_801638a8(void);
-extern void FUN_801638b0(void);
-extern void FUN_801638b8(void);
-extern void FUN_801638c0(void);
-extern void FUN_80163940(void);
-extern void FUN_80163b10(void);
-extern void FUN_80163b20(void);
-extern void FUN_80163b28(void);
-extern void FUN_80163b40(void);
-extern void FUN_80163b7c(void);
-extern void FUN_80163bb8(void);
-extern void FUN_80167b00(void);
-extern void FUN_80167b20(void);
-extern void FUN_8016fca8(void);
-extern void FUN_8016fcb0(void);
 extern void LAB_80137590(void);
 extern void LAB_80137680(void);
 extern void LAB_80137acc(void);
@@ -182,6 +130,8 @@ extern void boot(void);
 extern void boot_globals_init(void);
 extern void brightness_commit(void);
 extern void brightness_packet_send(void);
+extern void buf_cmp_next(void);
+extern void buf_cmp_range(void);
 extern void burst_slot_active(void);
 extern void button_cond_eval(void);
 extern void byte2_probe_commit(void);
@@ -492,6 +442,7 @@ extern void chan_attr_rec_a(void);
 extern void chan_attr_rec_b(void);
 extern void chan_blocks_reset(void);
 extern void chan_flag_toggle(void);
+extern void chan_flag_toggle_entry(void);
 extern void chan_job_pump(void);
 extern void chan_reset_clear(void);
 extern void chan_reset_register(void);
@@ -567,6 +518,7 @@ extern void deferred_cmd_drain(void);
 extern void deferred_cmd_exec(void);
 extern void deferred_cmd_post(void);
 extern void deferred_cmd_reset(void);
+extern void deref_u32_a0(void);
 extern void desc_analog_dispatch(void);
 extern void desc_cmd_interp(void);
 extern void desc_cmd_map(void);
@@ -776,6 +728,8 @@ extern void fixed_rsqrt_q12_ex(void);
 extern void fixed_rsqrt_q12_zero_result(void);
 extern void flag_801b55d0_set(void);
 extern void flag_table_dump(void);
+extern void fld_36e8_publish(void);
+extern void fld_fe_nibble_rw(void);
 extern void flow_cfg_init(void);
 extern void frame_advance_helper(void);
 extern void frame_counter_bump(void);
@@ -1036,7 +990,10 @@ extern void match_setup_apply(void);
 extern void matrix_vec3_apply(void);
 extern void mc_action_dispatch(void);
 extern void mc_action_dispatch_b(void);
+extern void mc_bright_reload(void);
+extern void mc_busy_flag_get(void);
 extern void mc_chan_job_stable_poll(void);
+extern void mc_cmd_byte_get(void);
 extern void mc_confirm_dispatch(void);
 extern void mc_data_read(void);
 extern void mc_data_write(void);
@@ -1062,7 +1019,21 @@ extern void mc_read_queue(void);
 extern void mc_session(void);
 extern void mc_session_b(void);
 extern void mc_slot_action(void);
+extern void mc_state_flag_nudge(void);
 extern void mc_state_init(void);
+extern void mcslotop_noop_a(void);
+extern void mcslotop_noop_b(void);
+extern void mcslotop_ret0_60(void);
+extern void mcslotop_ret0_70(void);
+extern void mcslotop_ret0_78(void);
+extern void mcslotop_ret0_80(void);
+extern void mcslotop_ret0_88(void);
+extern void mcslotop_ret0_90(void);
+extern void mcslotop_ret0_a8(void);
+extern void mcslotop_ret0_b0(void);
+extern void mcslotop_ret0_b8(void);
+extern void mcslotop_ret0_c0(void);
+extern void mcslotop_ret_neg99(void);
 extern void mdec_decode_issue(void);
 extern void mdec_error_reset(void);
 extern void mdec_parambuf_commit(void);
@@ -1164,6 +1135,9 @@ extern void node_xform_apply(void);
 extern void noop_a(void);
 extern void noop_b(void);
 extern void noop_c(void);
+extern void noop_d(void);
+extern void noop_e(void);
+extern void noop_f(void);
 extern void noop_fn(void);
 extern void noop_fn_b(void);
 extern void oam_list_rebuild(void);
@@ -1184,6 +1158,8 @@ extern void op_call_a99e0(void);
 extern void op_call_ad38c(void);
 extern void op_call_rtps3_a(void);
 extern void op_call_rtps3_b(void);
+extern void op_call_rtps3_t_a(void);
+extern void op_call_rtps3_t_b(void);
 extern void op_cb1_store_ctx8(void);
 extern void op_cb2_store_ctx8(void);
 extern void op_cb4_store_ctx8(void);
@@ -1202,8 +1178,10 @@ extern void op_dbg_dump5(void);
 extern void op_dbg_dump_node(void);
 extern void op_dbg_dump_ring(void);
 extern void op_dbg_dump_tbl(void);
+extern void op_deref14_gate_hadd(void);
 extern void op_dword_add4(void);
 extern void op_dword_add4_entry(void);
+extern void op_dword_add4_ret(void);
 extern void op_dword_add_field2(void);
 extern void op_dword_add_idx2(void);
 extern void op_dword_and_store(void);
@@ -1235,8 +1213,13 @@ extern void op_hmask_and_store(void);
 extern void op_hpair_accum(void);
 extern void op_hpair_store_0e_36(void);
 extern void op_hpair_store_16_3e(void);
+extern void op_hsub_hstore(void);
+extern void op_hsub_to_deref14(void);
 extern void op_hword_clear(void);
 extern void op_hword_pair_add(void);
+extern void op_idx2_hsub_hstore(void);
+extern void op_idx_byte_copy(void);
+extern void op_idx_hadd_hstore(void);
 extern void op_job_alloc_init(void);
 extern void op_job_submit_ab(void);
 extern void op_job_submit_init(void);
@@ -1274,6 +1257,7 @@ extern void op_trace_print_b(void);
 extern void op_u16_idx_copy(void);
 extern void op_u16_idx_set(void);
 extern void op_u16_off2_copy(void);
+extern void op_u32_idx_copy_ctx(void);
 extern void op_u32_idx_copy_n(void);
 extern void op_u32_idx_zero(void);
 extern void op_u32_idx_zero_n(void);
@@ -1537,13 +1521,33 @@ extern void rand_seed(void);
 extern void rand_word_store(void);
 extern void range_circle_test(void);
 extern void range_circle_test_tail(void);
+extern void rec16_copy_exit(void);
 extern void rec16_fill(void);
+extern void rec_chase_head(void);
+extern void rec_chase_miss_a(void);
+extern void rec_chase_miss_b(void);
+extern void rec_chase_next(void);
 extern void rec_clear_irq(void);
 extern void rec_copy_init(void);
+extern void rec_f8_scan(void);
+extern void rec_f8_scan_miss(void);
+extern void rec_f8_scan_next(void);
+extern void rec_f8_scan_ret(void);
+extern void rec_fa0_clear(void);
+extern void rec_fa0_noop(void);
+extern void rec_fa0_set(void);
+extern void rec_fa0_set_or_ff(void);
+extern void rec_fa0_sub_clamp(void);
+extern void rec_fec_clear(void);
+extern void rec_fec_inc(void);
 extern void rec_find_ge_e(void);
 extern void rec_find_lt_f8(void);
 extern void rec_flag1_set(void);
+extern void rec_flag_scan(void);
+extern void rec_flag_scan_next(void);
 extern void rec_hibyte_pair_swap(void);
+extern void rec_noop_a(void);
+extern void rec_noop_b(void);
 extern void rec_slot_scan(void);
 extern void rec_sorted_lookup(void);
 extern void rec_tbl_copy_a0_a3(void);
@@ -1565,10 +1569,15 @@ extern void record_table_expand_b(void);
 extern void record_table_select(void);
 extern void rect_prim_spawn(void);
 extern void rect_prim_tick(void);
+extern void rectbl_entry_resolve(void);
 extern void regwin_init_0c(void);
+extern void regwin_init_0c_114(void);
+extern void regwin_init_0c_dc(void);
+extern void regwin_init_40(void);
 extern void regwin_init_68(void);
 extern void regwin_init_dc(void);
 extern void regwin_init_sh(void);
+extern void regwin_init_sh2(void);
 extern void reset_combat_record(void);
 extern void reset_combat_slots(void);
 extern void reset_guest(void);
@@ -1580,6 +1589,9 @@ extern void results_record_build(void);
 extern void results_scoreboard(void);
 extern void ret_nop(void);
 extern void ret_one(void);
+extern void ret_one_b(void);
+extern void ret_one_c(void);
+extern void ret_one_d(void);
 extern void ret_stub_b(void);
 extern void ret_stub_c(void);
 extern void ret_stub_d(void);
@@ -1591,6 +1603,7 @@ extern void ret_zero_d(void);
 extern void ret_zero_e_entry_0x80161630(void);
 extern void ret_zero_f(void);
 extern void ret_zero_g(void);
+extern void ret_zero_h(void);
 extern void rgb_triple_store(void);
 extern void ring_effect_task_update(void);
 extern void rotate_xy_pairs(void);
@@ -1807,6 +1820,7 @@ extern void task_alloc_wrap_c(void);
 extern void task_alloc_wrap_d(void);
 extern void task_alloc_wrap_e(void);
 extern void task_alloc_wrap_f(void);
+extern void task_cb_8015b810(void);
 extern void task_cb_voice_line(void);
 extern void task_heads_clear(void);
 extern void task_node_alloc(void);
@@ -1866,6 +1880,7 @@ extern void u16_counter_step_pad_b(void);
 extern void u16_lut_lookup(void);
 extern void u16_lut_slot_clear(void);
 extern void u16_lut_slot_set(void);
+extern void u16_pair_store_2c(void);
 extern void u16_step_toward(void);
 extern void u16_tbl_copy(void);
 extern void u16_wrap_counter_step(void);
@@ -2069,10 +2084,14 @@ const Br2FnEnt fn_table[] = {
   { 0x8013514c, (void *)channel_script_emit },
   { 0x80135180, (void *)fighter_trail_emit },
   { 0x80135724, (void *)burst_slot_active },
+  { 0x80135740, (void *)regwin_init_40 },
   { 0x80135768, (void *)regwin_init_68 },
   { 0x801357dc, (void *)regwin_init_dc },
   { 0x80135804, (void *)regwin_init_sh },
   { 0x8013580c, (void *)regwin_init_0c },
+  { 0x8013583c, (void *)regwin_init_sh2 },
+  { 0x80135848, (void *)regwin_init_0c_dc },
+  { 0x80135898, (void *)regwin_init_0c_114 },
   { 0x801358e8, (void *)per_side_setup },
   { 0x80135a14, (void *)terrain_packet_gen },
   { 0x80136090, (void *)record_table_select },
@@ -2277,8 +2296,8 @@ const Br2FnEnt fn_table[] = {
   { 0x80151dc8, (void *)stage_fight_announce },
   { 0x8015200c, (void *)fight_timer_announce },
   { 0x801521a4, (void *)battle_state_gate },
-  { 0x80152260, (void *)FUN_80152260 },
-  { 0x80152264, (void *)FUN_80152264 },
+  { 0x80152260, (void *)ret_one_b },
+  { 0x80152264, (void *)noop_d },
   { 0x8015226c, (void *)continue_countdown },
   { 0x801524b0, (void *)please_wait_announce },
   { 0x80152548, (void *)bcfg_step_b },
@@ -2294,8 +2313,8 @@ const Br2FnEnt fn_table[] = {
   { 0x801533e0, (void *)bcfg_step_a },
   { 0x8015343c, (void *)gate_read_ec },
   { 0x80153484, (void *)select_phase_gate },
-  { 0x80153534, (void *)FUN_80153534 },
-  { 0x8015353c, (void *)FUN_8015353c },
+  { 0x80153534, (void *)ret_zero_h },
+  { 0x8015353c, (void *)noop_e },
   { 0x80153544, (void *)battle_config_eval },
   { 0x80153984, (void *)post_battle_side_commit },
   { 0x80153ab0, (void *)vs_confirm_a },
@@ -2323,9 +2342,9 @@ const Br2FnEnt fn_table[] = {
   { 0x80156344, (void *)rec_clear_irq },
   { 0x80156404, (void *)chan_attr_block_write },
   { 0x8015643c, (void *)attr_records_scan },
-  { 0x80156458, (void *)FUN_80156458 },
-  { 0x80156470, (void *)FUN_80156470 },
-  { 0x8015647c, (void *)FUN_8015647c },
+  { 0x80156458, (void *)rec_flag_scan },
+  { 0x80156470, (void *)rec_flag_scan_next },
+  { 0x8015647c, (void *)ret_one_d },
   { 0x80156484, (void *)fighter_record_build },
   { 0x801565ec, (void *)cd_file_read_seq },
   { 0x80156650, (void *)fighter_rec_fetch_apply },
@@ -2335,7 +2354,7 @@ const Br2FnEnt fn_table[] = {
   { 0x80156c60, (void *)mc_action_dispatch },
   { 0x80156cf4, (void *)mc_action_dispatch_b },
   { 0x80156d88, (void *)ret_one },
-  { 0x80156d90, (void *)FUN_80156d90 },
+  { 0x80156d90, (void *)ret_one_c },
   { 0x80156d98, (void *)deferred_cmd_drain },
   { 0x80156ef4, (void *)deferred_cmd_post },
   { 0x80156ff0, (void *)memcard_slot_poll },
@@ -2343,16 +2362,16 @@ const Br2FnEnt fn_table[] = {
   { 0x801572c0, (void *)chan_attr_rec_a },
   { 0x801572f8, (void *)chan_attr_rec_b },
   { 0x80157334, (void *)cd_reg_window_u16_wrap },
-  { 0x80157358, (void *)FUN_80157358 },
+  { 0x80157358, (void *)mc_busy_flag_get },
   { 0x80157368, (void *)mc_init_reset },
-  { 0x801573dc, (void *)FUN_801573dc },
+  { 0x801573dc, (void *)mc_cmd_byte_get },
   { 0x801573ec, (void *)mc_state_init },
-  { 0x80157444, (void *)FUN_80157444 },
+  { 0x80157444, (void *)mc_bright_reload },
   { 0x80157458, (void *)mc_mode_nibble_rw },
   { 0x801574b4, (void *)mc_dialog_bit4 },
-  { 0x801574cc, (void *)FUN_801574cc },
+  { 0x801574cc, (void *)fld_fe_nibble_rw },
   { 0x801574fc, (void *)one_shot_init },
-  { 0x80157574, (void *)FUN_80157574 },
+  { 0x80157574, (void *)mc_state_flag_nudge },
   { 0x801575bc, (void *)datetime_confirm_a },
   { 0x8015768c, (void *)datetime_confirm_b },
   { 0x801577bc, (void *)mc_confirm_dispatch },
@@ -2388,12 +2407,12 @@ const Br2FnEnt fn_table[] = {
   { 0x80158228, (void *)memcard_dialog_80158228 },
   { 0x80158230, (void *)memcard_dialog_80158230 },
   { 0x80158244, (void *)audio_seq_reset },
-  { 0x80158274, (void *)FUN_80158274 },
+  { 0x80158274, (void *)chan_flag_toggle_entry },
   { 0x8015827c, (void *)chan_flag_toggle },
   { 0x801582c0, (void *)chan_reset_register },
   { 0x80158358, (void *)chan_reset_clear },
   { 0x801583cc, (void *)peak_track },
-  { 0x80158514, (void *)FUN_80158514 },
+  { 0x80158514, (void *)fld_36e8_publish },
   { 0x80158528, (void *)quad_gauge_emit },
   { 0x80158698, (void *)spr_attr_alloc_c },
   { 0x801587c0, (void *)hud_gauge_frame_emit },
@@ -2402,7 +2421,7 @@ const Br2FnEnt fn_table[] = {
   { 0x80159028, (void *)scene_entry },
   { 0x801594a4, (void *)display_frame_present },
   { 0x80159734, (void *)tile_stream_job_init },
-  { 0x801597e0, (void *)FUN_801597e0 },
+  { 0x801597e0, (void *)u16_pair_store_2c },
   { 0x801597ec, (void *)tile_stream_open },
   { 0x80159864, (void *)tile_stream_pump },
   { 0x8015986c, (void *)hp_bar_tick },
@@ -2413,13 +2432,13 @@ const Br2FnEnt fn_table[] = {
   { 0x80159d78, (void *)slot_icon_nibble_resolve },
   { 0x80159dac, (void *)gauge_leaf_update },
   { 0x80159eec, (void *)ctr_clamp },
-  { 0x80159f44, (void *)FUN_80159f44 },
-  { 0x80159f54, (void *)FUN_80159f54 },
-  { 0x80159f58, (void *)FUN_80159f58 },
-  { 0x80159f60, (void *)FUN_80159f60 },
-  { 0x80159f7c, (void *)FUN_80159f7c },
+  { 0x80159f44, (void *)rec_fa0_set_or_ff },
+  { 0x80159f54, (void *)rec_fa0_set },
+  { 0x80159f58, (void *)rec_fa0_noop },
+  { 0x80159f60, (void *)rec_fa0_sub_clamp },
+  { 0x80159f7c, (void *)rec_fa0_clear },
   { 0x80159f84, (void *)picker_table_shuffle },
-  { 0x8015a1dc, (void *)FUN_8015a1dc },
+  { 0x8015a1dc, (void *)noop_f },
   { 0x8015a1e4, (void *)select_phase_update },
   { 0x8015a584, (void *)fighter_link_init },
   { 0x8015a614, (void *)string_pair_emit },
@@ -2429,6 +2448,7 @@ const Br2FnEnt fn_table[] = {
   { 0x8015abc0, (void *)menu_sprite_load_sm },
   { 0x8015ace4, (void *)menu_stepper_sm },
   { 0x8015b190, (void *)menu_stepper_row_dispatch },
+  { 0x8015b810, (void *)task_cb_8015b810 },
   { 0x8015b9a0, (void *)system_config_menu_b },
   { 0x8015bdc0, (void *)dialog_sel_dispatch_wide },
   { 0x8015c754, (void *)system_config_menu_a },
@@ -2462,13 +2482,13 @@ const Br2FnEnt fn_table[] = {
   { 0x80162280, (void *)pad_handler_b },
   { 0x80162838, (void *)pad_handler_c },
   { 0x80163154, (void *)stream_block_decode },
-  { 0x801631b4, (void *)FUN_801631b4 },
-  { 0x801631d0, (void *)FUN_801631d0 },
-  { 0x801631fc, (void *)FUN_801631fc },
+  { 0x801631b4, (void *)rec_chase_head },
+  { 0x801631d0, (void *)rec_chase_next },
+  { 0x801631fc, (void *)rec_chase_miss_a },
   { 0x80163204, (void *)offset_table_lookup },
-  { 0x80163220, (void *)FUN_80163220 },
-  { 0x80163248, (void *)FUN_80163248 },
-  { 0x80163250, (void *)FUN_80163250 },
+  { 0x80163220, (void *)rectbl_entry_resolve },
+  { 0x80163248, (void *)rec_chase_miss_b },
+  { 0x80163250, (void *)deref_u32_a0 },
   { 0x8016325c, (void *)mode3_dispatch },
   { 0x801632e4, (void *)block_copy_ret_len },
   { 0x80163314, (void *)lzss_trap },
@@ -2480,25 +2500,25 @@ const Br2FnEnt fn_table[] = {
   { 0x80163744, (void *)mode_name_case_vs },
   { 0x80163758, (void *)mode_name_case_watch },
   { 0x80163780, (void *)mode_name_case_practice },
-  { 0x80163840, (void *)FUN_80163840 },
-  { 0x80163848, (void *)FUN_80163848 },
+  { 0x80163840, (void *)mcslotop_noop_a },
+  { 0x80163848, (void *)mcslotop_noop_b },
   { 0x80163850, (void *)ret_zero_a },
-  { 0x80163858, (void *)FUN_80163858 },
-  { 0x80163860, (void *)FUN_80163860 },
+  { 0x80163858, (void *)mcslotop_ret_neg99 },
+  { 0x80163860, (void *)mcslotop_ret0_60 },
   { 0x80163868, (void *)memcard_err_sentinel },
-  { 0x80163870, (void *)FUN_80163870 },
-  { 0x80163878, (void *)FUN_80163878 },
-  { 0x80163880, (void *)FUN_80163880 },
-  { 0x80163888, (void *)FUN_80163888 },
-  { 0x80163890, (void *)FUN_80163890 },
+  { 0x80163870, (void *)mcslotop_ret0_70 },
+  { 0x80163878, (void *)mcslotop_ret0_78 },
+  { 0x80163880, (void *)mcslotop_ret0_80 },
+  { 0x80163888, (void *)mcslotop_ret0_88 },
+  { 0x80163890, (void *)mcslotop_ret0_90 },
   { 0x80163898, (void *)ret_zero_b },
   { 0x801638a0, (void *)ret_zero_c },
-  { 0x801638a8, (void *)FUN_801638a8 },
-  { 0x801638b0, (void *)FUN_801638b0 },
-  { 0x801638b8, (void *)FUN_801638b8 },
-  { 0x801638c0, (void *)FUN_801638c0 },
+  { 0x801638a8, (void *)mcslotop_ret0_a8 },
+  { 0x801638b0, (void *)mcslotop_ret0_b0 },
+  { 0x801638b8, (void *)mcslotop_ret0_b8 },
+  { 0x801638c0, (void *)mcslotop_ret0_c0 },
   { 0x801638c8, (void *)save_rec_table_copy },
-  { 0x80163940, (void *)FUN_80163940 },
+  { 0x80163940, (void *)rec16_copy_exit },
   { 0x80163948, (void *)rec_tbl_copy_a0_a3 },
   { 0x80163990, (void *)rec_tbl_copy_a3_a0 },
   { 0x801639d8, (void *)rec_tbl_copy_a0_t0 },
@@ -2506,14 +2526,14 @@ const Br2FnEnt fn_table[] = {
   { 0x80163a68, (void *)rec_tbl_copy_dfl_a0 },
   { 0x80163ab4, (void *)save_tables_commit },
   { 0x80163b08, (void *)rec_find_lt_f8 },
-  { 0x80163b10, (void *)FUN_80163b10 },
-  { 0x80163b20, (void *)FUN_80163b20 },
-  { 0x80163b28, (void *)FUN_80163b28 },
-  { 0x80163b40, (void *)FUN_80163b40 },
+  { 0x80163b10, (void *)rec_f8_scan },
+  { 0x80163b20, (void *)rec_f8_scan_ret },
+  { 0x80163b28, (void *)rec_f8_scan_next },
+  { 0x80163b40, (void *)rec_f8_scan_miss },
   { 0x80163b48, (void *)rec_sorted_lookup },
-  { 0x80163b7c, (void *)FUN_80163b7c },
+  { 0x80163b7c, (void *)rec_noop_a },
   { 0x80163b84, (void *)rec_find_ge_e },
-  { 0x80163bb8, (void *)FUN_80163bb8 },
+  { 0x80163bb8, (void *)rec_noop_b },
   { 0x80163bc0, (void *)rec_u32_store },
   { 0x80163bf4, (void *)name_rec_insert },
   { 0x80163cbc, (void *)name_rec_gate },
@@ -2538,8 +2558,8 @@ const Br2FnEnt fn_table[] = {
   { 0x80167840, (void *)unlock_progress_scene_entry },
   { 0x80167a64, (void *)save_block_init },
   { 0x80167ae8, (void *)save_blk_cmp32 },
-  { 0x80167b00, (void *)FUN_80167b00 },
-  { 0x80167b20, (void *)FUN_80167b20 },
+  { 0x80167b00, (void *)buf_cmp_next },
+  { 0x80167b20, (void *)buf_cmp_range },
   { 0x80167b34, (void *)mc_op_dispatch },
   { 0x80167bd8, (void *)mc_op_dispatch_b },
   { 0x80167ce4, (void *)mc_read_queue },
@@ -2610,8 +2630,8 @@ const Br2FnEnt fn_table[] = {
   { 0x8016f588, (void *)status_text_display },
   { 0x8016fbfc, (void *)scratchpad_pair_init },
   { 0x8016fc74, (void *)chan_blocks_reset },
-  { 0x8016fca8, (void *)FUN_8016fca8 },
-  { 0x8016fcb0, (void *)FUN_8016fcb0 },
+  { 0x8016fca8, (void *)rec_fec_clear },
+  { 0x8016fcb0, (void *)rec_fec_inc },
   { 0x8016fcc4, (void *)battle_flow_state_machine },
   { 0x801709fc, (void *)menu_res_load_sm },
   { 0x80170d38, (void *)save_channel_init_commit },
@@ -3712,6 +3732,8 @@ const Br2FnEnt fn_table[] = {
   { 0x801ad6ac, (void *)op_gp_cond_add },
   { 0x801ad6dc, (void *)op_dword_add4_entry },
   { 0x801ad6f0, (void *)op_ctx_fc_set },
+  { 0x801ad7cc, (void *)op_deref14_gate_hadd },
+  { 0x801ad7fc, (void *)op_dword_add4_ret },
   { 0x801ad810, (void *)op_g4c_cnt_gate_store },
   { 0x801ad840, (void *)op_ptr_advance4 },
   { 0x801ad908, (void *)op_hpair_accum },
@@ -3722,20 +3744,25 @@ const Br2FnEnt fn_table[] = {
   { 0x801ad96c, (void *)op_dword_clear },
   { 0x801ad984, (void *)op_s16_store14 },
   { 0x801ad994, (void *)op_gp_deref_store14 },
+  { 0x801ad9bc, (void *)op_hsub_to_deref14 },
   { 0x801ad9d4, (void *)op_gp_dword_sub },
   { 0x801ada24, (void *)op_dword_mul_store },
+  { 0x801ada58, (void *)op_hsub_hstore },
   { 0x801adaa4, (void *)op_hmask_and_store },
   { 0x801adac8, (void *)op_dword_and_store },
   { 0x801adc48, (void *)op_dword_shl_field },
   { 0x801adc60, (void *)op_rand_i8 },
   { 0x801adca4, (void *)rand_lo16_store },
   { 0x801adccc, (void *)rand_word_store },
+  { 0x801adcf4, (void *)op_idx_byte_copy },
   { 0x801add14, (void *)op_u16_idx_copy },
   { 0x801add38, (void *)op_tbl_elem_copy },
   { 0x801add84, (void *)op_hword_pair_add },
   { 0x801addb4, (void *)op_dword_add_idx2 },
+  { 0x801ade0c, (void *)op_idx2_hsub_hstore },
   { 0x801ae0b4, (void *)op_u32_idx_copy_n },
   { 0x801ae268, (void *)op_u16_idx_set },
+  { 0x801ae2b8, (void *)op_idx_hadd_hstore },
   { 0x801ae478, (void *)op_u32_idx_zero },
   { 0x801ae490, (void *)op_gp_indexed_byte_store },
   { 0x801ae4e0, (void *)op_g4c_bval_store },
@@ -3743,6 +3770,7 @@ const Br2FnEnt fn_table[] = {
   { 0x801ae65c, (void *)op_gp_deref18_add_s16 },
   { 0x801ae674, (void *)op_gbase_i16b_store },
   { 0x801ae68c, (void *)op_gp_deref8_s16_add },
+  { 0x801ae7f8, (void *)op_u32_idx_copy_ctx },
   { 0x801ae85c, (void *)op_cached_node_alloc },
   { 0x801ae8a8, (void *)op_call_ad38c },
   { 0x801ae8dc, (void *)op_ad38c_store },
@@ -3799,6 +3827,8 @@ const Br2FnEnt fn_table[] = {
   { 0x801af908, (void *)op_wrap_8dac0_b },
   { 0x801af938, (void *)op_call_rtps3_a },
   { 0x801af93c, (void *)op_call_rtps3_b },
+  { 0x801af97c, (void *)op_call_rtps3_t_a },
+  { 0x801af980, (void *)op_call_rtps3_t_b },
   { 0x801afa30, (void *)op_s16_d29c_store },
   { 0x801afa80, (void *)op_s16_d298_store },
   { 0x801afad0, (void *)op_pair_f0f8_store },

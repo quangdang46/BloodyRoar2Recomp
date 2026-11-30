@@ -203,6 +203,7 @@ void fighter_hud_emit_pair(uint32_t p1, uint32_t p2, uint32_t p3,
 /* ================================================================== */
 
 extern void task_slot_step(void);
+extern int br2_bail_pending(void);
 extern uint32_t call_guest4(uint32_t fn, uint32_t a0, uint32_t a1,
                             uint32_t a2, uint32_t a3);
 
@@ -210,6 +211,10 @@ static void node_list_walk_core(uint32_t list_holder, uint32_t node,
                                 uint32_t a2, uint32_t a3)
 {
     for (;;) {
+        /* Bail unwind in flight: call_guest4 drops to stale v0 while the
+         * guest next-pointers stay frozen — keep walking would only delay
+         * the unwind. Yield like the generated per-jalr bail check. */
+        if (br2_bail_pending()) return;
         uint32_t head = GA32(list_holder);
         uint32_t next = GA32(node);
         GASU32(head + 0x40) = node;

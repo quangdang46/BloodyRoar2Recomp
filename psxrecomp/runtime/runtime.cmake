@@ -1182,7 +1182,7 @@ function(psxrecomp_add_runtime_target target)
     # PGXP_CLONE is internal: set only by the PSX_PGXP_VARIANT auto-clone at the
     # end of this function, to mark the sibling that needs a distinguishing exe
     # name. Callers pass PGXP alone.
-    set(options ORACLE COSIM PGXP PGXP_CLONE)
+    set(options ORACLE COSIM PGXP PGXP_CLONE GAME_CLEAN_BACKEND)
     set(oneValueArgs
         GAME_GENERATED_DISPATCH_C
         GAME_OVERLAY_STATIC_C
@@ -1284,6 +1284,12 @@ function(psxrecomp_add_runtime_target target)
             list(APPEND generated_sources "${_full_src}")
             list(APPEND _game_generated_check "${_full_src}")
         endforeach()
+        set(has_game_dispatch TRUE)
+    endif()
+    if(PSXRT_GAME_CLEAN_BACKEND)
+        # No generated image: the clean PsxGameBackend (src/clean_backend.c)
+        # supplies the dispatch interface; unported addrs fall to the
+        # faithful dirty-RAM interpreter via clean_game_text_miss.
         set(has_game_dispatch TRUE)
     endif()
     if(PSXRT_GAME_GENERATED_DISPATCH_C)
@@ -2233,6 +2239,7 @@ function(psxrecomp_add_game_runtime target)
         VERSION_FILE
         CODEGEN_SETUP_INCLUDE_DIR
         NETPLAY_LOBBY_URL
+        NO_GENERATED
     )
     set(multiValueArgs GEN_FULL_GLOB CODEGEN_SETUP_SOURCES)
     cmake_parse_arguments(PSXG "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
@@ -2376,32 +2383,34 @@ function(psxrecomp_add_game_runtime target)
             "on the cmake command line (setup-release CI does this).")
     endif()
 
-    if(NOT PSXG_GEN_MARKER)
+    if(NOT PSXG_NO_GENERATED STREQUAL "ON" AND NOT PSXG_GEN_MARKER)
         message(FATAL_ERROR
             "psxrecomp_add_game_runtime: GEN_MARKER is required "
             "(e.g. generated/SLUS_01234_dispatch.c)")
     endif()
-    if(NOT IS_ABSOLUTE "${PSXG_GEN_MARKER}")
-        set(_psxg_marker "${CMAKE_CURRENT_SOURCE_DIR}/${PSXG_GEN_MARKER}")
-    else()
-        set(_psxg_marker "${PSXG_GEN_MARKER}")
-    endif()
-
     set(_psxg_has_game_c FALSE)
-    if(EXISTS "${_psxg_marker}" AND NOT PSXRECOMP_FORCE_SETUP_HOST)
-        set(_psxg_has_game_c TRUE)
-    endif()
+    if(NOT PSXG_NO_GENERATED STREQUAL "ON")
+        if(NOT IS_ABSOLUTE "${PSXG_GEN_MARKER}")
+            set(_psxg_marker "${CMAKE_CURRENT_SOURCE_DIR}/${PSXG_GEN_MARKER}")
+        else()
+            set(_psxg_marker "${PSXG_GEN_MARKER}")
+        endif()
 
-    if(NOT _psxg_has_game_c)
-        set(PSXRECOMP_ALLOW_NO_BIOS ON CACHE BOOL
-            "Allow runtime with no BIOS backends (setup host)" FORCE)
-    endif()
+        if(EXISTS "${_psxg_marker}" AND NOT PSXRECOMP_FORCE_SETUP_HOST)
+            set(_psxg_has_game_c TRUE)
+        endif()
 
-    if(PSXRECOMP_REQUIRE_GAME_C AND NOT _psxg_has_game_c)
-        message(FATAL_ERROR
-            "PSXRECOMP_REQUIRE_GAME_C=ON but ${_psxg_marker} is missing. "
-            "Generate with psxrecomp-game, or leave REQUIRE_GAME_C off to "
-            "build the setup host.")
+        if(NOT _psxg_has_game_c)
+            set(PSXRECOMP_ALLOW_NO_BIOS ON CACHE BOOL
+                "Allow runtime with no BIOS backends (setup host)" FORCE)
+        endif()
+
+        if(PSXRECOMP_REQUIRE_GAME_C AND NOT _psxg_has_game_c)
+            message(FATAL_ERROR
+                "PSXRECOMP_REQUIRE_GAME_C=ON but ${_psxg_marker} is missing. "
+                "Generate with psxrecomp-game, or leave REQUIRE_GAME_C off to "
+                "build the setup host.")
+        endif()
     endif()
 
     set(_psxg_extras)
@@ -2420,7 +2429,18 @@ function(psxrecomp_add_game_runtime target)
         ${PSXG_UNPARSED_ARGUMENTS}
     )
 
-    if(_psxg_has_game_c)
+    if(PSXG_NO_GENERATED STREQUAL "ON")
+        message(STATUS
+            "psxrecomp: NO_GENERATED build — clean ports + dirty-RAM interp only")
+        psxrecomp_add_runtime_target(${target}
+            GAME_CLEAN_BACKEND
+            ${_psxg_rt_args}
+        )
+        set(_psxg_targets ${target})
+        if(TARGET ${target}-pgxp)
+            list(APPEND _psxg_targets ${target}-pgxp)
+        endif()
+    elseif(_psxg_has_game_c)
         message(STATUS
             "psxrecomp: linking generated game C (full runtime) — ${_psxg_marker}")
         set(_psxg_full_list "")

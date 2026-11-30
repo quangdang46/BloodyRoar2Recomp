@@ -54,21 +54,27 @@ static uint32_t cd_jal(uint32_t fn, uint32_t link)
     if (!cpu || fn == 0) return 0;
     if (br2_bail_pending()) return cpu->gpr[2];
     ra = cpu->gpr[31]; pc = cpu->pc; sp = cpu->gpr[29];
+    uint32_t cs[10];
+    br2_cs_save(cpu, cs);
     cpu->gpr[31] = link;
     if (clean_try_dispatch(cpu, fn)) {
         /* CPS callees tail-dispatch mid-chain: keep driving cpu->pc until
          * the coroutine returns to the link (see br2_clean_call_drive). */
         extern void br2_clean_call_drive(CPUState *, uint32_t);
         br2_clean_call_drive(cpu, link);
+        if (br2_bail_pending()) return cpu->gpr[2];
         uint32_t r = cpu->gpr[2];
         cpu->gpr[31] = ra; cpu->pc = pc;
+        br2_cs_restore(cpu, cs);
         return r;
     }
     psx_dispatch_call(cpu, fn, link);
+    if (br2_bail_pending()) return cpu->gpr[2];
     cpu->gpr[29] = sp;
     {
         uint32_t r = cpu->gpr[2];
         cpu->gpr[31] = ra; cpu->pc = pc;
+        br2_cs_restore(cpu, cs);
         return r;
     }
 }
@@ -11647,6 +11653,7 @@ uint32_t cd_cmd_queue_service(uint32_t a0,uint32_t a1)
   DB32(0x801be7c8) = 0;
   if ((int32_t)DB32(0x801be7d4) >= (int32_t)DB32(0x801be7c0)) {
     do {
+      if (br2_bail_pending()) return 0;
       v1 = DB32(0x801be7c0);
       (void)call_guest(0x801a1e84u,DB32(0x801be7b4) + v1 * 240,a1);
     } while ((int32_t)DB32(0x801be7d4) >= (int32_t)DB32(0x801be7c0));

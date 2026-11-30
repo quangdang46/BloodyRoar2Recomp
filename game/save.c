@@ -8577,6 +8577,75 @@ uint32_t op_call_rtps3_b(uint32_t a0, uint32_t a1)
   return op_rtps3_go(a0, a1, cpu->gpr[2]);
 }
 
+/* Shared tail of 0x801af97c/0x801af980: byte-identical body to
+ * op_rtps3_go except the jal target is gte_rtps_xform3_t (the RT+TR
+ * variant, guest 0x80194C50) instead of gte_rtps_xform3 (0x80194960).
+ * base = *(v0in+8); in = *(base+lh(a0+2)); out = *(base+lh(a0+4));
+ * gte_rtps_xform3_t(a1, in, out); guest v0 after the jal = the out
+ * pointer (the _t variant also returns `out`). */
+static uint32_t op_rtps3_t_go(uint32_t a0, uint32_t a1, uint32_t v0in)
+{
+  extern uint32_t * gte_rtps_xform3_t(uint32_t *rt,uint16_t *in,uint32_t *out);
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  uint32_t base = *(uint32_t *)guest_at(v0in + 8);
+  uint32_t in_a  = *(uint32_t *)guest_at(base + (uint32_t)p[1]);
+  uint32_t out_a = *(uint32_t *)guest_at(base + (uint32_t)p[2]);
+  gte_rtps_xform3_t((uint32_t *)guest_at(a1),(uint16_t *)guest_at(in_a),(uint32_t *)guest_at(out_a));
+  return out_a;
+}
+
+/* 0x801af97c — `lw v0,0x4c(gp)` then falls into the 0x801af980 body. */
+uint32_t op_call_rtps3_t_a(uint32_t a0, uint32_t a1)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  uint32_t v0in = *(uint32_t *)guest_at(cpu->gpr[28] + 0x4c);
+  return op_rtps3_t_go(a0, a1, v0in);
+}
+
+/* 0x801af980 — same body with caller-live v0 as the table pointer. */
+uint32_t op_call_rtps3_t_b(uint32_t a0, uint32_t a1)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  return op_rtps3_t_go(a0, a1, cpu->gpr[2]);
+}
+
+/* 0x801ae7f8 — ctx-table word copy, sibling of op_u32_idx_copy_n:
+ *   rec = a0, dst = a1, i = 0;
+ *   cnt = lh(rec+6); if (cnt <= 0) return cnt;      // v0 = lh value
+ *   ctx = lw(0x4c(gp));                             // gp cell -> ctx ptr
+ *   do {
+ *     table = lw(ctx+24);                           // reloaded per iter
+ *     val   = lw(table + lh(rec+4) + i*4);          // src word
+ *     sw val -> a1 + (lh(rec+2) + i)*4;             // dst word
+ *     i++;
+ *   } while (i < lh(rec+6));                        // signed slt, reloaded
+ *   return 0;                                       // v0 = slt = 0
+ * All of lh(rec+2)/lh(rec+4)/lh(rec+6)/lw(ctx+24) are re-read inside the
+ * loop exactly like the guest (the store may alias the rec fields).
+ * Disasm generated/SLES_017.22_full_53.c br2eu_func_801AE7F8. */
+uint32_t op_u32_idx_copy_ctx(uint32_t a0, uint32_t a1)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  int32_t i = 0;
+  int32_t cnt = p[3];                 /* lh(rec+6), sign-extended */
+  uint32_t ctx;
+  if (cnt <= 0) return (uint32_t)cnt; /* blez -> jr ra, v0 = cnt */
+  ctx = *(uint32_t *)guest_at(cpu->gpr[28] + 0x4c);  /* lw 0x4c(gp) */
+  do {
+    uint32_t table = *(uint32_t *)guest_at(ctx + 24);
+    uint32_t sv = *(uint32_t *)guest_at(table + (uint32_t)(p[2] + i * 4));
+    uint32_t di = a1 + (uint32_t)(p[1] + i) * 4u;
+    *(uint32_t *)guest_at(di) = sv;
+    i++;
+    cnt = p[3];                       /* lh(rec+6) reload after store */
+  } while (i < cnt);                  /* slt i<cnt (signed) */
+  return 0;                           /* v0 = slt result = 0 */
+}
+
 /* 0x801ae268 — lh v0,2(a0); lhu v1,4(a0); sll v0,1; addu v0,v0,a1;
  * sh v1,0(v0) (jr delay). u16 indexed store; v0 = target addr. */
 uint32_t op_u16_idx_set(uint32_t a0, uint32_t a1)
@@ -11194,62 +11263,62 @@ int32_t dev_cmd_byte_send(void *a0_ctx,int32_t a1_byte)
 
 
 /* 0x80163840 — bare `jr ra; nop`: v0 passes through untouched. */
-void FUN_80163840(void) { }
+void mcslotop_noop_a(void) { }
 /* 0x80163848 — bare `jr ra; nop`: v0 passes through untouched. */
-void FUN_80163848(void) { }
+void mcslotop_noop_b(void) { }
 /* 0x80163858 — `jr ra; li v0,-99` (delay slot): returns -99.
  * Same sentinel value as memcard_err_sentinel @0x80163868. */
-int32_t FUN_80163858(uint32_t a0) { (void)a0; return -99; }
+int32_t mcslotop_ret_neg99(uint32_t a0) { (void)a0; return -99; }
 /* 0x80163860/70/78/80/88/90/a8/b0/b8/c0 — `jr ra; move v0,zero`:
  * disabled save-slot ops, faithful return-0 (NOT stubs — the guest
  * literally zeroes v0 in the delay slot). */
-int32_t FUN_80163860(uint32_t a0) { (void)a0; return 0; }
-int32_t FUN_80163870(uint32_t a0) { (void)a0; return 0; }
-int32_t FUN_80163878(uint32_t a0) { (void)a0; return 0; }
-int32_t FUN_80163880(uint32_t a0) { (void)a0; return 0; }
-int32_t FUN_80163888(uint32_t a0) { (void)a0; return 0; }
-int32_t FUN_80163890(uint32_t a0) { (void)a0; return 0; }
-int32_t FUN_801638a8(uint32_t a0) { (void)a0; return 0; }
-int32_t FUN_801638b0(uint32_t a0) { (void)a0; return 0; }
-int32_t FUN_801638b8(uint32_t a0) { (void)a0; return 0; }
-int32_t FUN_801638c0(uint32_t a0) { (void)a0; return 0; }
+int32_t mcslotop_ret0_60(uint32_t a0) { (void)a0; return 0; }
+int32_t mcslotop_ret0_70(uint32_t a0) { (void)a0; return 0; }
+int32_t mcslotop_ret0_78(uint32_t a0) { (void)a0; return 0; }
+int32_t mcslotop_ret0_80(uint32_t a0) { (void)a0; return 0; }
+int32_t mcslotop_ret0_88(uint32_t a0) { (void)a0; return 0; }
+int32_t mcslotop_ret0_90(uint32_t a0) { (void)a0; return 0; }
+int32_t mcslotop_ret0_a8(uint32_t a0) { (void)a0; return 0; }
+int32_t mcslotop_ret0_b0(uint32_t a0) { (void)a0; return 0; }
+int32_t mcslotop_ret0_b8(uint32_t a0) { (void)a0; return 0; }
+int32_t mcslotop_ret0_c0(uint32_t a0) { (void)a0; return 0; }
 /* 0x80163940 — shared `jr ra; nop` exit tail of the 16-byte record
  * copy family (0x80163948/90/d8/20/68); standalone entry = void ret. */
-void FUN_80163940(void) { }
+void rec16_copy_exit(void) { }
 /* 0x80163b7c — `jr ra; nop`. */
-void FUN_80163b7c(void) { }
+void rec_noop_a(void) { }
 /* 0x80163bb8 — `jr ra; nop`. */
-void FUN_80163bb8(void) { }
+void rec_noop_b(void) { }
 /* 0x80163b40 — `jr ra; li v0,-1`: returns -1. */
-int32_t FUN_80163b40(uint32_t a0) { (void)a0; return -1; }
+int32_t rec_f8_scan_miss(uint32_t a0) { (void)a0; return -1; }
 /* 0x801631fc — `jr ra; move v0,zero`: not-found tail of the
  * 0x801631b4/1d0 record-chase; faithful return-0. */
-int32_t FUN_801631fc(uint32_t a0) { (void)a0; return 0; }
+int32_t rec_chase_miss_a(uint32_t a0) { (void)a0; return 0; }
 /* 0x80163248 — `jr ra; move v0,zero`: same not-found tail family. */
-int32_t FUN_80163248(uint32_t a0) { (void)a0; return 0; }
+int32_t rec_chase_miss_b(uint32_t a0) { (void)a0; return 0; }
 /* 0x8015a1dc — `jr ra; nop`. */
-void FUN_8015a1dc(void) { }
+void noop_f(void) { }
 
 /* 0x80163250 — `lw v0,0(a0); jr ra`: return *(u32*)a0. */
-uint32_t FUN_80163250(uint32_t a0)
+uint32_t deref_u32_a0(uint32_t a0)
 {
   return *(uint32_t *)guest_at(a0);
 }
 
 /* 0x80157358 — `lui v0,0x801c; lbu v0,-0x1091(v0); jr ra`:
  * returns byte @0x801bef6f (memcard busy flag). */
-uint32_t FUN_80157358(void)
+uint32_t mc_busy_flag_get(void)
 {
   return DAT_801bef6f;
 }
 /* 0x801573dc — same shape, byte @0x801bef6d (memcard cmd byte). */
-uint32_t FUN_801573dc(void)
+uint32_t mc_cmd_byte_get(void)
 {
   return DAT_801bef6d;
 }
 /* 0x80157444 — copies u16 @0x801bef70 -> @0x801bef76 (reload the
  * memcard brightness countdown), returns base 0x801bef60 in v0. */
-uint32_t FUN_80157444(void)
+uint32_t mc_bright_reload(void)
 {
   *(uint16_t *)guest_at(0x801bef76) = *(uint16_t *)guest_at(0x801bef70);
   return 0x801bef60u;
@@ -11258,7 +11327,7 @@ uint32_t FUN_80157444(void)
 /* 0x80157574 — memcard state-flag nudge on the @0x801bef60 block:
  * if busy flag f[0xf]==1: when (f[0xe]&0xf)==2 arm cmd f[0xd]=0x10,
  * then clear f[0xf]. v0 carries the last immediate (1 / 2 / 0x10). */
-int32_t FUN_80157574(void)
+int32_t mc_state_flag_nudge(void)
 {
   uint8_t *f = (uint8_t *)guest_at(0x801bef60);
   if (f[0xf] != 1) return 1;
@@ -11276,7 +11345,7 @@ int32_t FUN_80157574(void)
  * alias): *f = (*f != 0) ? 0 : 0x200, then cd_reg_rw_d2(*f) and
  * cd_reg_bit40_ctrl(1). Prologue saves ra / sp-0x18 — plain subroutine,
  * no IRQ or deferred-coroutine interaction, so call_guest is faithful. */
-void FUN_80158274(uint32_t a0, uint32_t a1)
+void chan_flag_toggle_entry(uint32_t a0, uint32_t a1)
 {
   uint32_t *f = (uint32_t *)guest_at(0x801f46f4);
   (void)a0;
@@ -11289,18 +11358,18 @@ void FUN_80158274(uint32_t a0, uint32_t a1)
 
 /* 0x80159f54 — `sh a1,0xa0(a0)` then falls into 0x80159f58's `jr ra`:
  * store low16 of a1 at guest a0+0xa0. */
-void FUN_80159f54(uint32_t a0, uint32_t a1)
+void rec_fa0_set(uint32_t a0, uint32_t a1)
 {
   *(uint16_t *)guest_at(a0 + 0xa0) = (uint16_t)a1;
 }
 /* 0x80159f58 — `jr ra; nop`. */
-void FUN_80159f58(void) { }
+void rec_fa0_noop(void) { }
 /* 0x80159f60 — signed/unsigned pair op on u16 @a0+0xa0:
  * d = (s16)field - a1 decides clamp-to-0 (bltz taken -> store 0 via the
  * 0x80159f7c tail); the delay slot always computes r = (u16)field - a1
  * which is what actually gets stored on the not-taken path AND is the
  * value left in v0 on both paths. */
-uint32_t FUN_80159f60(uint32_t a0, uint32_t a1)
+uint32_t rec_fa0_sub_clamp(uint32_t a0, uint32_t a1)
 {
   int32_t d = (int32_t)*(int16_t *)guest_at(a0 + 0xa0) - (int32_t)a1;
   uint32_t r = *(uint16_t *)guest_at(a0 + 0xa0) - a1;
@@ -11309,20 +11378,20 @@ uint32_t FUN_80159f60(uint32_t a0, uint32_t a1)
 }
 /* 0x80159f7c — `jr ra; sh zero,0xa0(a0)` (delay slot): clear the
  * u16 field at guest a0+0xa0. */
-void FUN_80159f7c(uint32_t a0)
+void rec_fa0_clear(uint32_t a0)
 {
   *(uint16_t *)guest_at(a0 + 0xa0) = 0;
 }
 
 /* 0x8016fca8 — `jr ra; sh zero,0xec(a0)` (delay slot): clear u16
  * @a0+0xec. */
-void FUN_8016fca8(uint32_t a0)
+void rec_fec_clear(uint32_t a0)
 {
   *(uint16_t *)guest_at(a0 + 0xec) = 0;
 }
 /* 0x8016fcb0 — u16 increment @a0+0xec: v0 = old+1 stored and returned
  * (addiu result is NOT masked; sh truncates the store only). */
-uint32_t FUN_8016fcb0(uint32_t a0)
+uint32_t rec_fec_inc(uint32_t a0)
 {
   uint32_t r = *(uint16_t *)guest_at(a0 + 0xec) + 1;
   *(uint16_t *)guest_at(a0 + 0xec) = (uint16_t)r;
@@ -11398,18 +11467,18 @@ void rec_tbl_copy_dfl_a0(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
 
 /* 0x80152260 — `li v0,1` then falls through into 0x80152264's `jr ra;nop`:
  * returns 1. (generated/SLES_017.22_full_17.c) */
-int32_t FUN_80152260(void) { return 1; }
+int32_t ret_one_b(void) { return 1; }
 /* 0x80152264 — bare `jr ra; nop`: v0 passes through untouched. */
-void FUN_80152264(void) { }
+void noop_d(void) { }
 /* 0x80153534 — `jr ra; move v0,zero` (delay slot): faithful return-0. */
-int32_t FUN_80153534(void) { return 0; }
+int32_t ret_zero_h(void) { return 0; }
 /* 0x8015353c — bare `jr ra; nop`: v0 passes through untouched. */
-void FUN_8015353c(void) { }
+void noop_e(void) { }
 /* 0x80156d90 — `jr ra; li v0,1` (delay slot): returns 1. */
-int32_t FUN_80156d90(void) { return 1; }
+int32_t ret_one_c(void) { return 1; }
 /* 0x8015647c — `jr ra; li v0,1` (delay slot): scan-exhausted exit of the
  * 0x80156458 record-flag scan, returns 1. */
-int32_t FUN_8015647c(void) { return 1; }
+int32_t ret_one_d(void) { return 1; }
 
 /* 0x80156458 — stride-0x10 record flag scan. Live inputs: a0 = running
  * index, a1 = signed limit, $v1 = table base (NOT an a0-a3 arg —
@@ -11420,7 +11489,7 @@ int32_t FUN_8015647c(void) { return 1; }
  * are call-clobbered and unobservable post-return. Leaf: guest RAM
  * loads only, bounded by a1-a0 — no IRQ/coroutine interaction.
  * Disasm generated/SLES_017.22_full_19.c:0x80156458-0x80156483. */
-uint32_t FUN_80156458(uint32_t a0, uint32_t a1, uint32_t v1)
+uint32_t rec_flag_scan(uint32_t a0, uint32_t a1, uint32_t v1)
 {
   uint8_t *p = (uint8_t *)guest_at(v1);
   for (;;) {
@@ -11436,12 +11505,12 @@ uint32_t FUN_80156458(uint32_t a0, uint32_t a1, uint32_t v1)
 /* 0x80156470 — scan loop latch / re-entry. slt v0,a0,a1; delay slot
  * v1 += 0x10 (unconditional); a0<a1 -> branch back to 0x80156458 with
  * the bumped v1, else -> 0x8015647c return 1. Same live-reg contract
- * as FUN_80156458 (ARG_GPRS (4,5,3)). Disasm full_19:0x80156470-0x80156483. */
-uint32_t FUN_80156470(uint32_t a0, uint32_t a1, uint32_t v1)
+ * as rec_flag_scan (ARG_GPRS (4,5,3)). Disasm full_19:0x80156470-0x80156483. */
+uint32_t rec_flag_scan_next(uint32_t a0, uint32_t a1, uint32_t v1)
 {
   v1 += 0x10;
   if ((int32_t)a0 < (int32_t)a1)
-    return FUN_80156458(a0, a1, v1);
+    return rec_flag_scan(a0, a1, v1);
   return 1;
 }
 
@@ -11450,7 +11519,7 @@ uint32_t FUN_80156470(uint32_t a0, uint32_t a1, uint32_t v1)
  * *(u32*)(a0+0x3ed4) = 0; *(u32*)0x801f46f0 = v1 (the lui'd v0 base +
  * 0x46f0, stored in the jr-ra delay slot); returns 0x801f0000.
  * Disasm generated/SLES_017.22_full_20.c:0x80158514-0x80158527. */
-uint32_t FUN_80158514(uint32_t v0, uint32_t a0)
+uint32_t fld_36e8_publish(uint32_t v0, uint32_t a0)
 {
   uint32_t v1 = *(uint32_t *)guest_at(v0 + 0x36e8);
   *(uint32_t *)guest_at(a0 + 0x3ed4) = 0;
@@ -11464,7 +11533,7 @@ uint32_t FUN_80158514(uint32_t v0, uint32_t a0)
  * tail 0x80163248 -> return 0; else return a0 + ((a2+1)<<2) + v1 + 12
  * (the +12 sits in the jr-ra delay slot, applied to the updated a0).
  * Disasm generated/SLES_017.22_full_25.c:0x80163220-0x80163247. */
-uint32_t FUN_80163220(uint32_t v0, uint32_t a0, uint32_t a2)
+uint32_t rectbl_entry_resolve(uint32_t v0, uint32_t a0, uint32_t a2)
 {
   uint32_t v1 = *(uint32_t *)guest_at(v0 + a0 + 4u);
   if (v1 == 0xffffffffu) return 0;
@@ -11476,7 +11545,7 @@ uint32_t FUN_80163220(uint32_t v0, uint32_t a0, uint32_t a2)
  * the delay slot sll v0,a1,2 supplies the offset the chase consumes.
  * a1 >= count -> return 0 (0x801631c8 tail); else chase with
  * offset = a1*4 and slot = count. Disasm full_25:0x801631b4-0x801631cf. */
-uint32_t FUN_801631b4(uint32_t a0, uint32_t a1)
+uint32_t rec_chase_head(uint32_t a0, uint32_t a1)
 {
   uint32_t cnt = *(uint32_t *)guest_at(a0);
   uint32_t v0, v1;
@@ -11497,7 +11566,7 @@ uint32_t FUN_801631b4(uint32_t a0, uint32_t a1)
  * a0 += ((a2+1)<<2) + v1 and return *(u32*)(a0+8) (jr-ra delay slot
  * is a nop — the load IS the return value).
  * Disasm full_25:0x801631d0-0x801631fb. */
-uint32_t FUN_801631d0(uint32_t v0, uint32_t a0, uint32_t a2)
+uint32_t rec_chase_next(uint32_t v0, uint32_t a0, uint32_t a2)
 {
   uint32_t v1;
   v0 += a0;
@@ -11514,7 +11583,7 @@ uint32_t FUN_801631d0(uint32_t v0, uint32_t a0, uint32_t a2)
  * delay slot, tested at 0x80163b28) -> return v1; else v1++, a0 += 0x10
  * and continue while v1 < a2; exhausted -> 0x80163b40 -> return -1.
  * Disasm full_25:0x80163b10-0x80163b3f. */
-int32_t FUN_80163b10(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t v1)
+int32_t rec_f8_scan(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t v1)
 {
   for (;;) {
     uint32_t f = *(uint32_t *)guest_at(a0 + 8u);
@@ -11529,7 +11598,7 @@ int32_t FUN_80163b10(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t v1)
 /* 0x80163b20 — `jr ra; move v0,v1` (delay slot): returns $v1 verbatim
  * (the not-found/early-exit tail of the 0x80163b10 scan).
  * ARG_GPRS (3,). Disasm full_25:0x80163b20-0x80163b27. */
-uint32_t FUN_80163b20(uint32_t v1)
+uint32_t rec_f8_scan_ret(uint32_t v1)
 {
   return v1;
 }
@@ -11540,7 +11609,7 @@ uint32_t FUN_80163b20(uint32_t v1)
  * return v1; else v1++, a0 += 0x10 (delay slot) and loop back through
  * the 0x80163b10 head while v1 < a2; exhausted -> 0x80163b40 -> -1.
  * Disasm full_25:0x80163b28-0x80163b3f. */
-int32_t FUN_80163b28(uint32_t v0, uint32_t v1, uint32_t a0,
+int32_t rec_f8_scan_next(uint32_t v0, uint32_t v1, uint32_t a0,
                      uint32_t a1, uint32_t a2)
 {
   if (!(v0)) return (int32_t)v1;
@@ -11557,12 +11626,12 @@ int32_t FUN_80163b28(uint32_t v0, uint32_t v1, uint32_t a0,
 }
 
 /* 0x80159f44 — conditional +0xa0 u16 field set (same family as the
- * ported FUN_80159f54/60/7c). Live inputs: $v0 = select flag, a0 =
+ * ported rec_fa0_set/60/7c). Live inputs: $v0 = select flag, a0 =
  * struct, a1 = value (ARG_GPRS (2,4,5)). v0!=0 -> store a1 at a0+0xa0
  * (the 0x80159f54 tail); v0==0 -> store 0xff. Delay slot li v0,0xff
  * leaves v0 = 0xff on BOTH paths -> return 0xff.
  * Disasm generated/SLES_017.22_full_21.c:0x80159f44-0x80159f53. */
-uint32_t FUN_80159f44(uint32_t v0, uint32_t a0, uint32_t a1)
+uint32_t rec_fa0_set_or_ff(uint32_t v0, uint32_t a0, uint32_t a1)
 {
   if (v0) {
     *(uint16_t *)guest_at(a0 + 0xa0) = (uint16_t)a1;
@@ -11576,7 +11645,7 @@ uint32_t FUN_80159f44(uint32_t v0, uint32_t a0, uint32_t a1)
  * (4,3): a0 = set/clear flag). a0!=0 -> f[0xe] |= 0x10; a0==0 ->
  * f[0xe] &= 0xef; then reload and return the byte (zero-extended).
  * Disasm generated/SLES_017.22_full_20.c:0x801574cc-0x801574fb. */
-uint32_t FUN_801574cc(uint32_t a0, uint32_t v1)
+uint32_t fld_fe_nibble_rw(uint32_t a0, uint32_t v1)
 {
   uint8_t *f = (uint8_t *)guest_at(v1 + 0xe);
   uint32_t b;
@@ -11590,7 +11659,7 @@ uint32_t FUN_801574cc(uint32_t a0, uint32_t v1)
  * second store is the jr-ra delay slot — both complete). Live inputs
  * in $t0/$a3/$t3 (ARG_GPRS (8,7,11)). No return value (v0 passthrough).
  * Disasm generated/SLES_017.22_full_20.c:0x801597e0-0x801597eb. */
-void FUN_801597e0(uint32_t t0, uint32_t a3, uint32_t t3)
+void u16_pair_store_2c(uint32_t t0, uint32_t a3, uint32_t t3)
 {
   *(uint16_t *)guest_at(t0 + 0x2c) = (uint16_t)a3;
   *(uint16_t *)guest_at(t0 + 0x2e) = (uint16_t)t3;
@@ -11601,7 +11670,7 @@ void FUN_801597e0(uint32_t t0, uint32_t a3, uint32_t t3)
  * sltiu v0,a1,32 unsigned: a1 >= 32 -> return 0; else per index compare
  * byte[a3+i] vs byte[a2+i] (lbu both), equal -> i++ loop, differ ->
  * return 1. Disasm generated/SLES_017.22_full_27.c:0x80167b20-0x80167b33. */
-uint32_t FUN_80167b20(uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t buf_cmp_range(uint32_t a1, uint32_t a2, uint32_t a3)
 {
   while (a1 < 32) {
     if (*(uint8_t *)guest_at(a3 + a1) != *(uint8_t *)guest_at(a2 + a1))
@@ -11615,9 +11684,9 @@ uint32_t FUN_80167b20(uint32_t a1, uint32_t a2, uint32_t a3)
  * regs (ARG_GPRS (5,6,7)). One compare at the CURRENT a1: differ ->
  * return 1; equal -> a1++ (delay slot) and continue via 0x80167b20.
  * Disasm full_27:0x80167b00-0x80167b1f. */
-uint32_t FUN_80167b00(uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t buf_cmp_next(uint32_t a1, uint32_t a2, uint32_t a3)
 {
   if (*(uint8_t *)guest_at(a3 + a1) != *(uint8_t *)guest_at(a2 + a1))
     return 1;
-  return FUN_80167b20(a1 + 1, a2, a3);
+  return buf_cmp_range(a1 + 1, a2, a3);
 }

@@ -37,6 +37,8 @@
 extern void br2_wildfn_note(uint32_t fn, uint32_t ra, uint32_t pc,
                             uint32_t a0, uint32_t a1,
                             uint32_t a2, uint32_t a3);
+extern void br2_gp_call_note(uint32_t fn, uint32_t gp, uint32_t ra,
+                             uint32_t pc, uint32_t a0, uint32_t a1);
 
 static void wildfn_check(CPUState *cpu, uint32_t fn,
                          uint32_t a0, uint32_t a1,
@@ -104,24 +106,6 @@ void *guest_at(uint32_t addr)
       extern void guest_watch_block_tick(void);
       if (g_guest_watch_pending) guest_watch_block_tick(); }
     uint32_t phys = br2_phys(addr);
-    /* DIAG: vector-page access hunt (BR2 0x80000080 fight-init corruption).
-     * Clean-C stores bypass psx_write_*; guest_at() is the one funnel they
-     * all pass through. Log accesses landing in the vector page so the
-     * corrupting writer's caller can be symbolized.
-     * Rate-limited: phys 0x80-0xC0 is valid low main RAM (kernel workspace),
-     * and faithful guest code legitimately reads it (e.g. fighter_trail_emit
-     * -> prim_task_run with a NULL trail-slot base +0xa0). An unbounded
-     * fprintf+fflush per access storms stderr and starves the heartbeat
-     * watchdog, so only the first hits are recorded. */
-    if (phys >= 0x80u && phys < 0xC0u) {
-        static int s_vecga_n;
-        if (s_vecga_n < 256) {
-            s_vecga_n++;
-            fprintf(stderr, "VECGA addr=0x%08X phys=0x%03X ra0=%p\n",
-                    addr, phys, __builtin_return_address(0));
-            fflush(stderr);
-        }
-    }
     /* Low guest addresses (<0x10000 KUSEG) map to real main RAM phys
      * 0x0000-0xFFFF — valid, readable/writable PSX memory (kernel low
      * workspace AND game structures that legitimately live there, e.g. the
@@ -393,6 +377,13 @@ void br2_irq_poll(void)
      * spin loop does between its own dispatch boundaries. */
     psx_advance_cycles(256u);
     if (cpu) psx_check_interrupts_at(cpu, cpu->gpr[31]);
+    /* psx_check_interrupts_at only reaches debug_server_poll every 0x3FFF
+     * checks — fine when generated code supplies thousands of checks per
+     * frame, but a clean-C loop supplies ~one per frame, leaving the debug
+     * server unserviced for hours of guest time (fight-mode starvation,
+     * :4578/:4580). Poll directly: it's a cheap mutex+state check when no
+     * command is pending, and this is the same safe point. */
+    { extern void debug_server_poll(void); debug_server_poll(); }
 }
 
 /* br2_bail_pending — nonzero while a generated-frame bail unwind
@@ -501,7 +492,22 @@ extern int psx_dispatch_game_compiled(CPUState *cpu, uint32_t addr);
  * entry BEFORE the callee prologue, and driving mid-frame would misread
  * the live guest frame's sp as recursion and re-dispatch entry_ra as code.
  * entry_ra is the $ra the callee observed at entry (the saved caller ra for
- * call_guest*, the explicit link for the *_jal helpers). */
+ * call_guest*, the explicit link for the *_jal helpers).
+ *
+ * Per-iteration contract parity with psx_dispatch_impl's tail loop
+ * (full_function_emitter.cpp): the emitted trampoline runs
+ * psx_rfe_escape_check + g_psx_call_bail handling after EVERY dispatch.
+ * Clean CPS pieces return to THIS loop instead of that trampoline, so
+ * without the same checks an RFE armed mid-handler (psx_rfe_mark_escape
+ * inside a synchronous exception window) stays pending while the drive
+ * keeps executing the resumed thread's code inside the exception window —
+ * the escape then fires at some LATER top-level boundary and longjmps
+ * out of whatever clean C frame is live, skipping guest_sp publication /
+ * bb_defer cleanup and poisoning the next TCB context save (the f3117
+ * s0=0x20000001 / epc=0xBFC06694 wedge family). Likewise a bail begun by
+ * a nested generated frame must propagate to the enclosing call site —
+ * the nested trampoline returns on !outermost rather than flattening the
+ * wild flow inside this synchronous call. */
 void br2_clean_call_drive(CPUState *cpu, uint32_t entry_ra)
 {
     uint32_t guard = 0;
@@ -519,24 +525,71 @@ void br2_clean_call_drive(CPUState *cpu, uint32_t entry_ra)
             cpu->pc = pc;   /* undispatchable link: leave it visible for bail/wild-flow */
             return;
         }
+        /* Same post-dispatch contract the emitted trampoline applies per
+         * iteration: fire an armed exception-return escape now (cpu->pc
+         * holds the resume EPC), then propagate a begun bail unwind to
+         * the enclosing call site instead of driving the wild flow. */
+        psx_rfe_escape_check(cpu);
+        if (g_psx_call_bail) return;
     }
 }
+
+/* br2_callee_saved — snapshot/restore the full guest callee-saved file
+ * (s0-s7, $gp, $fp) around a nested call. Guest callees preserve these per
+ * the o32 ABI and generated code honors it, but clean C bodies write
+ * cpu->gpr[] directly with no ABI obligation — a clean callee that borrows
+ * s4-s7/gp/fp as CPS registers and yields mid-chain leaves them clobbered.
+ * cd_ctx_save (game/cd.c) documents that the bridges preserve exactly this
+ * set for the deferred-interrupt resume path; saving only s0-s3 let a
+ * clobbered s4-s7/gp/fp leak into the saved ctx (f3117 mixed-ctx wedge).
+ * Restoring is a no-op when the callee behaved — faithful jal semantics. */
+#define BR2_CSAVE(cpu, dst) do { \
+    for (int _i = 0; _i < 8; _i++) (dst)[_i] = (cpu)->gpr[16 + _i]; \
+    (dst)[8] = (cpu)->gpr[28]; (dst)[9] = (cpu)->gpr[30]; \
+} while (0)
+#define BR2_CRESTORE(cpu, src) do { \
+    for (int _i = 0; _i < 8; _i++) (cpu)->gpr[16 + _i] = (src)[_i]; \
+    (cpu)->gpr[28] = (src)[8]; (cpu)->gpr[30] = (src)[9]; \
+} while (0)
+
+/* br2_cs_save/br2_cs_restore — callable form of the macros for the game/*.c
+ * *_jal helpers (cd_jal/bind_jal/px_jal/br2_jal twins), which emulate a
+ * faithful guest `jal` and previously preserved only ra/pc/sp. Guest callees
+ * preserve s0-s7/$fp per the o32 ABI and $gp is global-invariant, but clean
+ * C callees write cpu->gpr[] directly with no ABI obligation — a CPS piece
+ * borrowing s4-s7/gp/fp leaves them clobbered across the boundary (the
+ * task_slot_fns_run fn=0xA read: ctx=*(gp+0x20) through a poisoned gp).
+ * Restoring is a no-op when the callee behaved — faithful jal semantics. */
+void br2_cs_save(CPUState *cpu, uint32_t out[10])
+{
+    BR2_CSAVE(cpu, out);
+}
+void br2_cs_restore(CPUState *cpu, const uint32_t in[10])
+{
+    BR2_CRESTORE(cpu, in);
+}
+
+extern uint64_t g_br2_bail_unwinds;
 
 uint32_t call_guest(uint32_t fn, uint32_t a, uint32_t b)
 {
     CPUState *cpu = g_clean_cpu;
-    uint32_t a0, a1, ra, pc, v0;
+    uint32_t a0, a1, ra, pc, v0, cs[10];
     if (!cpu || fn == 0) return 0;
     wildfn_check(cpu, fn, a, b, 0, 0);
+    br2_gp_call_note(fn, cpu->gpr[28], cpu->gpr[31], cpu->gpr[29], a, b);
     a0 = cpu->gpr[4]; a1 = cpu->gpr[5];
     ra = cpu->gpr[31]; pc = cpu->pc; v0 = cpu->gpr[2];
+    BR2_CSAVE(cpu, cs);
     cpu->gpr[4] = a;
     cpu->gpr[5] = b;
     if (clean_try_dispatch(cpu, fn)) {
         br2_clean_call_drive(cpu, ra);
+        if (g_psx_call_bail) { g_br2_bail_unwinds++; return cpu->gpr[2]; }
         uint32_t r = cpu->gpr[2];
         cpu->gpr[4] = a0; cpu->gpr[5] = a1;
         cpu->gpr[31] = ra; cpu->pc = pc; cpu->gpr[2] = v0;
+        BR2_CRESTORE(cpu, cs);
         return r;
     }
     {
@@ -550,12 +603,14 @@ uint32_t call_guest(uint32_t fn, uint32_t a, uint32_t b)
             cpu->gpr[31] = BR2_NESTED_RA;
             psx_dispatch_call(cpu, fn, 0);
         }
+        if (g_psx_call_bail) { g_br2_bail_unwinds++; return cpu->gpr[2]; }
         cpu->gpr[29] = sp;
     }
     {
         uint32_t r = cpu->gpr[2];
         cpu->gpr[4] = a0; cpu->gpr[5] = a1;
         cpu->gpr[31] = ra; cpu->pc = pc; cpu->gpr[2] = v0;
+        BR2_CRESTORE(cpu, cs);
         return r;
     }
 }
@@ -581,9 +636,10 @@ uint32_t call_guest4(uint32_t fn, uint32_t a0, uint32_t a1,
                      uint32_t a2, uint32_t a3)
 {
     CPUState *cpu = g_clean_cpu;
-    uint32_t r0, r1, r2, r3, r8, ra, pc, v0;
+    uint32_t r0, r1, r2, r3, r8, ra, pc, v0, cs[10];
     if (!cpu || fn == 0) return 0;
     wildfn_check(cpu, fn, a0, a1, a2, a3);
+    br2_gp_call_note(fn, cpu->gpr[28], cpu->gpr[31], cpu->gpr[29], a0, a1);
     if (g_psx_call_bail) {
         g_br2_bail_drops++;
         g_br2_bail_last_fn = fn;
@@ -599,6 +655,7 @@ uint32_t call_guest4(uint32_t fn, uint32_t a0, uint32_t a1,
      * `sw $s6,0x3E0($t0)` — a stale $t0 turns that into an AdES. */
     r8 = cpu->gpr[8];
     ra = cpu->gpr[31]; pc = cpu->pc; v0 = cpu->gpr[2];
+    BR2_CSAVE(cpu, cs);
     cpu->gpr[4] = a0; cpu->gpr[5] = a1;
     cpu->gpr[6] = a2; cpu->gpr[7] = a3;
     cpu->gpr[8] = fn;
@@ -611,6 +668,7 @@ uint32_t call_guest4(uint32_t fn, uint32_t a0, uint32_t a1,
             cpu->gpr[31] = BR2_NESTED_RA;
             psx_dispatch_call(cpu, fn, 0);
         }
+        if (g_psx_call_bail) { g_br2_bail_unwinds++; return cpu->gpr[2]; }
         cpu->gpr[29] = sp;
     } else {
         br2_clean_call_drive(cpu, ra);
@@ -628,6 +686,7 @@ uint32_t call_guest4(uint32_t fn, uint32_t a0, uint32_t a1,
         cpu->gpr[6] = r2; cpu->gpr[7] = r3;
         cpu->gpr[8] = r8;
         cpu->gpr[31] = ra; cpu->pc = pc; cpu->gpr[2] = v0;
+        BR2_CRESTORE(cpu, cs);
         return r;
     }
 }
@@ -655,9 +714,10 @@ uint32_t br2_call_generated(uint32_t fn, uint32_t a0, uint32_t a1,
                             uint32_t a2, uint32_t a3)
 {
     CPUState *cpu = g_clean_cpu;
-    uint32_t ra, pc, sp, s0, s1, s2, s3;
+    uint32_t ra, pc, sp, cs[10];
     if (!cpu || fn == 0) return 0;
     wildfn_check(cpu, fn, a0, a1, a2, a3);
+    br2_gp_call_note(fn, cpu->gpr[28], cpu->gpr[31], cpu->gpr[29], a0, a1);
     /* Bail-unwind in flight (g_psx_call_bail): a prior generated frame detected
      * wild flow and is unwinding host frames toward the outermost dispatch. Do
      * NOT start a fresh guest call here — it would inherit the stale bail and
@@ -672,7 +732,7 @@ uint32_t br2_call_generated(uint32_t fn, uint32_t a0, uint32_t a1,
         return cpu->gpr[2];
     }
     ra = cpu->gpr[31]; pc = cpu->pc; sp = cpu->gpr[29];
-    s0 = cpu->gpr[16]; s1 = cpu->gpr[17]; s2 = cpu->gpr[18]; s3 = cpu->gpr[19];
+    BR2_CSAVE(cpu, cs);
     cpu->gpr[4] = a0; cpu->gpr[5] = a1;
     cpu->gpr[6] = a2; cpu->gpr[7] = a3;
     if (ra != 0) {
@@ -691,8 +751,7 @@ uint32_t br2_call_generated(uint32_t fn, uint32_t a0, uint32_t a1,
         return cpu->gpr[2];
     }
     cpu->gpr[31] = ra; cpu->gpr[29] = sp; cpu->pc = pc;
-    cpu->gpr[16] = s0; cpu->gpr[17] = s1;
-    cpu->gpr[18] = s2; cpu->gpr[19] = s3;
+    BR2_CRESTORE(cpu, cs);
     return cpu->gpr[2];
 }
 
@@ -713,9 +772,21 @@ uint32_t br2_call_clean(uint32_t fn, uint32_t a0, uint32_t a1,
                         uint32_t a2, uint32_t a3)
 {
     CPUState *cpu = g_clean_cpu;
-    uint32_t ra, pc, sp, s0, s1, s2, s3;
+    uint32_t ra, pc, sp, cs[10];
     if (!cpu || fn == 0) return 0;
     wildfn_check(cpu, fn, a0, a1, a2, a3);
+    br2_gp_call_note(fn, cpu->gpr[28], cpu->gpr[31], cpu->gpr[29], a0, a1);
+    {   /* DIAG(f3117): name the clean-C call site that passes a stack-addr
+         * fn or runs under the SwitchContext ra. Revert after use. */
+        extern void *g_br2_badcall_caller;
+        extern uint32_t g_br2_badcall_fn, g_br2_badcall_ra;
+        uint32_t _ra = cpu->gpr[31];
+        if ((fn >= 0x801FF000u && fn < 0x80200000u) || _ra == 0xBFC06694u) {
+            g_br2_badcall_caller = __builtin_return_address(0);
+            g_br2_badcall_fn = fn;
+            g_br2_badcall_ra = _ra;
+        }
+    }
     if (g_psx_call_bail) {
         g_br2_bail_drops++;
         g_br2_bail_last_fn = fn;
@@ -723,7 +794,7 @@ uint32_t br2_call_clean(uint32_t fn, uint32_t a0, uint32_t a1,
         return cpu->gpr[2];
     }
     ra = cpu->gpr[31]; pc = cpu->pc; sp = cpu->gpr[29];
-    s0 = cpu->gpr[16]; s1 = cpu->gpr[17]; s2 = cpu->gpr[18]; s3 = cpu->gpr[19];
+    BR2_CSAVE(cpu, cs);
     cpu->gpr[4] = a0; cpu->gpr[5] = a1;
     cpu->gpr[6] = a2; cpu->gpr[7] = a3;
     cpu->gpr[8] = fn;
@@ -743,8 +814,7 @@ uint32_t br2_call_clean(uint32_t fn, uint32_t a0, uint32_t a1,
         return cpu->gpr[2];
     }
     cpu->gpr[31] = ra; cpu->gpr[29] = sp; cpu->pc = pc;
-    cpu->gpr[16] = s0; cpu->gpr[17] = s1;
-    cpu->gpr[18] = s2; cpu->gpr[19] = s3;
+    BR2_CRESTORE(cpu, cs);
     return cpu->gpr[2];
 }
 

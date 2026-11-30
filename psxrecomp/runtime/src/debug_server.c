@@ -3084,6 +3084,9 @@ static void handle_dirty_ram_stats(int id, const char *json)
     extern uint64_t g_dirty_ram_aborts;
     extern uint64_t g_dirty_ram_guard_yields;
     extern uint64_t g_dirty_ram_native_handoffs;
+    extern uint64_t g_dirty_ram_text_miss_dispatches;
+    extern uint64_t g_dirty_ram_text_insns;
+    extern uint32_t g_dirty_ram_text_page_insns[DIRTY_RAM_TEXT_PAGE_COUNT];
     extern uint32_t dirty_ram_get_bitmap(void);
     extern uint32_t dirty_ram_get_bitmap_word(uint32_t word_index);
     extern uint32_t dirty_ram_get_bitmap_word_count(void);
@@ -3102,6 +3105,7 @@ static void handle_dirty_ram_stats(int id, const char *json)
              "{\"id\":%d,\"ok\":true,\"blocks_run\":%llu,"
              "\"insns_run\":%llu,\"aborts\":%llu,"
              "\"guard_yields\":%llu,\"native_handoffs\":%llu,"
+             "\"text_miss_dispatches\":%llu,\"text_insns\":%llu,"
              "\"dirty_bitmap\":\"0x%08X\",\"per_pc\":[",
              id,
              (unsigned long long)g_dirty_ram_blocks_run,
@@ -3109,6 +3113,8 @@ static void handle_dirty_ram_stats(int id, const char *json)
              (unsigned long long)g_dirty_ram_aborts,
              (unsigned long long)g_dirty_ram_guard_yields,
              (unsigned long long)g_dirty_ram_native_handoffs,
+             (unsigned long long)g_dirty_ram_text_miss_dispatches,
+             (unsigned long long)g_dirty_ram_text_insns,
              (unsigned)dirty_ram_get_bitmap());
 
     int first = 1;
@@ -3118,7 +3124,7 @@ static void handle_dirty_ram_stats(int id, const char *json)
         n += snprintf(buf + n, sizeof(buf) - n,
                       "%s{\"pc\":\"0x%08X\",\"hits\":%llu,\"insns\":%llu,"
                       "\"entries\":%llu,\"occ_crc\":\"0x%08X\","
-                      "\"occ_ok\":%u,\"ext_ra\":\"0x%08X\"}",
+                      "\"occ_ok\":%u,\"ext_ra\":\"0x%08X\",\"tm_hits\":%llu}",
                       first ? "" : ",",
                       (unsigned)e->pc,
                       (unsigned long long)e->hits,
@@ -3126,10 +3132,24 @@ static void handle_dirty_ram_stats(int id, const char *json)
                       (unsigned long long)e->entry_hits,
                       (unsigned)e->occ_crc,
                       (unsigned)e->occ_ok,
-                      (unsigned)e->last_ext_ra);
+                      (unsigned)e->last_ext_ra,
+                      (unsigned long long)e->tm_hits);
         first = 0;
         /* Reserve enough tail room for all bitmap/guard diagnostics below. */
         if (n >= (int)sizeof(buf) - 2048) break;
+    }
+    n += snprintf(buf + n, sizeof(buf) - n, "],\"text_pages\":[");
+    {
+        int tp_first = 1, tp_emitted = 0;
+        for (uint32_t i = 0; i < DIRTY_RAM_TEXT_PAGE_COUNT; i++) {
+            uint32_t c = g_dirty_ram_text_page_insns[i];
+            if (!c) continue;
+            n += snprintf(buf + n, sizeof(buf) - n,
+                          "%s{\"p\":\"0x%05X\",\"n\":%u}",
+                          tp_first ? "" : ",", (unsigned)(i << DIRTY_RAM_TEXT_PAGE_SHIFT), c);
+            tp_first = 0;
+            if (++tp_emitted >= 512 || n >= (int)sizeof(buf) - 2048) break;
+        }
     }
     n += snprintf(buf + n, sizeof(buf) - n, "],\"dirty_bitmap_words\":[");
     uint32_t word_count = dirty_ram_get_bitmap_word_count();
@@ -3635,6 +3655,7 @@ static void handle_fntrace_armed(int id, const char *json)
     pos += snprintf(buf + pos, BUF_SZ - pos,
                     "{\"id\":%d,\"ok\":true,\"count\":%u,\"targets\":[", id, n);
     for (uint32_t i = 0; i < n; i++) {
+        if (pos > BUF_SZ - 256) break;
         pos += snprintf(buf + pos, BUF_SZ - pos,
                         "%s\"0x%08X\"", (i == 0) ? "" : ",", fntrace_arm_get(i));
     }
@@ -4560,6 +4581,7 @@ static void handle_kctx_escape_ring(int id, const char *json)
                     id, (unsigned long long)g_kctx_escape_count);
     int emitted = 0;
     for (int s = 0; s < 16; s++) {
+        if (pos > sizeof(buf) - 256) break;
         uint32_t *e = g_kctx_escape_ring[s];
         if (e[0] == 0u) continue;
         pos += snprintf(buf + pos, sizeof(buf) - pos,
@@ -4591,6 +4613,7 @@ static void handle_badctx_ring(int id, const char *json)
                     "{\"id\":%d,\"ok\":true,\"total\":%llu,\"entries\":[",
                     id, (unsigned long long)g_badctx_seq);
     for (int s = 0; s < 16; s++) {
+        if (pos > sizeof(buf) - 256) break;
         uint32_t *e = g_badctx_ring[s];
         pos += snprintf(buf + pos, sizeof(buf) - pos,
                         "%s{\"seq\":%u,\"target_tcb\":\"0x%08X\","
@@ -4620,6 +4643,7 @@ static void handle_wildfn_ring(int id, const char *json)
                     "{\"id\":%d,\"ok\":true,\"total\":%llu,\"entries\":[",
                     id, (unsigned long long)g_wildfn_seq);
     for (int s = 0; s < 32; s++) {
+        if (pos > sizeof(buf) - 256) break;
         uint32_t *e = g_wildfn_ring[s];
         pos += snprintf(buf + pos, sizeof(buf) - pos,
                         "%s{\"seq\":%u,\"fn\":\"0x%08X\",\"ra\":\"0x%08X\","
@@ -4628,6 +4652,75 @@ static void handle_wildfn_ring(int id, const char *json)
                         "\"a3\":\"0x%08X\"}",
                         s ? "," : "",
                         e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7]);
+    }
+    pos += snprintf(buf + pos, sizeof(buf) - pos, "]}\n");
+    debug_server_send_line(buf);
+}
+
+/* gp_call ring mirror (traps.c g_gp_call_ring): every clean-bridge call_*
+ * entry with live gp — the f3117 poison signature is gp=0 entering
+ * task_slot_fns_run (a0=gp_save+0x28=0x28). Row:
+ * {seq, fn, gp, ra, pc, a0, a1, frame}. */
+extern uint64_t g_gp_call_seq;
+extern uint32_t g_gp_call_ring[512][8];
+
+static void handle_gp_call_ring(int id, const char *json)
+{
+    (void)json;
+    char buf[8192];
+    size_t pos = 0;
+    uint64_t total = g_gp_call_seq;
+    /* buf holds ~50 rows; emit the NEWEST tail — the calls leading into
+     * the f3117 wedge are what matter. */
+    uint64_t start = total > 48 ? total - 48 : 0;
+    pos += snprintf(buf + pos, sizeof(buf) - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"entries\":[",
+                    id, (unsigned long long)total);
+    int first = 1;
+    for (uint64_t s = start; s < total; s++) {
+        uint32_t *e = g_gp_call_ring[s & 511u];
+        if (e[0] != (uint32_t)s) continue;   /* stale slot */
+        pos += snprintf(buf + pos, sizeof(buf) - pos,
+                        "%s{\"seq\":%u,\"fn\":\"0x%08X\",\"gp\":\"0x%08X\","
+                        "\"ra\":\"0x%08X\",\"sp\":\"0x%08X\","
+                        "\"a0\":\"0x%08X\",\"a1\":\"0x%08X\",\"frame\":%u}",
+                        first ? "" : ",", e[0], e[1], e[2], e[3], e[4],
+                        e[5], e[6], e[7]);
+        first = 0;
+        if (pos > sizeof(buf) - 256) break;
+    }
+    pos += snprintf(buf + pos, sizeof(buf) - pos, "]}\n");
+    debug_server_send_line(buf);
+}
+
+/* gp_trans ring — per-stack-page gp changes. Each thread's gp is constant;
+ * a change on the same sp page is the ctx-restore poison boundary.
+ * Row: {seq, sp, old_gp, new_gp, fn, ra, a0, frame}. */
+extern uint64_t g_gp_tr_seq;
+extern uint32_t g_gp_tr[128][8];
+
+static void handle_gp_trans_ring(int id, const char *json)
+{
+    (void)json;
+    char buf[8192];
+    size_t pos = 0;
+    uint64_t total = g_gp_tr_seq;
+    uint64_t start = total > 48 ? total - 48 : 0;
+    pos += snprintf(buf + pos, sizeof(buf) - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"entries\":[",
+                    id, (unsigned long long)total);
+    int first = 1;
+    for (uint64_t s = start; s < total; s++) {
+        uint32_t *e = g_gp_tr[s & 127u];
+        if (e[0] != (uint32_t)s) continue;
+        pos += snprintf(buf + pos, sizeof(buf) - pos,
+                        "%s{\"seq\":%u,\"sp\":\"0x%08X\",\"old_gp\":\"0x%08X\","
+                        "\"new_gp\":\"0x%08X\",\"fn\":\"0x%08X\","
+                        "\"ra\":\"0x%08X\",\"a0\":\"0x%08X\",\"frame\":%u}",
+                        first ? "" : ",", e[0], e[1], e[2], e[3], e[4],
+                        e[5], e[6], e[7]);
+        first = 0;
+        if (pos > sizeof(buf) - 256) break;
     }
     pos += snprintf(buf + pos, sizeof(buf) - pos, "]}\n");
     debug_server_send_line(buf);
@@ -4706,6 +4799,7 @@ static void handle_ctxepc_ring(int id, const char *json)
                     id, (unsigned long long)total);
     /* newest-first: walk seq descending from total-1 */
     for (uint64_t s = total; s-- > oldest && emitted < (uint64_t)count; ) {
+        if (pos > BUF_SZ - 512) break;
         CtxEpcEntry *e = &g_ctxepc_ring[s & (CTXEPC_RING_CAP - 1u)];
         if (e->seq == 0 && e->val == 0) continue;
         pos += snprintf(out + pos, BUF_SZ - pos,
@@ -7089,6 +7183,7 @@ static void handle_gpu_opcodes(int id, const char *json)
     int pos = snprintf(buf, sizeof(buf), "{\"id\":%d,\"ok\":true,\"opcodes\":{", id);
     int first = 1;
     for (int i = 0; i < 256; i++) {
+        if (pos > sizeof(buf) - 256) break;
         uint32_t cnt = gpu_get_opcode_count((uint8_t)i);
         if (cnt > 0) {
             pos += snprintf(buf + pos, sizeof(buf) - pos, "%s\"0x%02X\":%u",
@@ -7210,11 +7305,13 @@ static void handle_gte_state(int id, const char *json)
     int pos = snprintf(buf, sizeof(buf), "{\"id\":%d,\"ok\":true,\"gte_exec\":%llu,\"gte_ctrl\":[",
                        id, (unsigned long long)gte_get_exec_count());
     for (int i = 0; i < 32; i++) {
+        if (pos > sizeof(buf) - 256) break;
         pos += snprintf(buf + pos, sizeof(buf) - pos, "%s\"0x%08X\"",
                        i ? "," : "", s_cpu->gte_ctrl[i]);
     }
     pos += snprintf(buf + pos, sizeof(buf) - pos, "],\"gte_data\":[");
     for (int i = 0; i < 32; i++) {
+        if (pos > sizeof(buf) - 256) break;
         pos += snprintf(buf + pos, sizeof(buf) - pos, "%s\"0x%08X\"",
                        i ? "," : "", s_cpu->gte_data[i]);
     }
@@ -10928,6 +11025,7 @@ static void handle_wtrace_ranges(int id, const char *json)
     pos += snprintf(buf + pos, BUF_SZ - pos,
                     "{\"id\":%d,\"ok\":true,\"count\":%d,\"ranges\":[", id, s_wtrace_range_count);
     for (int i = 0; i < s_wtrace_range_count; i++) {
+        if (pos > BUF_SZ - 256) break;
         pos += snprintf(buf + pos, BUF_SZ - pos,
                         "%s{\"slot\":%d,\"lo\":\"0x%08X\",\"hi\":\"0x%08X\"}",
                         (i == 0) ? "" : ",",
@@ -11222,7 +11320,9 @@ typedef struct { uint64_t seq, cycle; uint32_t frame, istat, imask, sr, d44,
                  cdrom_active, is_vblank; int dma_depth;
                  uint32_t take_pc, real_epc, exit_pc, exit_reason, same_thread,
                  restored, v0_exit, v0_saved, v1_exit, v1_saved, ra_exit,
-                 ra_saved, redirects, entry_sp, pump_site; } DbgIrqCtxEntry;
+                 ra_saved, redirects, entry_sp, pump_site;
+                 uint32_t entry_pcb, entry_tcb, entry_tcb_epc, entry_tcb_sp;
+                 uint32_t exit_pcb,  exit_tcb,  exit_tcb_epc,  exit_tcb_sp; } DbgIrqCtxEntry;
 
 /* Handle the 'irqctx ring' debug command. */
 static void handle_irqctx_ring(int id, const char *json)
@@ -11241,7 +11341,7 @@ static void handle_irqctx_ring(int id, const char *json)
     uint64_t total = g_irqctx_seq;
     uint32_t avail = total < cap ? (uint32_t)total : cap;
     uint32_t n = (uint32_t)count < avail ? (uint32_t)count : avail;
-    size_t BUF_SZ = 512u + (size_t)n * 410u;
+    size_t BUF_SZ = 512u + (size_t)n * 620u;
     char *buf = (char *)malloc(BUF_SZ); if (!buf) { send_err(id, "oom"); return; }
     size_t pos = 0;
     pos += snprintf(buf + pos, BUF_SZ - pos,
@@ -11262,13 +11362,19 @@ static void handle_irqctx_ring(int id, const char *json)
             "\"v0_exit\":\"0x%08X\",\"v0_saved\":\"0x%08X\","
             "\"v1_exit\":\"0x%08X\",\"v1_saved\":\"0x%08X\","
             "\"ra_exit\":\"0x%08X\",\"ra_saved\":\"0x%08X\",\"redirects\":%u,"
-            "\"entry_sp\":\"0x%08X\",\"pump_site\":%u}",
+            "\"entry_sp\":\"0x%08X\",\"pump_site\":%u,"
+            "\"entry_pcb\":\"0x%08X\",\"entry_tcb\":\"0x%08X\","
+            "\"entry_tcb_epc\":\"0x%08X\",\"entry_tcb_sp\":\"0x%08X\","
+            "\"exit_pcb\":\"0x%08X\",\"exit_tcb\":\"0x%08X\","
+            "\"exit_tcb_epc\":\"0x%08X\",\"exit_tcb_sp\":\"0x%08X\"}",
             emitted ? "," : "", (unsigned long long)e->seq, (unsigned long long)e->cycle,
             e->frame, e->is_vblank, e->d44, e->cdrom_active, e->dma_depth,
             e->sr, e->istat, e->imask,
             e->take_pc, e->real_epc, e->exit_pc, e->exit_reason, e->same_thread,
             e->restored, e->v0_exit, e->v0_saved, e->v1_exit, e->v1_saved,
-            e->ra_exit, e->ra_saved, e->redirects, e->entry_sp, e->pump_site);
+            e->ra_exit, e->ra_saved, e->redirects, e->entry_sp, e->pump_site,
+            e->entry_pcb, e->entry_tcb, e->entry_tcb_epc, e->entry_tcb_sp,
+            e->exit_pcb, e->exit_tcb, e->exit_tcb_epc, e->exit_tcb_sp);
         emitted++;
     }
     pos += snprintf(buf + pos, BUF_SZ - pos, "],\"emitted\":%d}", emitted);
@@ -13124,9 +13230,19 @@ static void handle_call_bail(int id, const char *json) {
     extern uint64_t g_psx_bail_flattened, g_psx_bail_anomaly;
     extern uint64_t g_br2_bail_drops, g_br2_bail_unwinds;
     extern uint32_t g_br2_bail_last_fn, g_br2_bail_last_ra;
+    extern uint32_t g_bail_diag_site_fn;
+    extern uint32_t g_bail_diag_entry_fn;
+    extern void *g_bail_diag_caller;
+    extern uint32_t g_bail_diag_site_pc, g_bail_diag_site_gpr8;
+    extern void *g_br2_badcall_caller;
+    extern uint32_t g_br2_badcall_fn, g_br2_badcall_ra;
     extern uint32_t g_bail_first_site_ra, g_bail_first_wild_pc;
     extern uint32_t g_bail_first_site_sp, g_bail_first_guest_sp;
     extern uint32_t g_bail_first_frame, g_bail_first_in_exc;
+    extern int      g_bail_snap_valid;
+    extern uint32_t g_bail_snap_wild, g_bail_snap_pc, g_bail_snap_ra;
+    extern uint32_t g_bail_snap_gpr[];
+    extern uint32_t g_bail_restore_pc, g_bail_restore_site;
     extern void psx_bail_ledger_top(uint32_t *site_ra, uint32_t *wild_pc,
                                     uint32_t *site_sp, uint32_t *guest_sp,
                                     uint64_t *count, uint32_t *unique);
@@ -13142,10 +13258,14 @@ static void handle_call_bail(int id, const char *json) {
              "\"last_fn\":\"0x%08X\",\"last_ra\":\"0x%08X\","
              "\"site_ra\":\"0x%08X\",\"wild_pc\":\"0x%08X\","
              "\"site_sp\":\"0x%08X\",\"guest_sp\":\"0x%08X\","
+             "\"site_fn\":\"0x%08X\",\"entry_fn\":\"0x%08X\",\"caller\":\"0x%llX\",\"site_pc\":\"0x%08X\",\"site_gpr8\":\"0x%08X\",\"badcall_caller\":\"0x%llX\",\"badcall_fn\":\"0x%08X\",\"badcall_ra\":\"0x%08X\","
              "\"first_frame\":%u,\"in_exc\":%u,"
              "\"ledger_top_fn\":\"0x%08X\",\"ledger_top_wild\":\"0x%08X\","
              "\"ledger_top_site_sp\":\"0x%08X\",\"ledger_top_guest_sp\":\"0x%08X\","
              "\"ledger_top_count\":%llu,\"ledger_unique\":%u,"
+             "\"snap_valid\":%d,\"snap_wild\":\"0x%08X\",\"snap_pc\":\"0x%08X\","
+             "\"snap_ra\":\"0x%08X\",\"snap_sp\":\"0x%08X\",\"snap_s0\":\"0x%08X\","
+             "\"restore_pc\":\"0x%08X\",\"restore_site\":\"0x%08X\","
              "\"pc\":\"0x%08X\",\"ra\":\"0x%08X\",\"sp\":\"0x%08X\",\"v0\":\"0x%08X\"}\n",
              id, g_psx_call_bail,
              (unsigned long long)g_psx_bail_first,
@@ -13157,9 +13277,18 @@ static void handle_call_bail(int id, const char *json) {
              g_br2_bail_last_fn, g_br2_bail_last_ra,
              g_bail_first_site_ra, g_bail_first_wild_pc,
              g_bail_first_site_sp, g_bail_first_guest_sp,
+             g_bail_diag_site_fn, g_bail_diag_entry_fn,
+             (unsigned long long)(uintptr_t)g_bail_diag_caller,
+             g_bail_diag_site_pc, g_bail_diag_site_gpr8,
+             (unsigned long long)(uintptr_t)g_br2_badcall_caller,
+             g_br2_badcall_fn, g_br2_badcall_ra,
              g_bail_first_frame, g_bail_first_in_exc,
              lt_ra, lt_wild, lt_ssp, lt_gsp,
              (unsigned long long)lt_count, lt_uniq,
+             g_bail_snap_valid, g_bail_snap_wild, g_bail_snap_pc,
+             g_bail_snap_ra,
+             g_bail_snap_gpr[29], g_bail_snap_gpr[16],
+             g_bail_restore_pc, g_bail_restore_site,
              cpu ? cpu->pc : 0u, cpu ? cpu->gpr[31] : 0u,
              cpu ? cpu->gpr[29] : 0u, cpu ? cpu->gpr[2] : 0u);
 }
@@ -14568,6 +14697,7 @@ static void handle_overlay_dump(int id, const char *json)
                     "{\"id\":%d,\"ok\":true,\"regions\":[", id);
 
     for (uint32_t page = lo_page; page < bw * 32u; page++) {
+        if (pos > (int)sizeof(out) - 1024) break;
         uint32_t word = dirty_ram_get_bitmap_word(page >> 5);
         int dirty = (word >> (page & 31u)) & 1u;
 
@@ -14987,6 +15117,8 @@ extern void     guest_watch_range(int i, uint32_t *lo, uint32_t *hi);
 extern int      guest_watch_dump(char *buf, size_t cap, int max, int newest_first);
 extern void     guest_watch_diag(uint64_t *segv_pc, uint64_t *segv_addr,
                                  uint64_t *trap_pc, uint64_t *patch_fail);
+extern void     guest_watch_set_vfilter(uint32_t lo, uint32_t hi);
+extern uint64_t guest_watch_filtered(void);
 
 /* Handle the 'gwatch' debug command. */
 static void handle_gwatch(int id, const char *json)
@@ -14997,6 +15129,19 @@ static void handle_gwatch(int id, const char *json)
     }
     len = (uint32_t)json_get_int(json, "len", 4);
     uint32_t addr = hex_to_u32(abuf);
+    /* Optional value filter: {"vlo":"0x801F0000","vhi":"0x80200000"} records
+     * only writes whose new first guest word is in [vlo,vhi). "vlo" alone is
+     * an exact-match filter (vhi = vlo+1). Lets a hot watched page keep its
+     * ring for the one interesting store instead of millions of benign ones. */
+    {
+        char vb[40];
+        if (json_get_str(json, "vlo", vb, sizeof(vb))) {
+            uint32_t vlo = hex_to_u32(vb);
+            uint32_t vhi = vlo + 1;
+            if (json_get_str(json, "vhi", vb, sizeof(vb))) vhi = hex_to_u32(vb);
+            guest_watch_set_vfilter(vlo, vhi);
+        }
+    }
     int r = guest_watch_add(addr, len);
     if (r == 0) {
         send_fmt("{\"id\":%d,\"ok\":true,\"armed\":%d,\"ranges\":%d,"
@@ -15028,12 +15173,13 @@ static void handle_gwatch_dump(int id, const char *json)
     guest_watch_diag(&d_segv_pc, &d_segv_addr, &d_trap_pc, &d_patch_fail);
     int hn = snprintf(head, sizeof(head),
         "{\"id\":%d,\"ok\":true,\"total\":%llu,\"oor\":%llu,"
-        "\"dropped\":%llu,\"armed\":%d,\"pending\":%d,"
+        "\"dropped\":%llu,\"filtered\":%llu,\"armed\":%d,\"pending\":%d,"
         "\"segv_pc\":\"0x%llX\",\"segv_addr\":\"0x%llX\","
         "\"trap_pc\":\"0x%llX\",\"patch_fail\":%llu,\"entries\":",
         id, (unsigned long long)guest_watch_total(),
         (unsigned long long)guest_watch_oor(),
         (unsigned long long)guest_watch_dropped(),
+        (unsigned long long)guest_watch_filtered(),
         guest_watch_armed(), guest_watch_pending(),
         (unsigned long long)d_segv_pc, (unsigned long long)d_segv_addr,
         (unsigned long long)d_trap_pc, (unsigned long long)d_patch_fail);
@@ -15683,6 +15829,8 @@ static const CmdEntry s_commands[] = {
     { "kctx_escape_ring",  handle_kctx_escape_ring },
     { "badctx_ring",       handle_badctx_ring },
     { "wildfn_ring",       handle_wildfn_ring },
+    { "gp_call_ring",      handle_gp_call_ring },
+    { "gp_trans_ring",     handle_gp_trans_ring },
     { "ctxepc_ring",       handle_ctxepc_ring },
     { "sreg_trace_dump",   handle_sreg_trace_dump },
     { "sreg_trace_find",   handle_sreg_trace_find },

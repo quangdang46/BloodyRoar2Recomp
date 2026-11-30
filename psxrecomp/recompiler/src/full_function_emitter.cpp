@@ -1978,9 +1978,32 @@ void FullFunctionEmitter::emit_dispatch(
     out += "    uint32_t w1 = cpu->read_word(phys + 4u);\n";
     out += "    uint32_t w2 = cpu->read_word(phys + 8u);\n";
     out += "    uint32_t w3 = cpu->read_word(phys + 12u);\n";
-    out += "    if ((w0 & 0xFFFF0000u) != 0x3C080000u ||\n";
-    out += "        (w1 & 0xFFFF0000u) != 0x25080000u ||\n";
-    out += "        w2 != 0x01000008u || w3 != 0u) return 0;\n";
+    out += "    int retail_shape =\n";
+    out += "        (w0 & 0xFFFF0000u) == 0x3C080000u &&\n";
+    out += "        (w1 & 0xFFFF0000u) == 0x25080000u &&\n";
+    out += "        w2 == 0x01000008u && w3 == 0u;\n";
+    out += "    if (!retail_shape) {\n";
+    out += "        /* OpenBIOS kernel gate shape (phys 0xA0/0xB0/0xC0):\n";
+    out += "         *   addiu t0,zero,imm ; jr t0 ; nop ; nop\n";
+    out += "         * i.e. li t0,target ; jr t0 — an absolute tail jump to a\n";
+    out += "         * per-vector kernel handler (targets 0x2A80/0x2AA0/0x2AC0).\n";
+    out += "         * Same byte-guard discipline: any deviation falls through\n";
+    out += "         * to the interpreter. */\n";
+    out += "        if ((w0 & 0xFFFF0000u) != 0x24080000u ||\n";
+    out += "            w1 != 0x01000008u || w2 != 0u || w3 != 0u) return 0;\n";
+    out += "#ifdef PSX_ENABLE_BLOCK_CYCLES\n";
+    out += "        psx_icache_fetch(cpu, addr);\n";
+    out += fmt::format("        psx_cyc_step(cpu, 0x{:X}u);\n",
+                       psx_cyc_dep_res_mask(0x24080000u));
+    out += fmt::format("        psx_cyc_step(cpu, 0x{:X}u);\n",
+                       psx_cyc_dep_res_mask(0x01000008u));
+    out += fmt::format("        psx_cyc_step(cpu, 0x{:X}u);\n",
+                       psx_cyc_dep_res_mask(0x00000000u));
+    out += "#endif\n";
+    out += "        cpu->gpr[8] = (uint32_t)(int32_t)(int16_t)(w0 & 0xFFFFu);\n";
+    out += "        cpu->pc = cpu->gpr[8];\n";
+    out += "        return 1;\n";
+    out += "    }\n";
     out += "#ifdef PSX_ENABLE_BLOCK_CYCLES\n";
     out += "    psx_icache_fetch(cpu, addr);\n";
     out += fmt::format("    psx_cyc_step(cpu, 0x{:X}u);\n",
@@ -2177,6 +2200,7 @@ void FullFunctionEmitter::emit_dispatch(
     out += "                cpu->gpr[29] == sp_at_call) {\n";
     out += "                g_psx_call_bail = 0;\n";
     out += "                g_psx_bail_resolved++;\n";
+    out += "                psx_bail_discard_state();\n";
     out += "                cpu->pc = 0;\n";
     out += "                --g_psx_dispatch_depth;\n";
     out += "                if (outermost) {\n";
@@ -2189,9 +2213,13 @@ void FullFunctionEmitter::emit_dispatch(
     out += "                return;  /* propagate to the enclosing call site */\n";
     out += "            }\n";
     out += "            /* Outermost: flatten — host stack above is clean, keep\n";
-    out += "             * executing the wild flow as a tail dispatch. */\n";
+    out += "             * executing the wild flow as a tail dispatch.  Restore the\n";
+    out += "             * gpr[]/hi/lo snapshot taken at first bail detection: clean-C\n";
+    out += "             * epilogues on the unwind path clobbered the guest register\n";
+    out += "             * state the wild flow must resume with (f3117). */\n";
     out += "            g_psx_call_bail = 0;\n";
     out += "            g_psx_bail_flattened++;\n";
+    out += "            psx_bail_restore_state(cpu);\n";
     out += "            addr = cpu->pc;\n";
     out += "            continue;\n";
     out += "        }\n";
@@ -2205,10 +2233,12 @@ void FullFunctionEmitter::emit_dispatch(
     out += "                 * suspended C continuation. */\n";
     out += "                g_psx_call_bail = 1;\n";
     out += "                g_psx_bail_first++;\n";
+    out += "                psx_bail_snap_state(cpu);\n";
     out += "                cpu->pc = cpu->gpr[31];\n";
     out += "                if (outermost) {\n";
     out += "                    g_psx_call_bail = 0;\n";
     out += "                    g_psx_bail_flattened++;\n";
+    out += "                    psx_bail_restore_state(cpu);\n";
     out += "                    addr = cpu->pc;\n";
     out += "                    continue;\n";
     out += "                }\n";

@@ -59,7 +59,24 @@ text_size    = "0x80000"
 #   sw $s0,-20760($v1)  ->  nop             (0xAC70AEE8 -> 0x00000000)
 # Prior image sha256 (after patch 1 only):
 # 7440f5e2694237b5e1df5b36cdbad618c2186b2d4e02468f614f2e1d87b37167
-sha256          = "d35c5f10372966ad78e323c3e487ab2c00bb4fe889d80fa42c8b1323ecf19f22"
+# LOCAL PATCH 3 — bake the kernel's deterministic runtime-installed words
+# into the ramtext source so kernel_bless verifies CLEAN post-install
+# instead of mismatching forever. Evidence: live kernel RAM dumps from three
+# independent emu instances (:4612/:4614/:4621, different uptimes, post-SMRAM
+# soak) are byte-identical at every patched word. Six words total, all inside
+# the "Kernel ramtext" copy window; the kernel rewrites the same values at
+# boot, so the RAM copy is unchanged whether or not the install routine runs:
+#   call-gate stub @ phys 0x281C-0x2824 (lui v0,0 / addiu v0,v0,0x3554 /
+#     jalr ra,v0) — func_00002810 body; without this the whole ~340B function
+#     (the hottest kernel call path, ~90M interp insns per soak) interprets.
+#   runtime table pointers @ phys 0x45FC/0x460C/0x461C (0x000045EC /
+#     0x000045FC / 0x0000460C) — inside func_000045A4.
+# File offsets (rom vaddr = file off + 0x1FC00000):
+#   0x207F0/0x207F4/0x207F8: 00000000 -> 0000023c 54354224 09f84000
+#   0x225D0/0x225E0/0x225F0: 00000000 -> ec450000 fc450000 0c460000
+# Prior image sha256 (patches 1+2 only):
+# d35c5f10372966ad78e323c3e487ab2c00bb4fe889d80fa42c8b1323ecf19f22
+sha256          = "51b6eae8c0cd59840aea6a662357d84050a4137ef7b11986161883d9c8a58ea8"
 license         = "MIT"
 redistributable = true
 

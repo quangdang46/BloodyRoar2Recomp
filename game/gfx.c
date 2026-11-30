@@ -4489,7 +4489,10 @@ void scene_node_walk(uint32_t a0)
     SCN_GPR(2)  = (SCN_GPR(3) < 17u) ? 1u : 0u;       /* sltiu v0, 17 */
     SCN_GPR(16) = SCN_GPR(5) >> 8;                    /* delay: s0 = word>>8 */
     if (SCN_GPR(2) == 0) {                            /* beqz -> self-loop */
-      for (;;) br2_irq_poll();                        /* guest spins w/ IRQs */
+      for (;;) {                                      /* guest spins w/ IRQs */
+        br2_irq_poll();
+        if (br2_bail_pending()) { br2_guest_frame_abandon(); return; }
+      }
     }
     int tbl_call = 0;                                 /* case -> L_table_call */
     int done = 0;                                     /* case -> L_exit */
@@ -5435,6 +5438,106 @@ uint32_t op_dword_add_idx2(uint32_t a0, uint32_t a1, uint32_t a2)
     c->gpr[2] = s;                            /* v0 = sum         */
   }
   return s;
+}
+
+/* ======== 0x801ad7cc ======== */
+
+/* op_deref14_gate_hadd — v = *(u32*)(*(gp+0x4c)+0x14); if (int32)v >= 0
+ * take the 0x801AD7FC tail (*a1 += 4, return stored); else
+ * *a1 = sext16(lh(a0)) + *(gp+0x50), return the sum. Disasm
+ * 0x801ad7cc-0x801ad7fc — bgez delay slot is nop; the not-taken path's
+ * sw is the jr delay slot. */
+uint32_t op_deref14_gate_hadd(uint32_t a0, uint32_t a1)
+{
+  uint32_t base = br2_ld32((uint32_t)(guest_gp() + 0x4c));
+  int32_t v = (int32_t)br2_ld32(base + 0x14);
+  if (v >= 0) {
+    uint32_t w = br2_ld32(a1) + 4;
+    br2_st32(a1, w);
+    return w;
+  }
+  uint32_t s = (uint32_t)((int32_t)(int16_t)br2_ld16(a0) +
+                        (int32_t)br2_ld32((uint32_t)(guest_gp() + 0x50)));
+  br2_st32(a1, s);
+  return s;
+}
+
+/* ======== 0x801ad7fc ======== */
+
+/* op_dword_add4_ret — *a1 += 4; returns the stored value.
+ * Disasm 0x801ad7fc-0x801ad810 (lw/addiu, sw in jr delay slot). */
+uint32_t op_dword_add4_ret(uint32_t a0, uint32_t a1)
+{
+  (void)a0;
+  uint32_t w = br2_ld32(a1) + 4;
+  br2_st32(a1, w);
+  return w;
+}
+
+/* ======== 0x801ad9bc ======== */
+
+/* op_hsub_to_deref14 — v = sext16(lh(a1)) - sext16(lh(a0+2));
+ * *(u32*)(*(gp+0x4c)+0x14) = v; returns v. The gp-deref load overwrites
+ * $a0 before the delay-slot store. Disasm 0x801ad9bc-0x801ad9d4. */
+uint32_t op_hsub_to_deref14(uint32_t a0, uint32_t a1)
+{
+  int32_t v = (int32_t)(int16_t)br2_ld16(a1) -
+              (int32_t)(int16_t)br2_ld16(a0 + 2);
+  uint32_t base = br2_ld32((uint32_t)(guest_gp() + 0x4c));
+  br2_st32(base + 0x14, (uint32_t)v);
+  return (uint32_t)v;
+}
+
+/* ======== 0x801ae2b8 ======== */
+
+/* op_idx_hadd_hstore — p = a1 + (sext16(lh(a0+2)) << 1);
+ * *p = lhu(p) + lhu(a0+4); returns the 32-bit sum. Disasm
+ * 0x801ae2b8-0x801ae2dc. */
+uint32_t op_idx_hadd_hstore(uint32_t a0, uint32_t a1)
+{
+  uint32_t p = a1 + ((uint32_t)((int32_t)(int16_t)br2_ld16(a0 + 2)) << 1);
+  uint32_t v = (uint32_t)br2_ld16(p) + (uint32_t)br2_ld16(a0 + 4);
+  br2_st16(p, (uint16_t)v);
+  return v;
+}
+
+/* ======== 0x801ada58 ======== */
+
+/* op_hsub_hstore — *a1 = lhu(a0+2) - lhu(a1) (halfword); returns the
+ * 32-bit difference. Disasm 0x801ada58-0x801ada70. */
+uint32_t op_hsub_hstore(uint32_t a0, uint32_t a1)
+{
+  uint32_t v = (uint32_t)br2_ld16(a0 + 2) - (uint32_t)br2_ld16(a1);
+  br2_st16(a1, (uint16_t)v);
+  return v;
+}
+
+/* ======== 0x801ade0c ======== */
+
+/* op_idx2_hsub_hstore — p1 = a1 + (sext16(lh(a0+2))<<1);
+ * p2 = a2 + (sext16(lh(a0+6))<<1); *p1 = lhu(p1) - lhu(p2);
+ * returns the difference. Disasm 0x801ade0c-0x801ade3c. */
+uint32_t op_idx2_hsub_hstore(uint32_t a0, uint32_t a1, uint32_t a2)
+{
+  uint32_t p1 = a1 + ((uint32_t)((int32_t)(int16_t)br2_ld16(a0 + 2)) << 1);
+  uint32_t p2 = a2 + ((uint32_t)((int32_t)(int16_t)br2_ld16(a0 + 6)) << 1);
+  uint32_t v = (uint32_t)br2_ld16(p1) - (uint32_t)br2_ld16(p2);
+  br2_st16(p1, (uint16_t)v);
+  return v;
+}
+
+/* ======== 0x801adcf4 ======== */
+
+/* op_idx_byte_copy — a2 += sext16(lh(a0+6)); a1 += sext16(lh(a0+2));
+ * *a1 = *a2 (byte); returns sext16(lh(a0+2)). a1/a2 are caller-saved
+ * arg regs — the clobbers don't propagate. Disasm 0x801adcf4-0x801add14. */
+uint32_t op_idx_byte_copy(uint32_t a0, uint32_t a1, uint32_t a2)
+{
+  a2 += (uint32_t)(int32_t)(int16_t)br2_ld16(a0 + 6);
+  uint32_t v = (uint32_t)(int32_t)(int16_t)br2_ld16(a0 + 2);
+  a1 += v;
+  br2_st8(a1, br2_ld8(a2));
+  return v;
 }
 
 /* ======== 0x801aea94 ======== */
@@ -12242,19 +12345,25 @@ static uint32_t px_jal(CPUState *cpu, uint32_t fn, uint32_t link)
     if (!cpu || fn == 0) return 0;
     if (br2_bail_pending()) return cpu->gpr[2];
     ra = cpu->gpr[31]; pc = cpu->pc; sp = cpu->gpr[29];
+    uint32_t cs[10];
+    br2_cs_save(cpu, cs);
     cpu->gpr[31] = link;
     if (clean_try_dispatch(cpu, fn)) {
         extern void br2_clean_call_drive(CPUState *, uint32_t);
         br2_clean_call_drive(cpu, link);
+        if (br2_bail_pending()) return cpu->gpr[2];
         uint32_t r = cpu->gpr[2];
         cpu->gpr[31] = ra; cpu->pc = pc;
+        br2_cs_restore(cpu, cs);
         return r;
     }
     psx_dispatch_call(cpu, fn, link);
+    if (br2_bail_pending()) return cpu->gpr[2];
     cpu->gpr[29] = sp;
     {
         uint32_t r = cpu->gpr[2];
         cpu->gpr[31] = ra; cpu->pc = pc;
+        br2_cs_restore(cpu, cs);
         return r;
     }
 }

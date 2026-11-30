@@ -90,7 +90,7 @@ def exit_attract():
         s = st()
         if s and s[0] != 6:
             log("attract exited ->", s); return s
-        press(START, 8); time.sleep(0.9)
+        press(START, 30); time.sleep(1.2)
     return st()
 
 log("=== fb_audit start port", PORT, "===")
@@ -125,12 +125,8 @@ def nav_to_menu(budget=300):
     log("nav_to_menu TIMEOUT last=", st())
     return st()
 
-
-
 s = nav_to_menu()
 snap("mode-menu")
-
-
 
 # ---- 3. ARCADE: sel1 default (0,0), confirm -> char select -> fight ----
 # ensure cursor at sel1: press UP a few times? sel starts at 1 per notes.
@@ -188,8 +184,6 @@ def drive_to_menu(tag, budget=420):
 
 s = drive_to_menu("post-arcade")
 snap("post-arcade")
-
-
 
 # ---- 5. VERSUS: menu -> sel2 (sig 2,1) -> confirm -> char select -> fight ----
 s = wait_state(lambda s: s[0] == 5 and s[1] == 2, 60, tag="back-to-menu")

@@ -79,6 +79,16 @@ typedef struct {
      * corrupt snapshot (0x801384AC paired with 0x801EFE80). */
     uint32_t entry_sp;     /* cpu->gpr[29] at exception entry */
     uint32_t pump_site;    /* g_cosim_dirty_pump_site at entry (which delivery path) */
+    /* SwitchThread smear probe (BR2 wild-jalr specimens :4653/:4654/:4658):
+     * host exit classification was uniformly clean (same_thread=1/restored=1
+     * on ~7000 entries), so the poison must arrive via the GUEST-side TCB
+     * context — the handler saving the interrupted ctx into a TCB that is
+     * not the running thread's. entry/exit snapshot the PCB[0] chain, the
+     * TCB identity, and the TCB's committed ctx (EPC @ +0x88, SP @ +0x7C —
+     * save=tcb+8, gpr[i] @ save+i*4). A smear shows entry_tcb != exit_tcb
+     * OR the committed image moving under an RFE escape. */
+    uint32_t entry_pcb, entry_tcb, entry_tcb_epc, entry_tcb_sp;
+    uint32_t exit_pcb,  exit_tcb,  exit_tcb_epc,  exit_tcb_sp;
 } IrqCtxEntry;
 IrqCtxEntry g_irqctx_ring[IRQCTX_RING_CAP];
 uint64_t    g_irqctx_seq = 0;
@@ -664,6 +674,48 @@ static void swctx_sp_watch(CPUState* cpu, uint32_t resume_pc)
     }
     s_prev_pc = resume_pc;
     s_prev_sp = sp;
+}
+
+/* gp watch (f3117): $gp (gpr[28]) is 0x801BEEDC for the whole game thread
+ * and 0 on kernel threads. Its only writers are CRT0 init, ctx restores
+ * (OpenBIOS_full lw gp,<off>(ctx)), and kernel thread-init — no game code
+ * or IRQ path zeroes it. A block boundary showing GAME-side pc with gp==0
+ * therefore means a ctx restore loaded a ctx whose gp slot was saved as 0
+ * (save ran while the thread was inside kernel/BIC context). gpr10 carries
+ * gp itself, gpr10b the previous block-leader pc = the restore site.
+ * Game text phys ~0x10000-0x1F0000; BIOS/kernel pc masks to 0x1FC0xxxx. */
+static void swctx_gp_watch(CPUState* cpu, uint32_t resume_pc)
+{
+    static uint32_t s_prev_pc = 0;
+    static uint32_t s_hits = 0;
+    uint32_t phys = resume_pc & 0x1FFFFFFFu;
+    int game_pc = (phys >= 0x10000u && phys < 0x1F0000u);
+    /* frames <500 are boot/thread-spawn — gp=0 there is legitimate init
+     * traffic (CD coroutine ctx@0x8D98 saves gp=0 by design). The f3117
+     * poison is mid-game; skip boot so the cap survives to it. */
+    extern uint64_t s_frame_count;
+    if (cpu->gpr[28] == 0u && game_pc && s_hits < 400u &&
+        (uint32_t)s_frame_count >= 500u) {
+        extern int      g_psx_dispatch_depth;
+        s_hits++;
+        PcCtxEntry* e = &g_swctx_ring[g_swctx_seq & (SWCTX_RING_CAP - 1u)];
+        e->seq    = g_swctx_seq;
+        e->cycle  = psx_get_cycle_count();
+        e->frame  = (uint32_t)s_frame_count;
+        e->op     = 6u;
+        e->pc     = resume_pc;
+        e->gpr10  = cpu->gpr[28];              /* gp (always 0 here) */
+        e->gpr10b = s_prev_pc;                 /* prev block-leader pc */
+        e->gpr4   = cpu->gpr[4];
+        e->gpr16  = cpu->gpr[16];
+        e->gpr31  = cpu->gpr[31];
+        e->aux    = cpu->gpr[29];
+        e->tcb    = cpu->gpr[8];
+        e->in_exc = (uint32_t)in_exception;
+        e->depth  = (uint32_t)g_psx_dispatch_depth;
+        g_swctx_seq++;
+    }
+    s_prev_pc = resume_pc;
 }
 /* Guest-cycle deadline: IRQ delivery is blocked while psx_get_cycle_count() is
  * below this. 0 = no cooldown active. Counted in guest cycles (not calls) so both
@@ -2244,6 +2296,19 @@ irq_deliver_eval:
      * the epilogue restores in_exception to the pre-delivery value instead
      * of clearing it (a nested level-2 exit must leave level-1 flagged). */
     int prev_in_exception = in_exception;
+    /* Per-level exception state: g_exception_real_epc / g_exc_escape_reason /
+     * g_rfe_escape_pending are single-slot globals written during THIS
+     * delivery (:2385-2386, :2346) and by the guest handler's RFE marks. A
+     * NESTED delivery (IRQ-B inside IRQ-A's handler window) overwrites all
+     * three; without a restore, IRQ-A's exit classification reads IRQ-B's
+     * leftovers — real_epc especially, where the shared wait-PC coincidence
+     * (vsync_wait_n_b A600/A648, BR2 :4661 specimen #4) makes the wrong EPC
+     * match cpu->pc and mis-fire same_thread_restore. Snapshot the outer
+     * frame's values here (before :2346 clears pending) and restore them in
+     * the epilogue next to in_exception. */
+    uint32_t prev_real_epc       = g_exception_real_epc;
+    int      prev_escape_reason  = g_exc_escape_reason;
+    int      prev_rfe_pending    = g_rfe_escape_pending;
     in_exception = 1;
     exception_nest_depth++;
     exception_entries_total++;
@@ -2393,6 +2458,23 @@ irq_deliver_eval:
     extern uint32_t psx_read_word(uint32_t addr);   /* memory.c (plain RAM read) */
     uint32_t entry_pcb = psx_read_word(0x108u);
     uint32_t entry_tcb = entry_pcb ? psx_read_word(entry_pcb & 0x1FFFFFFFu) : 0u;
+    /* Context-materialization generation at entry: any TCB save/restore
+     * (host scheduler switch, fiber resume, guest RFE ctx reload) during the
+     * handler window bumps g_tcb_ctx_gen and means cpu->gpr[] was
+     * re-materialized from a TCB — saved_gpr is then stale. Catches the
+     * PCB[0] round-trip (A->B->A) that leaves entry_tcb == exit_tcb while the
+     * register file changed twice (BR2 :4669/:4670 wild-jalr residual). */
+    extern uint64_t g_tcb_ctx_gen;
+    uint64_t entry_ctx_gen = g_tcb_ctx_gen;
+    /* irqctx TCB probe entry half: snapshot PCB[0] chain + the interrupted
+     * thread's committed ctx image (EPC/SP slots in its TCB save area). */
+    {
+        IrqCtxEntry *e = &g_irqctx_ring[(g_irqctx_seq - 1u) & (IRQCTX_RING_CAP - 1u)];
+        e->entry_pcb     = entry_pcb;
+        e->entry_tcb     = entry_tcb;
+        e->entry_tcb_epc = entry_tcb ? psx_read_word((entry_tcb & 0x1FFFFFFFu) + 0x88u) : 0u;
+        e->entry_tcb_sp  = entry_tcb ? psx_read_word((entry_tcb & 0x1FFFFFFFu) + 0x7Cu) : 0u;
+    }
     /* Wedge ring op2: a delivery whose architectural EPC lands in the
      * OpenBIOS thread-switch window — gpr[] here is what the exception
      * handler will save into the TCB (and what saved_gpr snapshots). */
@@ -2474,6 +2556,7 @@ irq_deliver_eval:
     if (g_psx_call_bail) {
         g_psx_bail_anomaly++;
         g_psx_call_bail = 0;
+        { extern void psx_bail_discard_state(void); psx_bail_discard_state(); }
     }
     /* The static BIOS exception handler is not dirty-RAM-interp code. Clear the
      * interp mode flag across the handler dispatch so events recorded inside it
@@ -2698,19 +2781,36 @@ irq_deliver_eval:
      * cannot tell the resume apart and would overwrite the new thread's
      * faithfully-restored GPRs with the entering thread's saved_gpr — the
      * cross-thread corruption Fix B exists to prevent, reintroduced through
-     * the shared-PC hole. entry_tcb (at take) vs exit_tcb (at escape) moving
-     * under an RFE/SYSCALL escape, with cpu->pc still equal to exit_tcb's
-     * committed EPC, is the structural proof that the guest resumed a
-     * different thread: never clobber its registers. */
+     * the shared-PC hole.
+     *
+     * entry_tcb (at take) vs exit_tcb (at escape) moving is the structural
+     * proof that the guest resumed a different thread — and it is
+     * escape_reason-INDEPENDENT: the handler may ChangeThread and exit via a
+     * path that never sets RFE_RETURN/SYSCALL_RETURN, and threads parked at
+     * shared wait PCs (vsync_wait_n_b's A600/A648 — multiple coroutine
+     * threads, BR2 :4653/:4654/:4658 wild-jalr specimens) make the PC
+     * coincidence routine, not rare. On hardware there is no saved_gpr — the
+     * architectural TCB restore already installed the right thread's ctx —
+     * so our restore is only correct when PCB[0] provably did not move.
+     * Unconditional TCB-mismatch veto; the deferred-switch machinery keeps
+     * PCB[0] naming the still-running thread, so it is unaffected. */
     if (s_str_mode == 1 && same_thread_resume &&
-        (g_exc_escape_reason == PSX_EXC_ESCAPE_RFE_RETURN ||
-         g_exc_escape_reason == PSX_EXC_ESCAPE_SYSCALL_RETURN) &&
-        entry_tcb != 0u && exit_tcb != 0u && entry_tcb != exit_tcb) {
-        uint32_t exit_epc =
-            psx_read_word((exit_tcb & 0x1FFFFFFFu) + 0x88u);
-        if (exit_epc != 0u && same_guest_pc(cpu->pc, exit_epc))
-            same_thread_resume = 0;
-    }
+        entry_tcb != 0u && exit_tcb != 0u && entry_tcb != exit_tcb)
+        same_thread_resume = 0;
+    /* Round-trip veto (mode 1): entry_tcb == exit_tcb does NOT prove the
+     * register file is unchanged — a guest ChangeThread A->B->A inside the
+     * handler window (or any TCB ctx save/restore) leaves both endpoints on
+     * the same TCB while cpu->gpr[] was re-materialized from a DIFFERENT
+     * point in that thread's life. saved_gpr still holds the ENTRY snapshot;
+     * restoring it installs stale registers over the latest TCB-restored
+     * image — the foreign-a0 wild-jalr poison (:4669/:4670 specimens, where
+     * s0 kept a stale 0x8D98 proving mid-function entry skipped the
+     * prologue's s0=a0 write). g_tcb_ctx_gen advancing is the structural
+     * proof that context machinery ran; on hardware the architectural TCB
+     * restore owns the register file, so skip ours. */
+    if (s_str_mode == 1 && same_thread_resume &&
+        entry_ctx_gen != g_tcb_ctx_gen)
+        same_thread_resume = 0;
     /* Same-thread completion of a SENTINEL (legacy) delivery via an explicit
      * guest RFE / ReturnFromException. The guest TCB never holds the host
      * sentinel (psx_assert_no_sentinel_pc), so the kernel's restore resumed
@@ -2767,6 +2867,12 @@ irq_deliver_eval:
         e->v1_saved    = saved_gpr[3];
         e->ra_exit     = cpu->gpr[31];
         e->ra_saved    = saved_gpr[31];
+        /* irqctx TCB probe exit half: PCB[0] chain + committed ctx image of
+         * whatever thread is current at the restore decision. */
+        e->exit_pcb     = exit_pcb;
+        e->exit_tcb     = exit_tcb;
+        e->exit_tcb_epc = exit_tcb ? psx_read_word((exit_tcb & 0x1FFFFFFFu) + 0x88u) : 0u;
+        e->exit_tcb_sp  = exit_tcb ? psx_read_word((exit_tcb & 0x1FFFFFFFu) + 0x7Cu) : 0u;
     }
     /* Latch the FIRST anomalous exit: handler returned pc==0 with no recognised
      * escape (the battle VBlank wedge signature). Records how psx_dispatch
@@ -2813,9 +2919,16 @@ irq_deliver_eval:
         cpu->cop0[COP0_SR] = (sr2 & 0xFFFFFFC0u) | ((sr2 >> 2) & 0x0Fu);
     }
 
-    /* Nested delivery: a level-2 exit must leave level-1 flagged. */
+    /* Nested delivery: a level-2 exit must leave level-1 flagged, and must
+     * hand the OUTER frame its own exception state back — this frame's
+     * delivery overwrote the single-slot globals, so restore the snapshots
+     * taken at entry. The outer frame's exit classification then reads its
+     * own real_epc/escape_reason/pending, not this frame's leftovers. */
     in_exception = prev_in_exception;
     if (exception_nest_depth > 0) exception_nest_depth--;
+    g_exception_real_epc = prev_real_epc;
+    g_exc_escape_reason  = prev_escape_reason;
+    g_rfe_escape_pending = prev_rfe_pending;
 
     /* Adaptive cooldown: if the handler acknowledged the interrupt (cleared
      * some I_STAT bits), the interrupt won't immediately re-fire and we need
@@ -3163,6 +3276,7 @@ void psx_check_interrupts_at(CPUState* cpu, uint32_t resume_pc) {
         pcctx_wild_log(cpu, 1u, resume_pc, cpu->gpr[10], 0u, 0u, 0u);
     swctx_check(cpu, resume_pc);
     swctx_sp_watch(cpu, resume_pc);
+    swctx_gp_watch(cpu, resume_pc);
     psx_check_interrupts(cpu); /* flushes load-charge batch on entry */
     s_compiled_interrupt_resume_pc = prev;
 }

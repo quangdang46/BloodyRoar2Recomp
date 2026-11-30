@@ -150,6 +150,7 @@ extern void br2_guest_frame_abandon(void);
 extern uint32_t g_cdfn_log[24];
 extern uint32_t g_bce_calls,g_bce_fz0,g_bce_fzN,g_bce_cls,g_bce_p3;
 extern int br2_bail_pending(void);
+extern void br2_irq_poll(void);
 extern void decomp_trace_record(uint8_t,uint32_t,uint32_t,uint8_t,uint32_t);
 extern void cd_seek_note(uint32_t,uint32_t,uint32_t);
 extern int cd_stamp_to_sector(const void *);
@@ -8379,6 +8380,12 @@ int battle_frame(void)
      * generated code leaves it. */
     {
       if (br2_bail_pending()) { br2_guest_frame_abandon(); return 0; } }
+    /* Same contract as frame_tick's br2_irq_poll: this clean-C loop never
+     * crosses a generated boundary, so without a per-iteration poll the
+     * guest interrupt checks (VBlank IRQ delivery, device deadlines,
+     * debug_server_poll) starve for the whole fight — the debug server
+     * goes unresponsive and IRQ-driven state freezes. */
+    br2_irq_poll();
     /* dispatcher @0x8014ce80 */
     st = MB8(0x1f800001);
     if (st == 0xff) break;
@@ -10903,13 +10910,18 @@ uint32_t indexed_task_spawn(uint32_t f8,uint32_t sel,
 }
 
 /* task_spawn_var_b — task spawn variant @0x8014af0c (44 insns):
- * blk = task_node_alloc(1,2,0,0x8014aee0,0x8014af04,0x20); stores
+ * blk = task_node_alloc(1,2,0,0x8014aae0,0x8014af04,0x20); stores
  * a0..a3 at +0/+4/+8/+0xc, a2-4 at +0x10, u16 zeros at
- * +0x14,+0x16,+0x18,+0x1a,+0x1c,+0x1e; return blk. */
+ * +0x14,+0x16,+0x18,+0x1a,+0x1c,+0x1e; return blk.
+ * Guest passes cb=0x8014AAE0 (sprite_record_tick entry, verified in
+ * generated br2eu_func_8014AF0C: a3=0x80150000-21792=0x8014AAE0,
+ * stack arg=0x8014AF04). 0x8014AEE0 is only the CPS resume piece —
+ * dispatching it fresh skips the 0x58 prologue and the tail epilogue
+ * pops a foreign stack frame (PC=0 flake). */
 uint32_t task_spawn_var_b(uint32_t f0,uint32_t f4,
                       uint32_t f8,uint32_t fc)
 {
-  uint32_t blk = task_node_alloc(1, 2, 0, 0x8014aee0u, 0x8014af04u, 0x20);
+  uint32_t blk = task_node_alloc(1, 2, 0, 0x8014aae0u, 0x8014af04u, 0x20);
   uint32_t inner;
   if (blk == 0) return 0;
   inner = MB32(blk + 0x10);
@@ -15940,6 +15952,27 @@ uint32_t heap_record_emit(uint32_t heap,uint32_t dst,uint32_t src,
   return srcw;
 }
 
+/* task_cb_8015b810 — options-menu task tick cb. The guest stores this
+ * MID-FUNCTION piece of menu_stepper_row_dispatch as the cb (verified in
+ * generated br2eu_func_8014B938: a3 = 0x80150000-0x47F0 = 0x8015B810).
+ * The piece is one shared case-arm + the function epilogue:
+ *   a0 = s0; a1 = 0x80121114; jal 0x8012CF64
+ *   (print_dispatch_selfdesc_guest); v0 = 0; j 0x8015B98C
+ *   (lw ra,0x18(sp); lw s1,0x14; lw s0,0x10; jr ra; addiu sp,0x20).
+ * On hardware the epilogue unwinds the task_invoke frame, which has the
+ * identical 0x20 layout, so the piece tail-returns correctly. Our
+ * task_invoke is clean C with no guest frame, so the faithful port
+ * reproduces the observable effect: run the helper with the piece's
+ * computed args and return v0 = 0. s0 is the live gpr[16], exactly what
+ * a fresh jalr would observe. */
+void task_cb_8015b810(void)
+{
+  CPUState *c_ = clean_cpu_state();
+  uint32_t s0 = c_ ? c_->gpr[16] : 0;
+  call_guest(0x8012cf64u, s0, 0x80121114u);
+  if (c_) c_->gpr[2] = 0;
+}
+
 /* options_menu_alloc @0x8014b938 — allocate + init the options-menu object:
  * task_node_alloc(2,2,0,0x8015b810,0,0x24bc); on success s6 =
  * MB32(blk+0x10); loop1 i=0..99 fills per-entry fields via
@@ -16777,10 +16810,16 @@ int32_t heap_serialize(uint32_t blk,uint32_t cur,uint32_t dst,
   {
     decomp_trace_record(22,blk,cur,dst,0); }  /* tag22 hser_in */
 
-#define B7C0_EMIT(N_) do {                                    \
-    scr[emit_n*4u+0u] = tag;   scr[emit_n*4u+1u] = param;             \
-    scr[emit_n*4u+2u] = cur;    scr[emit_n*4u+3u] = (uint32_t)(N_);   \
-    emit_n++; } while (0)
+#define HSER_SCR_CAP 32u   /* scr[] holds 32 x 16B records; guest stages 16 */
+#define HSER_EMIT(G0,G1,G2,G3) do {                              \
+    if (emit_n < HSER_SCR_CAP) {                                \
+      scr[emit_n*4u+0u] = (G0); scr[emit_n*4u+1u] = (G1);        \
+      scr[emit_n*4u+2u] = (G2); scr[emit_n*4u+3u] = (G3);        \
+      emit_n++;                                                 \
+    } else {                                                    \
+      decomp_trace_record(40u, blk, emit_n, tag, 0u);           \
+    } } while (0)
+#define B7C0_EMIT(N_) HSER_EMIT(tag, param, cur, (uint32_t)(N_))
 #define B7C0_CALL5(F_)  cur = (F_)(cur, src,                    \
                      MB32(ctx + 8u), MB32(ctx + 0xcu), param)
 #define B7C0_CALL7(F_)  cur = (F_)(cur, src,                    \
@@ -16925,17 +16964,10 @@ int32_t heap_serialize(uint32_t blk,uint32_t cur,uint32_t dst,
          * ctx+8, ctx+0xc, ctx+0x10, ctx+0x14); 6 args */
         uint32_t w0 = MB32(rp + 0x08u);
         uint32_t w1 = MB32(rp + 0x14u);
-        if (w0 != 0) {
-          scr[emit_n*4u+0u] = tag; scr[emit_n*4u+1u] = w0;
-          scr[emit_n*4u+2u] = cur; scr[emit_n*4u+3u] = 0x80187d14u;
-          emit_n++;
-        }
-        if (w1 != 0) {
-          scr[emit_n*4u+0u] = tag; scr[emit_n*4u+1u] = w1;
-          scr[emit_n*4u+2u] = cur + MB32(rp + 0x08u) * 16u;
-          scr[emit_n*4u+3u] = 0x80187dccu;
-          emit_n++;
-        }
+        if (w0 != 0)
+          HSER_EMIT(tag, w0, cur, 0x80187d14u);
+        if (w1 != 0)
+          HSER_EMIT(tag, w1, cur + MB32(rp + 0x08u) * 16u, 0x80187dccu);
         {
           decomp_trace_record(27,ctx,MB32(ctx+0x14u),0,MB32(rp+0x18u));
           decomp_trace_record(28,rp,cur,0,MB32(ctx+0x10u));

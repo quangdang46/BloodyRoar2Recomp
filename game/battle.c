@@ -2615,15 +2615,19 @@ LAB_80173de8:
             sprite_rect_set_a((int)guest_of(pkt),(int)*tA,(int)tB[-2],
                          mips_div_lo((int32_t)((int)tB[-1] *
                          ((int)*(short *)guest_at((uint32_t)(uintptr_t)((t1 + 0xb0) ))- *(int *)(aux + 8))),(int32_t)(int)*(short *)guest_at((uint32_t)(uintptr_t)((t1 + 0xb0)))), (int)*tB); /* guest div @0x80174294 */
-            w0[t8 * 0x30 + -0x1ff82c19] = rd[-1];
-            w0[t8 * 0x30 + -0x1ff82c17] = rd[1];
+            { uint32_t _w0e = br2_gaddr(w0) + (uint32_t)(t8 * 0x30 + -0x1ff82c19) * 4u;
+              *(uint32_t *)guest_at(_w0e) = rd[-1]; }
+            { uint32_t _w0e = br2_gaddr(w0) + (uint32_t)(t8 * 0x30 + -0x1ff82c17) * 4u;
+              *(uint32_t *)guest_at(_w0e) = rd[1]; }
             w1 = o14;
           }
         }
         *(short *)(rd + -2) = (short)el[4];
         *(short *)rd = (short)el[8];
-        w0[t8 * 0x30 + -0x1ff82c1a] = rd[-2];
-        w0[t8 * 0x30 + -0x1ff82c18] = *rd;
+        { uint32_t _w0e = br2_gaddr(w0) + (uint32_t)(t8 * 0x30 + -0x1ff82c1a) * 4u;
+          *(uint32_t *)guest_at(_w0e) = rd[-2]; }
+        { uint32_t _w0e = br2_gaddr(w0) + (uint32_t)(t8 * 0x30 + -0x1ff82c18) * 4u;
+          *(uint32_t *)guest_at(_w0e) = *rd; }
         if (0 < *(short *)guest_at((uint32_t)(uintptr_t)((t1 + 0xac)))) {
           *pkt = *(uint32_t *)guest_at((uint32_t)(uintptr_t)((*(int *)guest_at((uint32_t)(uintptr_t)((fighter + 8) ))+ 0x2038) ))| 0x5000000;
           *(uint32_t *)guest_at((uint32_t)(uintptr_t)((*(int *)guest_at((uint32_t)(uintptr_t)((fighter + 8) ))+ 0x2038) ))= guest_of(pkt) & 0xffffff;
@@ -7594,21 +7598,27 @@ static uint32_t br2_waypoint_jal(uint32_t fn,uint32_t link)
   if (!cpu || fn == 0) return 0;
   if (br2_bail_pending()) return cpu->gpr[2];
   ra = cpu->gpr[31]; pc = cpu->pc; sp = cpu->gpr[29];
+  uint32_t cs[10];
+  br2_cs_save(cpu, cs);
   cpu->gpr[31] = link;
   if (clean_try_dispatch(cpu,fn)) {
     /* CPS callees tail-dispatch mid-chain: keep driving cpu->pc until
      * the coroutine returns to the link (see br2_clean_call_drive). */
     extern void br2_clean_call_drive(CPUState *, uint32_t);
     br2_clean_call_drive(cpu, link);
+    if (br2_bail_pending()) return cpu->gpr[2];
     uint32_t r = cpu->gpr[2];
     cpu->gpr[31] = ra; cpu->pc = pc;
+    br2_cs_restore(cpu, cs);
     return r;
   }
   psx_dispatch_call(cpu,fn,link);
+  if (br2_bail_pending()) return cpu->gpr[2];
   cpu->gpr[29] = sp;
   {
     uint32_t r = cpu->gpr[2];
     cpu->gpr[31] = ra; cpu->pc = pc;
+    br2_cs_restore(cpu, cs);
     return r;
   }
 }
@@ -9071,6 +9081,7 @@ void task_invoke(uint32_t fn_guest, uint32_t arg_guest)
   case 0x80140d38:   /* firework_task_update(int)      — guest u32 arg */
   case 0x801411e8:   /* emitter_30_teardown(uint32_t)      — guest u32 arg (MB32) */
   case 0x80141610:   /* quad_fx_update(int)      — guest u32 arg */
+  case 0x8014aae0:   /* sprite_record_tick(uint32_t) — MB16/MB32 guest accessors need raw guest u32 */
   case 0x8014afc0:   /* event_record_walk(uint32_t)      — guest u32 arg (MBS16) */
   case 0x801ac154:   /* prim_group_gc(int)      — guest u32 arg */
   case 0x801b0db8:   /* scene_node_walk(uint32_t ctx) — guest u32 arg */
@@ -14155,7 +14166,7 @@ LAB_8013683c:
           }
           angle_pair_rotmat((int)*(short *)(pr + 0x28),(int)*(short *)(pr + 0x2a),pr);
         }
-        gte_rtps_xform3_t((uint32_t *)(uintptr_t)pos,(uint16_t *)(uintptr_t)pr,(uint32_t *)xf);
+        gte_rtps_xform3_t((uint32_t *)guest_at(pos),(uint16_t *)(uintptr_t)pr,(uint32_t *)xf);
         setCopControlWord(2,0,xf[0]);
         setCopControlWord(2,0x800,xf[1]);
         setCopControlWord(2,0x1000,xf[2]);
@@ -19100,7 +19111,10 @@ void paired_task_cb(int arg)
 }
 
 /* guest task_packet_emit @0x8013e0f0 — allocates a type-0xb task node
- * (callback 0x8014dbd8, args 0/0xc4) and fills the node's +0x10 packet
+ * (callback 0x8013dbd8 = task_packet_transform entry, guest-verified in
+ * br2eu_func_8013E0F0: a3 = 0x80140000-0x2428; was mis-stored as
+ * 0x8014dbd8, a mid-battle_frame instruction -> piece-entry PC=0),
+ * args 0/0xc4) and fills the node's +0x10 packet
  * buffer: u16 angle fields from lut_cos/lut_sin(hdg+0x400)>>6 at +0xb8/+0xbc
  * (hdg = f+0x4e heading; ang is stored raw at +0xc0/+0xc2), a 3x3 u16
  * matrix copied column-wise from a1 (+0xa0..+0xb4) with the two middle
@@ -19116,7 +19130,7 @@ void task_packet_emit(int f,int m,int ang)
   int i;
   int j;
 
-  node = (int)(intptr_t)task_node_alloc(1,2,0xb,0x8014dbd8,0,0xc4);
+  node = (int)(intptr_t)task_node_alloc(1,2,0xb,0x8013dbd8,0,0xc4);
   if (node == 0) {
     return;
   }

@@ -138,6 +138,16 @@ static uint32_t s_head      = 0;
 static uint64_t s_total     = 0;   /* logged in-range hits */
 static uint64_t s_oor_hits  = 0;   /* faults in protected pages, outside range */
 static uint64_t s_dropped   = 0;
+static uint64_t s_filtered  = 0;   /* hits skipped by the value filter */
+/* Optional value filter (f3117 ctx-poison hunt): when s_vhi != 0 only
+ * writes whose first new guest word falls in [s_vlo, s_vhi) are recorded.
+ * Pages stay protected either way — the filter only gates ring insertion,
+ * which is what saves the ring when a hot page (the kernel ctx page
+ * @phys 0x8000, BIOS tick counter @0x84E8) produces millions of benign
+ * writes that would evict the single poisoning store. */
+static uint32_t s_vlo = 0, s_vhi = 0;
+void guest_watch_set_vfilter(uint32_t lo, uint32_t hi) { s_vlo = lo; s_vhi = hi; }
+uint64_t guest_watch_filtered(void) { return s_filtered; }
 
 /* Armed ranges (guest phys offsets into main RAM). */
 typedef struct { uint32_t lo, hi; } GwRange;
@@ -234,6 +244,19 @@ static void gw_protect_pages(int prot)
 /* gw push entry: if (s_total >= GW_RING_CAP) { s_dropped++; return;  */
 static void gw_push_entry(void)
 {
+    /* Value-filter gate: the store has already executed, so the host window
+     * holds the new bytes. Guest words are big-endian; decode before range
+     * compare. Filtered hits are counted but never enter the ring or the
+     * stderr mirror. */
+    if (s_vhi) {
+        uint8_t *h = (uint8_t *)s_pend_host;
+        if (gw_host_avail((uintptr_t)h) >= 4) {
+            uint32_t nv;
+            memcpy(&nv, h, 4);
+            nv = __builtin_bswap32(nv);
+            if (nv < s_vlo || nv >= s_vhi) { s_filtered++; return; }
+        }
+    }
     if (s_total >= GW_RING_CAP) { s_dropped++; return; }
     GwEntry *e = &s_ring[s_head];
     s_head = (s_head + 1) % GW_RING_CAP;
@@ -798,5 +821,7 @@ int  guest_watch_dump(char *buf, size_t cap, int max, int nf) {
 void guest_watch_diag(uint64_t *a, uint64_t *b, uint64_t *c, uint64_t *d) {
     *a=*b=*c=*d=0;
 }
+void guest_watch_set_vfilter(uint32_t lo, uint32_t hi) { (void)lo; (void)hi; }
+uint64_t guest_watch_filtered(void) { return 0; }
 
 #endif /* GW_POSIX */

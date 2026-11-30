@@ -310,6 +310,14 @@ static inline int psx_call_contract(CPUState* cpu, uint32_t site_ra,
             cpu->gpr[29] == site_sp) {
             g_psx_call_bail = 0;
             g_psx_bail_resolved++;
+#ifndef PSX_OVERLAY_DLL_BUILD
+            /* Resolved bail ends the episode WITHOUT a flatten: the wild
+             * flow continues at this contract with live gpr[], so the bail
+             * snapshot is obsolete. Discard it — a stale snap consumed by a
+             * later dispatch would overwrite live gpr[] with pre-bail state
+             * and pair them with a foreign pc. */
+            psx_bail_discard_state();
+#endif
             cpu->pc = 0;
             return 0;
         }
@@ -325,6 +333,7 @@ static inline int psx_call_contract(CPUState* cpu, uint32_t site_ra,
         g_psx_bail_first++;
 #ifndef PSX_OVERLAY_DLL_BUILD
         psx_bail_record(site_ra, site_sp, cpu->gpr[31], cpu->gpr[29]);
+        psx_bail_snap_state(cpu);
 #endif
         cpu->pc = cpu->gpr[31];
         return 1;
@@ -361,6 +370,18 @@ static inline void debug_server_log_call_entry(uint32_t func_addr) {
 #ifdef __cplusplus
 }
 #endif
+#endif
+
+/* clean_bridge.c — callee-saved snapshot helpers for the per-file *_jal
+ * helpers: save/restore s0-s7/$gp/$fp (gpr[16..23,28,30]) around a nested
+ * guest call. out/in are uint32_t[10]. */
+#ifdef __cplusplus
+extern "C" {
+#endif
+void br2_cs_save(CPUState *cpu, uint32_t out[10]);
+void br2_cs_restore(CPUState *cpu, const uint32_t in[10]);
+#ifdef __cplusplus
+}
 #endif
 
 #endif /* PSXRECOMP_CPU_STATE_H */
