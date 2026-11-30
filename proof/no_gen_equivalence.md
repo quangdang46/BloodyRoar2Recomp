@@ -546,3 +546,26 @@ hits on :4629 across f236k, consistent with ret=-1 exits bypassing
 the record-restore chain). Likely fires on match-end -> RESULTS ->
 versus-record apply, VS-DATA load, or a specific stage/char-data
 path — flows our instant-rematch drivers don't exercise.
+
+### 0x80129450 ELIMINATED — dead code (peer proof)
+
+The whole 0x80129248-family (head + CPS pieces incl. 0x80129450) is
+UNREACHABLE in SLES_017.22: zero j/jal sites to any entry, zero u32
+pointers into 0x80129200-0x80129500, no offset-table form, no
+clean_table wrap. Siblings (versus_stage_commit, engine_tables_restore,
+stage_char_data_load) all have direct jals; this is an orphaned
+alternate loader. fntrace 0 across 5 lanes consistent. CANNOT be
+:4615's producer.
+
+### Reopened suspect class — computed block copies
+
+Offset-census (sb/sh/sw at +0x98) cannot see memcpy/lwl-lwr block
+copies or computed-dst stores. clean-C mechanism exists:
+mode3_dispatch (save.c:2458, fn 0x8016325c) -> mode0
+block_copy_ret_len (guest_memcpy dst=a0, len=*(a1+8)) / mode2
+lzss_decode — file-load path used by save/continue/VS-DATA flows.
+If a loaded record copies into the 0x1f800000 globals block,
+0x98 takes arbitrary file bytes. gwatch-0x98 is the detector;
+save/continue-load is the highest-value trigger once a real
+card save exists (peer landed save blk but dirent registration
+still failing — slot status stuck at 3).
