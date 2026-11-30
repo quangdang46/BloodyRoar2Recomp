@@ -2296,6 +2296,19 @@ irq_deliver_eval:
      * the epilogue restores in_exception to the pre-delivery value instead
      * of clearing it (a nested level-2 exit must leave level-1 flagged). */
     int prev_in_exception = in_exception;
+    /* Per-level exception state: g_exception_real_epc / g_exc_escape_reason /
+     * g_rfe_escape_pending are single-slot globals written during THIS
+     * delivery (:2385-2386, :2346) and by the guest handler's RFE marks. A
+     * NESTED delivery (IRQ-B inside IRQ-A's handler window) overwrites all
+     * three; without a restore, IRQ-A's exit classification reads IRQ-B's
+     * leftovers — real_epc especially, where the shared wait-PC coincidence
+     * (vsync_wait_n_b A600/A648, BR2 :4661 specimen #4) makes the wrong EPC
+     * match cpu->pc and mis-fire same_thread_restore. Snapshot the outer
+     * frame's values here (before :2346 clears pending) and restore them in
+     * the epilogue next to in_exception. */
+    uint32_t prev_real_epc       = g_exception_real_epc;
+    int      prev_escape_reason  = g_exc_escape_reason;
+    int      prev_rfe_pending    = g_rfe_escape_pending;
     in_exception = 1;
     exception_nest_depth++;
     exception_entries_total++;
@@ -2884,9 +2897,16 @@ irq_deliver_eval:
         cpu->cop0[COP0_SR] = (sr2 & 0xFFFFFFC0u) | ((sr2 >> 2) & 0x0Fu);
     }
 
-    /* Nested delivery: a level-2 exit must leave level-1 flagged. */
+    /* Nested delivery: a level-2 exit must leave level-1 flagged, and must
+     * hand the OUTER frame its own exception state back — this frame's
+     * delivery overwrote the single-slot globals, so restore the snapshots
+     * taken at entry. The outer frame's exit classification then reads its
+     * own real_epc/escape_reason/pending, not this frame's leftovers. */
     in_exception = prev_in_exception;
     if (exception_nest_depth > 0) exception_nest_depth--;
+    g_exception_real_epc = prev_real_epc;
+    g_exc_escape_reason  = prev_escape_reason;
+    g_rfe_escape_pending = prev_rfe_pending;
 
     /* Adaptive cooldown: if the handler acknowledged the interrupt (cleared
      * some I_STAT bits), the interrupt won't immediately re-fire and we need
