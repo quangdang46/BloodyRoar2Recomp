@@ -1,13 +1,13 @@
 {
-  "done": 3185,
+  "done": 3206,
   "todo": 0,
-  "total": 3185,
+  "total": 3206,
   "percent": 100.0,
   "groups": [
     {
       "name": "recon_8019",
       "label": "recon_8019",
-      "done": 488,
+      "done": 492,
       "todo": 0
     },
     {
@@ -71,6 +71,12 @@
       "todo": 0
     },
     {
+      "name": "gfx_gpu_d06",
+      "label": "gfx_gpu_d06",
+      "done": 36,
+      "todo": 0
+    },
+    {
       "name": "ev",
       "label": "ev",
       "done": 35,
@@ -83,27 +89,21 @@
       "todo": 0
     },
     {
-      "name": "gfx_gpu_d06",
-      "label": "gfx_gpu_d06",
+      "name": "w5_e01",
+      "label": "w5_e01",
       "done": 34,
       "todo": 0
     },
     {
       "name": "gfx_gpu_d02",
       "label": "gfx_gpu_d02",
-      "done": 30,
-      "todo": 0
-    },
-    {
-      "name": "w5_e01",
-      "label": "w5_e01",
-      "done": 30,
+      "done": 33,
       "todo": 0
     },
     {
       "name": "gfx_gpu_d03",
       "label": "gfx_gpu_d03",
-      "done": 29,
+      "done": 33,
       "todo": 0
     },
     {
@@ -257,6 +257,12 @@
       "todo": 0
     },
     {
+      "name": "w5_e00",
+      "label": "w5_e00",
+      "done": 8,
+      "todo": 0
+    },
+    {
       "name": "task_packet_transform",
       "label": "task_packet_transform",
       "done": 7,
@@ -293,14 +299,14 @@
       "todo": 0
     },
     {
-      "name": "w5_e00",
-      "label": "w5_e00",
-      "done": 5,
+      "name": "action_table",
+      "label": "action_table",
+      "done": 4,
       "todo": 0
     },
     {
-      "name": "action_table",
-      "label": "action_table",
+      "name": "gfx_gpu_d07",
+      "label": "gfx_gpu_d07",
       "done": 4,
       "todo": 0
     },
@@ -308,12 +314,6 @@
       "name": "ko_count",
       "label": "ko_count",
       "done": 4,
-      "todo": 0
-    },
-    {
-      "name": "gfx_gpu_d07",
-      "label": "gfx_gpu_d07",
-      "done": 3,
       "todo": 0
     },
     {
