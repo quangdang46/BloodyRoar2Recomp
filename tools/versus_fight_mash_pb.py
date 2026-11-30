@@ -46,8 +46,12 @@ def rd(a, n):
     r = cmd({"cmd": "read_ram", "addr": hex(a), "len": n})
     return bytes.fromhex(r["hex"]) if r.get("ok") and r.get("hex") else b''
 
+PB_UNTIL = [0.0]  # post-battle patience deadline; press() is a no-op before it
+
 def press(btn, frames, slot):
     """Inject a pad button press (buttons&0xFFFF) for `frames` frames on `slot`."""
+    if time.time() < PB_UNTIL[0]:
+        return {}
     return cmd({"cmd": "press", "slot": slot, "buttons": btn & 0xFFFF, "frames": frames})
 
 def wr(a, val):
@@ -198,6 +202,7 @@ while time.time() - t0 < 1800:
             stage = "postfight"
             print("LEFT FIGHT gs=%d ph=%d fr=%s t=%.0f" % (gs, ph, fr, now-t0), flush=True)
             pb_until = now + float(os.environ.get("PB_PATIENCE", "20"))
+            PB_UNTIL[0] = pb_until
             print("PB-PATIENCE inputs suppressed until t=%.0f" % pb_until, flush=True)
             stage = "title"
     time.sleep(0.3)
