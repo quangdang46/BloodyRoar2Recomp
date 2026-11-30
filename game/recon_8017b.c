@@ -61,8 +61,8 @@ void part_field4c_clear(void)
 {
     CPUState *cpu = clean_cpu_state();
     if (!cpu) return;
-    cpu->write_word(cpu->gpr[5] + 76u, cpu->gpr[0]);  /* sw zero,0x4C(a1) */
-    psx_check_interrupts_at(cpu, cpu->gpr[31]);        /* jr $ra resume check */
+    cpu->write_word(a1 + 76u, zero);                  /* sw zero,0x4C(a1) */
+    psx_check_interrupts_at(cpu, ra);                /* jr $ra resume check */
 }
 
 /* ======== desc_u16pair_dispatch (guest 0x8017B8D4) ========
