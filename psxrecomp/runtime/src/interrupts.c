@@ -2760,19 +2760,22 @@ irq_deliver_eval:
      * cannot tell the resume apart and would overwrite the new thread's
      * faithfully-restored GPRs with the entering thread's saved_gpr — the
      * cross-thread corruption Fix B exists to prevent, reintroduced through
-     * the shared-PC hole. entry_tcb (at take) vs exit_tcb (at escape) moving
-     * under an RFE/SYSCALL escape, with cpu->pc still equal to exit_tcb's
-     * committed EPC, is the structural proof that the guest resumed a
-     * different thread: never clobber its registers. */
+     * the shared-PC hole.
+     *
+     * entry_tcb (at take) vs exit_tcb (at escape) moving is the structural
+     * proof that the guest resumed a different thread — and it is
+     * escape_reason-INDEPENDENT: the handler may ChangeThread and exit via a
+     * path that never sets RFE_RETURN/SYSCALL_RETURN, and threads parked at
+     * shared wait PCs (vsync_wait_n_b's A600/A648 — multiple coroutine
+     * threads, BR2 :4653/:4654/:4658 wild-jalr specimens) make the PC
+     * coincidence routine, not rare. On hardware there is no saved_gpr — the
+     * architectural TCB restore already installed the right thread's ctx —
+     * so our restore is only correct when PCB[0] provably did not move.
+     * Unconditional TCB-mismatch veto; the deferred-switch machinery keeps
+     * PCB[0] naming the still-running thread, so it is unaffected. */
     if (s_str_mode == 1 && same_thread_resume &&
-        (g_exc_escape_reason == PSX_EXC_ESCAPE_RFE_RETURN ||
-         g_exc_escape_reason == PSX_EXC_ESCAPE_SYSCALL_RETURN) &&
-        entry_tcb != 0u && exit_tcb != 0u && entry_tcb != exit_tcb) {
-        uint32_t exit_epc =
-            psx_read_word((exit_tcb & 0x1FFFFFFFu) + 0x88u);
-        if (exit_epc != 0u && same_guest_pc(cpu->pc, exit_epc))
-            same_thread_resume = 0;
-    }
+        entry_tcb != 0u && exit_tcb != 0u && entry_tcb != exit_tcb)
+        same_thread_resume = 0;
     /* Same-thread completion of a SENTINEL (legacy) delivery via an explicit
      * guest RFE / ReturnFromException. The guest TCB never holds the host
      * sentinel (psx_assert_no_sentinel_pc), so the kernel's restore resumed
