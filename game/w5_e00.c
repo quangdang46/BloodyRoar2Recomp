@@ -445,59 +445,44 @@ void cd_kobj_b57_commit(void)
   }
 }
 
-/* ======== cd_kobj_param_copy (guest 0x8019e5cc) ======== */
-
-/* Faithful CPS transliteration of generated br2eu_func_8019E5CC
- * (SLES_017.22_full_48.c): v0=0xDF80; copy 28 words
- * 0x801AE430..0x801AE4A0 -> 0x0000DF80..; jr ra. No calls — pure copy. */
-enum CD_KOBJ_PARAM_COPY_state {
-  CD_KOBJ_PARAM_COPY_ENTRY = 0,   /* 0x8019E5CC — fresh dispatch entry / default */
-  CD_KOBJ_PARAM_COPY_B8019E5CC,
-  CD_KOBJ_PARAM_COPY_B8019E5E0,
-  CD_KOBJ_PARAM_COPY_B8019E5F8
-};
-
-static enum CD_KOBJ_PARAM_COPY_state CD_KOBJ_PARAM_COPY_state_of(uint32_t pc)
-{
-  switch (pc) {
-  case 0x8019E5E0: return CD_KOBJ_PARAM_COPY_B8019E5E0;
-  case 0x8019E5F8: return CD_KOBJ_PARAM_COPY_B8019E5F8;
-  default: return CD_KOBJ_PARAM_COPY_ENTRY;
-  }
-}
-
+/* cd_kobj_param_copy @0x8019E5CC — copy 28 words
+ * 0x801AE430..0x801AE4A0 -> 0x0000DF80..; jr ra. No calls — pure copy.
+ *
+ * Hand port of the CPS body: the guest loops inline — each iteration
+ * ends at a block boundary where psx_check_interrupts_at may divert into
+ * an ISR and resume at 0x8019E5E0 (loop head) or 0x8019E5F8 (epilogue)
+ * through the dispatcher. Those two resume PCs are the only cpu->pc
+ * values handled on entry; loop pointers stay in gpr[] across any
+ * diversion exactly as the generated twin, and every psx_* timing call
+ * is preserved verbatim. */
 void cd_kobj_param_copy(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-
-  enum CD_KOBJ_PARAM_COPY_state st;
-  st = CD_KOBJ_PARAM_COPY_state_of(cpu->pc);
+  if (cpu->pc == 0x8019E5E0u) { cpu->pc = 0; goto copy_loop; }
+  if (cpu->pc == 0x8019E5F8u) { cpu->pc = 0; goto done; }
   cpu->pc = 0;
+
+  /* entry 0x8019E5CC: v0 = dst 0xDF80; t2 = src 0x801AE430;
+   * t1 = src end 0x801AE4A0 (5 guest insns: li/lui/addiu x3). */
+  if (psx_slice_block(cpu, 0x8019E5CCu, 5u, 0)) return;
+  psx_icache_fetch(cpu, 0x8019E5CCu);
+  psx_cyc_step(cpu, 0x5u);
+  v0 = 0xDF80;  /* 0x8019E5CC: 0x3402DF80 */
+  psx_icache_fetch(cpu, 0x8019E5D0u);
+  psx_cyc_step(cpu, 0x400u);
+  psx_cyc_step(cpu, 0x400u);
+  t2 = 0x801AE430u;  /* lui t2,0x801A; addiu t2,-7120 */
+  psx_cyc_step(cpu, 0x200u);
+  psx_cyc_step(cpu, 0x200u);
+  t1 = 0x801AE4A0u;  /* lui t1,0x801A; addiu t1,-7008 */
+
+copy_loop:
+  /* block 0x8019E5E0: lw v1,0(t2); sw v1,0(v0); t2+=4; bne t2,t1 -> self
+   * (delay slot v0+=4 always runs). Yields to the dispatcher each
+   * iteration so IRQ resume lands on the loop head. */
   for (;;) {
-    switch (st) {
-    /* Address: 0x8019E5CC, Size: 52 bytes, Blocks: 3 */
-
-    case CD_KOBJ_PARAM_COPY_ENTRY:
-    case CD_KOBJ_PARAM_COPY_B8019E5CC:
-    if (psx_slice_block(cpu, 0x8019E5CCu, 5u, 0)) return;
-    psx_icache_fetch(cpu, 0x8019E5CCu);
-    psx_cyc_step(cpu, 0x5u);
-    v0 = 0xDF80;  /* 0x8019E5CC: 0x3402DF80 */
-    psx_icache_fetch(cpu, 0x8019E5D0u);
-    psx_cyc_step(cpu, 0x400u);
-    t2 = 0x801A0000u;  /* 0x801A0000 */  /* 0x8019E5D0: 0x3C0A801A */
-    psx_cyc_step(cpu, 0x400u);
-    t2 -= 7120;  /* 0x8019E5D4: 0x254AE430 */
-    psx_cyc_step(cpu, 0x200u);
-    t1 = 0x801A0000u;  /* 0x801A0000 */  /* 0x8019E5D8: 0x3C09801A */
-    psx_cyc_step(cpu, 0x200u);
-    t1 -= 7008;  /* 0x8019E5DC: 0x2529E4A0 */
-    /* fall through to block_8019E5E0 */
-    st = CD_KOBJ_PARAM_COPY_B8019E5E0; break;
-
-    case CD_KOBJ_PARAM_COPY_B8019E5E0:
     if (psx_slice_block(cpu, 0x8019E5E0u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x8019E5E0u);
     v1 = psx_cyc_load_word(cpu, t2, 3, 0x400u);  /* 0x8019E5E0: 0x8D430000 */
@@ -509,28 +494,27 @@ void cd_kobj_param_copy(void)
     t2 += 4;  /* 0x8019E5EC: 0x254A0004 */
     psx_icache_fetch(cpu, 0x8019E5F0u);
     psx_cyc_step(cpu, 0x600u);
-    int cond_8019E5F0 = (t2 != t1);  /* save branch cond before delay slot */
+    int more = (t2 != t1);  /* bne cond, saved before delay slot */
     /* delay slot (always executes) */
     psx_cyc_step(cpu, 0x4u);
     v0 += 4;  /* 0x8019E5F4: 0x24420004 */
-    if (cond_8019E5F0) {
-        psx_check_interrupts_at(cpu, 0x8019E5E0u);
-        st = CD_KOBJ_PARAM_COPY_B8019E5E0; break;  /* taken */
-    } else {
-        psx_check_interrupts_at(cpu, 0x8019E5F8u);
+    if (more) {
+      psx_check_interrupts_at(cpu, 0x8019E5E0u);
+      continue;  /* inline loop — ISR resume re-enters via cpu->pc=E5E0 */
     }
-    st = CD_KOBJ_PARAM_COPY_B8019E5F8; break;
-
-    case CD_KOBJ_PARAM_COPY_B8019E5F8:
-    if (psx_slice_block(cpu, 0x8019E5F8u, 2u, 0)) return;
-    psx_icache_fetch(cpu, 0x8019E5F8u);
-    psx_cyc_step(cpu, 0x80000001u);
-    uint32_t jt_8019E5F8 = ra;  /* latch indirect target before delay slot */
-    /* delay slot (always executes) */
-    psx_cyc_step(cpu, 0x1u);
-    /* nop */  /* 0x8019E5FC: 0x00000000 */
-    psx_check_interrupts_at(cpu, jt_8019E5F8);
-    cpu->pc = jt_8019E5F8; return;  /* CPS: jr $ra */
-    }
+    psx_check_interrupts_at(cpu, 0x8019E5F8u);
+    break;
   }
+
+done:
+  /* epilogue 0x8019E5F8: jr ra. */
+  if (psx_slice_block(cpu, 0x8019E5F8u, 2u, 0)) return;
+  psx_icache_fetch(cpu, 0x8019E5F8u);
+  psx_cyc_step(cpu, 0x80000001u);
+  uint32_t jt_8019E5F8 = ra;  /* latch indirect target before delay slot */
+  /* delay slot (always executes) */
+  psx_cyc_step(cpu, 0x1u);
+  /* nop */  /* 0x8019E5FC: 0x00000000 */
+  psx_check_interrupts_at(cpu, jt_8019E5F8);
+  cpu->pc = jt_8019E5F8; return;  /* CPS: jr $ra */
 }
