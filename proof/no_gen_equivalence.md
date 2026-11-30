@@ -405,12 +405,29 @@ produce {80,40,20,c0,08,04,02,e0,01,00} — it CANNOT produce
 0x90/0xDA/0x50/0x6A.
 
 **Implication for :4615:** fn=0x06000000 requires 0x98 in
-{90,DA,50,6A} — outside the picker_table OOB set. Either (a) a4 grew
-past the dumped window into unrelated globals (a4>=160, ~150 chained
-matches — unlikely at f137k), or (b) a different 0x98 writer produced
-it: `select_phase_update`'s unbounded `ctx[0x98]=vb` chan-table byte
-(save.c:3302) or `battle_frame` exit's side-record +0x30 store
-(menu.c:9052) — both can yield arbitrary byte values. The consumer
-side is confirmed same-family regardless; the producer for :4615 is
-the open question. This also means the wedge family has (at least) two
-producer bugs feeding one consumer bug — all faithful.
+{90,DA,50,6A} — outside the picker_table OOB set.
+
+**Complete 0x98-writer census** (every store to scratchpad+0x98 in
+game/*.c):
+1. `game.c:2831` — boot init, writes 0.
+2. `save.c:5525/5548` — hud_state_machine tally,
+   `g[0x98]=picker_table[a4]` (a4-indexed; OOB bytes limited to the
+   bitmask set above).
+3. `save.c:3302` — select_phase_update `ctx[0x98]=vb`; vb is the
+   unbounded `picker_table[a4]` byte when `ctx[0x9c]!=3`, else the
+   bounded `tblB[a4%8]` read — either way a4-capped => small.
+4. `menu.c:9052` — battle_frame exit `MW8(0x98, B36_8(0x30))`;
+   frame+0x30 = ctx+0x18 (ctx=frame+0x18, T=frame+0x40, ctx record
+   array aliases T via ctx+0x30i+0x28==T+0x30i). A battle-context
+   byte written by callees — NO range bound. Fires once per
+   battle_frame exit (ret==0 path).
+
+Under the driver-side a4-capper writers 2+3 are neutralized, leaving
+**menu.c:9052 as the only unbounded producer** — matching peer's
+deduction that any high-byte 0x98 write under the capper fingers the
+battle_frame +0x30 store. ctx+0x18's value range is unknown
+statically (char/stage id, counter, or pointer fragment all
+plausible); if it is a pointer low-byte, 0x90/0xDA/0x50/0x6A are all
+reachable — :4615 needs no a4 involvement at all. The wedge family
+thus has (at least) two faithful producer bugs feeding the same
+faithful unchecked-s8-dispatch consumer bug.
