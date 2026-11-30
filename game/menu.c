@@ -13967,53 +13967,68 @@ extern uint32_t br2_ld32(uint32_t);
 extern void br2_st16(uint32_t, uint16_t);
 extern uint32_t call_guest4(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 
+/* MIPS GPR names — scoped aliases for cpu->gpr[N], desc_cmd_interp only
+ * (file has real a0/a1/v0/etc locals elsewhere). */
+#define zero cpu->gpr[0]
+#define v0   cpu->gpr[2]
+#define v1   cpu->gpr[3]
+#define a0   cpu->gpr[4]
+#define a1   cpu->gpr[5]
+#define a2   cpu->gpr[6]
+#define a3   cpu->gpr[7]
+#define t0   cpu->gpr[8]
+#define s0   cpu->gpr[16]
+#define s1   cpu->gpr[17]
+#define s2   cpu->gpr[18]
+#define s3   cpu->gpr[19]
+
 uint32_t desc_cmd_interp(uint32_t unused1, uint32_t unused2,
                          uint32_t unused3, uint32_t unused4)
 {
   CPUState *cpu = clean_cpu_state();
-  uint32_t _sv_s0 = cpu->gpr[16], _sv_s1 = cpu->gpr[17];
-  uint32_t _sv_s2 = cpu->gpr[18], _sv_s3 = cpu->gpr[19];
+  uint32_t _sv_s0 = s0, _sv_s1 = s1;
+  uint32_t _sv_s2 = s2, _sv_s3 = s3;
   uint32_t jt;
   (void)unused1; (void)unused2; (void)unused3; (void)unused4;
 
 block_8017DB88:
-{ cpu->gpr[19] = cpu->gpr[6];
+{ s3 = a2;
 }
-{ cpu->gpr[2] = br2_ld16(cpu->gpr[19]);
+{ v0 = br2_ld16(s3);
 }
-{ cpu->gpr[2] = cpu->gpr[2] << 16;
+{ v0 = v0 << 16;
 }
-{ cpu->gpr[2] = (int32_t)cpu->gpr[2] >> 24;
+{ v0 = (int32_t)v0 >> 24;
 }
-{ cpu->gpr[2] = cpu->gpr[2] << 16;
+{ v0 = v0 << 16;
 }
-{ cpu->gpr[3] = (int32_t)cpu->gpr[2] >> 16;
+{ v1 = (int32_t)v0 >> 16;
 }
-{ cpu->gpr[2] = (int32_t)cpu->gpr[2] >> 20;
+{ v0 = (int32_t)v0 >> 20;
 }
-cpu->gpr[6] = cpu->gpr[2] & 0x0003;
-{ cpu->gpr[2] = 1;
+a2 = v0 & 0x0003;
+{ v0 = 1;
 }
-int _bc_8017DBC8 = (cpu->gpr[6] == cpu->gpr[2]);
-{ cpu->gpr[7] = cpu->gpr[5];
+int _bc_8017DBC8 = (a2 == v0);
+{ a3 = a1;
 }
 if (_bc_8017DBC8) {
 goto block_8017DBF0;
 } else {
 }
 block_8017DBD0:
-cpu->gpr[2] = ((int32_t)cpu->gpr[6] < 2) ? 1 : 0;
-int _bc_8017DBD4 = (cpu->gpr[2] != cpu->gpr[0]);
-cpu->gpr[2] = cpu->gpr[3] & 0x0040;
+v0 = ((int32_t)a2 < 2) ? 1 : 0;
+int _bc_8017DBD4 = (v0 != zero);
+v0 = v1 & 0x0040;
 if (_bc_8017DBD4) {
 goto block_8017DC24;
 } else {
 }
 block_8017DBDC:
-{ cpu->gpr[2] = 2;
+{ v0 = 2;
 }
-int _bc_8017DBE0 = (cpu->gpr[6] == cpu->gpr[2]);
-cpu->gpr[2] = cpu->gpr[3] & 0x0040;
+int _bc_8017DBE0 = (a2 == v0);
+v0 = v1 & 0x0040;
 if (_bc_8017DBE0) {
 goto block_8017DC0C;
 } else {
@@ -14021,11 +14036,11 @@ goto block_8017DC0C;
 block_8017DBE8:
 goto block_8017DC24;
 block_8017DBF0:
-{ cpu->gpr[2] = br2_ld8(cpu->gpr[4] + 5);
+{ v0 = br2_ld8(a0 + 5);
 }
-cpu->gpr[2] = cpu->gpr[2] & 0x0001;
-int _bc_8017DBFC = (cpu->gpr[2] == cpu->gpr[0]);
-{ cpu->gpr[2] = cpu->gpr[19] + 4;
+v0 = v0 & 0x0001;
+int _bc_8017DBFC = (v0 == zero);
+{ v0 = s3 + 4;
 }
 if (_bc_8017DBFC) {
 goto block_8017DC20;
@@ -14034,112 +14049,112 @@ goto block_8017DC20;
 block_8017DC04:
 goto block_8017E11C;
 block_8017DC0C:
-{ cpu->gpr[2] = br2_ld8(cpu->gpr[4] + 5);
+{ v0 = br2_ld8(a0 + 5);
 }
-cpu->gpr[2] = cpu->gpr[2] & 0x0001;
-int _bc_8017DC18 = (cpu->gpr[2] == cpu->gpr[0]);
-{ cpu->gpr[2] = cpu->gpr[19] + 4;
+v0 = v0 & 0x0001;
+int _bc_8017DC18 = (v0 == zero);
+{ v0 = s3 + 4;
 }
 if (_bc_8017DC18) {
 goto block_8017E11C;
 } else {
 }
 block_8017DC20:
-cpu->gpr[2] = cpu->gpr[3] & 0x0040;
+v0 = v1 & 0x0040;
 block_8017DC24: ;
-int _bc_8017DC24 = (cpu->gpr[2] != cpu->gpr[0]);
+int _bc_8017DC24 = (v0 != zero);
 if (_bc_8017DC24) {
 goto block_8017DC3C;
 } else {
 }
 block_8017DC2C:
-{ cpu->gpr[18] = br2_ld8(cpu->gpr[4] + 2);
+{ s2 = br2_ld8(a0 + 2);
 }
-{ cpu->gpr[6] = br2_ld8(cpu->gpr[4] + 3);
+{ a2 = br2_ld8(a0 + 3);
 }
-cpu->gpr[3] = cpu->gpr[3] & 0x000F;
+v1 = v1 & 0x000F;
 goto block_8017DC50;
 block_8017DC3C:
-{ cpu->gpr[2] = br2_ld32(cpu->gpr[4] + 44);
+{ v0 = br2_ld32(a0 + 44);
 }
-{ cpu->gpr[18] = br2_ld8(cpu->gpr[2] + 2);
+{ s2 = br2_ld8(v0 + 2);
 }
-{ cpu->gpr[6] = br2_ld8(cpu->gpr[2] + 3);
+{ a2 = br2_ld8(v0 + 3);
 }
-cpu->gpr[3] = cpu->gpr[3] & 0x000F;
+v1 = v1 & 0x000F;
 block_8017DC50:
-cpu->gpr[2] = (cpu->gpr[3] < (uint32_t)10) ? 1 : 0;
-int _bc_8017DC54 = (cpu->gpr[2] == cpu->gpr[0]);
-cpu->gpr[2] = 0x8012 << 16;
+v0 = (v1 < (uint32_t)10) ? 1 : 0;
+int _bc_8017DC54 = (v0 == zero);
+v0 = 0x8012 << 16;
 if (_bc_8017DC54) {
 goto block_8017E118;
 } else {
 }
 block_8017DC5C:
-{ cpu->gpr[2] = cpu->gpr[2] + 10756;
+{ v0 = v0 + 10756;
 }
-{ cpu->gpr[3] = cpu->gpr[3] << 2;
+{ v1 = v1 << 2;
 }
-{ cpu->gpr[3] = cpu->gpr[3] + cpu->gpr[2];
+{ v1 = v1 + v0;
 }
-{ cpu->gpr[2] = br2_ld32(cpu->gpr[3]);
+{ v0 = br2_ld32(v1);
 }
-jt = cpu->gpr[2];
+jt = v0;
 goto jt_dispatch;
 block_8017DC78:
-{ cpu->gpr[5] = (int32_t)(int16_t)br2_ld16(cpu->gpr[19] + 2);
+{ a1 = (int32_t)(int16_t)br2_ld16(s3 + 2);
 }
-cpu->gpr[2] = ((int32_t)cpu->gpr[5] < 192) ? 1 : 0;
-int _bc_8017DC84 = (cpu->gpr[2] != cpu->gpr[0]);
-{ cpu->gpr[4] = 1024;
+v0 = ((int32_t)a1 < 192) ? 1 : 0;
+int _bc_8017DC84 = (v0 != zero);
+{ a0 = 1024;
 }
 if (_bc_8017DC84) {
 goto block_8017E10C;
 } else {
 }
 block_8017DC8C: ;
-int _bc_8017DC8C = (cpu->gpr[18] != cpu->gpr[0]);
-{ cpu->gpr[5] = cpu->gpr[5] + 64;
+int _bc_8017DC8C = (s2 != zero);
+{ a1 = a1 + 64;
 }
 if (_bc_8017DC8C) {
 goto block_8017E10C;
 } else {
 }
 block_8017DC94:
-{ cpu->gpr[5] = (int32_t)(int16_t)br2_ld16(cpu->gpr[19] + 2);
+{ a1 = (int32_t)(int16_t)br2_ld16(s3 + 2);
 }
-{ cpu->gpr[6] = cpu->gpr[0];
+{ a2 = zero;
 }
 goto block_8017E110;
 block_8017DCA0:
-{ cpu->gpr[3] = (int32_t)(int16_t)br2_ld16(cpu->gpr[7] + 274);
+{ v1 = (int32_t)(int16_t)br2_ld16(a3 + 274);
 }
-{ cpu->gpr[6] = 64;
+{ a2 = 64;
 }
-int _bc_8017DCA8 = (cpu->gpr[3] == cpu->gpr[6]);
-cpu->gpr[2] = ((int32_t)cpu->gpr[3] < 65) ? 1 : 0;
+int _bc_8017DCA8 = (v1 == a2);
+v0 = ((int32_t)v1 < 65) ? 1 : 0;
 if (_bc_8017DCA8) {
 goto block_8017DCD0;
 } else {
 }
 block_8017DCB0: ;
-int _bc_8017DCB0 = (cpu->gpr[2] == cpu->gpr[0]);
-{ cpu->gpr[2] = -1;
+int _bc_8017DCB0 = (v0 == zero);
+{ v0 = -1;
 }
 if (_bc_8017DCB0) {
 goto block_8017DD98;
 } else {
 }
 block_8017DCB8: ;
-int _bc_8017DCB8 = (cpu->gpr[3] == cpu->gpr[2]);
-{ cpu->gpr[2] = cpu->gpr[19] + 4;
+int _bc_8017DCB8 = (v1 == v0);
+{ v0 = s3 + 4;
 }
 if (_bc_8017DCB8) {
 goto block_8017E11C;
 } else {
 }
 block_8017DCC0: ;
-int _bc_8017DCC0 = (cpu->gpr[3] == cpu->gpr[0]);
+int _bc_8017DCC0 = (v1 == zero);
 if (_bc_8017DCC0) {
 goto block_8017DD34;
 } else {
@@ -14147,28 +14162,28 @@ goto block_8017DD34;
 block_8017DCC8:
 goto block_8017DD98;
 block_8017DCD0:
-{ cpu->gpr[2] = br2_ld32(cpu->gpr[4] + 104);
+{ v0 = br2_ld32(a0 + 104);
 }
-cpu->gpr[3] = cpu->gpr[2] & 0x0340;
-{ cpu->gpr[2] = 256;
+v1 = v0 & 0x0340;
+{ v0 = 256;
 }
-int _bc_8017DCE0 = (cpu->gpr[3] == cpu->gpr[2]);
-cpu->gpr[2] = ((int32_t)cpu->gpr[3] < 257) ? 1 : 0;
+int _bc_8017DCE0 = (v1 == v0);
+v0 = ((int32_t)v1 < 257) ? 1 : 0;
 if (_bc_8017DCE0) {
 goto block_8017DD1C;
 } else {
 }
 block_8017DCE8: ;
-int _bc_8017DCE8 = (cpu->gpr[2] == cpu->gpr[0]);
-{ cpu->gpr[2] = 512;
+int _bc_8017DCE8 = (v0 == zero);
+{ v0 = 512;
 }
 if (_bc_8017DCE8) {
 goto block_8017DD00;
 } else {
 }
 block_8017DCF0: ;
-int _bc_8017DCF0 = (cpu->gpr[3] == cpu->gpr[6]);
-{ cpu->gpr[2] = cpu->gpr[19] + 4;
+int _bc_8017DCF0 = (v1 == a2);
+{ v0 = s3 + 4;
 }
 if (_bc_8017DCF0) {
 goto block_8017DD10;
@@ -14177,8 +14192,8 @@ goto block_8017DD10;
 block_8017DCF8:
 goto block_8017E11C;
 block_8017DD00: ;
-int _bc_8017DD00 = (cpu->gpr[3] == cpu->gpr[2]);
-{ cpu->gpr[2] = cpu->gpr[19] + 4;
+int _bc_8017DD00 = (v1 == v0);
+{ v0 = s3 + 4;
 }
 if (_bc_8017DD00) {
 goto block_8017DD28;
@@ -14187,46 +14202,46 @@ goto block_8017DD28;
 block_8017DD08:
 goto block_8017E11C;
 block_8017DD10:
-{ cpu->gpr[4] = 1024;
+{ a0 = 1024;
 }
-{ cpu->gpr[5] = 64;
+{ a1 = 64;
 }
 goto block_8017E10C;
 block_8017DD1C:
-{ cpu->gpr[4] = 1024;
+{ a0 = 1024;
 }
-{ cpu->gpr[5] = 65;
+{ a1 = 65;
 }
 goto block_8017E10C;
 block_8017DD28:
-{ cpu->gpr[4] = 1024;
+{ a0 = 1024;
 }
-{ cpu->gpr[5] = 66;
+{ a1 = 66;
 }
 goto block_8017E10C;
 block_8017DD34:
-{ cpu->gpr[2] = br2_ld32(cpu->gpr[4] + 104);
+{ v0 = br2_ld32(a0 + 104);
 }
-cpu->gpr[3] = cpu->gpr[2] & 0x0340;
-{ cpu->gpr[2] = 256;
+v1 = v0 & 0x0340;
+{ v0 = 256;
 }
-int _bc_8017DD44 = (cpu->gpr[3] == cpu->gpr[2]);
-cpu->gpr[2] = ((int32_t)cpu->gpr[3] < 257) ? 1 : 0;
+int _bc_8017DD44 = (v1 == v0);
+v0 = ((int32_t)v1 < 257) ? 1 : 0;
 if (_bc_8017DD44) {
 goto block_8017DD80;
 } else {
 }
 block_8017DD4C: ;
-int _bc_8017DD4C = (cpu->gpr[2] == cpu->gpr[0]);
-{ cpu->gpr[2] = 512;
+int _bc_8017DD4C = (v0 == zero);
+{ v0 = 512;
 }
 if (_bc_8017DD4C) {
 goto block_8017DD64;
 } else {
 }
 block_8017DD54: ;
-int _bc_8017DD54 = (cpu->gpr[3] == cpu->gpr[6]);
-{ cpu->gpr[2] = cpu->gpr[19] + 4;
+int _bc_8017DD54 = (v1 == a2);
+{ v0 = s3 + 4;
 }
 if (_bc_8017DD54) {
 goto block_8017DD74;
@@ -14235,8 +14250,8 @@ goto block_8017DD74;
 block_8017DD5C:
 goto block_8017E11C;
 block_8017DD64: ;
-int _bc_8017DD64 = (cpu->gpr[3] == cpu->gpr[2]);
-{ cpu->gpr[2] = cpu->gpr[19] + 4;
+int _bc_8017DD64 = (v1 == v0);
+{ v0 = s3 + 4;
 }
 if (_bc_8017DD64) {
 goto block_8017DD8C;
@@ -14245,472 +14260,472 @@ goto block_8017DD8C;
 block_8017DD6C:
 goto block_8017E11C;
 block_8017DD74:
-{ cpu->gpr[4] = 1024;
+{ a0 = 1024;
 }
-{ cpu->gpr[5] = cpu->gpr[0];
+{ a1 = zero;
 }
 goto block_8017E10C;
 block_8017DD80:
-{ cpu->gpr[4] = 1024;
+{ a0 = 1024;
 }
-{ cpu->gpr[5] = 1;
+{ a1 = 1;
 }
 goto block_8017E10C;
 block_8017DD8C:
-{ cpu->gpr[4] = 1024;
+{ a0 = 1024;
 }
-{ cpu->gpr[5] = 2;
+{ a1 = 2;
 }
 goto block_8017E10C;
 block_8017DD98:
-{ cpu->gpr[5] = (int32_t)(int16_t)br2_ld16(cpu->gpr[7] + 274);
+{ a1 = (int32_t)(int16_t)br2_ld16(a3 + 274);
 }
-cpu->gpr[2] = ((int32_t)cpu->gpr[5] < 192) ? 1 : 0;
-int _bc_8017DDA4 = (cpu->gpr[2] != cpu->gpr[0]);
-{ cpu->gpr[4] = 1024;
+v0 = ((int32_t)a1 < 192) ? 1 : 0;
+int _bc_8017DDA4 = (v0 != zero);
+{ a0 = 1024;
 }
 if (_bc_8017DDA4) {
 goto block_8017E10C;
 } else {
 }
 block_8017DDAC: ;
-int _bc_8017DDAC = (cpu->gpr[18] != cpu->gpr[0]);
-{ cpu->gpr[5] = cpu->gpr[5] + 64;
+int _bc_8017DDAC = (s2 != zero);
+{ a1 = a1 + 64;
 }
 if (_bc_8017DDAC) {
 goto block_8017E10C;
 } else {
 }
 block_8017DDB4:
-{ cpu->gpr[5] = (int32_t)(int16_t)br2_ld16(cpu->gpr[7] + 274);
+{ a1 = (int32_t)(int16_t)br2_ld16(a3 + 274);
 }
-{ cpu->gpr[6] = cpu->gpr[0];
+{ a2 = zero;
 }
 goto block_8017E110;
 block_8017DDC0:
-{ cpu->gpr[2] = br2_ld32(cpu->gpr[4] + 44);
+{ v0 = br2_ld32(a0 + 44);
 }
-{ cpu->gpr[3] = br2_ld32(cpu->gpr[2] + 56);
+{ v1 = br2_ld32(v0 + 56);
 }
-{ cpu->gpr[2] = br2_ld16(cpu->gpr[19] + 2);
+{ v0 = br2_ld16(s3 + 2);
 }
-{ br2_st16(cpu->gpr[3] + 274, (uint16_t)((uint16_t)cpu->gpr[2]));
+{ br2_st16(v1 + 274, (uint16_t)((uint16_t)v0));
 }
 goto block_8017E118;
 block_8017DDD8:
-{ cpu->gpr[3] = br2_ld32(cpu->gpr[4] + 56);
+{ v1 = br2_ld32(a0 + 56);
 }
-{ cpu->gpr[2] = br2_ld16(cpu->gpr[19] + 2);
+{ v0 = br2_ld16(s3 + 2);
 }
-{ br2_st16(cpu->gpr[3] + 276, (uint16_t)((uint16_t)cpu->gpr[2]));
+{ br2_st16(v1 + 276, (uint16_t)((uint16_t)v0));
 }
 goto block_8017E118;
 block_8017DDE8:
-{ cpu->gpr[2] = (int32_t)(int16_t)br2_ld16(cpu->gpr[19] + 2);
+{ v0 = (int32_t)(int16_t)br2_ld16(s3 + 2);
 }
-{ cpu->gpr[3] = br2_ld32(cpu->gpr[4] + 56);
+{ v1 = br2_ld32(a0 + 56);
 }
-{ cpu->gpr[2] = cpu->gpr[2] << 4;
+{ v0 = v0 << 4;
 }
-{ br2_st16(cpu->gpr[3] + 278, (uint16_t)((uint16_t)cpu->gpr[2]));
+{ br2_st16(v1 + 278, (uint16_t)((uint16_t)v0));
 }
 goto block_8017E118;
 block_8017DDFC:
-{ cpu->gpr[2] = br2_ld8(cpu->gpr[4] + 5);
+{ v0 = br2_ld8(a0 + 5);
 }
-cpu->gpr[2] = cpu->gpr[2] & 0x0001;
-int _bc_8017DE08 = (cpu->gpr[2] != cpu->gpr[0]);
-{ cpu->gpr[16] = 87;
+v0 = v0 & 0x0001;
+int _bc_8017DE08 = (v0 != zero);
+{ s0 = 87;
 }
 if (_bc_8017DE08) {
 goto block_8017DE50;
 } else {
 }
 block_8017DE10:
-cpu->gpr[2] = (cpu->gpr[6] < (uint32_t)11) ? 1 : 0;
-int _bc_8017DE14 = (cpu->gpr[2] == cpu->gpr[0]);
-{ cpu->gpr[16] = -1;
+v0 = (a2 < (uint32_t)11) ? 1 : 0;
+int _bc_8017DE14 = (v0 == zero);
+{ s0 = -1;
 }
 if (_bc_8017DE14) {
 goto block_8017DE50;
 } else {
 }
 block_8017DE1C:
-cpu->gpr[2] = 0x8012 << 16;
-{ cpu->gpr[2] = cpu->gpr[2] + 10796;
+v0 = 0x8012 << 16;
+{ v0 = v0 + 10796;
 }
-{ cpu->gpr[3] = cpu->gpr[6] << 2;
+{ v1 = a2 << 2;
 }
-{ cpu->gpr[3] = cpu->gpr[3] + cpu->gpr[2];
+{ v1 = v1 + v0;
 }
-{ cpu->gpr[2] = br2_ld32(cpu->gpr[3]);
+{ v0 = br2_ld32(v1);
 }
-jt = cpu->gpr[2];
+jt = v0;
 goto jt_dispatch;
 block_8017DE3C:
-{ cpu->gpr[16] = 201;
+{ s0 = 201;
 }
 goto block_8017DE50;
 block_8017DE44:
-{ cpu->gpr[16] = 200;
+{ s0 = 200;
 }
 goto block_8017DE50;
 block_8017DE4C:
-{ cpu->gpr[16] = 199;
+{ s0 = 199;
 }
 block_8017DE50: ;
-int _bc_8017DE50 = ((int32_t)cpu->gpr[16] < 0);
-{ cpu->gpr[2] = cpu->gpr[19] + 4;
+int _bc_8017DE50 = ((int32_t)s0 < 0);
+{ v0 = s3 + 4;
 }
 if (_bc_8017DE50) {
 goto block_8017E11C;
 } else {
 }
 block_8017DE58:
-cpu->gpr[17] = 0x5555 << 16;
-cpu->gpr[2] = (uint32_t)(uint8_t)table_byte_next_a();
+s1 = 0x5555 << 16;
+v0 = (uint32_t)(uint8_t)table_byte_next_a();
 block_8017DE60:
-{ cpu->gpr[17] = cpu->gpr[17] | 0x5556;
+{ s1 = s1 | 0x5556;
 }
-{ int64_t result = (int64_t)(int32_t)cpu->gpr[2] * (int64_t)(int32_t)cpu->gpr[17]; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
-{ cpu->gpr[4] = (int32_t)cpu->gpr[2] >> 31;
+{ int64_t result = (int64_t)(int32_t)v0 * (int64_t)(int32_t)s1; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
+{ a0 = (int32_t)v0 >> 31;
 }
-cpu->gpr[8] = cpu->hi;
-{ cpu->gpr[4] = cpu->gpr[8] - cpu->gpr[4];
+t0 = cpu->hi;
+{ a0 = t0 - a0;
 }
-{ cpu->gpr[3] = cpu->gpr[4] << 1;
+{ v1 = a0 << 1;
 }
-{ cpu->gpr[3] = cpu->gpr[3] + cpu->gpr[4];
+{ v1 = v1 + a0;
 }
-{ cpu->gpr[2] = cpu->gpr[2] - cpu->gpr[3];
+{ v0 = v0 - v1;
 }
-{ cpu->gpr[2] = cpu->gpr[16] + cpu->gpr[2];
+{ v0 = s0 + v0;
 }
-cpu->gpr[2] = ((int32_t)cpu->gpr[2] < 192) ? 1 : 0;
-int _bc_8017DE88 = (cpu->gpr[2] != cpu->gpr[0]);
+v0 = ((int32_t)v0 < 192) ? 1 : 0;
+int _bc_8017DE88 = (v0 != zero);
 if (_bc_8017DE88) {
 goto block_8017DED0;
 } else {
 }
 block_8017DE90: ;
-int _bc_8017DE90 = (cpu->gpr[18] == cpu->gpr[0]);
+int _bc_8017DE90 = (s2 == zero);
 if (_bc_8017DE90) {
 goto block_8017DED0;
 } else {
 }
 block_8017DE98:
-cpu->gpr[2] = (uint32_t)(uint8_t)table_byte_next_a();
+v0 = (uint32_t)(uint8_t)table_byte_next_a();
 block_8017DEA0:
-{ int64_t result = (int64_t)(int32_t)cpu->gpr[2] * (int64_t)(int32_t)cpu->gpr[17]; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
-{ cpu->gpr[4] = 1024;
+{ int64_t result = (int64_t)(int32_t)v0 * (int64_t)(int32_t)s1; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
+{ a0 = 1024;
 }
-{ cpu->gpr[6] = cpu->gpr[0];
+{ a2 = zero;
 }
-{ cpu->gpr[5] = (int32_t)cpu->gpr[2] >> 31;
+{ a1 = (int32_t)v0 >> 31;
 }
-cpu->gpr[8] = cpu->hi;
-{ cpu->gpr[5] = cpu->gpr[8] - cpu->gpr[5];
+t0 = cpu->hi;
+{ a1 = t0 - a1;
 }
-{ cpu->gpr[3] = cpu->gpr[5] << 1;
+{ v1 = a1 << 1;
 }
-{ cpu->gpr[3] = cpu->gpr[3] + cpu->gpr[5];
+{ v1 = v1 + a1;
 }
-{ cpu->gpr[2] = cpu->gpr[2] - cpu->gpr[3];
+{ v0 = v0 - v1;
 }
-{ cpu->gpr[2] = cpu->gpr[16] + cpu->gpr[2];
+{ v0 = s0 + v0;
 }
-{ cpu->gpr[5] = cpu->gpr[2] + 64;
+{ a1 = v0 + 64;
 }
 goto block_8017E110;
 block_8017DED0:
-cpu->gpr[2] = (uint32_t)(uint8_t)table_byte_next_a();
+v0 = (uint32_t)(uint8_t)table_byte_next_a();
 block_8017DED8:
-cpu->gpr[3] = 0x5555 << 16;
-{ cpu->gpr[3] = cpu->gpr[3] | 0x5556;
+v1 = 0x5555 << 16;
+{ v1 = v1 | 0x5556;
 }
-{ int64_t result = (int64_t)(int32_t)cpu->gpr[2] * (int64_t)(int32_t)cpu->gpr[3]; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
-{ cpu->gpr[4] = 1024;
+{ int64_t result = (int64_t)(int32_t)v0 * (int64_t)(int32_t)v1; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
+{ a0 = 1024;
 }
-{ cpu->gpr[6] = cpu->gpr[0];
+{ a2 = zero;
 }
-{ cpu->gpr[5] = (int32_t)cpu->gpr[2] >> 31;
+{ a1 = (int32_t)v0 >> 31;
 }
-cpu->gpr[8] = cpu->hi;
-{ cpu->gpr[5] = cpu->gpr[8] - cpu->gpr[5];
+t0 = cpu->hi;
+{ a1 = t0 - a1;
 }
-{ cpu->gpr[3] = cpu->gpr[5] << 1;
+{ v1 = a1 << 1;
 }
-{ cpu->gpr[3] = cpu->gpr[3] + cpu->gpr[5];
+{ v1 = v1 + a1;
 }
-{ cpu->gpr[2] = cpu->gpr[2] - cpu->gpr[3];
+{ v0 = v0 - v1;
 }
-{ cpu->gpr[5] = cpu->gpr[16] + cpu->gpr[2];
+{ a1 = s0 + v0;
 }
 goto block_8017E110;
 block_8017DF0C:
-{ cpu->gpr[2] = (int32_t)(int16_t)br2_ld16(cpu->gpr[19] + 2);
+{ v0 = (int32_t)(int16_t)br2_ld16(s3 + 2);
 }
-int _bc_8017DF14 = (cpu->gpr[2] != cpu->gpr[0]);
-{ cpu->gpr[4] = 1024;
+int _bc_8017DF14 = (v0 != zero);
+{ a0 = 1024;
 }
 if (_bc_8017DF14) {
 goto block_8017DF24;
 } else {
 }
 block_8017DF1C:
-{ cpu->gpr[5] = 128;
+{ a1 = 128;
 }
 goto block_8017E10C;
 block_8017DF24:
-{ cpu->gpr[5] = 129;
+{ a1 = 129;
 }
 goto block_8017E10C;
 block_8017DF2C:
-{ cpu->gpr[2] = br2_ld8(cpu->gpr[4] + 5);
+{ v0 = br2_ld8(a0 + 5);
 }
-cpu->gpr[2] = cpu->gpr[2] & 0x0001;
-int _bc_8017DF38 = (cpu->gpr[2] != cpu->gpr[0]);
-{ cpu->gpr[16] = 87;
+v0 = v0 & 0x0001;
+int _bc_8017DF38 = (v0 != zero);
+{ s0 = 87;
 }
 if (_bc_8017DF38) {
 goto block_8017DF80;
 } else {
 }
 block_8017DF40:
-cpu->gpr[2] = (cpu->gpr[6] < (uint32_t)11) ? 1 : 0;
-int _bc_8017DF44 = (cpu->gpr[2] == cpu->gpr[0]);
-{ cpu->gpr[16] = -1;
+v0 = (a2 < (uint32_t)11) ? 1 : 0;
+int _bc_8017DF44 = (v0 == zero);
+{ s0 = -1;
 }
 if (_bc_8017DF44) {
 goto block_8017DF80;
 } else {
 }
 block_8017DF4C:
-cpu->gpr[2] = 0x8012 << 16;
-{ cpu->gpr[2] = cpu->gpr[2] + 10844;
+v0 = 0x8012 << 16;
+{ v0 = v0 + 10844;
 }
-{ cpu->gpr[3] = cpu->gpr[6] << 2;
+{ v1 = a2 << 2;
 }
-{ cpu->gpr[3] = cpu->gpr[3] + cpu->gpr[2];
+{ v1 = v1 + v0;
 }
-{ cpu->gpr[2] = br2_ld32(cpu->gpr[3]);
+{ v0 = br2_ld32(v1);
 }
-jt = cpu->gpr[2];
+jt = v0;
 goto jt_dispatch;
 block_8017DF6C:
-{ cpu->gpr[16] = 201;
+{ s0 = 201;
 }
 goto block_8017DF80;
 block_8017DF74:
-{ cpu->gpr[16] = 200;
+{ s0 = 200;
 }
 goto block_8017DF80;
 block_8017DF7C:
-{ cpu->gpr[16] = 199;
+{ s0 = 199;
 }
 block_8017DF80: ;
-int _bc_8017DF80 = ((int32_t)cpu->gpr[16] < 0);
-{ cpu->gpr[2] = cpu->gpr[19] + 4;
+int _bc_8017DF80 = ((int32_t)s0 < 0);
+{ v0 = s3 + 4;
 }
 if (_bc_8017DF80) {
 goto block_8017E11C;
 } else {
 }
 block_8017DF88:
-cpu->gpr[17] = 0x5555 << 16;
-cpu->gpr[2] = (uint32_t)(uint8_t)table_byte_next_a();
+s1 = 0x5555 << 16;
+v0 = (uint32_t)(uint8_t)table_byte_next_a();
 block_8017DF90:
-{ cpu->gpr[17] = cpu->gpr[17] | 0x5556;
+{ s1 = s1 | 0x5556;
 }
-{ int64_t result = (int64_t)(int32_t)cpu->gpr[2] * (int64_t)(int32_t)cpu->gpr[17]; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
-{ cpu->gpr[4] = (int32_t)cpu->gpr[2] >> 31;
+{ int64_t result = (int64_t)(int32_t)v0 * (int64_t)(int32_t)s1; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
+{ a0 = (int32_t)v0 >> 31;
 }
-cpu->gpr[8] = cpu->hi;
-{ cpu->gpr[4] = cpu->gpr[8] - cpu->gpr[4];
+t0 = cpu->hi;
+{ a0 = t0 - a0;
 }
-{ cpu->gpr[3] = cpu->gpr[4] << 1;
+{ v1 = a0 << 1;
 }
-{ cpu->gpr[3] = cpu->gpr[3] + cpu->gpr[4];
+{ v1 = v1 + a0;
 }
-{ cpu->gpr[2] = cpu->gpr[2] - cpu->gpr[3];
+{ v0 = v0 - v1;
 }
-{ cpu->gpr[2] = cpu->gpr[16] + cpu->gpr[2];
+{ v0 = s0 + v0;
 }
-cpu->gpr[2] = ((int32_t)cpu->gpr[2] < 192) ? 1 : 0;
-int _bc_8017DFB8 = (cpu->gpr[2] != cpu->gpr[0]);
+v0 = ((int32_t)v0 < 192) ? 1 : 0;
+int _bc_8017DFB8 = (v0 != zero);
 if (_bc_8017DFB8) {
 goto block_8017E000;
 } else {
 }
 block_8017DFC0: ;
-int _bc_8017DFC0 = (cpu->gpr[18] == cpu->gpr[0]);
+int _bc_8017DFC0 = (s2 == zero);
 if (_bc_8017DFC0) {
 goto block_8017E000;
 } else {
 }
 block_8017DFC8:
-cpu->gpr[2] = (uint32_t)(uint8_t)table_byte_next_a();
+v0 = (uint32_t)(uint8_t)table_byte_next_a();
 block_8017DFD0:
-{ int64_t result = (int64_t)(int32_t)cpu->gpr[2] * (int64_t)(int32_t)cpu->gpr[17]; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
-{ cpu->gpr[4] = 1024;
+{ int64_t result = (int64_t)(int32_t)v0 * (int64_t)(int32_t)s1; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
+{ a0 = 1024;
 }
-{ cpu->gpr[6] = cpu->gpr[0];
+{ a2 = zero;
 }
-{ cpu->gpr[5] = (int32_t)cpu->gpr[2] >> 31;
+{ a1 = (int32_t)v0 >> 31;
 }
-cpu->gpr[8] = cpu->hi;
-{ cpu->gpr[5] = cpu->gpr[8] - cpu->gpr[5];
+t0 = cpu->hi;
+{ a1 = t0 - a1;
 }
-{ cpu->gpr[3] = cpu->gpr[5] << 1;
+{ v1 = a1 << 1;
 }
-{ cpu->gpr[3] = cpu->gpr[3] + cpu->gpr[5];
+{ v1 = v1 + a1;
 }
-{ cpu->gpr[2] = cpu->gpr[2] - cpu->gpr[3];
+{ v0 = v0 - v1;
 }
-{ cpu->gpr[2] = cpu->gpr[16] + cpu->gpr[2];
+{ v0 = s0 + v0;
 }
-{ cpu->gpr[5] = cpu->gpr[2] + 64;
+{ a1 = v0 + 64;
 }
 goto block_8017E038;
 block_8017E000:
-cpu->gpr[2] = (uint32_t)(uint8_t)table_byte_next_a();
+v0 = (uint32_t)(uint8_t)table_byte_next_a();
 block_8017E008:
-cpu->gpr[3] = 0x5555 << 16;
-{ cpu->gpr[3] = cpu->gpr[3] | 0x5556;
+v1 = 0x5555 << 16;
+{ v1 = v1 | 0x5556;
 }
-{ int64_t result = (int64_t)(int32_t)cpu->gpr[2] * (int64_t)(int32_t)cpu->gpr[3]; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
-{ cpu->gpr[4] = 1024;
+{ int64_t result = (int64_t)(int32_t)v0 * (int64_t)(int32_t)v1; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
+{ a0 = 1024;
 }
-{ cpu->gpr[6] = cpu->gpr[0];
+{ a2 = zero;
 }
-{ cpu->gpr[5] = (int32_t)cpu->gpr[2] >> 31;
+{ a1 = (int32_t)v0 >> 31;
 }
-cpu->gpr[8] = cpu->hi;
-{ cpu->gpr[5] = cpu->gpr[8] - cpu->gpr[5];
+t0 = cpu->hi;
+{ a1 = t0 - a1;
 }
-{ cpu->gpr[3] = cpu->gpr[5] << 1;
+{ v1 = a1 << 1;
 }
-{ cpu->gpr[3] = cpu->gpr[3] + cpu->gpr[5];
+{ v1 = v1 + a1;
 }
-{ cpu->gpr[2] = cpu->gpr[2] - cpu->gpr[3];
+{ v0 = v0 - v1;
 }
-{ cpu->gpr[5] = cpu->gpr[16] + cpu->gpr[2];
+{ a1 = s0 + v0;
 }
 block_8017E038:
-cpu->gpr[17] = 0x5555 << 16;
-deferred_cmd_post(cpu->gpr[4], (int)cpu->gpr[5], (short)cpu->gpr[6]);
+s1 = 0x5555 << 16;
+deferred_cmd_post(a0, (int)a1, (short)a2);
 block_8017E040:
-{ cpu->gpr[17] = cpu->gpr[17] | 0x5556;
+{ s1 = s1 | 0x5556;
 }
-cpu->gpr[2] = (uint32_t)(uint8_t)table_byte_next_a();
+v0 = (uint32_t)(uint8_t)table_byte_next_a();
 block_8017E048:
-{ int64_t result = (int64_t)(int32_t)cpu->gpr[2] * (int64_t)(int32_t)cpu->gpr[17]; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
-{ cpu->gpr[4] = (int32_t)cpu->gpr[2] >> 31;
+{ int64_t result = (int64_t)(int32_t)v0 * (int64_t)(int32_t)s1; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
+{ a0 = (int32_t)v0 >> 31;
 }
-cpu->gpr[8] = cpu->hi;
-{ cpu->gpr[4] = cpu->gpr[8] - cpu->gpr[4];
+t0 = cpu->hi;
+{ a0 = t0 - a0;
 }
-{ cpu->gpr[3] = cpu->gpr[4] << 1;
+{ v1 = a0 << 1;
 }
-{ cpu->gpr[3] = cpu->gpr[3] + cpu->gpr[4];
+{ v1 = v1 + a0;
 }
-{ cpu->gpr[2] = cpu->gpr[2] - cpu->gpr[3];
+{ v0 = v0 - v1;
 }
-{ cpu->gpr[2] = cpu->gpr[16] + cpu->gpr[2];
+{ v0 = s0 + v0;
 }
-cpu->gpr[2] = ((int32_t)cpu->gpr[2] < 192) ? 1 : 0;
-int _bc_8017E06C = (cpu->gpr[2] != cpu->gpr[0]);
+v0 = ((int32_t)v0 < 192) ? 1 : 0;
+int _bc_8017E06C = (v0 != zero);
 if (_bc_8017E06C) {
 goto block_8017E0B4;
 } else {
 }
 block_8017E074: ;
-int _bc_8017E074 = (cpu->gpr[18] == cpu->gpr[0]);
+int _bc_8017E074 = (s2 == zero);
 if (_bc_8017E074) {
 goto block_8017E0B4;
 } else {
 }
 block_8017E07C:
-cpu->gpr[2] = (uint32_t)(uint8_t)table_byte_next_a();
+v0 = (uint32_t)(uint8_t)table_byte_next_a();
 block_8017E084:
-{ int64_t result = (int64_t)(int32_t)cpu->gpr[2] * (int64_t)(int32_t)cpu->gpr[17]; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
-{ cpu->gpr[4] = 1024;
+{ int64_t result = (int64_t)(int32_t)v0 * (int64_t)(int32_t)s1; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
+{ a0 = 1024;
 }
-{ cpu->gpr[6] = 4;
+{ a2 = 4;
 }
-{ cpu->gpr[5] = (int32_t)cpu->gpr[2] >> 31;
+{ a1 = (int32_t)v0 >> 31;
 }
-cpu->gpr[8] = cpu->hi;
-{ cpu->gpr[5] = cpu->gpr[8] - cpu->gpr[5];
+t0 = cpu->hi;
+{ a1 = t0 - a1;
 }
-{ cpu->gpr[3] = cpu->gpr[5] << 1;
+{ v1 = a1 << 1;
 }
-{ cpu->gpr[3] = cpu->gpr[3] + cpu->gpr[5];
+{ v1 = v1 + a1;
 }
-{ cpu->gpr[2] = cpu->gpr[2] - cpu->gpr[3];
+{ v0 = v0 - v1;
 }
-{ cpu->gpr[2] = cpu->gpr[16] + cpu->gpr[2];
+{ v0 = s0 + v0;
 }
-{ cpu->gpr[5] = cpu->gpr[2] + 64;
+{ a1 = v0 + 64;
 }
 goto block_8017E110;
 block_8017E0B4:
-cpu->gpr[2] = (uint32_t)(uint8_t)table_byte_next_a();
+v0 = (uint32_t)(uint8_t)table_byte_next_a();
 block_8017E0BC:
-cpu->gpr[3] = 0x5555 << 16;
-{ cpu->gpr[3] = cpu->gpr[3] | 0x5556;
+v1 = 0x5555 << 16;
+{ v1 = v1 | 0x5556;
 }
-{ int64_t result = (int64_t)(int32_t)cpu->gpr[2] * (int64_t)(int32_t)cpu->gpr[3]; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
-{ cpu->gpr[4] = 1024;
+{ int64_t result = (int64_t)(int32_t)v0 * (int64_t)(int32_t)v1; cpu->lo = (uint32_t)result; cpu->hi = (uint32_t)(result >> 32); }
+{ a0 = 1024;
 }
-{ cpu->gpr[6] = 4;
+{ a2 = 4;
 }
-{ cpu->gpr[5] = (int32_t)cpu->gpr[2] >> 31;
+{ a1 = (int32_t)v0 >> 31;
 }
-cpu->gpr[8] = cpu->hi;
-{ cpu->gpr[5] = cpu->gpr[8] - cpu->gpr[5];
+t0 = cpu->hi;
+{ a1 = t0 - a1;
 }
-{ cpu->gpr[3] = cpu->gpr[5] << 1;
+{ v1 = a1 << 1;
 }
-{ cpu->gpr[3] = cpu->gpr[3] + cpu->gpr[5];
+{ v1 = v1 + a1;
 }
-{ cpu->gpr[2] = cpu->gpr[2] - cpu->gpr[3];
+{ v0 = v0 - v1;
 }
-{ cpu->gpr[5] = cpu->gpr[16] + cpu->gpr[2];
+{ a1 = s0 + v0;
 }
 goto block_8017E110;
 block_8017E0F0:
-{ cpu->gpr[2] = (int32_t)(int16_t)br2_ld16(cpu->gpr[19] + 2);
+{ v0 = (int32_t)(int16_t)br2_ld16(s3 + 2);
 }
-int _bc_8017E0F8 = (cpu->gpr[2] != cpu->gpr[0]);
-{ cpu->gpr[4] = 1024;
+int _bc_8017E0F8 = (v0 != zero);
+{ a0 = 1024;
 }
 if (_bc_8017E0F8) {
 goto block_8017E108;
 } else {
 }
 block_8017E100:
-{ cpu->gpr[5] = 72;
+{ a1 = 72;
 }
 goto block_8017E10C;
 block_8017E108:
-{ cpu->gpr[5] = 73;
+{ a1 = 73;
 }
 block_8017E10C:
-{ cpu->gpr[6] = cpu->gpr[0];
+{ a2 = zero;
 }
 block_8017E110:
-deferred_cmd_post(cpu->gpr[4], (int)cpu->gpr[5], (short)cpu->gpr[6]);
+deferred_cmd_post(a0, (int)a1, (short)a2);
 block_8017E118:
-{ cpu->gpr[2] = cpu->gpr[19] + 4;
+{ v0 = s3 + 4;
 }
 block_8017E11C:
 /* epilogue: guest reloaded s0-s3/ra from its sp-40 frame and jr $ra.
  * The frame was write-then-read only, so restore the C-local saves;
  * $ra/$sp were never clobbered (frame-less convention). */
-cpu->gpr[16] = _sv_s0; cpu->gpr[17] = _sv_s1;
-cpu->gpr[18] = _sv_s2; cpu->gpr[19] = _sv_s3;
-return cpu->gpr[2];
+s0 = _sv_s0; s1 = _sv_s1;
+s2 = _sv_s2; s3 = _sv_s3;
+return v0;
 
 jt_dispatch:
 /* `jr $v0` through the three guest jump tables (@0x80122A04 /
@@ -14736,12 +14751,25 @@ switch (jt) {
   case 0x8017E0F0u: goto block_8017E0F0;
   case 0x8017E118u: goto block_8017E118;
   default:
-    cpu->gpr[16] = _sv_s0; cpu->gpr[17] = _sv_s1;
-    cpu->gpr[18] = _sv_s2; cpu->gpr[19] = _sv_s3;
-    return call_guest4(jt, cpu->gpr[4], cpu->gpr[5],
-                       cpu->gpr[6], cpu->gpr[7]);
+    s0 = _sv_s0; s1 = _sv_s1;
+    s2 = _sv_s2; s3 = _sv_s3;
+    return call_guest4(jt, a0, a1,
+                       a2, a3);
 }
 }
+
+#undef zero
+#undef v0
+#undef v1
+#undef a0
+#undef a1
+#undef a2
+#undef a3
+#undef t0
+#undef s0
+#undef s1
+#undef s2
+#undef s3
 
 /* ======== batch64 ======== */
 
