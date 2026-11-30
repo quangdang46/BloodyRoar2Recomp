@@ -2321,3 +2321,31 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   readability work = semantic hand-ports (gpr[]/psx_cyc_* → named
   locals/structured C) per-function with §4 IRQ-timing analysis, plus
   FUN_<addr> reference naming (~78 sites, many bind.c trampolines).
+
+### Session update 54 (devin-p21 — explicit-state frontier CLOSED tree-wide)
+
+- **CD-side hand-port sweep complete** (batches 8-11 on
+  agent/devin-p21-sweep): cd_cps_tail.c (5 cpst_80199*), cd.c (6:
+  cd_dma_chan_reset, cd_job_exec, cd_job_poll, cd_chan_slot_set,
+  cd_cb7_run, cd_intc_dispatch), cd_irq_probe.c (17 cpst_*; largest
+  cpst_8018ef6c = 121 blocks/120 resume PCs), recon_8019.c (15:
+  cd_init_session, read_setup, chan_cmd_pump, result_wait_a/b,
+  read_step_cb, response_process 69PC, cmd_issue 52PC,
+  mc_state_machine 64PC, read_poll, op_row4_tbl_fetch,
+  ext_init_once_mid, seek_step, file_rec_lookup, cmd_rx_state_default).
+- **Zero `enum *_state` + `_state_of` + `switch(st)` idioms remain in
+  game/*.c** — every CPS body is now `if (cpu->pc == addr) goto
+  label` + inline labels with verbatim psx_* timing calls.
+- Transform notes: scripted per-file (cd_cps_tail/cd_irq_probe share
+  the ENTRY+B<entry> stacked-case idiom; cd.c/recon_8019 use
+  semantic/addr-suffix consts and two-line `st=;break;` endings;
+  recon_8019 has uint32_t-returning fns and 2 mid-entry pieces whose
+  entry PC is itself a resume point — needed explicit entry labels).
+- Verify per batch: cmake --build build-macos clean; versus_fight_mash
+  :19943 clean ~6k frames each. Peer merged through fccaab6d and is
+  running extended :4700 soak (versus+arcade+fb_audit) on the final
+  build — CD coroutines are the hottest path.
+- **Commits**: e1f0055e, 19499991, 34e66705, fccaab6d.
+- **Frontier now**: semantic hand-ports only (gpr[]/psx_cyc_* → named
+  locals/structured C, per-function §4 IRQ-timing analysis) +
+  FUN_<addr> reference naming (~65 sites, mostly bind.c trampolines).
