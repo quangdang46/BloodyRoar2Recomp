@@ -726,71 +726,60 @@ uint32_t gpu_tag_cmd_byte_get(uint32_t index)
  * (generated/SLES_017.22_full_44.c, guest 0x80192E38): same per-instruction
  * cycle/icache/slice instrumentation as the generated twin
  * (gen_cps_clean.py --timing form). */
-enum GPU_COMMAND_WORDS_SEND_state {
-  GPU_COMMAND_WORDS_SEND_ENTRY = 0,   /* 0x80192E38 — fresh dispatch entry / default */
-  GPU_COMMAND_WORDS_SEND_B80192E38,
-  GPU_COMMAND_WORDS_SEND_B80192E50,
-  GPU_COMMAND_WORDS_SEND_B80192E54,
-  GPU_COMMAND_WORDS_SEND_B80192E70
-};
-
-static enum GPU_COMMAND_WORDS_SEND_state GPU_COMMAND_WORDS_SEND_state_of(uint32_t pc)
-{
-  switch (pc) {
-  case 0x80192E50: return GPU_COMMAND_WORDS_SEND_B80192E50;
-  case 0x80192E54: return GPU_COMMAND_WORDS_SEND_B80192E54;
-  case 0x80192E70: return GPU_COMMAND_WORDS_SEND_B80192E70;
-  default: return GPU_COMMAND_WORDS_SEND_ENTRY;
-  }
-}
-
+/* gpu_command_words_send @0x80192E38 — send a GP0 command header
+ * (0x04000000) then count words from a guest buffer through the GP0
+ * FIFO register. The stores in both branch delay slots are intentional,
+ * including count=0.
+ *
+ * Hand port of the CPS body. cpu->pc resume values: the branch block
+ * PCs 0x80192E50 / 0x80192E54 (ISR resume / loop head) and the
+ * epilogue 0x80192E70. a0=src cursor, a1=count, a2=count-1 live in
+ * cpu->gpr across yields; every psx_* timing call preserved verbatim. */
 void gpu_command_words_send(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-
-  enum GPU_COMMAND_WORDS_SEND_state st;
-  st = GPU_COMMAND_WORDS_SEND_state_of(cpu->pc);
+  if (cpu->pc == 0x80192E50u) { cpu->pc = 0; goto set_count_minus1; }
+  if (cpu->pc == 0x80192E54u) { cpu->pc = 0; goto word_loop; }
+  if (cpu->pc == 0x80192E70u) { cpu->pc = 0; goto done; }
   cpu->pc = 0;
+
+  /* entry 0x80192E38: a2 = a1-1; v1 = GP0FIFO-ish reg base
+   * (0x801C0000-31704); v0 = 0x04000000 cmd header; sw header -> [v1]
+   * (delay slot, runs even when count==0); if a1==0 -> done. */
+  if (psx_slice_block(cpu, 0x80192E38u, 6u, 0)) return;
+  psx_icache_fetch(cpu, 0x80192E38u);
+  psx_cyc_step(cpu, 0x60u);
+  a2 = a1 + -1;  /* 0x80192E38: 0x24A6FFFF */
+  psx_cyc_step(cpu, 0x8u);
+  v1 = 0x801C0000u;  /* 0x801C0000 */  /* 0x80192E3C: 0x3C03801C */
+  psx_icache_fetch(cpu, 0x80192E40u);
+  v1 = psx_cyc_load_word(cpu, v1 + -31704, 3, 0x8u);  /* 0x80192E40: 0x8C638428 */
+  psx_cyc_step(cpu, 0x4u);
+  v0 = 0x04000000u;  /* 0x04000000 */  /* 0x80192E44: 0x3C020400 */
+  psx_cyc_step(cpu, 0x21u);
+  int count_zero = (a1 == zero);  /* beqz cond, saved before delay slot */
+  /* delay slot (always executes) */
+  psx_cyc_step(cpu, 0xCu);
+  cpu->write_word(v1, v0);  /* 0x80192E4C: 0xAC620000 */
+  if (count_zero) {
+    psx_check_interrupts_at(cpu, 0x80192E70u);
+    goto done;
+  }
+  psx_check_interrupts_at(cpu, 0x80192E50u);
+
+set_count_minus1:
+  /* 0x80192E50: a1 = -1 (loop sentinel); fall into word_loop. */
+  if (psx_slice_block(cpu, 0x80192E50u, 1u, 0)) return;
+  psx_icache_fetch(cpu, 0x80192E50u);
+  psx_cyc_step(cpu, 0x21u);
+  a1 = -1;  /* 0x80192E50: 0x2405FFFF */
+
+word_loop:
+  /* 0x80192E54: v1 = *a0++; v0 = data reg (0x801C0000-31708);
+   * a2--; sw v1 -> [v0] (delay slot); bne a2,a1 -> loop. */
   for (;;) {
-    switch (st) {
-    /* Address: 0x80192E38, Size: 64 bytes, Blocks: 4 */
-
-    case GPU_COMMAND_WORDS_SEND_ENTRY:
-    case GPU_COMMAND_WORDS_SEND_B80192E38:
-    if (psx_slice_block(cpu, 0x80192E38u, 6u, 0)) return;
-    psx_icache_fetch(cpu, 0x80192E38u);
-    psx_cyc_step(cpu, 0x60u);
-    a2 = a1 + -1;  /* 0x80192E38: 0x24A6FFFF */
-    psx_cyc_step(cpu, 0x8u);
-    v1 = 0x801C0000u;  /* 0x801C0000 */  /* 0x80192E3C: 0x3C03801C */
-    psx_icache_fetch(cpu, 0x80192E40u);
-    v1 = psx_cyc_load_word(cpu, v1 + -31704, 3, 0x8u);  /* 0x80192E40: 0x8C638428 */
-    psx_cyc_step(cpu, 0x4u);
-    v0 = 0x04000000u;  /* 0x04000000 */  /* 0x80192E44: 0x3C020400 */
-    psx_cyc_step(cpu, 0x21u);
-    int cond_80192E48 = (a1 == zero);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    psx_cyc_step(cpu, 0xCu);
-    cpu->write_word(v1, v0);  /* 0x80192E4C: 0xAC620000 */
-    if (cond_80192E48) {
-        psx_check_interrupts_at(cpu, 0x80192E70u);
-        st = GPU_COMMAND_WORDS_SEND_B80192E70; break;  /* taken */
-    } else {
-        psx_check_interrupts_at(cpu, 0x80192E50u);
-    }
-    st = GPU_COMMAND_WORDS_SEND_B80192E50; break;
-
-    case GPU_COMMAND_WORDS_SEND_B80192E50:
-    if (psx_slice_block(cpu, 0x80192E50u, 1u, 0)) return;
-    psx_icache_fetch(cpu, 0x80192E50u);
-    psx_cyc_step(cpu, 0x21u);
-    a1 = -1;  /* 0x80192E50: 0x2405FFFF */
-    /* fall through to block_80192E54 */
-    st = GPU_COMMAND_WORDS_SEND_B80192E54; break;
-
-    case GPU_COMMAND_WORDS_SEND_B80192E54:
     if (psx_slice_block(cpu, 0x80192E54u, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x80192E54u);
     v1 = psx_cyc_load_word(cpu, a0, 3, 0x10u);  /* 0x80192E54: 0x8C830000 */
@@ -803,30 +792,29 @@ void gpu_command_words_send(void)
     psx_cyc_step(cpu, 0x40u);
     a2--;  /* 0x80192E64: 0x24C6FFFF */
     psx_cyc_step(cpu, 0x60u);
-    int cond_80192E68 = (a2 != a1);  /* save branch cond before delay slot */
+    int more = (a2 != a1);  /* bne cond, saved before delay slot */
     /* delay slot (always executes) */
     psx_cyc_step(cpu, 0xCu);
     cpu->write_word(v0, v1);  /* 0x80192E6C: 0xAC430000 */
-    if (cond_80192E68) {
-        psx_check_interrupts_at(cpu, 0x80192E54u);
-        st = GPU_COMMAND_WORDS_SEND_B80192E54; break;  /* taken */
-    } else {
-        psx_check_interrupts_at(cpu, 0x80192E70u);
+    if (more) {
+      psx_check_interrupts_at(cpu, 0x80192E54u);
+      continue;  /* inline loop — ISR resume re-enters via cpu->pc=E54 */
     }
-    st = GPU_COMMAND_WORDS_SEND_B80192E70; break;
-
-    case GPU_COMMAND_WORDS_SEND_B80192E70:
-    if (psx_slice_block(cpu, 0x80192E70u, 2u, 0)) return;
-    psx_icache_fetch(cpu, 0x80192E70u);
-    psx_cyc_step(cpu, 0x80000001u);
-    uint32_t jt_80192E70 = ra;  /* latch indirect target before delay slot */
-    /* delay slot (always executes) */
-    psx_cyc_step(cpu, 0x5u);
-    v0 = zero;  /* 0x80192E74: 0x00001021 */
-    psx_check_interrupts_at(cpu, jt_80192E70);
-    cpu->pc = jt_80192E70; return;  /* CPS: jr $ra */
-    }
+    psx_check_interrupts_at(cpu, 0x80192E70u);
+    break;
   }
+
+done:
+  /* 0x80192E70: jr ra; delay slot v0 = 0. */
+  if (psx_slice_block(cpu, 0x80192E70u, 2u, 0)) return;
+  psx_icache_fetch(cpu, 0x80192E70u);
+  psx_cyc_step(cpu, 0x80000001u);
+  uint32_t jt_80192E70 = ra;  /* latch indirect target before delay slot */
+  /* delay slot (always executes) */
+  psx_cyc_step(cpu, 0x5u);
+  v0 = zero;  /* 0x80192E74: 0x00001021 */
+  psx_check_interrupts_at(cpu, jt_80192E70);
+  cpu->pc = jt_80192E70; return;  /* CPS: jr $ra */
 }
 
 /* This two-instruction entry falls through into gte_screen_init_defer.
