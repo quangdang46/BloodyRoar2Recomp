@@ -1,7 +1,7 @@
 {
-  "done": 3190,
+  "done": 3189,
   "todo": 0,
-  "total": 3190,
+  "total": 3189,
   "percent": 100.0,
   "groups": [
     {
@@ -77,15 +77,15 @@
       "todo": 0
     },
     {
-      "name": "gfx_gpu_d06",
-      "label": "gfx_gpu_d06",
+      "name": "recon_8015",
+      "label": "recon_8015",
       "done": 35,
       "todo": 0
     },
     {
-      "name": "recon_8015",
-      "label": "recon_8015",
-      "done": 35,
+      "name": "gfx_gpu_d06",
+      "label": "gfx_gpu_d06",
+      "done": 34,
       "todo": 0
     },
     {
