@@ -5236,6 +5236,7 @@ int32_t results_record_build(int32_t idx, int32_t val)
   const uint32_t gctx = 0x1f800000u;
   uint32_t rec = 0x801c47c0u + ((uint32_t)idx * 0x235cu);
   uint32_t pa, pb, f, bit;
+  vrr_trace_record(0x98,rec,(uint32_t)idx,0,MB32(0x801f54a8));
 
   MW16(rec + 0, (uint16_t)val);          /* sh $a2,($rec) */
   MW16(rec + 2, MB16(gctx + 0x94));            /* sh lhu 0x94(gctx),2 */
