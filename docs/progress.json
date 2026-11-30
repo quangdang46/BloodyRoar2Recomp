@@ -1,7 +1,7 @@
 {
-  "done": 3191,
+  "done": 3190,
   "todo": 0,
-  "total": 3191,
+  "total": 3190,
   "percent": 100.0,
   "groups": [
     {
@@ -91,7 +91,7 @@
     {
       "name": "gfx_gpu_d02",
       "label": "gfx_gpu_d02",
-      "done": 31,
+      "done": 30,
       "todo": 0
     },
     {
