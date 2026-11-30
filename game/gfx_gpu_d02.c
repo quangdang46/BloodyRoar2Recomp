@@ -12,60 +12,16 @@ extern void psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
  * _80191B80 / _80191B90 / _80191C04 exactly; every psx_check_interrupts_at
  * and cpu->pc yield is preserved. */
 
-enum GPU_CALLBACK_STATE_FLAGS_state {
-  GPU_CALLBACK_STATE_FLAGS_ENTRY = 0,   /* 0x80191AA4 — fresh dispatch entry / default */
-  GPU_CALLBACK_STATE_FLAGS_B80191AA4,
-  GPU_CALLBACK_STATE_FLAGS_B80191AAC,
-  GPU_CALLBACK_STATE_FLAGS_B80191AC0,
-  GPU_CALLBACK_STATE_FLAGS_B80191AC4,
-  GPU_CALLBACK_STATE_FLAGS_B80191AD4,
-  GPU_CALLBACK_STATE_FLAGS_B80191AD8,
-  GPU_CALLBACK_STATE_FLAGS_B80191AE8,
-  GPU_CALLBACK_STATE_FLAGS_B80191AEC,
-  GPU_CALLBACK_STATE_FLAGS_B80191B00,
-  GPU_CALLBACK_STATE_FLAGS_B80191B04,
-  GPU_CALLBACK_STATE_FLAGS_B80191B18,
-  GPU_CALLBACK_STATE_FLAGS_B80191B20,
-  GPU_CALLBACK_STATE_FLAGS_B80191B28,
-  GPU_CALLBACK_STATE_FLAGS_B80191B30,
-  GPU_CALLBACK_STATE_FLAGS_B80191B38,
-  GPU_CALLBACK_STATE_FLAGS_B80191B40,
-  GPU_CALLBACK_STATE_FLAGS_B80191B48,
-  GPU_CALLBACK_STATE_FLAGS_B80191B4C,
-  GPU_CALLBACK_STATE_FLAGS_B80191B5C,
-  GPU_CALLBACK_STATE_FLAGS_B80191B60,
-  GPU_CALLBACK_STATE_FLAGS_B80191B68,
-  GPU_CALLBACK_STATE_FLAGS_B80191B6C
-};
-
-static enum GPU_CALLBACK_STATE_FLAGS_state GPU_CALLBACK_STATE_FLAGS_state_of(uint32_t pc)
-{
-  switch (pc) {
-  case 0x80191AAC: return GPU_CALLBACK_STATE_FLAGS_B80191AAC;
-  case 0x80191AC0: return GPU_CALLBACK_STATE_FLAGS_B80191AC0;
-  case 0x80191AC4: return GPU_CALLBACK_STATE_FLAGS_B80191AC4;
-  case 0x80191AD4: return GPU_CALLBACK_STATE_FLAGS_B80191AD4;
-  case 0x80191AD8: return GPU_CALLBACK_STATE_FLAGS_B80191AD8;
-  case 0x80191AE8: return GPU_CALLBACK_STATE_FLAGS_B80191AE8;
-  case 0x80191AEC: return GPU_CALLBACK_STATE_FLAGS_B80191AEC;
-  case 0x80191B00: return GPU_CALLBACK_STATE_FLAGS_B80191B00;
-  case 0x80191B04: return GPU_CALLBACK_STATE_FLAGS_B80191B04;
-  case 0x80191B18: return GPU_CALLBACK_STATE_FLAGS_B80191B18;
-  case 0x80191B20: return GPU_CALLBACK_STATE_FLAGS_B80191B20;
-  case 0x80191B28: return GPU_CALLBACK_STATE_FLAGS_B80191B28;
-  case 0x80191B30: return GPU_CALLBACK_STATE_FLAGS_B80191B30;
-  case 0x80191B38: return GPU_CALLBACK_STATE_FLAGS_B80191B38;
-  case 0x80191B40: return GPU_CALLBACK_STATE_FLAGS_B80191B40;
-  case 0x80191B48: return GPU_CALLBACK_STATE_FLAGS_B80191B48;
-  case 0x80191B4C: return GPU_CALLBACK_STATE_FLAGS_B80191B4C;
-  case 0x80191B5C: return GPU_CALLBACK_STATE_FLAGS_B80191B5C;
-  case 0x80191B60: return GPU_CALLBACK_STATE_FLAGS_B80191B60;
-  case 0x80191B68: return GPU_CALLBACK_STATE_FLAGS_B80191B68;
-  case 0x80191B6C: return GPU_CALLBACK_STATE_FLAGS_B80191B6C;
-  default: return GPU_CALLBACK_STATE_FLAGS_ENTRY;
-  }
-}
-
+/* gpu_callback_state_flags @0x80191AA4 — GPU callback preamble: jal
+ * 0x8019B1E4 (resume via ra=0x80191AAC), store status byte, then a
+ * chain of byte/halfword tests that set flag bits in s0 (0x8/0x10/
+ * 0x20/0x80 byte tests; 0x1/0x2/0x3/0x40/0x24 threshold classes on
+ * s1+4 and s1+6 halfwords), tail-jumping to gpu_callback_dispatch
+ * (0x80191B80).
+ *
+ * Hand port of the CPS body. cpu->pc resume values: every block PC
+ * below (ISR resume points) plus the jal-link resume 0x80191AAC.
+ * Every psx_* timing call preserved verbatim. */
 uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
                                   uint32_t a2, uint32_t a3)
 {
@@ -75,15 +31,31 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
   (void)a2;
   (void)a3;
 
-
-  enum GPU_CALLBACK_STATE_FLAGS_state st;
-  st = GPU_CALLBACK_STATE_FLAGS_state_of(cpu->pc);
+  if (cpu->pc == 0x80191AACu) { cpu->pc = 0; goto store_status; }
+  if (cpu->pc == 0x80191AC0u) { cpu->pc = 0; goto flag_8; }
+  if (cpu->pc == 0x80191AC4u) { cpu->pc = 0; goto test_b17; }
+  if (cpu->pc == 0x80191AD4u) { cpu->pc = 0; goto flag_10; }
+  if (cpu->pc == 0x80191AD8u) { cpu->pc = 0; goto test_b16; }
+  if (cpu->pc == 0x80191AE8u) { cpu->pc = 0; goto flag_20; }
+  if (cpu->pc == 0x80191AECu) { cpu->pc = 0; goto test_global; }
+  if (cpu->pc == 0x80191B00u) { cpu->pc = 0; goto flag_80; }
+  if (cpu->pc == 0x80191B04u) { cpu->pc = 0; goto thresh_281; }
+  if (cpu->pc == 0x80191B18u) { cpu->pc = 0; goto thresh_401; }
+  if (cpu->pc == 0x80191B20u) { cpu->pc = 0; goto set_bit0; }
+  if (cpu->pc == 0x80191B28u) { cpu->pc = 0; goto thresh_561; }
+  if (cpu->pc == 0x80191B30u) { cpu->pc = 0; goto set_bit6; }
+  if (cpu->pc == 0x80191B38u) { cpu->pc = 0; goto test_zero; }
+  if (cpu->pc == 0x80191B40u) { cpu->pc = 0; goto set_bit1; }
+  if (cpu->pc == 0x80191B48u) { cpu->pc = 0; goto set_bits01; }
+  if (cpu->pc == 0x80191B4Cu) { cpu->pc = 0; goto field_test; }
+  if (cpu->pc == 0x80191B5Cu) { cpu->pc = 0; goto thresh_257; }
+  if (cpu->pc == 0x80191B60u) { cpu->pc = 0; goto flag_24_test; }
+  if (cpu->pc == 0x80191B68u) { cpu->pc = 0; goto flag_24; }
+  if (cpu->pc == 0x80191B6Cu) { cpu->pc = 0; goto tail_load; }
   cpu->pc = 0;
-  for (;;) {
-    switch (st) {
 
-    case GPU_CALLBACK_STATE_FLAGS_ENTRY:
-    case GPU_CALLBACK_STATE_FLAGS_B80191AA4:
+  /* entry 0x80191AA4: jal 0x8019B1E4 with ra = 0x80191AAC (delay
+   * nop); on return the dispatcher re-enters here with pc == AAC. */
   if (psx_slice_block(cpu, 0x80191AA4u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191AA4u);
   psx_cyc_step(cpu, 0x80000000u);
@@ -94,7 +66,7 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
   cpu->pc = 0x8019B1E4u;
   return cpu->gpr[2];
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191AAC:
+store_status:
   if (psx_slice_block(cpu, 0x80191AACu, 5u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191AACu);
   psx_cyc_step(cpu, 0x20004u);
@@ -112,21 +84,19 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
     psx_cyc_step(cpu, 0x1u);
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191AC4u);
-      st = GPU_CALLBACK_STATE_FLAGS_B80191AC4; break;
+      goto test_b17;
     }
     psx_check_interrupts_at(cpu, 0x80191AC0u);
   }
-    st = GPU_CALLBACK_STATE_FLAGS_B80191AC0; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191AC0:
+flag_8:
   if (psx_slice_block(cpu, 0x80191AC0u, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191AC0u);
   psx_cyc_step(cpu, 0x10000u);
   cpu->gpr[16] |= 0x0008u;
   /* Fall through to the shared byte test. */
-    st = GPU_CALLBACK_STATE_FLAGS_B80191AC4; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191AC4:
+test_b17:
   if (psx_slice_block(cpu, 0x80191AC4u, 4u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191AC4u);
   cpu->gpr[2] = psx_cyc_load_byte(cpu, cpu->gpr[17] + 17u, 2u, 0x20000u);
@@ -139,21 +109,19 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
     psx_cyc_step(cpu, 0x1u);
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191AD8u);
-      st = GPU_CALLBACK_STATE_FLAGS_B80191AD8; break;
+      goto test_b16;
     }
     psx_check_interrupts_at(cpu, 0x80191AD4u);
   }
-    st = GPU_CALLBACK_STATE_FLAGS_B80191AD4; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191AD4:
+flag_10:
   if (psx_slice_block(cpu, 0x80191AD4u, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191AD4u);
   psx_cyc_step(cpu, 0x10000u);
   cpu->gpr[16] |= 0x0010u;
   /* Fall through to the next byte test. */
-    st = GPU_CALLBACK_STATE_FLAGS_B80191AD8; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191AD8:
+test_b16:
   if (psx_slice_block(cpu, 0x80191AD8u, 4u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191AD8u);
   cpu->gpr[2] = psx_cyc_load_byte(cpu, cpu->gpr[17] + 16u, 2u, 0x20000u);
@@ -166,21 +134,19 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
     psx_cyc_step(cpu, 0x1u);
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191AECu);
-      st = GPU_CALLBACK_STATE_FLAGS_B80191AEC; break;
+      goto test_global;
     }
     psx_check_interrupts_at(cpu, 0x80191AE8u);
   }
-    st = GPU_CALLBACK_STATE_FLAGS_B80191AE8; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191AE8:
+flag_20:
   if (psx_slice_block(cpu, 0x80191AE8u, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191AE8u);
   psx_cyc_step(cpu, 0x10000u);
   cpu->gpr[16] |= 0x0020u;
   /* Fall through to the next byte test. */
-    st = GPU_CALLBACK_STATE_FLAGS_B80191AEC; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191AEC:
+test_global:
   if (psx_slice_block(cpu, 0x80191AECu, 5u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191AECu);
   psx_cyc_step(cpu, 0x4u);
@@ -195,21 +161,19 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
     psx_cyc_step(cpu, 0x1u);
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191B04u);
-      st = GPU_CALLBACK_STATE_FLAGS_B80191B04; break;
+      goto thresh_281;
     }
     psx_check_interrupts_at(cpu, 0x80191B00u);
   }
-    st = GPU_CALLBACK_STATE_FLAGS_B80191B00; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191B00:
+flag_80:
   if (psx_slice_block(cpu, 0x80191B00u, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B00u);
   psx_cyc_step(cpu, 0x10000u);
   cpu->gpr[16] |= 0x0080u;
   /* Fall through to the signed halfword tests. */
-    st = GPU_CALLBACK_STATE_FLAGS_B80191B04; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191B04:
+thresh_281:
   if (psx_slice_block(cpu, 0x80191B04u, 5u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B04u);
   cpu->gpr[3] = (uint32_t)(int32_t)(int16_t)
@@ -226,13 +190,12 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
     cpu->gpr[2] = (int32_t)cpu->gpr[3] < 353 ? 1u : 0u;
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191B4Cu);
-      st = GPU_CALLBACK_STATE_FLAGS_B80191B4C; break;
+      goto field_test;
     }
     psx_check_interrupts_at(cpu, 0x80191B18u);
   }
-    st = GPU_CALLBACK_STATE_FLAGS_B80191B18; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191B18:
+thresh_401:
   if (psx_slice_block(cpu, 0x80191B18u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B18u);
   psx_cyc_step(cpu, 0x5u);   /* branch 0x80191B18 */
@@ -243,13 +206,12 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
     cpu->gpr[2] = (int32_t)cpu->gpr[3] < 401 ? 1u : 0u;
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191B28u);
-      st = GPU_CALLBACK_STATE_FLAGS_B80191B28; break;
+      goto thresh_561;
     }
     psx_check_interrupts_at(cpu, 0x80191B20u);
   }
-    st = GPU_CALLBACK_STATE_FLAGS_B80191B20; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191B20:
+set_bit0:
   if (psx_slice_block(cpu, 0x80191B20u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B20u);
   psx_cyc_step(cpu, 0x0u);   /* j 0x80191B20 */
@@ -257,10 +219,9 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
   psx_cyc_step(cpu, 0x10000u); /* ori 0x80191B24 */
   cpu->gpr[16] |= 0x0001u;
   psx_check_interrupts_at(cpu, 0x80191B4Cu);
-  st = GPU_CALLBACK_STATE_FLAGS_B80191B4C; break;
-    st = GPU_CALLBACK_STATE_FLAGS_B80191B28; break;
+  goto field_test;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191B28:
+thresh_561:
   if (psx_slice_block(cpu, 0x80191B28u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B28u);
   psx_cyc_step(cpu, 0x5u);   /* branch 0x80191B28 */
@@ -271,13 +232,12 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
     cpu->gpr[2] = (int32_t)cpu->gpr[3] < 561 ? 1u : 0u;
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191B38u);
-      st = GPU_CALLBACK_STATE_FLAGS_B80191B38; break;
+      goto test_zero;
     }
     psx_check_interrupts_at(cpu, 0x80191B30u);
   }
-    st = GPU_CALLBACK_STATE_FLAGS_B80191B30; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191B30:
+set_bit6:
   if (psx_slice_block(cpu, 0x80191B30u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B30u);
   psx_cyc_step(cpu, 0x0u);   /* j 0x80191B30 */
@@ -285,10 +245,9 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
   psx_cyc_step(cpu, 0x10000u); /* ori 0x80191B34 */
   cpu->gpr[16] |= 0x0040u;
   psx_check_interrupts_at(cpu, 0x80191B4Cu);
-  st = GPU_CALLBACK_STATE_FLAGS_B80191B4C; break;
-    st = GPU_CALLBACK_STATE_FLAGS_B80191B38; break;
+  goto field_test;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191B38:
+test_zero:
   if (psx_slice_block(cpu, 0x80191B38u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B38u);
   psx_cyc_step(cpu, 0x5u);   /* branch 0x80191B38 */
@@ -298,13 +257,12 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
     psx_cyc_step(cpu, 0x1u);
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191B48u);
-      st = GPU_CALLBACK_STATE_FLAGS_B80191B48; break;
+      goto set_bits01;
     }
     psx_check_interrupts_at(cpu, 0x80191B40u);
   }
-    st = GPU_CALLBACK_STATE_FLAGS_B80191B40; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191B40:
+set_bit1:
   if (psx_slice_block(cpu, 0x80191B40u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B40u);
   psx_cyc_step(cpu, 0x0u);   /* j 0x80191B40 */
@@ -312,18 +270,16 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
   psx_cyc_step(cpu, 0x10000u); /* ori 0x80191B44 */
   cpu->gpr[16] |= 0x0002u;
   psx_check_interrupts_at(cpu, 0x80191B4Cu);
-  st = GPU_CALLBACK_STATE_FLAGS_B80191B4C; break;
-    st = GPU_CALLBACK_STATE_FLAGS_B80191B48; break;
+  goto field_test;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191B48:
+set_bits01:
   if (psx_slice_block(cpu, 0x80191B48u, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B48u);
   psx_cyc_step(cpu, 0x10000u);
   cpu->gpr[16] |= 0x0003u;
   /* Fall through to the remaining field tests. */
-    st = GPU_CALLBACK_STATE_FLAGS_B80191B4C; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191B4C:
+field_test:
   if (psx_slice_block(cpu, 0x80191B4Cu, 4u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B4Cu);
   cpu->gpr[2] = psx_cyc_load_byte(cpu, cpu->gpr[17] + 18u, 2u, 0x20000u);
@@ -338,21 +294,19 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
     cpu->gpr[2] = (int32_t)cpu->gpr[3] < 289 ? 1u : 0u;
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191B60u);
-      st = GPU_CALLBACK_STATE_FLAGS_B80191B60; break;
+      goto flag_24_test;
     }
     psx_check_interrupts_at(cpu, 0x80191B5Cu);
   }
-    st = GPU_CALLBACK_STATE_FLAGS_B80191B5C; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191B5C:
+thresh_257:
   if (psx_slice_block(cpu, 0x80191B5Cu, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B5Cu);
   psx_cyc_step(cpu, 0xCu);   /* slti 0x80191B5C */
   cpu->gpr[2] = (int32_t)cpu->gpr[3] < 257 ? 1u : 0u;
   /* Fall through to the branch on the selected threshold. */
-    st = GPU_CALLBACK_STATE_FLAGS_B80191B60; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191B60:
+flag_24_test:
   if (psx_slice_block(cpu, 0x80191B60u, 2u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B60u);
   psx_cyc_step(cpu, 0x5u);   /* branch 0x80191B60 */
@@ -362,21 +316,19 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
     psx_cyc_step(cpu, 0x1u);
     if (branch_taken) {
       psx_check_interrupts_at(cpu, 0x80191B6Cu);
-      st = GPU_CALLBACK_STATE_FLAGS_B80191B6C; break;
+      goto tail_load;
     }
     psx_check_interrupts_at(cpu, 0x80191B68u);
   }
-    st = GPU_CALLBACK_STATE_FLAGS_B80191B68; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191B68:
+flag_24:
   if (psx_slice_block(cpu, 0x80191B68u, 1u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B68u);
   psx_cyc_step(cpu, 0x10000u);
   cpu->gpr[16] |= 0x0024u;
   /* Fall through to the guest-global pointer loads. */
-    st = GPU_CALLBACK_STATE_FLAGS_B80191B6C; break;
 
-    case GPU_CALLBACK_STATE_FLAGS_B80191B6C:
+tail_load:
   if (psx_slice_block(cpu, 0x80191B6Cu, 5u, 0)) return cpu->gpr[2];
   psx_icache_fetch(cpu, 0x80191B6Cu);
   psx_cyc_step(cpu, 0x4u);
@@ -388,8 +340,6 @@ uint32_t gpu_callback_state_flags(uint32_t a0, uint32_t a1,
   psx_cyc_step(cpu, 0x1u);   /* nop 0x80191B7C */
   cpu->pc = 0x80191B80u;
   return cpu->gpr[2];
-    }
-  }
 }
 
 /* gpu_callback_dispatch @0x80191B80 — jalr v0 with ra=0x80191B88,
