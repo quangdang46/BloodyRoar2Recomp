@@ -1463,14 +1463,6 @@ static uint8_t mmio_read8_impl(uint32_t addr) {
     if (addr >= 0x1F801800u && addr <= 0x1F801803u) {
         return (uint8_t)cdrom_read(addr);
     }
-    /* DTL-H ATCONS STAT (0x1F802000, read-only): bit3 = TTY TX ready,
-     * bit4 = RX available. No ATCONS backend exists, so TX is always ready
-     * and RX is always empty. Returning 0 here deadlocks OpenBIOS's
-     * ttyPutChar(), which spins on syscall_cdevscan() until bit3 sets —
-     * any psxprintf/console write then hangs its caller forever. */
-    if (addr == 0x1F802000u) {
-        return 0x08;
-    }
     /* Expansion 2 / POST: 0x1F802000..0x1F802FFF */
     if (addr >= 0x1F802000u && addr <= 0x1F802FFFu) {
         return 0;
