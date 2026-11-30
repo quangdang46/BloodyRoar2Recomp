@@ -8198,96 +8198,96 @@ uint32_t prim_poly_emit_6c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   CPUState *cpu = clean_cpu_state();
   (void)h0; (void)h1; (void)h2; (void)h3;
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                     /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 36;                                /* beq delay slot: t4=36 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 36; /* t4 = 72 */
+  t4 = 36;                                /* beq delay slot: t4=36 */
+  if (a2 != zero) t4 += 36; /* t4 = 72 */
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);               /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);           /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);           /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);              /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);              /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);              /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);               /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);               /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);              /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                    /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];          /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);               /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);           /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);           /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);              /* t0 = *t6     */
+    t1  = br2_ld32(t7);              /* t1 = *t7     */
+    t2 = br2_ld32(t8);              /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);               /* mtc2 */
+    gte_write_data(cpu, 13, t1);               /* mtc2 */
+    gte_write_data(cpu, 14, t2);              /* mtc2 */
+    a3  = a3 - 1u;                    /* a3-- */
+    t3 = a0 + t4;          /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                       /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);
-    br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);
-    br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);
-    cpu->gpr[13] = cpu->gte_data[24];                   /* mfc2 t5, data24 */
-    if ((int32_t)cpu->gpr[13] > 0) {                    /* blez t5 -> skip */
-      cpu->gpr[25] = br2_ld32(cpu->gpr[4] + 12);        /* t9 = *(a0+12) */
-      cpu->gte_data[6] = br2_ld32(cpu->gpr[4] + 16);    /* lwc2 gte[6] */
-      cpu->gpr[13] = br2_ld32(cpu->gpr[25]);            /* t5 = *t9 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 20);        /* v1 ptr */
-      gte_write_data(cpu, 16, br2_ld32(cpu->gpr[14] + 4));/* lwc2 gte[16] */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[8]);
-      gte_write_data(cpu, 11, br2_ld32(cpu->gpr[8] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[9]  = cpu->gpr[10] << 16;
-      cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;       /* x & 0xffff */
-      cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;      /* x >> 16    */
-      gte_write_data(cpu, 9, cpu->gpr[9]);              /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[10]);            /* mtc2 */
-      br2_st32(cpu->gpr[11] + 32, cpu->gpr[13]);        /* sw t5, 32(t3) */
+    br2_st32(t3 + 8,  t0);
+    br2_st32(t3 + 16, t1);
+    br2_st32(t3 + 24, t2);
+    t5 = cpu->gte_data[24];                   /* mfc2 t5, data24 */
+    if ((int32_t)t5 > 0) {                    /* blez t5 -> skip */
+      t9 = br2_ld32(a0 + 12);        /* t9 = *(a0+12) */
+      cpu->gte_data[6] = br2_ld32(a0 + 16);    /* lwc2 gte[6] */
+      t5 = br2_ld32(t9);            /* t5 = *t9 */
+      t0  = br2_ld32(a0 + 20);        /* v1 ptr */
+      gte_write_data(cpu, 16, br2_ld32(t6 + 4));/* lwc2 gte[16] */
+      t2 = br2_ld32(t0);
+      gte_write_data(cpu, 11, br2_ld32(t0 + 4)); /* lwc2 gte[11] */
+      t1  = t2 << 16;
+      t1  = (uint32_t)t1 >> 16;       /* x & 0xffff */
+      t2 = (uint32_t)t2 >> 16;      /* x >> 16    */
+      gte_write_data(cpu, 9, t1);              /* mtc2 */
+      gte_write_data(cpu, 10, t2);            /* mtc2 */
+      br2_st32(t3 + 32, t5);        /* sw t5, 32(t3) */
       gte_execute(cpu, 0x138041C);                     /* RTPS */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 24);        /* v2 ptr */
-      gte_write_data(cpu, 17, br2_ld32(cpu->gpr[15] + 4));/* lwc2 gte[17] */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[8]);
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);    /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      cpu->gpr[9]  = cpu->gpr[10] << 16;
-      cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;
-      cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;
-      gte_write_data(cpu, 9, cpu->gpr[9]);
-      gte_write_data(cpu, 10, cpu->gpr[10]);
-      gte_write_data(cpu, 11, br2_ld32(cpu->gpr[8] + 4)); /* lwc2 gte[11] */
+      t0  = br2_ld32(a0 + 24);        /* v2 ptr */
+      gte_write_data(cpu, 17, br2_ld32(t7 + 4));/* lwc2 gte[17] */
+      t2 = br2_ld32(t0);
+      br2_st32(t3 + 4, cpu->gte_data[22]);    /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      t1  = t2 << 16;
+      t1  = (uint32_t)t1 >> 16;
+      t2 = (uint32_t)t2 >> 16;
+      gte_write_data(cpu, 9, t1);
+      gte_write_data(cpu, 10, t2);
+      gte_write_data(cpu, 11, br2_ld32(t0 + 4)); /* lwc2 gte[11] */
       gte_execute(cpu, 0x138041C);                     /* RTPS */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 28);        /* v3 ptr */
-      gte_write_data(cpu, 18, br2_ld32(cpu->gpr[24] + 4));/* lwc2 gte[18] */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[8]);
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]);   /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 22);
-      cpu->gpr[9]  = cpu->gpr[10] << 16;
-      cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;
-      cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;
-      gte_write_data(cpu, 9, cpu->gpr[9]);
-      gte_write_data(cpu, 10, cpu->gpr[10]);
-      gte_write_data(cpu, 11, br2_ld32(cpu->gpr[8] + 4)); /* lwc2 gte[11] */
+      t0  = br2_ld32(a0 + 28);        /* v3 ptr */
+      gte_write_data(cpu, 18, br2_ld32(t8 + 4));/* lwc2 gte[18] */
+      t2 = br2_ld32(t0);
+      br2_st32(t3 + 12, cpu->gte_data[22]);   /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 12, 22);
+      t1  = t2 << 16;
+      t1  = (uint32_t)t1 >> 16;
+      t2 = (uint32_t)t2 >> 16;
+      gte_write_data(cpu, 9, t1);
+      gte_write_data(cpu, 10, t2);
+      gte_write_data(cpu, 11, br2_ld32(t0 + 4)); /* lwc2 gte[11] */
       gte_execute(cpu, 0x138041C);                     /* RTPS */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 32);        /* v4 ptr */
-      gte_write_data(cpu, 19, br2_ld32(cpu->gpr[25] + 4));/* lwc2 gte[19] */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[8]);
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]);   /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 22);
+      t0  = br2_ld32(a0 + 32);        /* v4 ptr */
+      gte_write_data(cpu, 19, br2_ld32(t9 + 4));/* lwc2 gte[19] */
+      t2 = br2_ld32(t0);
+      br2_st32(t3 + 20, cpu->gte_data[22]);   /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 20, 22);
       gte_execute(cpu, 0x168002E);                     /* AVSZ3 */
-      cpu->gpr[9]  = cpu->gpr[10] << 16;
-      cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;
-      cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;
-      gte_write_data(cpu, 9, cpu->gpr[9]);
-      gte_write_data(cpu, 10, cpu->gpr[10]);
-      gte_write_data(cpu, 11, br2_ld32(cpu->gpr[8] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[8]  = gte_read_data(cpu, 7);             /* mfc2 t0, data7 */
+      t1  = t2 << 16;
+      t1  = (uint32_t)t1 >> 16;
+      t2 = (uint32_t)t2 >> 16;
+      gte_write_data(cpu, 9, t1);
+      gte_write_data(cpu, 10, t2);
+      gte_write_data(cpu, 11, br2_ld32(t0 + 4)); /* lwc2 gte[11] */
+      t0  = gte_read_data(cpu, 7);             /* mfc2 t0, data7 */
       gte_execute(cpu, 0x138041C);                     /* RTPS */
-      cpu->gpr[2]  = cpu->gpr[8] & 0x1ffcu;             /* otz & 0x1ffc */
-      cpu->gpr[2]  = cpu->gpr[5] + cpu->gpr[2];         /* OT slot */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[2]);             /* old = *slot */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;                 /* out << 8 */
-      swl_guest(cpu->gpr[2] + 2, cpu->gpr[9]);          /* swl slot+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                  /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);         /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 28, cpu->gte_data[22]);   /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 28, 22);
+      v0  = t0 & 0x1ffcu;             /* otz & 0x1ffc */
+      v0  = a1 + v0;         /* OT slot */
+      t0  = br2_ld32(v0);             /* old = *slot */
+      t1  = t3 << 8;                 /* out << 8 */
+      swl_guest(v0 + 2, t1);          /* swl slot+2 */
+      t0  = t0 << 8;                  /* old << 8 */
+      swl_guest(t3 + 2, t0);         /* swl out+2 */
+      br2_st32(t3 + 28, cpu->gte_data[22]);   /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 28, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 108;                    /* bgtz delay slot: a0 += 0x6c */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 108;                    /* bgtz delay slot: a0 += 0x6c */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x8018866c ======== */
@@ -8326,68 +8326,68 @@ uint32_t prim_poly_emit_64(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   CPUState *cpu = clean_cpu_state();
   (void)h0; (void)h1; (void)h2; (void)h3;
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                     /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 20;                                /* beq delay slot: t4=20 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 40; /* t4 = 60 */
+  t4 = 20;                                /* beq delay slot: t4=20 */
+  if (a2 != zero) t4 += 40; /* t4 = 60 */
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);               /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);           /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);           /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);              /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);              /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);              /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);               /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);               /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);              /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                    /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];          /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);               /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);           /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);           /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);              /* t0 = *t6     */
+    t1  = br2_ld32(t7);              /* t1 = *t7     */
+    t2 = br2_ld32(t8);              /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);               /* mtc2 */
+    gte_write_data(cpu, 13, t1);               /* mtc2 */
+    gte_write_data(cpu, 14, t2);              /* mtc2 */
+    a3  = a3 - 1u;                    /* a3-- */
+    t3 = a0 + t4;          /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                       /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);
-    br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);
-    br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);
-    cpu->gpr[13] = cpu->gte_data[24];                   /* mfc2 t5, data24 */
-    cpu->gpr[10] = 0x00800000u;                         /* lui t2, 0x80  */
-    cpu->gpr[10] = cpu->gpr[10] | 0x8080u;              /* ori t2, 0x8080 */
-    if ((int32_t)cpu->gpr[13] > 0) {                    /* blez t5 -> skip */
-      cpu->gpr[9]  = br2_ld8(cpu->gpr[11] + 7);         /* lbu t1, 7(t3) */
-      cpu->gpr[25] = br2_ld32(cpu->gpr[4] + 12);        /* t9 = *(a0+12) */
-      cpu->gpr[9]  = cpu->gpr[9] << 24;                 /* attr << 24 */
-      cpu->gpr[9]  = cpu->gpr[9] | cpu->gpr[10];        /* | 0x00808080 */
-      cpu->gte_data[6] = cpu->gpr[9];                   /* mtc2 gte[6] */
-      gte_write_data(cpu, 16, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4));/* lwc2 */
-      gte_write_data(cpu, 17, psx_cyc_lwc2_read(cpu, cpu->gpr[15] + 4));/* lwc2 */
-      gte_write_data(cpu, 18, psx_cyc_lwc2_read(cpu, cpu->gpr[24] + 4));/* lwc2 */
-      gte_write_data(cpu, 19, psx_cyc_lwc2_read(cpu, cpu->gpr[25] + 4));/* lwc2 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 16);        /* v1 ptr */
+    br2_st32(t3 + 8,  t0);
+    br2_st32(t3 + 16, t1);
+    br2_st32(t3 + 24, t2);
+    t5 = cpu->gte_data[24];                   /* mfc2 t5, data24 */
+    t2 = 0x00800000u;                         /* lui t2, 0x80  */
+    t2 = t2 | 0x8080u;              /* ori t2, 0x8080 */
+    if ((int32_t)t5 > 0) {                    /* blez t5 -> skip */
+      t1  = br2_ld8(t3 + 7);         /* lbu t1, 7(t3) */
+      t9 = br2_ld32(a0 + 12);        /* t9 = *(a0+12) */
+      t1  = t1 << 24;                 /* attr << 24 */
+      t1  = t1 | t2;        /* | 0x00808080 */
+      cpu->gte_data[6] = t1;                   /* mtc2 gte[6] */
+      gte_write_data(cpu, 16, psx_cyc_lwc2_read(cpu, t6 + 4));/* lwc2 */
+      gte_write_data(cpu, 17, psx_cyc_lwc2_read(cpu, t7 + 4));/* lwc2 */
+      gte_write_data(cpu, 18, psx_cyc_lwc2_read(cpu, t8 + 4));/* lwc2 */
+      gte_write_data(cpu, 19, psx_cyc_lwc2_read(cpu, t9 + 4));/* lwc2 */
+      t0  = br2_ld32(a0 + 16);        /* v1 ptr */
       gte_execute(cpu, 0x168002E);                     /* AVSZ4 */
-      cpu->gpr[13] = br2_ld32(cpu->gpr[25]);            /* t5 = *t9 */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[8]);             /* *v1 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[8] + 4)); /* lwc2 */
-      cpu->gpr[9]  = cpu->gpr[10] << 16;
-      cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;       /* *v1 low16  */
-      cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;      /* *v1 high16 */
-      gte_write_data(cpu, 9, cpu->gpr[9]);              /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[10]);            /* mtc2 */
-      br2_st32(cpu->gpr[11] + 32, cpu->gpr[13]);        /* sw t5, 32(t3) */
-      cpu->gpr[8]  = gte_read_data(cpu, 7);             /* mfc2 t0, data7 */
+      t5 = br2_ld32(t9);            /* t5 = *t9 */
+      t2 = br2_ld32(t0);             /* *v1 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t0 + 4)); /* lwc2 */
+      t1  = t2 << 16;
+      t1  = (uint32_t)t1 >> 16;       /* *v1 low16  */
+      t2 = (uint32_t)t2 >> 16;      /* *v1 high16 */
+      gte_write_data(cpu, 9, t1);              /* mtc2 */
+      gte_write_data(cpu, 10, t2);            /* mtc2 */
+      br2_st32(t3 + 32, t5);        /* sw t5, 32(t3) */
+      t0  = gte_read_data(cpu, 7);             /* mfc2 t0, data7 */
       gte_execute(cpu, 0x138041C);                     /* RTPS */
-      cpu->gpr[2]  = cpu->gpr[8] & 0x1ffcu;             /* otz & 0x1ffc */
-      cpu->gpr[2]  = cpu->gpr[5] + cpu->gpr[2];         /* OT slot */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[2]);             /* old = *slot */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;                 /* out << 8 */
-      swl_guest(cpu->gpr[2] + 2, cpu->gpr[9]);          /* swl slot+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                  /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);         /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);    /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
+      v0  = t0 & 0x1ffcu;             /* otz & 0x1ffc */
+      v0  = a1 + v0;         /* OT slot */
+      t0  = br2_ld32(v0);             /* old = *slot */
+      t1  = t3 << 8;                 /* out << 8 */
+      swl_guest(v0 + 2, t1);          /* swl slot+2 */
+      t0  = t0 << 8;                  /* old << 8 */
+      swl_guest(t3 + 2, t0);         /* swl out+2 */
+      br2_st32(t3 + 4, cpu->gte_data[22]);    /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 100;                    /* bgtz delay slot: a0 += 0x64 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 100;                    /* bgtz delay slot: a0 += 0x64 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80188754 ======== */
@@ -8408,101 +8408,101 @@ uint32_t prim_poly_emit_88(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   CPUState *cpu = clean_cpu_state();
   (void)h0; (void)h1; (void)h2; (void)h3;
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                     /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 32;                                /* beq delay slot: t4=32 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 52; /* t4 = 84 */
+  t4 = 32;                                /* beq delay slot: t4=32 */
+  if (a2 != zero) t4 += 52; /* t4 = 84 */
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);               /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);           /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);           /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);              /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);              /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);              /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);               /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);               /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);              /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                    /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];          /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);               /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);           /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);           /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);              /* t0 = *t6     */
+    t1  = br2_ld32(t7);              /* t1 = *t7     */
+    t2 = br2_ld32(t8);              /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);               /* mtc2 */
+    gte_write_data(cpu, 13, t1);               /* mtc2 */
+    gte_write_data(cpu, 14, t2);              /* mtc2 */
+    a3  = a3 - 1u;                    /* a3-- */
+    t3 = a0 + t4;          /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                       /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);
-    br2_st32(cpu->gpr[11] + 20, cpu->gpr[9]);
-    br2_st32(cpu->gpr[11] + 32, cpu->gpr[10]);
-    cpu->gpr[13] = cpu->gte_data[24];                   /* mfc2 t5, data24 */
-    cpu->gpr[10] = 0x00800000u;                         /* lui t2, 0x80 */
-    cpu->gpr[10] = cpu->gpr[10] | 0x8080u;              /* delay slot: t2 |= 0x8080 (unconditional) */
-    if ((int32_t)cpu->gpr[13] > 0) {                    /* blez t5 -> skip */
-      cpu->gpr[9]  = br2_ld8(cpu->gpr[11] + 7);         /* lbu t1, 7(t3) */
-      cpu->gpr[25] = br2_ld32(cpu->gpr[4] + 12);        /* t9 = *(a0+12) */
-      cpu->gpr[9]  = cpu->gpr[9] << 24;                 /* attr << 24 */
-      cpu->gpr[9]  = cpu->gpr[9] | cpu->gpr[10];        /* | 0x00808080 */
-      cpu->gte_data[6] = cpu->gpr[9];                   /* mtc2 gte[6] */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 16);        /* v1 ptr */
-      cpu->gpr[13] = br2_ld32(cpu->gpr[25]);            /* t5 = *t9 */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[8]);
-      gte_write_data(cpu, 16, br2_ld32(cpu->gpr[14] + 4));/* lwc2 gte[16] */
-      cpu->gpr[9]  = cpu->gpr[10] << 16;
-      cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;       /* x & 0xffff */
-      cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;      /* x >> 16    */
-      gte_write_data(cpu, 9, cpu->gpr[9]);              /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[10]);            /* mtc2 */
-      gte_write_data(cpu, 11, br2_ld32(cpu->gpr[8] + 4)); /* lwc2 gte[11] */
+    br2_st32(t3 + 8,  t0);
+    br2_st32(t3 + 20, t1);
+    br2_st32(t3 + 32, t2);
+    t5 = cpu->gte_data[24];                   /* mfc2 t5, data24 */
+    t2 = 0x00800000u;                         /* lui t2, 0x80 */
+    t2 = t2 | 0x8080u;              /* delay slot: t2 |= 0x8080 (unconditional) */
+    if ((int32_t)t5 > 0) {                    /* blez t5 -> skip */
+      t1  = br2_ld8(t3 + 7);         /* lbu t1, 7(t3) */
+      t9 = br2_ld32(a0 + 12);        /* t9 = *(a0+12) */
+      t1  = t1 << 24;                 /* attr << 24 */
+      t1  = t1 | t2;        /* | 0x00808080 */
+      cpu->gte_data[6] = t1;                   /* mtc2 gte[6] */
+      t0  = br2_ld32(a0 + 16);        /* v1 ptr */
+      t5 = br2_ld32(t9);            /* t5 = *t9 */
+      t2 = br2_ld32(t0);
+      gte_write_data(cpu, 16, br2_ld32(t6 + 4));/* lwc2 gte[16] */
+      t1  = t2 << 16;
+      t1  = (uint32_t)t1 >> 16;       /* x & 0xffff */
+      t2 = (uint32_t)t2 >> 16;      /* x >> 16    */
+      gte_write_data(cpu, 9, t1);              /* mtc2 */
+      gte_write_data(cpu, 10, t2);            /* mtc2 */
+      gte_write_data(cpu, 11, br2_ld32(t0 + 4)); /* lwc2 gte[11] */
       gte_execute(cpu, 0x138041C);                     /* RTPS */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 20);        /* v2 ptr */
-      gte_write_data(cpu, 17, br2_ld32(cpu->gpr[15] + 4));/* lwc2 gte[17] */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[8]);
-      br2_st32(cpu->gpr[11] + 44, cpu->gpr[13]);        /* sw t5, 44(t3) */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);    /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      cpu->gpr[9]  = cpu->gpr[10] << 16;
-      cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;
-      cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;
-      gte_write_data(cpu, 9, cpu->gpr[9]);
-      gte_write_data(cpu, 10, cpu->gpr[10]);
-      gte_write_data(cpu, 11, br2_ld32(cpu->gpr[8] + 4)); /* lwc2 gte[11] */
+      t0  = br2_ld32(a0 + 20);        /* v2 ptr */
+      gte_write_data(cpu, 17, br2_ld32(t7 + 4));/* lwc2 gte[17] */
+      t2 = br2_ld32(t0);
+      br2_st32(t3 + 44, t5);        /* sw t5, 44(t3) */
+      br2_st32(t3 + 4, cpu->gte_data[22]);    /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      t1  = t2 << 16;
+      t1  = (uint32_t)t1 >> 16;
+      t2 = (uint32_t)t2 >> 16;
+      gte_write_data(cpu, 9, t1);
+      gte_write_data(cpu, 10, t2);
+      gte_write_data(cpu, 11, br2_ld32(t0 + 4)); /* lwc2 gte[11] */
       gte_execute(cpu, 0x138041C);                     /* RTPS */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 24);        /* v3 ptr */
-      gte_write_data(cpu, 18, br2_ld32(cpu->gpr[24] + 4));/* lwc2 gte[18] */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[8]);
-      br2_st32(cpu->gpr[11] + 16, cpu->gte_data[22]);   /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 16, 22);
-      cpu->gpr[9]  = cpu->gpr[10] << 16;
-      cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;
-      cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;
-      gte_write_data(cpu, 9, cpu->gpr[9]);
-      gte_write_data(cpu, 10, cpu->gpr[10]);
-      gte_write_data(cpu, 11, br2_ld32(cpu->gpr[8] + 4)); /* lwc2 gte[11] */
+      t0  = br2_ld32(a0 + 24);        /* v3 ptr */
+      gte_write_data(cpu, 18, br2_ld32(t8 + 4));/* lwc2 gte[18] */
+      t2 = br2_ld32(t0);
+      br2_st32(t3 + 16, cpu->gte_data[22]);   /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 16, 22);
+      t1  = t2 << 16;
+      t1  = (uint32_t)t1 >> 16;
+      t2 = (uint32_t)t2 >> 16;
+      gte_write_data(cpu, 9, t1);
+      gte_write_data(cpu, 10, t2);
+      gte_write_data(cpu, 11, br2_ld32(t0 + 4)); /* lwc2 gte[11] */
       gte_execute(cpu, 0x138041C);                     /* RTPS */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 28);        /* v4 ptr */
-      gte_write_data(cpu, 19, br2_ld32(cpu->gpr[25] + 4));/* lwc2 gte[19] */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[8]);
-      br2_st32(cpu->gpr[11] + 28, cpu->gte_data[22]);   /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 28, 22);
+      t0  = br2_ld32(a0 + 28);        /* v4 ptr */
+      gte_write_data(cpu, 19, br2_ld32(t9 + 4));/* lwc2 gte[19] */
+      t2 = br2_ld32(t0);
+      br2_st32(t3 + 28, cpu->gte_data[22]);   /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 28, 22);
       gte_execute(cpu, 0x168002E);                     /* AVSZ3 */
-      cpu->gpr[9]  = cpu->gpr[10] << 16;
-      cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;
-      cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;
-      gte_write_data(cpu, 9, cpu->gpr[9]);
-      gte_write_data(cpu, 10, cpu->gpr[10]);
-      gte_write_data(cpu, 11, br2_ld32(cpu->gpr[8] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[8]  = gte_read_data(cpu, 7);             /* mfc2 t0, data7 */
+      t1  = t2 << 16;
+      t1  = (uint32_t)t1 >> 16;
+      t2 = (uint32_t)t2 >> 16;
+      gte_write_data(cpu, 9, t1);
+      gte_write_data(cpu, 10, t2);
+      gte_write_data(cpu, 11, br2_ld32(t0 + 4)); /* lwc2 gte[11] */
+      t0  = gte_read_data(cpu, 7);             /* mfc2 t0, data7 */
       gte_execute(cpu, 0x138041C);                     /* RTPS */
-      cpu->gpr[2]  = cpu->gpr[8] & 0x1ffcu;             /* otz & 0x1ffc */
-      cpu->gpr[2]  = cpu->gpr[5] + cpu->gpr[2];         /* OT slot */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[2]);             /* old = *slot */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;                 /* out << 8 */
-      swl_guest(cpu->gpr[2] + 2, cpu->gpr[9]);          /* swl slot+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                  /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);         /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 40, cpu->gte_data[22]);   /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 40, 22);
+      v0  = t0 & 0x1ffcu;             /* otz & 0x1ffc */
+      v0  = a1 + v0;         /* OT slot */
+      t0  = br2_ld32(v0);             /* old = *slot */
+      t1  = t3 << 8;                 /* out << 8 */
+      swl_guest(v0 + 2, t1);          /* swl slot+2 */
+      t0  = t0 << 8;                  /* old << 8 */
+      swl_guest(t3 + 2, t0);         /* swl out+2 */
+      br2_st32(t3 + 40, cpu->gte_data[22]);   /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 40, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 136;                    /* bgtz delay slot: a0 += 0x88 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 136;                    /* bgtz delay slot: a0 += 0x88 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x801888c0 ======== */
@@ -8526,85 +8526,85 @@ uint32_t prim_poly_emit_6c_tex(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h
   CPUState *cpu = clean_cpu_state();
   (void)h0; (void)h1; (void)h2; (void)h3;
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                     /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 36;                                /* beq delay slot: t4=36 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 36; /* t4 = 72 */
+  t4 = 36;                                /* beq delay slot: t4=36 */
+  if (a2 != zero) t4 += 36; /* t4 = 72 */
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);               /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);           /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);           /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);              /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);              /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);              /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);               /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);               /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);              /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                    /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];          /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);               /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);           /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);           /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);              /* t0 = *t6     */
+    t1  = br2_ld32(t7);              /* t1 = *t7     */
+    t2 = br2_ld32(t8);              /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);               /* mtc2 */
+    gte_write_data(cpu, 13, t1);               /* mtc2 */
+    gte_write_data(cpu, 14, t2);              /* mtc2 */
+    a3  = a3 - 1u;                    /* a3-- */
+    t3 = a0 + t4;          /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                       /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);
-    br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);
-    br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);
-    cpu->gpr[13] = cpu->gte_data[24];                   /* mfc2 t5, data24 */
-    if ((int32_t)cpu->gpr[13] > 0) {                    /* blez t5 -> skip */
-      cpu->gpr[25] = br2_ld32(cpu->gpr[4] + 12);        /* t9 = *(a0+12) */
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);  /* lwc2 gte[6] */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 32);        /* shared uv ptr */
-      cpu->gpr[13] = br2_ld32(cpu->gpr[25]);            /* t5 = *t9 */
-      cpu->gpr[9]  = br2_ld32(cpu->gpr[8]);             /* uv word0 */
-      cpu->gpr[10] = br2_ld16(cpu->gpr[8] + 4);         /* lhu uv+4 -> t2 */
-      cpu->gpr[8]  = cpu->gpr[9] << 16;
-      cpu->gpr[8]  = (uint32_t)cpu->gpr[8] >> 16;       /* low16  -> data9 */
-      cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;       /* high16 -> data10 */
-      gte_write_data(cpu, 9, cpu->gpr[8]);              /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[9]);             /* mtc2 */
-      gte_write_data(cpu, 11, cpu->gpr[10]);            /* mtc2 */
-      br2_st32(cpu->gpr[11] + 32, cpu->gpr[13]);        /* sw t5, 32(t3) */
+    br2_st32(t3 + 8,  t0);
+    br2_st32(t3 + 16, t1);
+    br2_st32(t3 + 24, t2);
+    t5 = cpu->gte_data[24];                   /* mfc2 t5, data24 */
+    if ((int32_t)t5 > 0) {                    /* blez t5 -> skip */
+      t9 = br2_ld32(a0 + 12);        /* t9 = *(a0+12) */
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 16);  /* lwc2 gte[6] */
+      t0  = br2_ld32(a0 + 32);        /* shared uv ptr */
+      t5 = br2_ld32(t9);            /* t5 = *t9 */
+      t1  = br2_ld32(t0);             /* uv word0 */
+      t2 = br2_ld16(t0 + 4);         /* lhu uv+4 -> t2 */
+      t0  = t1 << 16;
+      t0  = (uint32_t)t0 >> 16;       /* low16  -> data9 */
+      t1  = (uint32_t)t1 >> 16;       /* high16 -> data10 */
+      gte_write_data(cpu, 9, t0);              /* mtc2 */
+      gte_write_data(cpu, 10, t1);             /* mtc2 */
+      gte_write_data(cpu, 11, t2);            /* mtc2 */
+      br2_st32(t3 + 32, t5);        /* sw t5, 32(t3) */
       gte_execute(cpu, 0x138041C);                     /* RTPS v0 */
-      gte_write_data(cpu, 16, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4));/* lwc2 */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);    /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      gte_write_data(cpu, 9, cpu->gpr[8]);              /* mtc2 (same uv) */
-      gte_write_data(cpu, 10, cpu->gpr[9]);
-      gte_write_data(cpu, 11, cpu->gpr[10]);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20);  /* lwc2 gte[6] */
+      gte_write_data(cpu, 16, psx_cyc_lwc2_read(cpu, t6 + 4));/* lwc2 */
+      br2_st32(t3 + 4, cpu->gte_data[22]);    /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      gte_write_data(cpu, 9, t0);              /* mtc2 (same uv) */
+      gte_write_data(cpu, 10, t1);
+      gte_write_data(cpu, 11, t2);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 20);  /* lwc2 gte[6] */
       gte_execute(cpu, 0x138041C);                     /* RTPS v1 */
-      gte_write_data(cpu, 17, psx_cyc_lwc2_read(cpu, cpu->gpr[15] + 4));/* lwc2 */
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]);   /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 22);
-      gte_write_data(cpu, 9, cpu->gpr[8]);              /* mtc2 (same uv) */
-      gte_write_data(cpu, 10, cpu->gpr[9]);
-      gte_write_data(cpu, 11, cpu->gpr[10]);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 24);  /* lwc2 gte[6] */
+      gte_write_data(cpu, 17, psx_cyc_lwc2_read(cpu, t7 + 4));/* lwc2 */
+      br2_st32(t3 + 12, cpu->gte_data[22]);   /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 12, 22);
+      gte_write_data(cpu, 9, t0);              /* mtc2 (same uv) */
+      gte_write_data(cpu, 10, t1);
+      gte_write_data(cpu, 11, t2);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 24);  /* lwc2 gte[6] */
       gte_execute(cpu, 0x138041C);                     /* RTPS v2 */
-      gte_write_data(cpu, 18, psx_cyc_lwc2_read(cpu, cpu->gpr[24] + 4));/* lwc2 */
-      gte_write_data(cpu, 19, psx_cyc_lwc2_read(cpu, cpu->gpr[25] + 4));/* lwc2 */
+      gte_write_data(cpu, 18, psx_cyc_lwc2_read(cpu, t8 + 4));/* lwc2 */
+      gte_write_data(cpu, 19, psx_cyc_lwc2_read(cpu, t9 + 4));/* lwc2 */
       gte_execute(cpu, 0x168002E);                     /* AVSZ4 */
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]);   /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 22);
-      gte_write_data(cpu, 9, cpu->gpr[8]);              /* mtc2 (same uv) */
-      gte_write_data(cpu, 10, cpu->gpr[9]);
-      gte_write_data(cpu, 11, cpu->gpr[10]);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 28);  /* lwc2 gte[6] */
-      cpu->gpr[8]  = gte_read_data(cpu, 7);             /* mfc2 t0, data7 */
+      br2_st32(t3 + 20, cpu->gte_data[22]);   /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 20, 22);
+      gte_write_data(cpu, 9, t0);              /* mtc2 (same uv) */
+      gte_write_data(cpu, 10, t1);
+      gte_write_data(cpu, 11, t2);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 28);  /* lwc2 gte[6] */
+      t0  = gte_read_data(cpu, 7);             /* mfc2 t0, data7 */
       gte_execute(cpu, 0x138041C);                     /* RTPS v3 */
-      cpu->gpr[2]  = cpu->gpr[8] & 0x1ffcu;             /* otz & 0x1ffc */
-      cpu->gpr[2]  = cpu->gpr[5] + cpu->gpr[2];         /* OT slot */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[2]);             /* old = *slot */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;                 /* out << 8 */
-      swl_guest(cpu->gpr[2] + 2, cpu->gpr[9]);          /* swl slot+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                  /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);         /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 28, cpu->gte_data[22]);   /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 28, 22);
+      v0  = t0 & 0x1ffcu;             /* otz & 0x1ffc */
+      v0  = a1 + v0;         /* OT slot */
+      t0  = br2_ld32(v0);             /* old = *slot */
+      t1  = t3 << 8;                 /* out << 8 */
+      swl_guest(v0 + 2, t1);          /* swl slot+2 */
+      t0  = t0 << 8;                  /* old << 8 */
+      swl_guest(t3 + 2, t0);         /* swl out+2 */
+      br2_st32(t3 + 28, cpu->gte_data[22]);   /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 28, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 108;                    /* bgtz delay slot: a0 += 0x6c */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 108;                    /* bgtz delay slot: a0 += 0x6c */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x801889f4 ======== */
@@ -8626,99 +8626,99 @@ uint32_t prim_poly_emit_78(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   CPUState *cpu = clean_cpu_state();
   (void)h0; (void)h1; (void)h2; (void)h3;
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                     /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 48;                                /* beq delay slot: t4=48 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 36; /* t4 = 84 */
+  t4 = 48;                                /* beq delay slot: t4=48 */
+  if (a2 != zero) t4 += 36; /* t4 = 84 */
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);               /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);           /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);           /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);              /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);              /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);              /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);               /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);               /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);              /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                    /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];          /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);               /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);           /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);           /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);              /* t0 = *t6     */
+    t1  = br2_ld32(t7);              /* t1 = *t7     */
+    t2 = br2_ld32(t8);              /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);               /* mtc2 */
+    gte_write_data(cpu, 13, t1);               /* mtc2 */
+    gte_write_data(cpu, 14, t2);              /* mtc2 */
+    a3  = a3 - 1u;                    /* a3-- */
+    t3 = a0 + t4;          /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                       /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);
-    br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);
-    br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);
-    cpu->gpr[13] = cpu->gte_data[24];                   /* mfc2 t5, data24 */
-    if ((int32_t)cpu->gpr[13] > 0) {                    /* blez t5 -> skip */
-      cpu->gpr[25] = br2_ld32(cpu->gpr[4] + 12);        /* t9 = *(a0+12) */
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);  /* lwc2 gte[6] */
-      cpu->gpr[13] = br2_ld32(cpu->gpr[25]);            /* t5 = *t9 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 32);        /* v1 ptr */
-      br2_st32(cpu->gpr[11] + 32, cpu->gpr[13]);        /* sw t5, 32(t3) */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[8]);             /* *v1 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[8] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[9]  = cpu->gpr[10] << 16;
-      cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;       /* x & 0xffff */
-      cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;      /* x >> 16    */
-      gte_write_data(cpu, 9, cpu->gpr[9]);              /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[10]);            /* mtc2 */
-      gte_write_data(cpu, 16, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4));/* lwc2 */
+    br2_st32(t3 + 8,  t0);
+    br2_st32(t3 + 16, t1);
+    br2_st32(t3 + 24, t2);
+    t5 = cpu->gte_data[24];                   /* mfc2 t5, data24 */
+    if ((int32_t)t5 > 0) {                    /* blez t5 -> skip */
+      t9 = br2_ld32(a0 + 12);        /* t9 = *(a0+12) */
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 16);  /* lwc2 gte[6] */
+      t5 = br2_ld32(t9);            /* t5 = *t9 */
+      t0  = br2_ld32(a0 + 32);        /* v1 ptr */
+      br2_st32(t3 + 32, t5);        /* sw t5, 32(t3) */
+      t2 = br2_ld32(t0);             /* *v1 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t0 + 4)); /* lwc2 gte[11] */
+      t1  = t2 << 16;
+      t1  = (uint32_t)t1 >> 16;       /* x & 0xffff */
+      t2 = (uint32_t)t2 >> 16;      /* x >> 16    */
+      gte_write_data(cpu, 9, t1);              /* mtc2 */
+      gte_write_data(cpu, 10, t2);            /* mtc2 */
+      gte_write_data(cpu, 16, psx_cyc_lwc2_read(cpu, t6 + 4));/* lwc2 */
       gte_execute(cpu, 0x138041C);                     /* RTPS v0 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 36);        /* v2 ptr */
-      gte_write_data(cpu, 17, psx_cyc_lwc2_read(cpu, cpu->gpr[15] + 4));/* lwc2 */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[8]);             /* *v2 */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);    /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      cpu->gpr[9]  = cpu->gpr[10] << 16;
-      cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;
-      cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;
-      gte_write_data(cpu, 9, cpu->gpr[9]);
-      gte_write_data(cpu, 10, cpu->gpr[10]);
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[8] + 4)); /* lwc2 gte[11] */
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20);  /* lwc2 gte[6] */
+      t0  = br2_ld32(a0 + 36);        /* v2 ptr */
+      gte_write_data(cpu, 17, psx_cyc_lwc2_read(cpu, t7 + 4));/* lwc2 */
+      t2 = br2_ld32(t0);             /* *v2 */
+      br2_st32(t3 + 4, cpu->gte_data[22]);    /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      t1  = t2 << 16;
+      t1  = (uint32_t)t1 >> 16;
+      t2 = (uint32_t)t2 >> 16;
+      gte_write_data(cpu, 9, t1);
+      gte_write_data(cpu, 10, t2);
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t0 + 4)); /* lwc2 gte[11] */
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 20);  /* lwc2 gte[6] */
       gte_execute(cpu, 0x138041C);                     /* RTPS v1 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 40);        /* v3 ptr */
-      gte_write_data(cpu, 18, psx_cyc_lwc2_read(cpu, cpu->gpr[24] + 4));/* lwc2 */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[8]);             /* *v3 */
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]);   /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 22);
-      cpu->gpr[9]  = cpu->gpr[10] << 16;
-      cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;
-      cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;
-      gte_write_data(cpu, 9, cpu->gpr[9]);
-      gte_write_data(cpu, 10, cpu->gpr[10]);
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[8] + 4)); /* lwc2 gte[11] */
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 24);  /* lwc2 gte[6] */
+      t0  = br2_ld32(a0 + 40);        /* v3 ptr */
+      gte_write_data(cpu, 18, psx_cyc_lwc2_read(cpu, t8 + 4));/* lwc2 */
+      t2 = br2_ld32(t0);             /* *v3 */
+      br2_st32(t3 + 12, cpu->gte_data[22]);   /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 12, 22);
+      t1  = t2 << 16;
+      t1  = (uint32_t)t1 >> 16;
+      t2 = (uint32_t)t2 >> 16;
+      gte_write_data(cpu, 9, t1);
+      gte_write_data(cpu, 10, t2);
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t0 + 4)); /* lwc2 gte[11] */
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 24);  /* lwc2 gte[6] */
       gte_execute(cpu, 0x138041C);                     /* RTPS v2 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 44);        /* v4 ptr */
-      gte_write_data(cpu, 19, psx_cyc_lwc2_read(cpu, cpu->gpr[25] + 4));/* lwc2 */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[8]);             /* *v4 */
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]);   /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 22);
+      t0  = br2_ld32(a0 + 44);        /* v4 ptr */
+      gte_write_data(cpu, 19, psx_cyc_lwc2_read(cpu, t9 + 4));/* lwc2 */
+      t2 = br2_ld32(t0);             /* *v4 */
+      br2_st32(t3 + 20, cpu->gte_data[22]);   /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 20, 22);
       gte_execute(cpu, 0x168002E);                     /* AVSZ4 */
-      cpu->gpr[9]  = cpu->gpr[10] << 16;
-      cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;
-      cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;
-      gte_write_data(cpu, 9, cpu->gpr[9]);
-      gte_write_data(cpu, 10, cpu->gpr[10]);
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[8] + 4)); /* lwc2 gte[11] */
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 28);  /* lwc2 gte[6] */
-      cpu->gpr[8]  = gte_read_data(cpu, 7);             /* mfc2 t0, data7 */
+      t1  = t2 << 16;
+      t1  = (uint32_t)t1 >> 16;
+      t2 = (uint32_t)t2 >> 16;
+      gte_write_data(cpu, 9, t1);
+      gte_write_data(cpu, 10, t2);
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t0 + 4)); /* lwc2 gte[11] */
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 28);  /* lwc2 gte[6] */
+      t0  = gte_read_data(cpu, 7);             /* mfc2 t0, data7 */
       gte_execute(cpu, 0x138041C);                     /* RTPS v3 */
-      cpu->gpr[2]  = cpu->gpr[8] & 0x1ffcu;             /* otz & 0x1ffc */
-      cpu->gpr[2]  = cpu->gpr[5] + cpu->gpr[2];         /* OT slot */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[2]);             /* old = *slot */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;                 /* out << 8 */
-      swl_guest(cpu->gpr[2] + 2, cpu->gpr[9]);          /* swl slot+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                  /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);         /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 28, cpu->gte_data[22]);   /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 28, 22);
+      v0  = t0 & 0x1ffcu;             /* otz & 0x1ffc */
+      v0  = a1 + v0;         /* OT slot */
+      t0  = br2_ld32(v0);             /* old = *slot */
+      t1  = t3 << 8;                 /* out << 8 */
+      swl_guest(v0 + 2, t1);          /* swl slot+2 */
+      t0  = t0 << 8;                  /* old << 8 */
+      swl_guest(t3 + 2, t0);         /* swl out+2 */
+      br2_st32(t3 + 28, cpu->gte_data[22]);   /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 28, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 120;                    /* bgtz delay slot: a0 += 0x78 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 120;                    /* bgtz delay slot: a0 += 0x78 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80188b5c ======== */
@@ -8746,53 +8746,53 @@ uint32_t prim_xform_emit(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* entry 0x80188b5c: t6=20, t7=64, t8=4 */
-  cpu->gpr[14] = 20;                                 /* t6 = 20 */
-  cpu->gpr[15] = 64;                                 /* t7 = 64 */
-  cpu->gpr[24] = 4;                                  /* t8 = 4 */
+  t6 = 20;                                 /* t6 = 20 */
+  t7 = 64;                                 /* t7 = 64 */
+  t8 = 4;                                  /* t8 = 4 */
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                     /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 24;                                /* beq delay slot: t4=24 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += cpu->gpr[14];  /* t4 += t6 */
+  t4 = 24;                                /* beq delay slot: t4=24 */
+  if (a2 != zero) t4 += t6;  /* t4 += t6 */
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);          /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));/* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);      /* lwc2 gte[2] */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12));/* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);     /* lwc2 gte[4] */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20));/* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                    /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);          /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));/* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);      /* lwc2 gte[2] */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12));/* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);     /* lwc2 gte[4] */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20));/* lwc2 gte[5] */
+    a3  = a3 - 1u;                    /* a3-- */
     gte_execute(cpu, 0x0280030);                       /* gte cmd 0x30 */
-    cpu->gpr[13] = cpu->gpr[4] + cpu->gpr[12];          /* t5 = a0+t4 (out) */
-    cpu->gpr[9]  = cpu->gpr[13] + 8;                    /* t1 = out+8 */
-    cpu->gpr[10] = cpu->gpr[9] + cpu->gpr[24];          /* t2 = t1+t8 */
-    cpu->gpr[11] = cpu->gpr[10] + cpu->gpr[24];         /* t3 = t2+t8 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);              /* cfc2 v0, ctrl31 */
+    t5 = a0 + t4;          /* t5 = a0+t4 (out) */
+    t1  = t5 + 8;                    /* t1 = out+8 */
+    t2 = t1 + t8;          /* t2 = t1+t8 */
+    t3 = t2 + t8;         /* t3 = t2+t8 */
+    v0  = gte_read_ctrl(cpu, 31);              /* cfc2 v0, ctrl31 */
     gte_execute(cpu, 0x1400006);                       /* NCLIP */
-    cpu->gpr[8]  = cpu->gte_data[24];                   /* mfc2 t0, data24 */
-    if ((int32_t)cpu->gpr[8] > 0) {                     /* blez t0 -> skip */
+    t0  = cpu->gte_data[24];                   /* mfc2 t0, data24 */
+    if ((int32_t)t0 > 0) {                     /* blez t0 -> skip */
       gte_execute(cpu, 0x158002D);                     /* gte cmd 0x2d */
-      br2_st32(cpu->gpr[9],  cpu->gte_data[12]);        /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[9], 12);
-      br2_st32(cpu->gpr[10], cpu->gte_data[13]);        /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[10], 13);
-      br2_st32(cpu->gpr[11], cpu->gte_data[14]);        /* swc2 gte[14] */
-      gte_precision_store_word(cpu->gpr[11], 14);
-      cpu->gpr[8]  = gte_read_data(cpu, 7);             /* mfc2 t0, data7 */
-      cpu->gpr[9]  = cpu->gpr[13] << 8;                 /* out << 8 */
-      cpu->gpr[2]  = cpu->gpr[8] & 0x1ffcu;             /* otz & 0x1ffc */
-      cpu->gpr[2]  = cpu->gpr[5] + cpu->gpr[2];         /* OT slot */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[2]);             /* old = *slot */
-      swl_guest(cpu->gpr[2] + 2, cpu->gpr[9]);          /* swl slot+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                  /* old << 8 */
-      swl_guest(cpu->gpr[13] + 2, cpu->gpr[8]);         /* swl out+2 */
+      br2_st32(t1,  cpu->gte_data[12]);        /* swc2 gte[12] */
+      gte_precision_store_word(t1, 12);
+      br2_st32(t2, cpu->gte_data[13]);        /* swc2 gte[13] */
+      gte_precision_store_word(t2, 13);
+      br2_st32(t3, cpu->gte_data[14]);        /* swc2 gte[14] */
+      gte_precision_store_word(t3, 14);
+      t0  = gte_read_data(cpu, 7);             /* mfc2 t0, data7 */
+      t1  = t5 << 8;                 /* out << 8 */
+      v0  = t0 & 0x1ffcu;             /* otz & 0x1ffc */
+      v0  = a1 + v0;         /* OT slot */
+      t0  = br2_ld32(v0);             /* old = *slot */
+      swl_guest(v0 + 2, t1);          /* swl slot+2 */
+      t0  = t0 << 8;                  /* old << 8 */
+      swl_guest(t5 + 2, t0);         /* swl out+2 */
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];           /* bgtz delay slot: a0 += t7 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + t7;           /* bgtz delay slot: a0 += t7 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80189e2c ======== */
@@ -8812,58 +8812,58 @@ uint32_t prim_poly_emit_64_vs(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3
   CPUState *cpu = clean_cpu_state();
   (void)h0; (void)h1; (void)h2; (void)h3;
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                     /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 20;                                /* beq delay slot: t4=20 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 40; /* t4 = 60 */
+  t4 = 20;                                /* beq delay slot: t4=20 */
+  if (a2 != zero) t4 += 40; /* t4 = 60 */
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);               /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);           /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);           /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);              /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);              /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);              /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);               /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);               /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);              /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                    /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];          /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);               /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);           /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);           /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);              /* t0 = *t6     */
+    t1  = br2_ld32(t7);              /* t1 = *t7     */
+    t2 = br2_ld32(t8);              /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);               /* mtc2 */
+    gte_write_data(cpu, 13, t1);               /* mtc2 */
+    gte_write_data(cpu, 14, t2);              /* mtc2 */
+    a3  = a3 - 1u;                    /* a3-- */
+    t3 = a0 + t4;          /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                       /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);
-    br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);
-    br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);
-    cpu->gpr[13] = cpu->gte_data[24];                   /* mfc2 t5, data24 */
-    if ((int32_t)cpu->gpr[13] > 0) {                    /* blez t5 -> skip */
-      cpu->gpr[10] = 0x00800000u;                       /* lui t2, 0x80 */
-      cpu->gpr[9]  = br2_ld8(cpu->gpr[11] + 7);         /* lbu t1, 7(t3) */
-      cpu->gpr[10] = cpu->gpr[10] | 0x8080u;            /* ori t2, 0x8080 */
-      cpu->gpr[9]  = cpu->gpr[9] << 24;                 /* attr << 24 */
-      cpu->gpr[9]  = cpu->gpr[9] | cpu->gpr[10];        /* | 0x00808080 */
-      cpu->gpr[25] = br2_ld32(cpu->gpr[4] + 12);        /* t9 = *(a0+12) */
-      cpu->gte_data[6] = cpu->gpr[9];                   /* mtc2 gte[6] direct */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[25]);            /* t0 = *t9 */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[4] + 16);        /* v ptr */
-      br2_st32(cpu->gpr[11] + 32, cpu->gpr[8]);         /* sw t0, 32(t3) */
-      cpu->gpr[8]  = br2_ld16(cpu->gpr[10]);            /* lhu v+0 -> t0 */
-      cpu->gpr[9]  = br2_ld16(cpu->gpr[10] + 2);        /* lhu v+2 -> t1 */
-      gte_write_data(cpu, 9, cpu->gpr[8]);              /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[9]);             /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[10] + 4));/* lwc2 gte[11] */
+    br2_st32(t3 + 8,  t0);
+    br2_st32(t3 + 16, t1);
+    br2_st32(t3 + 24, t2);
+    t5 = cpu->gte_data[24];                   /* mfc2 t5, data24 */
+    if ((int32_t)t5 > 0) {                    /* blez t5 -> skip */
+      t2 = 0x00800000u;                       /* lui t2, 0x80 */
+      t1  = br2_ld8(t3 + 7);         /* lbu t1, 7(t3) */
+      t2 = t2 | 0x8080u;            /* ori t2, 0x8080 */
+      t1  = t1 << 24;                 /* attr << 24 */
+      t1  = t1 | t2;        /* | 0x00808080 */
+      t9 = br2_ld32(a0 + 12);        /* t9 = *(a0+12) */
+      cpu->gte_data[6] = t1;                   /* mtc2 gte[6] direct */
+      t0  = br2_ld32(t9);            /* t0 = *t9 */
+      t2 = br2_ld32(a0 + 16);        /* v ptr */
+      br2_st32(t3 + 32, t0);         /* sw t0, 32(t3) */
+      t0  = br2_ld16(t2);            /* lhu v+0 -> t0 */
+      t1  = br2_ld16(t2 + 2);        /* lhu v+2 -> t1 */
+      gte_write_data(cpu, 9, t0);              /* mtc2 */
+      gte_write_data(cpu, 10, t1);             /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t2 + 4));/* lwc2 gte[11] */
       gte_execute(cpu, 0x138041C);                     /* RTPS */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);             /* old = *a1 (fixed OT slot) */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;                 /* out << 8 */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);          /* swl a1+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                  /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);         /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);    /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
+      t0  = br2_ld32(a1);             /* old = *a1 (fixed OT slot) */
+      t1  = t3 << 8;                 /* out << 8 */
+      swl_guest(a1 + 2, t1);          /* swl a1+2 */
+      t0  = t0 << 8;                  /* old << 8 */
+      swl_guest(t3 + 2, t0);         /* swl out+2 */
+      br2_st32(t3 + 4, cpu->gte_data[22]);    /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 100;                    /* bgtz delay slot: a0 += 0x64 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 100;                    /* bgtz delay slot: a0 += 0x64 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80188c34 ======== */
@@ -8894,61 +8894,61 @@ uint32_t prim_nclip_emit_50(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   CPUState *cpu = clean_cpu_state();
   (void)h0; (void)h1; (void)h2; (void)h3;
 
-  cpu->gpr[14] = 24;                                 /* t6 = 24 */
-  cpu->gpr[15] = 80;                                 /* t7 = 80 */
-  cpu->gpr[24] = 4;                                  /* t8 = 4 */
+  t6 = 24;                                 /* t6 = 24 */
+  t7 = 80;                                 /* t7 = 80 */
+  t8 = 4;                                  /* t8 = 4 */
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                   /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                   /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 32;                               /* beq delay slot: t4=32 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += cpu->gpr[14]; /* t4 += t6 */
+  t4 = 32;                               /* beq delay slot: t4=32 */
+  if (a2 != zero) t4 += t6; /* t4 += t6 */
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);          /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));/* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);      /* lwc2 gte[2] */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12));/* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);     /* lwc2 gte[4] */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20));/* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                 /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);          /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));/* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);      /* lwc2 gte[2] */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12));/* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);     /* lwc2 gte[4] */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20));/* lwc2 gte[5] */
+    a3  = a3 - 1u;                 /* a3-- */
     gte_execute(cpu, 0x0280030);                    /* gte cmd 0x30 */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];       /* t3 = a0+t4 (out) */
-    cpu->gpr[13] = cpu->gpr[11] + 8;                 /* t5 = out+8 */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[4] + 24);       /* t1 = *(a0+24) */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[4] + 28);       /* t2 = *(a0+28) */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);           /* cfc2 v0, ctrl31 */
+    t3 = a0 + t4;       /* t3 = a0+t4 (out) */
+    t5 = t3 + 8;                 /* t5 = out+8 */
+    t1  = br2_ld32(a0 + 24);       /* t1 = *(a0+24) */
+    t2 = br2_ld32(a0 + 28);       /* t2 = *(a0+28) */
+    v0  = gte_read_ctrl(cpu, 31);           /* cfc2 v0, ctrl31 */
     gte_execute(cpu, 0x1400006);                    /* NCLIP */
-    cpu->gpr[8]  = cpu->gte_data[24];                /* mfc2 t0, data24 */
-    if ((int32_t)cpu->gpr[8] > 0) {                  /* blez t0 -> skip */
-      br2_st32(cpu->gpr[13], cpu->gte_data[12]);     /* swc2 gte[12] -> out+8 */
-      gte_precision_store_word(cpu->gpr[13], 12);
-      cpu->gte_data[0] = cpu->gpr[9];                /* mtc2 gte[0] = t1 */
-      gte_write_data(cpu, 1, cpu->gpr[10]);          /* mtc2 gte[1] = t2 */
-      cpu->gpr[13] = cpu->gpr[13] + cpu->gpr[24];    /* t5 += t8 */
+    t0  = cpu->gte_data[24];                /* mfc2 t0, data24 */
+    if ((int32_t)t0 > 0) {                  /* blez t0 -> skip */
+      br2_st32(t5, cpu->gte_data[12]);     /* swc2 gte[12] -> out+8 */
+      gte_precision_store_word(t5, 12);
+      cpu->gte_data[0] = t1;                /* mtc2 gte[0] = t1 */
+      gte_write_data(cpu, 1, t2);          /* mtc2 gte[1] = t2 */
+      t5 = t5 + t8;    /* t5 += t8 */
       gte_execute(cpu, 0x0180001);                  /* gte cmd 0x01 */
-      cpu->gpr[25] = cpu->gpr[13] + cpu->gpr[24];    /* t9 = t5+t8 */
-      cpu->gpr[9]  = cpu->gpr[25] + cpu->gpr[24];    /* t1 = t9+t8 */
+      t9 = t5 + t8;    /* t9 = t5+t8 */
+      t1  = t9 + t8;    /* t1 = t9+t8 */
       gte_execute(cpu, 0x168002E);                  /* AVSZ3 */
-      br2_st32(cpu->gpr[13], cpu->gte_data[12]);     /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[13], 12);
-      br2_st32(cpu->gpr[25], cpu->gte_data[13]);     /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[25], 13);
-      br2_st32(cpu->gpr[9],  cpu->gte_data[14]);     /* swc2 gte[14] */
-      gte_precision_store_word(cpu->gpr[9], 14);
-      cpu->gpr[8]  = gte_read_data(cpu, 7);          /* mfc2 t0, data7 */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;              /* out << 8 */
-      cpu->gpr[2]  = cpu->gpr[8] & 0x1ffcu;          /* otz & 0x1ffc */
-      cpu->gpr[2]  = cpu->gpr[5] + cpu->gpr[2];      /* OT slot */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[2]);          /* old = *slot */
-      swl_guest(cpu->gpr[2] + 2, cpu->gpr[9]);       /* swl slot+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;               /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);      /* swl out+2 */
+      br2_st32(t5, cpu->gte_data[12]);     /* swc2 gte[12] */
+      gte_precision_store_word(t5, 12);
+      br2_st32(t9, cpu->gte_data[13]);     /* swc2 gte[13] */
+      gte_precision_store_word(t9, 13);
+      br2_st32(t1,  cpu->gte_data[14]);     /* swc2 gte[14] */
+      gte_precision_store_word(t1, 14);
+      t0  = gte_read_data(cpu, 7);          /* mfc2 t0, data7 */
+      t1  = t3 << 8;              /* out << 8 */
+      v0  = t0 & 0x1ffcu;          /* otz & 0x1ffc */
+      v0  = a1 + v0;      /* OT slot */
+      t0  = br2_ld32(v0);          /* old = *slot */
+      swl_guest(v0 + 2, t1);       /* swl slot+2 */
+      t0  = t0 << 8;               /* old << 8 */
+      swl_guest(t3 + 2, t0);      /* swl out+2 */
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];        /* bgtz delay slot: a0 += t7 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + t7;        /* bgtz delay slot: a0 += t7 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80188d2c ======== */
@@ -8972,48 +8972,48 @@ uint32_t prim_nclip_emit_4c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
    * per element NCLIP gates the emit on gte data24 (MAC0) > 0;
    * a3-- mid-body, a0 += 0x4c in the bgtz delay slot (runs on the
    * final iteration too), loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 36;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 20;
+  t4 = 36;                                /* beq delay slot */
+  if (a2 != zero) t4 += 20;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);          /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));/* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);      /* lwc2 gte[2] */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12));/* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);     /* lwc2 gte[4] */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20));/* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);          /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));/* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);      /* lwc2 gte[2] */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12));/* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);     /* lwc2 gte[4] */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20));/* lwc2 gte[5] */
+    a3  = a3 - 1u;                  /* a3-- */
     gte_execute(cpu, 0x0280030);                     /* gte cmd 0x30 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
-    cpu->gpr[8]  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* t3 = a0+t4 (out) */
-    if ((int32_t)cpu->gpr[8] > 0) {
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 24);   /* lwc2 gte[6] */
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 28);   /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 32));/* lwc2 gte[1] */
+    t0  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
+    t3 = a0 + t4;        /* t3 = a0+t4 (out) */
+    if ((int32_t)t0 > 0) {
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 24);   /* lwc2 gte[6] */
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 28);   /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 32));/* lwc2 gte[1] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      br2_st32(cpu->gpr[11] + 8,  cpu->gte_data[12]); /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[11] + 8, 12);
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[13]); /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 13);
-      br2_st32(cpu->gpr[11] + 16, cpu->gte_data[14]); /* swc2 gte[14] */
-      gte_precision_store_word(cpu->gpr[11] + 16, 14);
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);           /* old = *a1 */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;               /* out << 8 */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);        /* swl a1+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);       /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);  /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
+      br2_st32(t3 + 8,  cpu->gte_data[12]); /* swc2 gte[12] */
+      gte_precision_store_word(t3 + 8, 12);
+      br2_st32(t3 + 12, cpu->gte_data[13]); /* swc2 gte[13] */
+      gte_precision_store_word(t3 + 12, 13);
+      br2_st32(t3 + 16, cpu->gte_data[14]); /* swc2 gte[14] */
+      gte_precision_store_word(t3 + 16, 14);
+      t0  = br2_ld32(a1);           /* old = *a1 */
+      t1  = t3 << 8;               /* out << 8 */
+      swl_guest(a1 + 2, t1);        /* swl a1+2 */
+      t0  = t0 << 8;                /* old << 8 */
+      swl_guest(t3 + 2, t0);       /* swl out+2 */
+      br2_st32(t3 + 4, cpu->gte_data[22]);  /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 76;                   /* bgtz delay slot: a0 += 0x4c */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 76;                   /* bgtz delay slot: a0 += 0x4c */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80188dcc ======== */
@@ -9035,53 +9035,53 @@ uint32_t prim_nclip_emit_5c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x80188dcc: out-delta t4 = 44 (a2==0) else 68, computed once;
    * per element NCLIP gates on gte data24 > 0; a3-- mid-body, a0 += 92
    * in the bgtz delay slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 44;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 24;
+  t4 = 44;                                /* beq delay slot */
+  if (a2 != zero) t4 += 24;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);          /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));/* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);      /* lwc2 gte[2] */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12));/* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);     /* lwc2 gte[4] */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20));/* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);          /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));/* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);      /* lwc2 gte[2] */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12));/* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);     /* lwc2 gte[4] */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20));/* lwc2 gte[5] */
+    a3  = a3 - 1u;                  /* a3-- */
     gte_execute(cpu, 0x0280030);                     /* gte cmd 0x30 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
-    cpu->gpr[8]  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* t3 = a0+t4 (out) */
-    if ((int32_t)cpu->gpr[8] > 0) {
-      cpu->gpr[8]  = cpu->gte_data[12];               /* mfc2 t0, data12 (pre-op) */
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 24);   /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 28));/* lwc2 gte[1] */
+    t0  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
+    t3 = a0 + t4;        /* t3 = a0+t4 (out) */
+    if ((int32_t)t0 > 0) {
+      t0  = cpu->gte_data[12];               /* mfc2 t0, data12 (pre-op) */
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 24);   /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 28));/* lwc2 gte[1] */
       gte_execute(cpu, 0x0180001);                   /* gte cmd 0x01 */
-      br2_st32(cpu->gpr[11] + 8, cpu->gpr[8]);        /* sw t0, 8(t3) — plain sw */
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 32);   /* lwc2 gte[6] */
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[14]); /* swc2 gte[14] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 14);
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 36);   /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 40));/* lwc2 gte[1] */
+      br2_st32(t3 + 8, t0);        /* sw t0, 8(t3) — plain sw */
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 32);   /* lwc2 gte[6] */
+      br2_st32(t3 + 20, cpu->gte_data[14]); /* swc2 gte[14] */
+      gte_precision_store_word(t3 + 20, 14);
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 36);   /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 40));/* lwc2 gte[1] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[12]); /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 12);
-      br2_st32(cpu->gpr[11] + 16, cpu->gte_data[13]); /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[11] + 16, 13);
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);           /* old = *a1 */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;               /* out << 8 */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);        /* swl a1+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);       /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);  /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
+      br2_st32(t3 + 12, cpu->gte_data[12]); /* swc2 gte[12] */
+      gte_precision_store_word(t3 + 12, 12);
+      br2_st32(t3 + 16, cpu->gte_data[13]); /* swc2 gte[13] */
+      gte_precision_store_word(t3 + 16, 13);
+      t0  = br2_ld32(a1);           /* old = *a1 */
+      t1  = t3 << 8;               /* out << 8 */
+      swl_guest(a1 + 2, t1);        /* swl a1+2 */
+      t0  = t0 << 8;                /* old << 8 */
+      swl_guest(t3 + 2, t0);       /* swl out+2 */
+      br2_st32(t3 + 4, cpu->gte_data[22]);  /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 92;                   /* bgtz delay slot: a0 += 0x5c */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 92;                   /* bgtz delay slot: a0 += 0x5c */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80188e88 ======== */
@@ -9102,50 +9102,50 @@ uint32_t prim_nclip_emit_6c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x80188e88: out-delta t4 = 52 (a2==0) else 80, computed once;
    * per element NCLIP gates on gte data24 > 0; a3-- mid-body, a0 += 108
    * in the bgtz delay slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 52;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 28;
+  t4 = 52;                                /* beq delay slot */
+  if (a2 != zero) t4 += 28;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);          /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));/* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);      /* lwc2 gte[2] */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12));/* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);     /* lwc2 gte[4] */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20));/* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);          /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));/* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);      /* lwc2 gte[2] */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12));/* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);     /* lwc2 gte[4] */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20));/* lwc2 gte[5] */
+    a3  = a3 - 1u;                  /* a3-- */
     gte_execute(cpu, 0x0280030);                     /* gte cmd 0x30 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
-    cpu->gpr[8]  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* t3 = a0+t4 (out) */
-    if ((int32_t)cpu->gpr[8] > 0) {
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 24);   /* lwc2 gte[6] */
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 28);   /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 32));/* lwc2 gte[1] */
-      cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 36);   /* lwc2 gte[2] */
-      gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 40));/* lwc2 gte[3] */
-      cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 44);   /* lwc2 gte[4] */
-      gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 48));/* lwc2 gte[5] */
+    t0  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
+    t3 = a0 + t4;        /* t3 = a0+t4 (out) */
+    if ((int32_t)t0 > 0) {
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 24);   /* lwc2 gte[6] */
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 28);   /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 32));/* lwc2 gte[1] */
+      cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 36);   /* lwc2 gte[2] */
+      gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 40));/* lwc2 gte[3] */
+      cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 44);   /* lwc2 gte[4] */
+      gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 48));/* lwc2 gte[5] */
       gte_execute(cpu, 0x118043F);                   /* gte cmd 0x3f */
-      br2_st32(cpu->gpr[11] + 8,  cpu->gte_data[12]); /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[11] + 8, 12);
-      br2_st32(cpu->gpr[11] + 16, cpu->gte_data[13]); /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[11] + 16, 13);
-      br2_st32(cpu->gpr[11] + 24, cpu->gte_data[14]); /* swc2 gte[14] */
-      gte_precision_store_word(cpu->gpr[11] + 24, 14);
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);           /* old = *a1 */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;               /* out << 8 */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);        /* swl a1+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);       /* swl out+2 */
+      br2_st32(t3 + 8,  cpu->gte_data[12]); /* swc2 gte[12] */
+      gte_precision_store_word(t3 + 8, 12);
+      br2_st32(t3 + 16, cpu->gte_data[13]); /* swc2 gte[13] */
+      gte_precision_store_word(t3 + 16, 13);
+      br2_st32(t3 + 24, cpu->gte_data[14]); /* swc2 gte[14] */
+      gte_precision_store_word(t3 + 24, 14);
+      t0  = br2_ld32(a1);           /* old = *a1 */
+      t1  = t3 << 8;               /* out << 8 */
+      swl_guest(a1 + 2, t1);        /* swl a1+2 */
+      t0  = t0 << 8;                /* old << 8 */
+      swl_guest(t3 + 2, t0);       /* swl out+2 */
     }
-    cpu->gpr[4] = cpu->gpr[4] + 108;                  /* bgtz delay slot: a0 += 0x6c */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 108;                  /* bgtz delay slot: a0 += 0x6c */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80188f40 ======== */
@@ -9169,66 +9169,66 @@ uint32_t prim_nclip_emit_8c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x80188f40: out-delta t4 = 68 (a2==0) else 104, computed once;
    * per element NCLIP gates on gte data24 > 0; a3-- mid-body, a0 += 140
    * in the bgtz delay slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 68;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 36;
+  t4 = 68;                                /* beq delay slot */
+  if (a2 != zero) t4 += 36;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);          /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));/* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);      /* lwc2 gte[2] */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12));/* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);     /* lwc2 gte[4] */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20));/* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);          /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));/* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);      /* lwc2 gte[2] */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12));/* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);     /* lwc2 gte[4] */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20));/* lwc2 gte[5] */
+    a3  = a3 - 1u;                  /* a3-- */
     gte_execute(cpu, 0x0280030);                     /* gte cmd 0x30 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
-    cpu->gpr[8]  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* t3 = a0+t4 (out) */
-    if ((int32_t)cpu->gpr[8] > 0) {
-      cpu->gpr[8]  = cpu->gte_data[12];               /* mfc2 t0, data12 (pre-op) */
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 24);   /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 28));/* lwc2 gte[1] */
+    t0  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
+    t3 = a0 + t4;        /* t3 = a0+t4 (out) */
+    if ((int32_t)t0 > 0) {
+      t0  = cpu->gte_data[12];               /* mfc2 t0, data12 (pre-op) */
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 24);   /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 28));/* lwc2 gte[1] */
       gte_execute(cpu, 0x0180001);                   /* gte cmd 0x01 */
-      br2_st32(cpu->gpr[11] + 8, cpu->gpr[8]);        /* sw t0, 8(t3) — plain sw */
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 32);   /* lwc2 gte[6] */
-      cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 44);   /* lwc2 gte[2] */
-      gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 48));/* lwc2 gte[3] */
-      cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 52);   /* lwc2 gte[4] */
-      gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 56));/* lwc2 gte[5] */
-      br2_st32(cpu->gpr[11] + 32, cpu->gte_data[14]); /* swc2 gte[14] -> out+32 */
-      gte_precision_store_word(cpu->gpr[11] + 32, 14);
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 36);   /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 40));/* lwc2 gte[1] */
+      br2_st32(t3 + 8, t0);        /* sw t0, 8(t3) — plain sw */
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 32);   /* lwc2 gte[6] */
+      cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 44);   /* lwc2 gte[2] */
+      gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 48));/* lwc2 gte[3] */
+      cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 52);   /* lwc2 gte[4] */
+      gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 56));/* lwc2 gte[5] */
+      br2_st32(t3 + 32, cpu->gte_data[14]); /* swc2 gte[14] -> out+32 */
+      gte_precision_store_word(t3 + 32, 14);
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 36);   /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 40));/* lwc2 gte[1] */
       gte_execute(cpu, 0x118043F);                   /* gte cmd 0x3f */
-      br2_st32(cpu->gpr[11] + 16, cpu->gte_data[12]); /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[11] + 16, 12);
-      br2_st32(cpu->gpr[11] + 24, cpu->gte_data[13]); /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[11] + 24, 13);
-      br2_st32(cpu->gpr[11] + 4,  cpu->gte_data[20]); /* swc2 gte[20] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 20);
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 60);   /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 64));/* lwc2 gte[1] */
+      br2_st32(t3 + 16, cpu->gte_data[12]); /* swc2 gte[12] */
+      gte_precision_store_word(t3 + 16, 12);
+      br2_st32(t3 + 24, cpu->gte_data[13]); /* swc2 gte[13] */
+      gte_precision_store_word(t3 + 24, 13);
+      br2_st32(t3 + 4,  cpu->gte_data[20]); /* swc2 gte[20] */
+      gte_precision_store_word(t3 + 4, 20);
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 60);   /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 64));/* lwc2 gte[1] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);           /* old = *a1 */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;               /* out << 8 */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);        /* swl a1+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);       /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 28, cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 28, 22);
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[20]); /* swc2 gte[20] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 20);
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[21]); /* swc2 gte[21] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 21);
+      t0  = br2_ld32(a1);           /* old = *a1 */
+      t1  = t3 << 8;               /* out << 8 */
+      swl_guest(a1 + 2, t1);        /* swl a1+2 */
+      t0  = t0 << 8;                /* old << 8 */
+      swl_guest(t3 + 2, t0);       /* swl out+2 */
+      br2_st32(t3 + 28, cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 28, 22);
+      br2_st32(t3 + 12, cpu->gte_data[20]); /* swc2 gte[20] */
+      gte_precision_store_word(t3 + 12, 20);
+      br2_st32(t3 + 20, cpu->gte_data[21]); /* swc2 gte[21] */
+      gte_precision_store_word(t3 + 20, 21);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 140;                  /* bgtz delay slot: a0 += 0x8c */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 140;                  /* bgtz delay slot: a0 += 0x8c */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x8018902c ======== */
@@ -9250,55 +9250,55 @@ uint32_t prim_nclip_emit_60(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x8018902c: out-delta t4 = 32 (a2==0) else 64; per element NCLIP
    * gates on gte data24 > 0; a3-- mid-body, a0 += 96 in the bgtz delay
    * slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 32;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 32;
+  t4 = 32;                                /* beq delay slot */
+  if (a2 != zero) t4 += 32;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);          /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));/* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);      /* lwc2 gte[2] */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12));/* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);     /* lwc2 gte[4] */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20));/* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);          /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));/* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);      /* lwc2 gte[2] */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12));/* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);     /* lwc2 gte[4] */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20));/* lwc2 gte[5] */
+    a3  = a3 - 1u;                  /* a3-- */
     gte_execute(cpu, 0x0280030);                     /* gte cmd 0x30 */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* t3 = a0+t4 (out) */
-    cpu->gpr[24] = br2_ld8(cpu->gpr[11] + 7);         /* lbu t8, 7(t3) */
-    cpu->gpr[25] = 0x00800000u;                       /* lui t9, 0x80 */
-    cpu->gpr[25] = cpu->gpr[25] | 0x8080u;            /* ori t9, 0x8080 */
-    cpu->gpr[24] = cpu->gpr[24] << 24;                /* attr << 24 */
-    cpu->gpr[24] = cpu->gpr[24] | cpu->gpr[25];       /* | 0x00808080 */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[4] + 24);        /* t1 = *(a0+24) */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[4] + 28);        /* t2 = *(a0+28) */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
+    t3 = a0 + t4;        /* t3 = a0+t4 (out) */
+    t8 = br2_ld8(t3 + 7);         /* lbu t8, 7(t3) */
+    t9 = 0x00800000u;                       /* lui t9, 0x80 */
+    t9 = t9 | 0x8080u;            /* ori t9, 0x8080 */
+    t8 = t8 << 24;                /* attr << 24 */
+    t8 = t8 | t9;       /* | 0x00808080 */
+    t1  = br2_ld32(a0 + 24);        /* t1 = *(a0+24) */
+    t2 = br2_ld32(a0 + 28);        /* t2 = *(a0+28) */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
-    cpu->gte_data[6] = cpu->gpr[24];                  /* mtc2 gte[6] attr */
-    cpu->gte_data[0] = cpu->gpr[9];                   /* mtc2 gte[0] = t1 */
-    gte_write_data(cpu, 1, cpu->gpr[10]);             /* mtc2 gte[1] = t2 */
-    cpu->gpr[8]  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
-    if ((int32_t)cpu->gpr[8] > 0) {
+    cpu->gte_data[6] = t8;                  /* mtc2 gte[6] attr */
+    cpu->gte_data[0] = t1;                   /* mtc2 gte[0] = t1 */
+    gte_write_data(cpu, 1, t2);             /* mtc2 gte[1] = t2 */
+    t0  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
+    if ((int32_t)t0 > 0) {
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);           /* old = *a1 */
-      br2_st32(cpu->gpr[11] + 8,  cpu->gte_data[12]); /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[11] + 8, 12);
-      br2_st32(cpu->gpr[11] + 16, cpu->gte_data[13]); /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[11] + 16, 13);
-      br2_st32(cpu->gpr[11] + 24, cpu->gte_data[14]); /* swc2 gte[14] */
-      gte_precision_store_word(cpu->gpr[11] + 24, 14);
-      cpu->gpr[9]  = cpu->gpr[11] << 8;               /* out << 8 */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);        /* swl a1+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);       /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);  /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
+      t0  = br2_ld32(a1);           /* old = *a1 */
+      br2_st32(t3 + 8,  cpu->gte_data[12]); /* swc2 gte[12] */
+      gte_precision_store_word(t3 + 8, 12);
+      br2_st32(t3 + 16, cpu->gte_data[13]); /* swc2 gte[13] */
+      gte_precision_store_word(t3 + 16, 13);
+      br2_st32(t3 + 24, cpu->gte_data[14]); /* swc2 gte[14] */
+      gte_precision_store_word(t3 + 24, 14);
+      t1  = t3 << 8;               /* out << 8 */
+      swl_guest(a1 + 2, t1);        /* swl a1+2 */
+      t0  = t0 << 8;                /* old << 8 */
+      swl_guest(t3 + 2, t0);       /* swl out+2 */
+      br2_st32(t3 + 4, cpu->gte_data[22]);  /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 96;                   /* bgtz delay slot: a0 += 0x60 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 96;                   /* bgtz delay slot: a0 += 0x60 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x801891a4 ======== */
@@ -9327,61 +9327,61 @@ uint32_t prim_nclip_emit_80(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x801891a4: out-delta t4 = 48 (a2==0) else 88; per element NCLIP
    * gates on gte data24 > 0; a3-- mid-body, a0 += 128 in the bgtz delay
    * slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 48;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 40;
+  t4 = 48;                                /* beq delay slot */
+  if (a2 != zero) t4 += 40;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);           /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));  /* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);       /* lwc2 gte[2] */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12)); /* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);      /* lwc2 gte[4] */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20)); /* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* t3 = a0+t4 (out) */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);           /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));  /* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);       /* lwc2 gte[2] */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12)); /* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);      /* lwc2 gte[4] */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20)); /* lwc2 gte[5] */
+    a3  = a3 - 1u;                  /* a3-- */
+    t3 = a0 + t4;        /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x0280030);                     /* gte cmd 0x30 */
-    cpu->gpr[24] = br2_ld8(cpu->gpr[11] + 7);         /* lbu t8, 7(t3) */
-    cpu->gpr[25] = 0x00800000u;                       /* lui t9, 0x80 */
-    cpu->gpr[25] = cpu->gpr[25] | 0x8080u;            /* ori t9, 0x8080 */
-    cpu->gpr[24] = cpu->gpr[24] << 24;                /* attr << 24 */
-    cpu->gpr[24] = cpu->gpr[24] | cpu->gpr[25];       /* | 0x00808080 */
-    cpu->gte_data[6] = cpu->gpr[24];                  /* mtc2 gte[6] attr */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
+    t8 = br2_ld8(t3 + 7);         /* lbu t8, 7(t3) */
+    t9 = 0x00800000u;                       /* lui t9, 0x80 */
+    t9 = t9 | 0x8080u;            /* ori t9, 0x8080 */
+    t8 = t8 << 24;                /* attr << 24 */
+    t8 = t8 | t9;       /* | 0x00808080 */
+    cpu->gte_data[6] = t8;                  /* mtc2 gte[6] attr */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 24); /* lwc2 gte[0] */
-    cpu->gpr[8]  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
-    if ((int32_t)cpu->gpr[8] > 0) {
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 28)); /* lwc2 gte[1] */
-      cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 32);      /* lwc2 gte[2] */
-      gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 36)); /* lwc2 gte[3] */
-      cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 40);      /* lwc2 gte[4] */
-      gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 44)); /* lwc2 gte[5] */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 24); /* lwc2 gte[0] */
+    t0  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
+    if ((int32_t)t0 > 0) {
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 28)); /* lwc2 gte[1] */
+      cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 32);      /* lwc2 gte[2] */
+      gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 36)); /* lwc2 gte[3] */
+      cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 40);      /* lwc2 gte[4] */
+      gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 44)); /* lwc2 gte[5] */
       gte_execute(cpu, 0x118043F);                   /* gte cmd 0x3f */
-      br2_st32(cpu->gpr[11] + 8,  cpu->gte_data[12]); /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[11] + 8, 12);
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[13]); /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 13);
-      br2_st32(cpu->gpr[11] + 32, cpu->gte_data[14]); /* swc2 gte[14] */
-      gte_precision_store_word(cpu->gpr[11] + 32, 14);
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);          /* old = *a1 (OT) */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;              /* out << 8 */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);       /* swl a1+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;               /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);      /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 4,  cpu->gte_data[20]); /* swc2 gte[20] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 20);
-      br2_st32(cpu->gpr[11] + 16, cpu->gte_data[21]); /* swc2 gte[21] */
-      gte_precision_store_word(cpu->gpr[11] + 16, 21);
-      br2_st32(cpu->gpr[11] + 28, cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 28, 22);
+      br2_st32(t3 + 8,  cpu->gte_data[12]); /* swc2 gte[12] */
+      gte_precision_store_word(t3 + 8, 12);
+      br2_st32(t3 + 20, cpu->gte_data[13]); /* swc2 gte[13] */
+      gte_precision_store_word(t3 + 20, 13);
+      br2_st32(t3 + 32, cpu->gte_data[14]); /* swc2 gte[14] */
+      gte_precision_store_word(t3 + 32, 14);
+      t0  = br2_ld32(a1);          /* old = *a1 (OT) */
+      t1  = t3 << 8;              /* out << 8 */
+      swl_guest(a1 + 2, t1);       /* swl a1+2 */
+      t0  = t0 << 8;               /* old << 8 */
+      swl_guest(t3 + 2, t0);      /* swl out+2 */
+      br2_st32(t3 + 4,  cpu->gte_data[20]); /* swc2 gte[20] */
+      gte_precision_store_word(t3 + 4, 20);
+      br2_st32(t3 + 16, cpu->gte_data[21]); /* swc2 gte[21] */
+      gte_precision_store_word(t3 + 16, 21);
+      br2_st32(t3 + 28, cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 28, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 128;                 /* bgtz delay slot: a0 += 0x80 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 128;                 /* bgtz delay slot: a0 += 0x80 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x8018926c ======== */
@@ -9404,71 +9404,71 @@ uint32_t prim_nclip_emit_a8(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x8018926c: out-delta t4 = 64 (a2==0) else 116; per element NCLIP
    * gates on gte data24 > 0; a3-- mid-body, a0 += 168 in the bgtz delay
    * slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 64;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 52;
+  t4 = 64;                                /* beq delay slot */
+  if (a2 != zero) t4 += 52;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);           /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));  /* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);       /* lwc2 gte[2] */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12)); /* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);      /* lwc2 gte[4] */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20)); /* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* t3 = a0+t4 (out) */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);           /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));  /* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);       /* lwc2 gte[2] */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12)); /* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);      /* lwc2 gte[4] */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20)); /* lwc2 gte[5] */
+    a3  = a3 - 1u;                  /* a3-- */
+    t3 = a0 + t4;        /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x0280030);                     /* gte cmd 0x30 */
-    cpu->gpr[24] = br2_ld8(cpu->gpr[11] + 7);         /* lbu t8, 7(t3) */
-    cpu->gpr[25] = 0x00800000u;                       /* lui t9, 0x80 */
-    cpu->gpr[25] = cpu->gpr[25] | 0x8080u;            /* ori t9, 0x8080 */
-    cpu->gpr[24] = cpu->gpr[24] << 24;                /* attr << 24 */
-    cpu->gpr[24] = cpu->gpr[24] | cpu->gpr[25];       /* | 0x00808080 */
-    cpu->gte_data[6] = cpu->gpr[24];                  /* mtc2 gte[6] attr */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
+    t8 = br2_ld8(t3 + 7);         /* lbu t8, 7(t3) */
+    t9 = 0x00800000u;                       /* lui t9, 0x80 */
+    t9 = t9 | 0x8080u;            /* ori t9, 0x8080 */
+    t8 = t8 << 24;                /* attr << 24 */
+    t8 = t8 | t9;       /* | 0x00808080 */
+    cpu->gte_data[6] = t8;                  /* mtc2 gte[6] attr */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 24); /* lwc2 gte[0] */
-    cpu->gpr[8]  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
-    if ((int32_t)cpu->gpr[8] > 0) {
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 28)); /* lwc2 gte[1] */
-      br2_st32(cpu->gpr[11] + 8, cpu->gte_data[12]);  /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[11] + 8, 12);
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 24); /* lwc2 gte[0] */
+    t0  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
+    if ((int32_t)t0 > 0) {
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 28)); /* lwc2 gte[1] */
+      br2_st32(t3 + 8, cpu->gte_data[12]);  /* swc2 gte[12] */
+      gte_precision_store_word(t3 + 8, 12);
       gte_execute(cpu, 0x0180001);                   /* gte cmd 0x01 */
-      cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 40);      /* lwc2 gte[2] */
-      gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 44)); /* lwc2 gte[3] */
-      cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 48);      /* lwc2 gte[4] */
-      gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 52)); /* lwc2 gte[5] */
-      br2_st32(cpu->gpr[11] + 44, cpu->gte_data[14]); /* swc2 gte[14] */
-      gte_precision_store_word(cpu->gpr[11] + 44, 14);
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 32);      /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 36)); /* lwc2 gte[1] */
+      cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 40);      /* lwc2 gte[2] */
+      gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 44)); /* lwc2 gte[3] */
+      cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 48);      /* lwc2 gte[4] */
+      gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 52)); /* lwc2 gte[5] */
+      br2_st32(t3 + 44, cpu->gte_data[14]); /* swc2 gte[14] */
+      gte_precision_store_word(t3 + 44, 14);
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 32);      /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 36)); /* lwc2 gte[1] */
       gte_execute(cpu, 0x118043F);                   /* gte cmd 0x3f */
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[12]); /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 12);
-      br2_st32(cpu->gpr[11] + 32, cpu->gte_data[13]); /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[11] + 32, 13);
-      br2_st32(cpu->gpr[11] + 4,  cpu->gte_data[20]); /* swc2 gte[20] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 20);
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 56);      /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 60)); /* lwc2 gte[1] */
+      br2_st32(t3 + 20, cpu->gte_data[12]); /* swc2 gte[12] */
+      gte_precision_store_word(t3 + 20, 12);
+      br2_st32(t3 + 32, cpu->gte_data[13]); /* swc2 gte[13] */
+      gte_precision_store_word(t3 + 32, 13);
+      br2_st32(t3 + 4,  cpu->gte_data[20]); /* swc2 gte[20] */
+      gte_precision_store_word(t3 + 4, 20);
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 56);      /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 60)); /* lwc2 gte[1] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);           /* old = *a1 (OT) */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;               /* out << 8 */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);        /* swl a1+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);       /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 40, cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 40, 22);
-      br2_st32(cpu->gpr[11] + 16, cpu->gte_data[20]); /* swc2 gte[20] */
-      gte_precision_store_word(cpu->gpr[11] + 16, 20);
-      br2_st32(cpu->gpr[11] + 28, cpu->gte_data[21]); /* swc2 gte[21] */
-      gte_precision_store_word(cpu->gpr[11] + 28, 21);
+      t0  = br2_ld32(a1);           /* old = *a1 (OT) */
+      t1  = t3 << 8;               /* out << 8 */
+      swl_guest(a1 + 2, t1);        /* swl a1+2 */
+      t0  = t0 << 8;                /* old << 8 */
+      swl_guest(t3 + 2, t0);       /* swl out+2 */
+      br2_st32(t3 + 40, cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 40, 22);
+      br2_st32(t3 + 16, cpu->gte_data[20]); /* swc2 gte[20] */
+      gte_precision_store_word(t3 + 16, 20);
+      br2_st32(t3 + 28, cpu->gte_data[21]); /* swc2 gte[21] */
+      gte_precision_store_word(t3 + 28, 21);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 168;                  /* bgtz delay slot: a0 += 0xa8 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 168;                  /* bgtz delay slot: a0 += 0xa8 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80189360 ======== */
@@ -9492,56 +9492,56 @@ uint32_t prim_nclip_emit_64(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x80189360: out-delta t4 = 44 (a2==0) else 72; per element NCLIP
    * gates on gte data24 > 0; a3-- mid-body, a0 += 100 in the bgtz delay
    * slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 44;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 28;
+  t4 = 44;                                /* beq delay slot */
+  if (a2 != zero) t4 += 28;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);           /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));  /* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);       /* lwc2 gte[2] */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12)); /* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);      /* lwc2 gte[4] */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20)); /* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);           /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));  /* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);       /* lwc2 gte[2] */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12)); /* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);      /* lwc2 gte[4] */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20)); /* lwc2 gte[5] */
+    a3  = a3 - 1u;                  /* a3-- */
     gte_execute(cpu, 0x0280030);                     /* gte cmd 0x30 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
-    cpu->gpr[8]  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* t3 = a0+t4 (out) */
-    if ((int32_t)cpu->gpr[8] > 0) {
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 24);    /* lwc2 gte[6] */
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 36);    /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 40));/* lwc2 gte[1] */
+    t0  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
+    t3 = a0 + t4;        /* t3 = a0+t4 (out) */
+    if ((int32_t)t0 > 0) {
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 24);    /* lwc2 gte[6] */
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 36);    /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 40));/* lwc2 gte[1] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      br2_st32(cpu->gpr[11] + 8,  cpu->gte_data[12]); /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[11] + 8, 12);
-      br2_st32(cpu->gpr[11] + 16, cpu->gte_data[13]); /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[11] + 16, 13);
-      br2_st32(cpu->gpr[11] + 24, cpu->gte_data[14]); /* swc2 gte[14] */
-      gte_precision_store_word(cpu->gpr[11] + 24, 14);
-      br2_st32(cpu->gpr[11] + 4,  cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 28);    /* lwc2 gte[6] */
+      br2_st32(t3 + 8,  cpu->gte_data[12]); /* swc2 gte[12] */
+      gte_precision_store_word(t3 + 8, 12);
+      br2_st32(t3 + 16, cpu->gte_data[13]); /* swc2 gte[13] */
+      gte_precision_store_word(t3 + 16, 13);
+      br2_st32(t3 + 24, cpu->gte_data[14]); /* swc2 gte[14] */
+      gte_precision_store_word(t3 + 24, 14);
+      br2_st32(t3 + 4,  cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 28);    /* lwc2 gte[6] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);           /* old = *a1 (OT) */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;               /* out << 8 */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);        /* swl a1+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);       /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 32);    /* lwc2 gte[6] */
+      t0  = br2_ld32(a1);           /* old = *a1 (OT) */
+      t1  = t3 << 8;               /* out << 8 */
+      swl_guest(a1 + 2, t1);        /* swl a1+2 */
+      t0  = t0 << 8;                /* old << 8 */
+      swl_guest(t3 + 2, t0);       /* swl out+2 */
+      br2_st32(t3 + 12, cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 12, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 32);    /* lwc2 gte[6] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 22);
+      br2_st32(t3 + 20, cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 20, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 100;                  /* bgtz delay slot: a0 += 0x64 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 100;                  /* bgtz delay slot: a0 += 0x64 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80189428 ======== */
@@ -9564,60 +9564,60 @@ uint32_t prim_nclip_emit_74(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x80189428: out-delta t4 = 60 (a2==0) else 88; per element NCLIP
    * gates on gte data24 > 0; a3-- mid-body, a0 += 116 in the bgtz delay
    * slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 60;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 28;
+  t4 = 60;                                /* beq delay slot */
+  if (a2 != zero) t4 += 28;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);           /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));  /* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);       /* lwc2 gte[2] */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12)); /* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);      /* lwc2 gte[4] */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20)); /* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);           /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));  /* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);       /* lwc2 gte[2] */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12)); /* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);      /* lwc2 gte[4] */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20)); /* lwc2 gte[5] */
+    a3  = a3 - 1u;                  /* a3-- */
     gte_execute(cpu, 0x0280030);                     /* gte cmd 0x30 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
-    cpu->gpr[8]  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* t3 = a0+t4 (out) */
-    if ((int32_t)cpu->gpr[8] > 0) {
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 24);    /* lwc2 gte[6] */
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 36);    /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 40));/* lwc2 gte[1] */
+    t0  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
+    t3 = a0 + t4;        /* t3 = a0+t4 (out) */
+    if ((int32_t)t0 > 0) {
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 24);    /* lwc2 gte[6] */
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 36);    /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 40));/* lwc2 gte[1] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      br2_st32(cpu->gpr[11] + 8,  cpu->gte_data[12]); /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[11] + 8, 12);
-      br2_st32(cpu->gpr[11] + 16, cpu->gte_data[13]); /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[11] + 16, 13);
-      br2_st32(cpu->gpr[11] + 24, cpu->gte_data[14]); /* swc2 gte[14] */
-      gte_precision_store_word(cpu->gpr[11] + 24, 14);
-      br2_st32(cpu->gpr[11] + 4,  cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 28);    /* lwc2 gte[6] */
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 44);    /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 48));/* lwc2 gte[1] */
+      br2_st32(t3 + 8,  cpu->gte_data[12]); /* swc2 gte[12] */
+      gte_precision_store_word(t3 + 8, 12);
+      br2_st32(t3 + 16, cpu->gte_data[13]); /* swc2 gte[13] */
+      gte_precision_store_word(t3 + 16, 13);
+      br2_st32(t3 + 24, cpu->gte_data[14]); /* swc2 gte[14] */
+      gte_precision_store_word(t3 + 24, 14);
+      br2_st32(t3 + 4,  cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 28);    /* lwc2 gte[6] */
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 44);    /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 48));/* lwc2 gte[1] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);           /* old = *a1 (OT) */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;               /* out << 8 */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);        /* swl a1+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);       /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 32);    /* lwc2 gte[6] */
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 52);    /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 56));/* lwc2 gte[1] */
+      t0  = br2_ld32(a1);           /* old = *a1 (OT) */
+      t1  = t3 << 8;               /* out << 8 */
+      swl_guest(a1 + 2, t1);        /* swl a1+2 */
+      t0  = t0 << 8;                /* old << 8 */
+      swl_guest(t3 + 2, t0);       /* swl out+2 */
+      br2_st32(t3 + 12, cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 12, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 32);    /* lwc2 gte[6] */
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 52);    /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 56));/* lwc2 gte[1] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 22);
+      br2_st32(t3 + 20, cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 20, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 116;                  /* bgtz delay slot: a0 += 0x74 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 116;                  /* bgtz delay slot: a0 += 0x74 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80189500 ======== */
@@ -9644,65 +9644,65 @@ uint32_t prim_nclip_emit_80b(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x80189500: out-delta t4 = 56 (a2==0) else 92; per element NCLIP
    * gates on gte data24 > 0; a3-- mid-body, a0 += 128 in the bgtz delay
    * slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 56;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 36;
+  t4 = 56;                                /* beq delay slot */
+  if (a2 != zero) t4 += 36;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);           /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));  /* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);       /* lwc2 gte[2] */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12)); /* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);      /* lwc2 gte[4] */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20)); /* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);           /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));  /* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);       /* lwc2 gte[2] */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12)); /* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);      /* lwc2 gte[4] */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20)); /* lwc2 gte[5] */
+    a3  = a3 - 1u;                  /* a3-- */
     gte_execute(cpu, 0x0280030);                     /* gte cmd 0x30 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
-    cpu->gpr[8]  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* t3 = a0+t4 (out) */
-    if ((int32_t)cpu->gpr[8] > 0) {
-      cpu->gpr[8]  = cpu->gte_data[12];              /* mfc2 t0, data12 */
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 24);     /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 28));/* lwc2 gte[1] */
+    t0  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
+    t3 = a0 + t4;        /* t3 = a0+t4 (out) */
+    if ((int32_t)t0 > 0) {
+      t0  = cpu->gte_data[12];              /* mfc2 t0, data12 */
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 24);     /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 28));/* lwc2 gte[1] */
       gte_execute(cpu, 0x0180001);                   /* gte cmd 0x01 */
-      br2_st32(cpu->gpr[11] + 8, cpu->gpr[8]);        /* sw t0, 8(t3) */
-      br2_st32(cpu->gpr[11] + 32, cpu->gte_data[14]); /* swc2 gte[14] */
-      gte_precision_store_word(cpu->gpr[11] + 32, 14);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 32);     /* lwc2 gte[6] */
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 48);     /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 52));/* lwc2 gte[1] */
+      br2_st32(t3 + 8, t0);        /* sw t0, 8(t3) */
+      br2_st32(t3 + 32, cpu->gte_data[14]); /* swc2 gte[14] */
+      gte_precision_store_word(t3 + 32, 14);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 32);     /* lwc2 gte[6] */
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 48);     /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 52));/* lwc2 gte[1] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      br2_st32(cpu->gpr[11] + 16, cpu->gte_data[12]); /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[11] + 16, 12);
-      br2_st32(cpu->gpr[11] + 24, cpu->gte_data[13]); /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[11] + 24, 13);
-      br2_st32(cpu->gpr[11] + 4,  cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 36);     /* lwc2 gte[6] */
+      br2_st32(t3 + 16, cpu->gte_data[12]); /* swc2 gte[12] */
+      gte_precision_store_word(t3 + 16, 12);
+      br2_st32(t3 + 24, cpu->gte_data[13]); /* swc2 gte[13] */
+      gte_precision_store_word(t3 + 24, 13);
+      br2_st32(t3 + 4,  cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 36);     /* lwc2 gte[6] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);           /* old = *a1 (OT) */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;               /* out << 8 */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);        /* swl a1+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);       /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 40);     /* lwc2 gte[6] */
+      t0  = br2_ld32(a1);           /* old = *a1 (OT) */
+      t1  = t3 << 8;               /* out << 8 */
+      swl_guest(a1 + 2, t1);        /* swl a1+2 */
+      t0  = t0 << 8;                /* old << 8 */
+      swl_guest(t3 + 2, t0);       /* swl out+2 */
+      br2_st32(t3 + 12, cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 12, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 40);     /* lwc2 gte[6] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 44);     /* lwc2 gte[6] */
+      br2_st32(t3 + 20, cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 20, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 44);     /* lwc2 gte[6] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      br2_st32(cpu->gpr[11] + 28, cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 28, 22);
+      br2_st32(t3 + 28, cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 28, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 128;                  /* bgtz delay slot: a0 += 0x80 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 128;                  /* bgtz delay slot: a0 += 0x80 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x801895f8 ======== */
@@ -9727,71 +9727,71 @@ uint32_t prim_nclip_emit_98(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x801895f8: out-delta t4 = 80 (a2==0) else 116; per element NCLIP
    * gates on gte data24 > 0; a3-- mid-body, a0 += 152 in the bgtz delay
    * slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 80;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 36;
+  t4 = 80;                                /* beq delay slot */
+  if (a2 != zero) t4 += 36;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);           /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));  /* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);       /* lwc2 gte[2] */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12)); /* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);      /* lwc2 gte[4] */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20)); /* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);           /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));  /* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);       /* lwc2 gte[2] */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12)); /* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);      /* lwc2 gte[4] */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20)); /* lwc2 gte[5] */
+    a3  = a3 - 1u;                  /* a3-- */
     gte_execute(cpu, 0x0280030);                     /* gte cmd 0x30 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, ctrl31 */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
-    cpu->gpr[8]  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* t3 = a0+t4 (out) */
-    if ((int32_t)cpu->gpr[8] > 0) {
-      br2_st32(cpu->gpr[11] + 8, cpu->gte_data[12]);  /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[11] + 8, 12);
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 24);     /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 28));/* lwc2 gte[1] */
+    t0  = cpu->gte_data[24];                 /* mfc2 t0, data24 */
+    t3 = a0 + t4;        /* t3 = a0+t4 (out) */
+    if ((int32_t)t0 > 0) {
+      br2_st32(t3 + 8, cpu->gte_data[12]);  /* swc2 gte[12] */
+      gte_precision_store_word(t3 + 8, 12);
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 24);     /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 28));/* lwc2 gte[1] */
       gte_execute(cpu, 0x0180001);                   /* gte cmd 0x01 */
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 32);     /* lwc2 gte[6] */
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 48);     /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 52));/* lwc2 gte[1] */
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 32);     /* lwc2 gte[6] */
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 48);     /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 52));/* lwc2 gte[1] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      br2_st32(cpu->gpr[11] + 16, cpu->gte_data[12]); /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[11] + 16, 12);
-      br2_st32(cpu->gpr[11] + 24, cpu->gte_data[13]); /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[11] + 24, 13);
-      br2_st32(cpu->gpr[11] + 32, cpu->gte_data[14]); /* swc2 gte[14] */
-      gte_precision_store_word(cpu->gpr[11] + 32, 14);
-      br2_st32(cpu->gpr[11] + 4,  cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 36);     /* lwc2 gte[6] */
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 56);     /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 60));/* lwc2 gte[1] */
+      br2_st32(t3 + 16, cpu->gte_data[12]); /* swc2 gte[12] */
+      gte_precision_store_word(t3 + 16, 12);
+      br2_st32(t3 + 24, cpu->gte_data[13]); /* swc2 gte[13] */
+      gte_precision_store_word(t3 + 24, 13);
+      br2_st32(t3 + 32, cpu->gte_data[14]); /* swc2 gte[14] */
+      gte_precision_store_word(t3 + 32, 14);
+      br2_st32(t3 + 4,  cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 36);     /* lwc2 gte[6] */
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 56);     /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 60));/* lwc2 gte[1] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);           /* old = *a1 (OT) */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;               /* out << 8 */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);        /* swl a1+2 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;                /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);       /* swl out+2 */
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 40);     /* lwc2 gte[6] */
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 64);     /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 68));/* lwc2 gte[1] */
+      t0  = br2_ld32(a1);           /* old = *a1 (OT) */
+      t1  = t3 << 8;               /* out << 8 */
+      swl_guest(a1 + 2, t1);        /* swl a1+2 */
+      t0  = t0 << 8;                /* old << 8 */
+      swl_guest(t3 + 2, t0);       /* swl out+2 */
+      br2_st32(t3 + 12, cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 12, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 40);     /* lwc2 gte[6] */
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 64);     /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 68));/* lwc2 gte[1] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 44);     /* lwc2 gte[6] */
-      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 72);     /* lwc2 gte[0] */
-      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 76));/* lwc2 gte[1] */
+      br2_st32(t3 + 20, cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 20, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 44);     /* lwc2 gte[6] */
+      cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0 + 72);     /* lwc2 gte[0] */
+      gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 76));/* lwc2 gte[1] */
       gte_execute(cpu, 0x108041B);                   /* gte cmd 0x1b */
-      br2_st32(cpu->gpr[11] + 28, cpu->gte_data[22]); /* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 28, 22);
+      br2_st32(t3 + 28, cpu->gte_data[22]); /* swc2 gte[22] */
+      gte_precision_store_word(t3 + 28, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 152;                  /* bgtz delay slot: a0 += 0x98 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 152;                  /* bgtz delay slot: a0 += 0x98 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80189704 ======== */
@@ -9820,50 +9820,50 @@ uint32_t prim_poly_emit_3c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x80189704: out-delta t4 = 20 (a2==0) else 40; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 60 in
    * the bgtz delay slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 20;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 20;
+  t4 = 20;                                /* beq delay slot */
+  if (a2 != zero) t4 += 20;
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);           /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);       /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);       /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);          /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);          /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);          /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);           /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);           /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);          /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);           /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);       /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);       /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);          /* t0 = *t6     */
+    t1  = br2_ld32(t7);          /* t1 = *t7     */
+    t2 = br2_ld32(t8);          /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);           /* mtc2 */
+    gte_write_data(cpu, 13, t1);           /* mtc2 */
+    gte_write_data(cpu, 14, t2);          /* mtc2 */
+    a3  = a3 - 1u;                /* a3-- */
+    t3 = a0 + t4;      /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);       /* sw t0, 8(t3)  */
-    br2_st32(cpu->gpr[11] + 12, cpu->gpr[9]);       /* sw t1, 12(t3) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 16);      /* v1 ptr      */
-    cpu->gpr[13] = cpu->gte_data[24];               /* mfc2 t5, d24 */
-    br2_st32(cpu->gpr[11] + 16, cpu->gpr[10]);      /* sw t2, 16(t3) */
-    if ((int32_t)cpu->gpr[13] > 0) {
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12); /* lwc2 gte[6] */
-      cpu->gpr[9]  = br2_ld16(cpu->gpr[8]);         /* lhu t1, 0(v)  */
-      cpu->gpr[10] = br2_ld16(cpu->gpr[8] + 2);     /* lhu t2, 2(v)  */
-      gte_write_data(cpu, 9, cpu->gpr[9]);          /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[10]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[8] + 4)); /* lwc2 gte[11] */
+    br2_st32(t3 + 8,  t0);       /* sw t0, 8(t3)  */
+    br2_st32(t3 + 12, t1);       /* sw t1, 12(t3) */
+    t0  = br2_ld32(a0 + 16);      /* v1 ptr      */
+    t5 = cpu->gte_data[24];               /* mfc2 t5, d24 */
+    br2_st32(t3 + 16, t2);      /* sw t2, 16(t3) */
+    if ((int32_t)t5 > 0) {
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 12); /* lwc2 gte[6] */
+      t1  = br2_ld16(t0);         /* lhu t1, 0(v)  */
+      t2 = br2_ld16(t0 + 2);     /* lhu t2, 2(v)  */
+      gte_write_data(cpu, 9, t1);          /* mtc2 */
+      gte_write_data(cpu, 10, t2);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t0 + 4)); /* lwc2 gte[11] */
       gte_execute(cpu, 0x138041C);                 /* RTPS */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* old = *a1   */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;             /* out << 8   */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);      /* swl a1+2    */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;              /* old << 8   */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);     /* swl out+2   */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
+      t0  = br2_ld32(a1);         /* old = *a1   */
+      t1  = t3 << 8;             /* out << 8   */
+      swl_guest(a1 + 2, t1);      /* swl a1+2    */
+      t0  = t0 << 8;              /* old << 8   */
+      swl_guest(t3 + 2, t0);     /* swl out+2   */
+      br2_st32(t3 + 4, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 60;                 /* bgtz delay slot: a0 += 0x3c */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 60;                 /* bgtz delay slot: a0 += 0x3c */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x801897b0 ======== */
@@ -9890,68 +9890,68 @@ uint32_t prim_poly_emit_54(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x801897b0: out-delta t4 = 28 (a2==0) else 56; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 84 in
    * the bgtz delay slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 28;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 28;
+  t4 = 28;                                /* beq delay slot */
+  if (a2 != zero) t4 += 28;
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);           /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);       /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);       /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);          /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);          /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);          /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);           /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);           /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);          /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);           /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);       /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);       /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);          /* t0 = *t6     */
+    t1  = br2_ld32(t7);          /* t1 = *t7     */
+    t2 = br2_ld32(t8);          /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);           /* mtc2 */
+    gte_write_data(cpu, 13, t1);           /* mtc2 */
+    gte_write_data(cpu, 14, t2);          /* mtc2 */
+    a3  = a3 - 1u;                /* a3-- */
+    t3 = a0 + t4;      /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);       /* sw t0, 8(t3)  */
-    br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);       /* sw t1, 16(t3) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 16);      /* v1 ptr      */
-    cpu->gpr[13] = cpu->gte_data[24];               /* mfc2 t5, d24 */
-    br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);      /* sw t2, 24(t3) */
-    if ((int32_t)cpu->gpr[13] > 0) {
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12); /* lwc2 gte[6] */
-      cpu->gpr[9]  = br2_ld16(cpu->gpr[8]);         /* lhu t1, 0(v1) */
-      cpu->gpr[10] = br2_ld16(cpu->gpr[8] + 2);     /* lhu t2, 2(v1) */
-      gte_write_data(cpu, 9, cpu->gpr[9]);          /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[10]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[8] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 20);    /* v2 ptr      */
+    br2_st32(t3 + 8,  t0);       /* sw t0, 8(t3)  */
+    br2_st32(t3 + 16, t1);       /* sw t1, 16(t3) */
+    t0  = br2_ld32(a0 + 16);      /* v1 ptr      */
+    t5 = cpu->gte_data[24];               /* mfc2 t5, d24 */
+    br2_st32(t3 + 24, t2);      /* sw t2, 24(t3) */
+    if ((int32_t)t5 > 0) {
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 12); /* lwc2 gte[6] */
+      t1  = br2_ld16(t0);         /* lhu t1, 0(v1) */
+      t2 = br2_ld16(t0 + 2);     /* lhu t2, 2(v1) */
+      gte_write_data(cpu, 9, t1);          /* mtc2 */
+      gte_write_data(cpu, 10, t2);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t0 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 20);    /* v2 ptr      */
       gte_execute(cpu, 0x138041C);                 /* RTPS v1 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v2) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v2) */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 24);    /* v3 ptr      */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v2) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v2) */
+      br2_st32(t3 + 4, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 24);    /* v3 ptr      */
       gte_execute(cpu, 0x138041C);                 /* RTPS v2 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v3) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v3) */
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 22);
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* old = *a1   */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v3) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v3) */
+      br2_st32(t3 + 12, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 12, 22);
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
+      t0  = br2_ld32(a1);         /* old = *a1   */
       gte_execute(cpu, 0x138041C);                 /* RTPS v3 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;              /* old << 8   */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);     /* swl out+2   */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;             /* out << 8   */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);      /* swl a1+2    */
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 22);
+      t0  = t0 << 8;              /* old << 8   */
+      swl_guest(t3 + 2, t0);     /* swl out+2   */
+      t1  = t3 << 8;             /* out << 8   */
+      swl_guest(a1 + 2, t1);      /* swl a1+2    */
+      br2_st32(t3 + 20, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 20, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 84;                 /* bgtz delay slot: a0 += 0x54 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 84;                 /* bgtz delay slot: a0 += 0x54 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x801898a0 ======== */
@@ -9978,55 +9978,55 @@ uint32_t prim_poly_emit_50(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x801898a0: out-delta t4 = 16 (a2==0) else 48; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 80 in
    * the bgtz delay slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 16;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 32;
+  t4 = 16;                                /* beq delay slot */
+  if (a2 != zero) t4 += 32;
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);           /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);       /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);       /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);          /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);          /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);          /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);           /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);           /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);          /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);           /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);       /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);       /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);          /* t0 = *t6     */
+    t1  = br2_ld32(t7);          /* t1 = *t7     */
+    t2 = br2_ld32(t8);          /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);           /* mtc2 */
+    gte_write_data(cpu, 13, t1);           /* mtc2 */
+    gte_write_data(cpu, 14, t2);          /* mtc2 */
+    a3  = a3 - 1u;                /* a3-- */
+    t3 = a0 + t4;      /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);       /* sw t0, 8(t3)  */
-    br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);       /* sw t1, 16(t3) */
-    br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);      /* sw t2, 24(t3) */
-    cpu->gpr[13] = cpu->gte_data[24];               /* mfc2 t5, d24 */
-    cpu->gpr[10] = 0x00800000u;                     /* lui t2, 0x80  */
-    cpu->gpr[10] = cpu->gpr[10] | 0x8080u;          /* blez delay slot: ori t2 */
-    if ((int32_t)cpu->gpr[13] > 0) {
-      cpu->gpr[9]  = br2_ld8(cpu->gpr[11] + 7);     /* lbu t1, 7(t3) */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 12);    /* v1 ptr      */
-      cpu->gpr[9]  = cpu->gpr[9] << 24;             /* attr << 24 */
-      cpu->gpr[9]  = cpu->gpr[9] | cpu->gpr[10];    /* | 0x00808080 */
-      cpu->gte_data[6] = cpu->gpr[9];               /* mtc2 gte[6] attr */
-      cpu->gpr[9]  = br2_ld16(cpu->gpr[8]);         /* lhu t1, 0(v)  */
-      cpu->gpr[10] = br2_ld16(cpu->gpr[8] + 2);     /* lhu t2, 2(v)  */
-      gte_write_data(cpu, 9, cpu->gpr[9]);          /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[10]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[8] + 4)); /* lwc2 gte[11] */
+    br2_st32(t3 + 8,  t0);       /* sw t0, 8(t3)  */
+    br2_st32(t3 + 16, t1);       /* sw t1, 16(t3) */
+    br2_st32(t3 + 24, t2);      /* sw t2, 24(t3) */
+    t5 = cpu->gte_data[24];               /* mfc2 t5, d24 */
+    t2 = 0x00800000u;                     /* lui t2, 0x80  */
+    t2 = t2 | 0x8080u;          /* blez delay slot: ori t2 */
+    if ((int32_t)t5 > 0) {
+      t1  = br2_ld8(t3 + 7);     /* lbu t1, 7(t3) */
+      t0  = br2_ld32(a0 + 12);    /* v1 ptr      */
+      t1  = t1 << 24;             /* attr << 24 */
+      t1  = t1 | t2;    /* | 0x00808080 */
+      cpu->gte_data[6] = t1;               /* mtc2 gte[6] attr */
+      t1  = br2_ld16(t0);         /* lhu t1, 0(v)  */
+      t2 = br2_ld16(t0 + 2);     /* lhu t2, 2(v)  */
+      gte_write_data(cpu, 9, t1);          /* mtc2 */
+      gte_write_data(cpu, 10, t2);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t0 + 4)); /* lwc2 gte[11] */
       gte_execute(cpu, 0x138041C);                 /* RTPS */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* old = *a1   */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;             /* out << 8   */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);      /* swl a1+2    */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;              /* old << 8   */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);     /* swl out+2   */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
+      t0  = br2_ld32(a1);         /* old = *a1   */
+      t1  = t3 << 8;             /* out << 8   */
+      swl_guest(a1 + 2, t1);      /* swl a1+2    */
+      t0  = t0 << 8;              /* old << 8   */
+      swl_guest(t3 + 2, t0);     /* swl out+2   */
+      br2_st32(t3 + 4, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 80;                 /* bgtz delay slot: a0 += 0x50 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 80;                 /* bgtz delay slot: a0 += 0x50 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x8018995c ======== */
@@ -10055,73 +10055,73 @@ uint32_t prim_poly_emit_68(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x8018995c: out-delta t4 = 24 (a2==0) else 64; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 104 in
    * the bgtz delay slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 24;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 40;
+  t4 = 24;                                /* beq delay slot */
+  if (a2 != zero) t4 += 40;
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);           /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);       /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);       /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);          /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);          /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);          /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);           /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);           /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);          /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);           /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);       /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);       /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);          /* t0 = *t6     */
+    t1  = br2_ld32(t7);          /* t1 = *t7     */
+    t2 = br2_ld32(t8);          /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);           /* mtc2 */
+    gte_write_data(cpu, 13, t1);           /* mtc2 */
+    gte_write_data(cpu, 14, t2);          /* mtc2 */
+    a3  = a3 - 1u;                /* a3-- */
+    t3 = a0 + t4;      /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);       /* sw t0, 8(t3)  */
-    br2_st32(cpu->gpr[11] + 20, cpu->gpr[9]);       /* sw t1, 20(t3) */
-    cpu->gpr[9]  = br2_ld8(cpu->gpr[11] + 7);       /* lbu t1, 7(t3) */
-    cpu->gpr[13] = cpu->gte_data[24];               /* mfc2 t5, d24 */
-    br2_st32(cpu->gpr[11] + 32, cpu->gpr[10]);      /* sw t2, 32(t3) */
-    cpu->gpr[10] = 0x00800000u;                     /* blez delay slot: lui t2, 0x80 */
-    if ((int32_t)cpu->gpr[13] > 0) {
-      cpu->gpr[10] = cpu->gpr[10] | 0x8080u;        /* ori t2, 0x8080 */
-      cpu->gpr[9]  = cpu->gpr[9] << 24;             /* attr << 24 */
-      cpu->gpr[9]  = cpu->gpr[9] | cpu->gpr[10];    /* | 0x00808080 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 12);    /* v1 ptr      */
-      cpu->gte_data[6] = cpu->gpr[9];               /* mtc2 gte[6] attr */
-      cpu->gpr[9]  = br2_ld16(cpu->gpr[8]);         /* lhu t1, 0(v1) */
-      cpu->gpr[10] = br2_ld16(cpu->gpr[8] + 2);     /* lhu t2, 2(v1) */
-      gte_write_data(cpu, 9, cpu->gpr[9]);          /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[10]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[8] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 16);    /* v2 ptr      */
+    br2_st32(t3 + 8,  t0);       /* sw t0, 8(t3)  */
+    br2_st32(t3 + 20, t1);       /* sw t1, 20(t3) */
+    t1  = br2_ld8(t3 + 7);       /* lbu t1, 7(t3) */
+    t5 = cpu->gte_data[24];               /* mfc2 t5, d24 */
+    br2_st32(t3 + 32, t2);      /* sw t2, 32(t3) */
+    t2 = 0x00800000u;                     /* blez delay slot: lui t2, 0x80 */
+    if ((int32_t)t5 > 0) {
+      t2 = t2 | 0x8080u;        /* ori t2, 0x8080 */
+      t1  = t1 << 24;             /* attr << 24 */
+      t1  = t1 | t2;    /* | 0x00808080 */
+      t0  = br2_ld32(a0 + 12);    /* v1 ptr      */
+      cpu->gte_data[6] = t1;               /* mtc2 gte[6] attr */
+      t1  = br2_ld16(t0);         /* lhu t1, 0(v1) */
+      t2 = br2_ld16(t0 + 2);     /* lhu t2, 2(v1) */
+      gte_write_data(cpu, 9, t1);          /* mtc2 */
+      gte_write_data(cpu, 10, t2);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t0 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 16);    /* v2 ptr      */
       gte_execute(cpu, 0x138041C);                 /* RTPS v1 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v2) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v2) */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 20);    /* v3 ptr      */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v2) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v2) */
+      br2_st32(t3 + 4, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 20);    /* v3 ptr      */
       gte_execute(cpu, 0x138041C);                 /* RTPS v2 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v3) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v3) */
-      br2_st32(cpu->gpr[11] + 16, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 16, 22);
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v3) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v3) */
+      br2_st32(t3 + 16, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 16, 22);
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
       gte_execute(cpu, 0x138041C);                 /* RTPS v3 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* old = *a1   */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;             /* out << 8   */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);      /* swl a1+2    */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;              /* old << 8   */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);     /* swl out+2   */
-      br2_st32(cpu->gpr[11] + 28, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 28, 22);
+      t0  = br2_ld32(a1);         /* old = *a1   */
+      t1  = t3 << 8;             /* out << 8   */
+      swl_guest(a1 + 2, t1);      /* swl a1+2    */
+      t0  = t0 << 8;              /* old << 8   */
+      swl_guest(t3 + 2, t0);     /* swl out+2   */
+      br2_st32(t3 + 28, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 28, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 104;                /* bgtz delay slot: a0 += 0x68 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 104;                /* bgtz delay slot: a0 += 0x68 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80189a60 ======== */
@@ -10149,65 +10149,65 @@ uint32_t prim_poly_emit_54b(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x80189a60: out-delta t4 = 28 (a2==0) else 56; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 84 in
    * the bgtz delay slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 28;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 28;
+  t4 = 28;                                /* beq delay slot */
+  if (a2 != zero) t4 += 28;
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);           /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);       /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);       /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);          /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);          /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);          /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);           /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);           /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);          /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);           /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);       /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);       /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);          /* t0 = *t6     */
+    t1  = br2_ld32(t7);          /* t1 = *t7     */
+    t2 = br2_ld32(t8);          /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);           /* mtc2 */
+    gte_write_data(cpu, 13, t1);           /* mtc2 */
+    gte_write_data(cpu, 14, t2);          /* mtc2 */
+    a3  = a3 - 1u;                /* a3-- */
+    t3 = a0 + t4;      /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);       /* sw t0, 8(t3)  */
-    br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);       /* sw t1, 16(t3) */
-    cpu->gpr[13] = cpu->gte_data[24];               /* mfc2 t5, d24 */
-    br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);      /* sw t2, 24(t3) */
-    if ((int32_t)cpu->gpr[13] > 0) {
-      cpu->gpr[25] = br2_ld32(cpu->gpr[4] + 24);    /* t9 = packed vtx */
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12); /* lwc2 gte[6] */
-      cpu->gpr[14] = br2_ld16(cpu->gpr[25]);        /* lhu t6, 0(t9)  */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[25] + 2);    /* lhu t7, 2(t9)  */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[25] + 4);    /* lhu t8, 4(t9)  */
-      gte_write_data(cpu, 9, cpu->gpr[14]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[15]);        /* mtc2 */
-      gte_write_data(cpu, 11, cpu->gpr[24]);        /* mtc2 */
+    br2_st32(t3 + 8,  t0);       /* sw t0, 8(t3)  */
+    br2_st32(t3 + 16, t1);       /* sw t1, 16(t3) */
+    t5 = cpu->gte_data[24];               /* mfc2 t5, d24 */
+    br2_st32(t3 + 24, t2);      /* sw t2, 24(t3) */
+    if ((int32_t)t5 > 0) {
+      t9 = br2_ld32(a0 + 24);    /* t9 = packed vtx */
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 12); /* lwc2 gte[6] */
+      t6 = br2_ld16(t9);        /* lhu t6, 0(t9)  */
+      t7 = br2_ld16(t9 + 2);    /* lhu t7, 2(t9)  */
+      t8 = br2_ld16(t9 + 4);    /* lhu t8, 4(t9)  */
+      gte_write_data(cpu, 9, t6);         /* mtc2 */
+      gte_write_data(cpu, 10, t7);        /* mtc2 */
+      gte_write_data(cpu, 11, t8);        /* mtc2 */
       gte_execute(cpu, 0x138041C);                 /* RTPS v1 */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16); /* lwc2 gte[6] */
-      gte_write_data(cpu, 9, cpu->gpr[14]);         /* mtc2 (same) */
-      gte_write_data(cpu, 10, cpu->gpr[15]);        /* mtc2 (same) */
-      gte_write_data(cpu, 11, cpu->gpr[24]);        /* mtc2 (same) */
+      br2_st32(t3 + 4, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 16); /* lwc2 gte[6] */
+      gte_write_data(cpu, 9, t6);         /* mtc2 (same) */
+      gte_write_data(cpu, 10, t7);        /* mtc2 (same) */
+      gte_write_data(cpu, 11, t8);        /* mtc2 (same) */
       gte_execute(cpu, 0x138041C);                 /* RTPS v2 */
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20); /* lwc2 gte[6] */
-      gte_write_data(cpu, 9, cpu->gpr[14]);         /* mtc2 (same) */
-      gte_write_data(cpu, 10, cpu->gpr[15]);        /* mtc2 (same) */
-      gte_write_data(cpu, 11, cpu->gpr[24]);        /* mtc2 (same) */
+      br2_st32(t3 + 12, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 12, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 20); /* lwc2 gte[6] */
+      gte_write_data(cpu, 9, t6);         /* mtc2 (same) */
+      gte_write_data(cpu, 10, t7);        /* mtc2 (same) */
+      gte_write_data(cpu, 11, t8);        /* mtc2 (same) */
       gte_execute(cpu, 0x138041C);                 /* RTPS v3 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* old = *a1   */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;             /* out << 8   */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);      /* swl a1+2    */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;              /* old << 8   */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);     /* swl out+2   */
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 22);
+      t0  = br2_ld32(a1);         /* old = *a1   */
+      t1  = t3 << 8;             /* out << 8   */
+      swl_guest(a1 + 2, t1);      /* swl a1+2    */
+      t0  = t0 << 8;              /* old << 8   */
+      swl_guest(t3 + 2, t0);     /* swl out+2   */
+      br2_st32(t3 + 20, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 20, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 84;                 /* bgtz delay slot: a0 += 0x54 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 84;                 /* bgtz delay slot: a0 += 0x54 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80189b50 ======== */
@@ -10235,70 +10235,70 @@ uint32_t prim_poly_emit_5c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x80189b50: out-delta t4 = 36 (a2==0) else 64; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 92 in
    * the bgtz delay slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 36;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 28;
+  t4 = 36;                                /* beq delay slot */
+  if (a2 != zero) t4 += 28;
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);           /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);       /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);       /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);          /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);          /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);          /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);           /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);           /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);          /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);           /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);       /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);       /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);          /* t0 = *t6     */
+    t1  = br2_ld32(t7);          /* t1 = *t7     */
+    t2 = br2_ld32(t8);          /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);           /* mtc2 */
+    gte_write_data(cpu, 13, t1);           /* mtc2 */
+    gte_write_data(cpu, 14, t2);          /* mtc2 */
+    a3  = a3 - 1u;                /* a3-- */
+    t3 = a0 + t4;      /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);       /* sw t0, 8(t3)  */
-    br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);       /* sw t1, 16(t3) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 24);      /* v1 ptr      */
-    cpu->gpr[13] = cpu->gte_data[24];               /* mfc2 t5, d24 */
-    br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);      /* sw t2, 24(t3) */
-    if ((int32_t)cpu->gpr[13] > 0) {
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12); /* lwc2 gte[6] */
-      cpu->gpr[9]  = br2_ld16(cpu->gpr[8]);         /* lhu t1, 0(v1) */
-      cpu->gpr[10] = br2_ld16(cpu->gpr[8] + 2);     /* lhu t2, 2(v1) */
-      gte_write_data(cpu, 9, cpu->gpr[9]);          /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[10]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[8] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 28);    /* v2 ptr      */
+    br2_st32(t3 + 8,  t0);       /* sw t0, 8(t3)  */
+    br2_st32(t3 + 16, t1);       /* sw t1, 16(t3) */
+    t0  = br2_ld32(a0 + 24);      /* v1 ptr      */
+    t5 = cpu->gte_data[24];               /* mfc2 t5, d24 */
+    br2_st32(t3 + 24, t2);      /* sw t2, 24(t3) */
+    if ((int32_t)t5 > 0) {
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 12); /* lwc2 gte[6] */
+      t1  = br2_ld16(t0);         /* lhu t1, 0(v1) */
+      t2 = br2_ld16(t0 + 2);     /* lhu t2, 2(v1) */
+      gte_write_data(cpu, 9, t1);          /* mtc2 */
+      gte_write_data(cpu, 10, t2);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t0 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 28);    /* v2 ptr      */
       gte_execute(cpu, 0x138041C);                 /* RTPS v1 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v2) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v2) */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16); /* lwc2 gte[6] */
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 32);    /* v3 ptr      */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v2) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v2) */
+      br2_st32(t3 + 4, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 16); /* lwc2 gte[6] */
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 32);    /* v3 ptr      */
       gte_execute(cpu, 0x138041C);                 /* RTPS v2 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v3) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v3) */
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20); /* lwc2 gte[6] */
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v3) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v3) */
+      br2_st32(t3 + 12, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 12, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 20); /* lwc2 gte[6] */
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
       gte_execute(cpu, 0x138041C);                 /* RTPS v3 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* old = *a1   */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;             /* out << 8   */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);      /* swl a1+2    */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;              /* old << 8   */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);     /* swl out+2   */
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 22);
+      t0  = br2_ld32(a1);         /* old = *a1   */
+      t1  = t3 << 8;             /* out << 8   */
+      swl_guest(a1 + 2, t1);      /* swl a1+2    */
+      t0  = t0 << 8;              /* old << 8   */
+      swl_guest(t3 + 2, t0);     /* swl out+2   */
+      br2_st32(t3 + 20, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 20, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 92;                 /* bgtz delay slot: a0 += 0x5c */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 92;                 /* bgtz delay slot: a0 += 0x5c */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80189c4c ======== */
@@ -10324,55 +10324,55 @@ uint32_t prim_point_emit_48(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x80189c4c: out-delta t4 = 24 (a2==0) else 48; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 72 in
    * the bgtz delay slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 24;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 24;
+  t4 = 24;                                /* beq delay slot */
+  if (a2 != zero) t4 += 24;
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);           /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);       /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);       /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);          /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);          /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);          /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);           /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);           /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);          /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);           /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);       /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);       /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);          /* t0 = *t6     */
+    t1  = br2_ld32(t7);          /* t1 = *t7     */
+    t2 = br2_ld32(t8);          /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);           /* mtc2 */
+    gte_write_data(cpu, 13, t1);           /* mtc2 */
+    gte_write_data(cpu, 14, t2);          /* mtc2 */
+    a3  = a3 - 1u;                /* a3-- */
+    t3 = a0 + t4;      /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);       /* sw t0, 8(t3)  */
-    br2_st32(cpu->gpr[11] + 12, cpu->gpr[9]);       /* sw t1, 12(t3) */
-    br2_st32(cpu->gpr[11] + 16, cpu->gpr[10]);      /* sw t2, 16(t3) */
-    cpu->gpr[13] = cpu->gte_data[24];               /* mfc2 t5, d24 */
-    if ((int32_t)cpu->gpr[13] > 0) {
-      cpu->gpr[25] = br2_ld32(cpu->gpr[4] + 12);    /* t9 = raw ptr */
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16); /* lwc2 gte[6] DIRECT */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[25]);        /* t0 = *t9     */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[4] + 20);    /* vtx pos ptr */
-      br2_st32(cpu->gpr[11] + 20, cpu->gpr[8]);     /* sw t0, 20(t3) */
-      cpu->gpr[8]  = br2_ld16(cpu->gpr[10]);        /* lhu t0, 0(v)  */
-      cpu->gpr[9]  = br2_ld16(cpu->gpr[10] + 2);    /* lhu t1, 2(v)  */
-      gte_write_data(cpu, 9, cpu->gpr[8]);          /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[9]);         /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[10] + 4)); /* lwc2 gte[11] */
+    br2_st32(t3 + 8,  t0);       /* sw t0, 8(t3)  */
+    br2_st32(t3 + 12, t1);       /* sw t1, 12(t3) */
+    br2_st32(t3 + 16, t2);      /* sw t2, 16(t3) */
+    t5 = cpu->gte_data[24];               /* mfc2 t5, d24 */
+    if ((int32_t)t5 > 0) {
+      t9 = br2_ld32(a0 + 12);    /* t9 = raw ptr */
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 16); /* lwc2 gte[6] DIRECT */
+      t0  = br2_ld32(t9);        /* t0 = *t9     */
+      t2 = br2_ld32(a0 + 20);    /* vtx pos ptr */
+      br2_st32(t3 + 20, t0);     /* sw t0, 20(t3) */
+      t0  = br2_ld16(t2);        /* lhu t0, 0(v)  */
+      t1  = br2_ld16(t2 + 2);    /* lhu t1, 2(v)  */
+      gte_write_data(cpu, 9, t0);          /* mtc2 */
+      gte_write_data(cpu, 10, t1);         /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t2 + 4)); /* lwc2 gte[11] */
       /* nop */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* old = *a1   */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;             /* out << 8   */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);      /* swl a1+2    */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;              /* old << 8   */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);     /* swl out+2   */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
+      t0  = br2_ld32(a1);         /* old = *a1   */
+      t1  = t3 << 8;             /* out << 8   */
+      swl_guest(a1 + 2, t1);      /* swl a1+2    */
+      t0  = t0 << 8;              /* old << 8   */
+      swl_guest(t3 + 2, t0);     /* swl out+2   */
+      br2_st32(t3 + 4, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 72;                 /* bgtz delay slot: a0 += 0x48 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 72;                 /* bgtz delay slot: a0 += 0x48 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80189d08 ======== */
@@ -10404,85 +10404,85 @@ uint32_t prim_poly_emit_6cb(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x80189d08: out-delta t4 = 36 (a2==0) else 72; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 108 in
    * the bgtz delay slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 36;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 36;
+  t4 = 36;                                /* beq delay slot */
+  if (a2 != zero) t4 += 36;
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);           /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);       /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);       /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);          /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);          /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);          /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);           /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);           /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);          /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);           /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);       /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);       /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);          /* t0 = *t6     */
+    t1  = br2_ld32(t7);          /* t1 = *t7     */
+    t2 = br2_ld32(t8);          /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);           /* mtc2 */
+    gte_write_data(cpu, 13, t1);           /* mtc2 */
+    gte_write_data(cpu, 14, t2);          /* mtc2 */
+    a3  = a3 - 1u;                /* a3-- */
+    t3 = a0 + t4;      /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);       /* sw t0, 8(t3)  */
-    br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);       /* sw t1, 16(t3) */
-    cpu->gpr[25] = br2_ld32(cpu->gpr[4] + 12);      /* t9 = comp   */
-    cpu->gpr[13] = cpu->gte_data[24];               /* mfc2 t5, d24 */
-    br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);      /* sw t2, 24(t3) */
-    if ((int32_t)cpu->gpr[13] > 0) {
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16); /* lwc2 gte[6] DIRECT */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[25]);        /* t0 = *t9     */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[4] + 20);    /* v1 pos ptr  */
-      br2_st32(cpu->gpr[11] + 32, cpu->gpr[8]);     /* sw t0, 32(t3) */
-      cpu->gpr[8]  = br2_ld16(cpu->gpr[10]);        /* lhu t0, 0(v1) */
-      cpu->gpr[9]  = br2_ld16(cpu->gpr[10] + 2);    /* lhu t1, 2(v1) */
-      gte_write_data(cpu, 9, cpu->gpr[8]);          /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[9]);         /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[10] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 24);    /* v2 ptr      */
+    br2_st32(t3 + 8,  t0);       /* sw t0, 8(t3)  */
+    br2_st32(t3 + 16, t1);       /* sw t1, 16(t3) */
+    t9 = br2_ld32(a0 + 12);      /* t9 = comp   */
+    t5 = cpu->gte_data[24];               /* mfc2 t5, d24 */
+    br2_st32(t3 + 24, t2);      /* sw t2, 24(t3) */
+    if ((int32_t)t5 > 0) {
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 16); /* lwc2 gte[6] DIRECT */
+      t0  = br2_ld32(t9);        /* t0 = *t9     */
+      t2 = br2_ld32(a0 + 20);    /* v1 pos ptr  */
+      br2_st32(t3 + 32, t0);     /* sw t0, 32(t3) */
+      t0  = br2_ld16(t2);        /* lhu t0, 0(v1) */
+      t1  = br2_ld16(t2 + 2);    /* lhu t1, 2(v1) */
+      gte_write_data(cpu, 9, t0);          /* mtc2 */
+      gte_write_data(cpu, 10, t1);         /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t2 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 24);    /* v2 ptr      */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v1 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v2) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v2) */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 28);    /* v3 ptr      */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v2) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v2) */
+      br2_st32(t3 + 4, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 28);    /* v3 ptr      */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v2 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v3) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v3) */
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 22);
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 32);    /* v4 ptr      */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v3) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v3) */
+      br2_st32(t3 + 12, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 12, 22);
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 32);    /* v4 ptr      */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v3 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v4) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v4) */
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 22);
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v4) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v4) */
+      br2_st32(t3 + 20, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 20, 22);
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
       /* nop */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v4 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* old = *a1   */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;             /* out << 8   */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);      /* swl a1+2    */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;              /* old << 8   */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);     /* swl out+2   */
-      br2_st32(cpu->gpr[11] + 28, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 28, 22);
+      t0  = br2_ld32(a1);         /* old = *a1   */
+      t1  = t3 << 8;             /* out << 8   */
+      swl_guest(a1 + 2, t1);      /* swl a1+2    */
+      t0  = t0 << 8;              /* old << 8   */
+      swl_guest(t3 + 2, t0);     /* swl out+2   */
+      br2_st32(t3 + 28, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 28, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 108;                /* bgtz delay slot: a0 += 0x6c */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 108;                /* bgtz delay slot: a0 += 0x6c */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x80189efc ======== */
@@ -10512,90 +10512,90 @@ uint32_t prim_poly_emit_88b(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x80189efc: out-delta t4 = 32 (a2==0) else 84; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 136 in
    * the bgtz delay slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 32;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 52;
+  t4 = 32;                                /* beq delay slot */
+  if (a2 != zero) t4 += 52;
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);           /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);       /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);       /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);          /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);          /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);          /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);           /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);           /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);          /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);           /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);       /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);       /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);          /* t0 = *t6     */
+    t1  = br2_ld32(t7);          /* t1 = *t7     */
+    t2 = br2_ld32(t8);          /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);           /* mtc2 */
+    gte_write_data(cpu, 13, t1);           /* mtc2 */
+    gte_write_data(cpu, 14, t2);          /* mtc2 */
+    a3  = a3 - 1u;                /* a3-- */
+    t3 = a0 + t4;      /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);       /* sw t0, 8(t3)  */
-    br2_st32(cpu->gpr[11] + 20, cpu->gpr[9]);       /* sw t1, 20(t3) */
-    cpu->gpr[9]  = br2_ld8(cpu->gpr[11] + 7);       /* lbu t1, 7(t3) */
-    cpu->gpr[13] = cpu->gte_data[24];               /* mfc2 t5, d24 */
-    br2_st32(cpu->gpr[11] + 32, cpu->gpr[10]);      /* sw t2, 32(t3) */
-    cpu->gpr[10] = 0x00800000u;                     /* blez delay slot: lui t2, 0x80 */
-    if ((int32_t)cpu->gpr[13] > 0) {
-      cpu->gpr[10] = cpu->gpr[10] | 0x8080u;        /* ori t2, 0x8080 */
-      cpu->gpr[9]  = cpu->gpr[9] << 24;             /* attr << 24 */
-      cpu->gpr[9]  = cpu->gpr[9] | cpu->gpr[10];    /* | 0x00808080 */
-      cpu->gpr[25] = br2_ld32(cpu->gpr[4] + 12);    /* t9 = comp   */
-      cpu->gte_data[6] = cpu->gpr[9];               /* mtc2 gte[6] attr DIRECT */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[25]);        /* t0 = *t9     */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[4] + 16);    /* v1 pos ptr  */
-      br2_st32(cpu->gpr[11] + 44, cpu->gpr[8]);     /* sw t0, 44(t3) */
-      cpu->gpr[8]  = br2_ld16(cpu->gpr[10]);        /* lhu t0, 0(v1) */
-      cpu->gpr[9]  = br2_ld16(cpu->gpr[10] + 2);    /* lhu t1, 2(v1) */
-      gte_write_data(cpu, 9, cpu->gpr[8]);          /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[9]);         /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[10] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 20);    /* v2 ptr      */
+    br2_st32(t3 + 8,  t0);       /* sw t0, 8(t3)  */
+    br2_st32(t3 + 20, t1);       /* sw t1, 20(t3) */
+    t1  = br2_ld8(t3 + 7);       /* lbu t1, 7(t3) */
+    t5 = cpu->gte_data[24];               /* mfc2 t5, d24 */
+    br2_st32(t3 + 32, t2);      /* sw t2, 32(t3) */
+    t2 = 0x00800000u;                     /* blez delay slot: lui t2, 0x80 */
+    if ((int32_t)t5 > 0) {
+      t2 = t2 | 0x8080u;        /* ori t2, 0x8080 */
+      t1  = t1 << 24;             /* attr << 24 */
+      t1  = t1 | t2;    /* | 0x00808080 */
+      t9 = br2_ld32(a0 + 12);    /* t9 = comp   */
+      cpu->gte_data[6] = t1;               /* mtc2 gte[6] attr DIRECT */
+      t0  = br2_ld32(t9);        /* t0 = *t9     */
+      t2 = br2_ld32(a0 + 16);    /* v1 pos ptr  */
+      br2_st32(t3 + 44, t0);     /* sw t0, 44(t3) */
+      t0  = br2_ld16(t2);        /* lhu t0, 0(v1) */
+      t1  = br2_ld16(t2 + 2);    /* lhu t1, 2(v1) */
+      gte_write_data(cpu, 9, t0);          /* mtc2 */
+      gte_write_data(cpu, 10, t1);         /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t2 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 20);    /* v2 ptr      */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v1 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v2) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v2) */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 24);    /* v3 ptr      */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v2) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v2) */
+      br2_st32(t3 + 4, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 24);    /* v3 ptr      */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v2 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v3) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v3) */
-      br2_st32(cpu->gpr[11] + 16, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 16, 22);
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 28);    /* v4 ptr      */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v3) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v3) */
+      br2_st32(t3 + 16, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 16, 22);
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 28);    /* v4 ptr      */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v3 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v4) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v4) */
-      br2_st32(cpu->gpr[11] + 28, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 28, 22);
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v4) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v4) */
+      br2_st32(t3 + 28, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 28, 22);
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
       /* nop */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v4 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* old = *a1   */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;             /* out << 8   */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);      /* swl a1+2    */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;              /* old << 8   */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);     /* swl out+2   */
-      br2_st32(cpu->gpr[11] + 40, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 40, 22);
+      t0  = br2_ld32(a1);         /* old = *a1   */
+      t1  = t3 << 8;             /* out << 8   */
+      swl_guest(a1 + 2, t1);      /* swl a1+2    */
+      t0  = t0 << 8;              /* old << 8   */
+      swl_guest(t3 + 2, t0);     /* swl out+2   */
+      br2_st32(t3 + 40, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 40, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 136;                /* bgtz delay slot: a0 += 0x88 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 136;                /* bgtz delay slot: a0 += 0x88 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x8018a030 ======== */
@@ -10625,83 +10625,83 @@ uint32_t prim_poly_emit_6cc(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x8018a030: out-delta t4 = 36 (a2==0) else 72; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 108 in
    * the bgtz delay slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 36;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 36;
+  t4 = 36;                                /* beq delay slot */
+  if (a2 != zero) t4 += 36;
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);           /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);       /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);       /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);          /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);          /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);          /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);           /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);           /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);          /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);           /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);       /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);       /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);          /* t0 = *t6     */
+    t1  = br2_ld32(t7);          /* t1 = *t7     */
+    t2 = br2_ld32(t8);          /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);           /* mtc2 */
+    gte_write_data(cpu, 13, t1);           /* mtc2 */
+    gte_write_data(cpu, 14, t2);          /* mtc2 */
+    a3  = a3 - 1u;                /* a3-- */
+    t3 = a0 + t4;      /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);       /* sw t0, 8(t3)  */
-    br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);       /* sw t1, 16(t3) */
-    cpu->gpr[25] = br2_ld32(cpu->gpr[4] + 12);      /* t9 = comp   */
-    cpu->gpr[13] = cpu->gte_data[24];               /* mfc2 t5, d24 */
-    br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);      /* sw t2, 24(t3) */
-    if ((int32_t)cpu->gpr[13] > 0) {
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16); /* lwc2 gte[6] DIRECT */
-      cpu->gpr[13] = br2_ld32(cpu->gpr[25]);        /* t5 = *t9     */
-      cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 32);    /* pos ptr     */
-      br2_st32(cpu->gpr[11] + 32, cpu->gpr[13]);    /* sw t5, 32(t3) */
-      cpu->gpr[14] = br2_ld16(cpu->gpr[24]);        /* lhu t6, 0(v)  */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[24] + 2);    /* lhu t7, 2(v)  */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[24] + 4);    /* lhu t8, 4(v)  */
-      gte_write_data(cpu, 9, cpu->gpr[14]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[15]);        /* mtc2 */
-      gte_write_data(cpu, 11, cpu->gpr[24]);        /* mtc2 */
+    br2_st32(t3 + 8,  t0);       /* sw t0, 8(t3)  */
+    br2_st32(t3 + 16, t1);       /* sw t1, 16(t3) */
+    t9 = br2_ld32(a0 + 12);      /* t9 = comp   */
+    t5 = cpu->gte_data[24];               /* mfc2 t5, d24 */
+    br2_st32(t3 + 24, t2);      /* sw t2, 24(t3) */
+    if ((int32_t)t5 > 0) {
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 16); /* lwc2 gte[6] DIRECT */
+      t5 = br2_ld32(t9);        /* t5 = *t9     */
+      t8 = br2_ld32(a0 + 32);    /* pos ptr     */
+      br2_st32(t3 + 32, t5);    /* sw t5, 32(t3) */
+      t6 = br2_ld16(t8);        /* lhu t6, 0(v)  */
+      t7 = br2_ld16(t8 + 2);    /* lhu t7, 2(v)  */
+      t8 = br2_ld16(t8 + 4);    /* lhu t8, 4(v)  */
+      gte_write_data(cpu, 9, t6);         /* mtc2 */
+      gte_write_data(cpu, 10, t7);        /* mtc2 */
+      gte_write_data(cpu, 11, t8);        /* mtc2 */
       /* nop */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v1 */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20); /* lwc2 gte[6] DIRECT */
-      gte_write_data(cpu, 9, cpu->gpr[14]);         /* mtc2 (same) */
-      gte_write_data(cpu, 10, cpu->gpr[15]);        /* mtc2 (same) */
-      gte_write_data(cpu, 11, cpu->gpr[24]);        /* mtc2 (same) */
+      br2_st32(t3 + 4, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 20); /* lwc2 gte[6] DIRECT */
+      gte_write_data(cpu, 9, t6);         /* mtc2 (same) */
+      gte_write_data(cpu, 10, t7);        /* mtc2 (same) */
+      gte_write_data(cpu, 11, t8);        /* mtc2 (same) */
       /* nop */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v2 */
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 24); /* lwc2 gte[6] DIRECT */
-      gte_write_data(cpu, 9, cpu->gpr[14]);         /* mtc2 (same) */
-      gte_write_data(cpu, 10, cpu->gpr[15]);        /* mtc2 (same) */
-      gte_write_data(cpu, 11, cpu->gpr[24]);        /* mtc2 (same) */
+      br2_st32(t3 + 12, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 12, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 24); /* lwc2 gte[6] DIRECT */
+      gte_write_data(cpu, 9, t6);         /* mtc2 (same) */
+      gte_write_data(cpu, 10, t7);        /* mtc2 (same) */
+      gte_write_data(cpu, 11, t8);        /* mtc2 (same) */
       /* nop */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v3 */
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 28); /* lwc2 gte[6] DIRECT */
-      gte_write_data(cpu, 9, cpu->gpr[14]);         /* mtc2 (same) */
-      gte_write_data(cpu, 10, cpu->gpr[15]);        /* mtc2 (same) */
-      gte_write_data(cpu, 11, cpu->gpr[24]);        /* mtc2 (same) */
+      br2_st32(t3 + 20, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 20, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 28); /* lwc2 gte[6] DIRECT */
+      gte_write_data(cpu, 9, t6);         /* mtc2 (same) */
+      gte_write_data(cpu, 10, t7);        /* mtc2 (same) */
+      gte_write_data(cpu, 11, t8);        /* mtc2 (same) */
       /* nop */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v4 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* old = *a1   */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;             /* out << 8   */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);      /* swl a1+2    */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;              /* old << 8   */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);     /* swl out+2   */
-      br2_st32(cpu->gpr[11] + 28, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 28, 22);
+      t0  = br2_ld32(a1);         /* old = *a1   */
+      t1  = t3 << 8;             /* out << 8   */
+      swl_guest(a1 + 2, t1);      /* swl a1+2    */
+      t0  = t0 << 8;              /* old << 8   */
+      swl_guest(t3 + 2, t0);     /* swl out+2   */
+      br2_st32(t3 + 28, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 28, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 108;                /* bgtz delay slot: a0 += 0x6c */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 108;                /* bgtz delay slot: a0 += 0x6c */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x8018a14c ======== */
@@ -10731,88 +10731,88 @@ uint32_t prim_poly_emit_78b(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
   /* Guest 0x8018a14c: out-delta t4 = 48 (a2==0) else 84; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 120 in
    * the bgtz delay slot, loop while a3 > 0 signed. */
-  if ((int32_t)cpu->gpr[7] <= 0) {
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 48;                                /* beq delay slot */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 36;
+  t4 = 48;                                /* beq delay slot */
+  if (a2 != zero) t4 += 36;
   do {
-    cpu->gpr[14] = br2_ld32(cpu->gpr[4]);           /* t6 = *a0     */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);       /* t7 = *(a0+4) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);       /* t8 = *(a0+8) */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);          /* t0 = *t6     */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);          /* t1 = *t7     */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[24]);          /* t2 = *t8     */
-    gte_write_data(cpu, 12, cpu->gpr[8]);           /* mtc2 */
-    gte_write_data(cpu, 13, cpu->gpr[9]);           /* mtc2 */
-    gte_write_data(cpu, 14, cpu->gpr[10]);          /* mtc2 */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (out) */
+    t6 = br2_ld32(a0);           /* t6 = *a0     */
+    t7 = br2_ld32(a0 + 4);       /* t7 = *(a0+4) */
+    t8 = br2_ld32(a0 + 8);       /* t8 = *(a0+8) */
+    t0  = br2_ld32(t6);          /* t0 = *t6     */
+    t1  = br2_ld32(t7);          /* t1 = *t7     */
+    t2 = br2_ld32(t8);          /* t2 = *t8     */
+    gte_write_data(cpu, 12, t0);           /* mtc2 */
+    gte_write_data(cpu, 13, t1);           /* mtc2 */
+    gte_write_data(cpu, 14, t2);          /* mtc2 */
+    a3  = a3 - 1u;                /* a3-- */
+    t3 = a0 + t4;      /* t3 = a0+t4 (out) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);       /* sw t0, 8(t3)  */
-    br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);       /* sw t1, 16(t3) */
-    cpu->gpr[25] = br2_ld32(cpu->gpr[4] + 12);      /* t9 = comp   */
-    cpu->gpr[13] = cpu->gte_data[24];               /* mfc2 t5, d24 */
-    br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);      /* sw t2, 24(t3) */
-    if ((int32_t)cpu->gpr[13] > 0) {
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16); /* lwc2 gte[6] DIRECT */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[25]);        /* t0 = *t9     */
-      cpu->gpr[10] = br2_ld32(cpu->gpr[4] + 32);    /* v1 pos ptr  */
-      br2_st32(cpu->gpr[11] + 32, cpu->gpr[8]);     /* sw t0, 32(t3) */
-      cpu->gpr[8]  = br2_ld16(cpu->gpr[10]);        /* lhu t0, 0(v1) */
-      cpu->gpr[9]  = br2_ld16(cpu->gpr[10] + 2);    /* lhu t1, 2(v1) */
-      gte_write_data(cpu, 9, cpu->gpr[8]);          /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[9]);         /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[10] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 36);    /* v2 ptr      */
+    br2_st32(t3 + 8,  t0);       /* sw t0, 8(t3)  */
+    br2_st32(t3 + 16, t1);       /* sw t1, 16(t3) */
+    t9 = br2_ld32(a0 + 12);      /* t9 = comp   */
+    t5 = cpu->gte_data[24];               /* mfc2 t5, d24 */
+    br2_st32(t3 + 24, t2);      /* sw t2, 24(t3) */
+    if ((int32_t)t5 > 0) {
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 16); /* lwc2 gte[6] DIRECT */
+      t0  = br2_ld32(t9);        /* t0 = *t9     */
+      t2 = br2_ld32(a0 + 32);    /* v1 pos ptr  */
+      br2_st32(t3 + 32, t0);     /* sw t0, 32(t3) */
+      t0  = br2_ld16(t2);        /* lhu t0, 0(v1) */
+      t1  = br2_ld16(t2 + 2);    /* lhu t1, 2(v1) */
+      gte_write_data(cpu, 9, t0);          /* mtc2 */
+      gte_write_data(cpu, 10, t1);         /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t2 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 36);    /* v2 ptr      */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v1 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v2) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v2) */
-      br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 4, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20); /* lwc2 gte[6] DIRECT */
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 40);    /* v3 ptr      */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v2) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v2) */
+      br2_st32(t3 + 4, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 4, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 20); /* lwc2 gte[6] DIRECT */
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 40);    /* v3 ptr      */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v2 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v3) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v3) */
-      br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 12, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 24); /* lwc2 gte[6] DIRECT */
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
-      cpu->gpr[14] = br2_ld32(cpu->gpr[4] + 44);    /* v4 ptr      */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v3) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v3) */
+      br2_st32(t3 + 12, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 12, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 24); /* lwc2 gte[6] DIRECT */
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
+      t6 = br2_ld32(a0 + 44);    /* v4 ptr      */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v3 */
-      cpu->gpr[15] = br2_ld16(cpu->gpr[14]);        /* lhu t7, 0(v4) */
-      cpu->gpr[24] = br2_ld16(cpu->gpr[14] + 2);    /* lhu t8, 2(v4) */
-      br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 20, 22);
-      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 28); /* lwc2 gte[6] DIRECT */
-      gte_write_data(cpu, 9, cpu->gpr[15]);         /* mtc2 */
-      gte_write_data(cpu, 10, cpu->gpr[24]);        /* mtc2 */
-      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 gte[11] */
+      t7 = br2_ld16(t6);        /* lhu t7, 0(v4) */
+      t8 = br2_ld16(t6 + 2);    /* lhu t8, 2(v4) */
+      br2_st32(t3 + 20, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 20, 22);
+      cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 28); /* lwc2 gte[6] DIRECT */
+      gte_write_data(cpu, 9, t7);         /* mtc2 */
+      gte_write_data(cpu, 10, t8);        /* mtc2 */
+      gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 gte[11] */
       /* nop */
       /* nop */
       gte_execute(cpu, 0x138041C);                 /* RTPS v4 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* old = *a1   */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;             /* out << 8   */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);      /* swl a1+2    */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;              /* old << 8   */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);     /* swl out+2   */
-      br2_st32(cpu->gpr[11] + 28, cpu->gte_data[22]);/* swc2 gte[22] */
-      gte_precision_store_word(cpu->gpr[11] + 28, 22);
+      t0  = br2_ld32(a1);         /* old = *a1   */
+      t1  = t3 << 8;             /* out << 8   */
+      swl_guest(a1 + 2, t1);      /* swl a1+2    */
+      t0  = t0 << 8;              /* old << 8   */
+      swl_guest(t3 + 2, t0);     /* swl out+2   */
+      br2_st32(t3 + 28, cpu->gte_data[22]);/* swc2 gte[22] */
+      gte_precision_store_word(t3 + 28, 22);
     }
-    cpu->gpr[4] = cpu->gpr[4] + 120;                /* bgtz delay slot: a0 += 0x78 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 120;                /* bgtz delay slot: a0 += 0x78 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x8018a27c ======== */
@@ -10843,54 +10843,54 @@ static uint32_t prim_xform_emit_core(void)
 {
   CPUState *cpu = clean_cpu_state();
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                 /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                 /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 24;                                /* beq delay slot: t4=24 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += cpu->gpr[14];
+  t4 = 24;                                /* beq delay slot: t4=24 */
+  if (a2 != zero) t4 += t6;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);           /* lwc2 gte[0] DIRECT */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));  /* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);       /* lwc2 gte[2] DIRECT */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12)); /* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);      /* lwc2 gte[4] DIRECT */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20)); /* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);           /* lwc2 gte[0] DIRECT */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));  /* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);       /* lwc2 gte[2] DIRECT */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12)); /* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);      /* lwc2 gte[4] DIRECT */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20)); /* lwc2 gte[5] */
+    a3  = a3 - 1u;                /* a3-- */
     gte_execute(cpu, 0x0280030);                   /* RTPT */
-    cpu->gpr[25] = cpu->gpr[4] + cpu->gpr[12];      /* t9 = a0+t4 (out) */
-    cpu->gpr[9]  = cpu->gpr[25] + 8;                /* t1 = out+8    */
-    cpu->gpr[10] = cpu->gpr[9] + cpu->gpr[24];      /* t2 = t1+t8    */
-    cpu->gpr[11] = cpu->gpr[10] + cpu->gpr[24];     /* t3 = t2+t8    */
-    cpu->gpr[13] = br2_ld32(cpu->gpr[5]);           /* t5 = *a1     */
-    cpu->gpr[14] = cpu->gpr[25] << 8;               /* t6 = out << 8 */
-    cpu->gpr[13] = cpu->gpr[13] << 8;               /* old << 8     */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);          /* cfc2 $2, $31  */
+    t9 = a0 + t4;      /* t9 = a0+t4 (out) */
+    t1  = t9 + 8;                /* t1 = out+8    */
+    t2 = t1 + t8;      /* t2 = t1+t8    */
+    t3 = t2 + t8;     /* t3 = t2+t8    */
+    t5 = br2_ld32(a1);           /* t5 = *a1     */
+    t6 = t9 << 8;               /* t6 = out << 8 */
+    t5 = t5 << 8;               /* old << 8     */
+    v0  = gte_read_ctrl(cpu, 31);          /* cfc2 $2, $31  */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    cpu->gpr[8]  = cpu->gte_data[24];               /* mfc2 t0, d24  */
-    br2_st32(cpu->gpr[9],  cpu->gte_data[12]);      /* swc2 gte[12] */
-    gte_precision_store_word(cpu->gpr[9], 12);
-    if ((int32_t)cpu->gpr[8] > 0) {
-      br2_st32(cpu->gpr[10], cpu->gte_data[13]);    /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[10], 13);
-      br2_st32(cpu->gpr[11], cpu->gte_data[14]);    /* swc2 gte[14] */
-      gte_precision_store_word(cpu->gpr[11], 14);
-      swl_guest(cpu->gpr[25] + 2, cpu->gpr[13]);    /* swl out+2, old<<8 */
-      swl_guest(cpu->gpr[5] + 2,   cpu->gpr[14]);   /* swl a1+2, out<<8  */
+    t0  = cpu->gte_data[24];               /* mfc2 t0, d24  */
+    br2_st32(t1,  cpu->gte_data[12]);      /* swc2 gte[12] */
+    gte_precision_store_word(t1, 12);
+    if ((int32_t)t0 > 0) {
+      br2_st32(t2, cpu->gte_data[13]);    /* swc2 gte[13] */
+      gte_precision_store_word(t2, 13);
+      br2_st32(t3, cpu->gte_data[14]);    /* swc2 gte[14] */
+      gte_precision_store_word(t3, 14);
+      swl_guest(t9 + 2, t5);    /* swl out+2, old<<8 */
+      swl_guest(a1 + 2,   t6);   /* swl a1+2, out<<8  */
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + t7;       /* bgtz delay slot: a0 += t7 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
 static uint32_t prim_xform_emit_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = x6;
-  cpu->gpr[15] = x7;
-  cpu->gpr[24] = x8;
+  t6 = x6;
+  t7 = x7;
+  t8 = x8;
   return prim_xform_emit_core();
 }
 
@@ -10942,62 +10942,62 @@ static uint32_t prim_persp_ot_emit_core(void)
 {
   CPUState *cpu = clean_cpu_state();
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                 /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                 /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 32;                                /* beq delay slot: t4=32 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += cpu->gpr[14];
+  t4 = 32;                                /* beq delay slot: t4=32 */
+  if (a2 != zero) t4 += t6;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);           /* lwc2 gte[0] DIRECT */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));  /* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);       /* lwc2 gte[2] DIRECT */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12)); /* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);      /* lwc2 gte[4] DIRECT */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20)); /* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);           /* lwc2 gte[0] DIRECT */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));  /* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);       /* lwc2 gte[2] DIRECT */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12)); /* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);      /* lwc2 gte[4] DIRECT */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20)); /* lwc2 gte[5] */
+    a3  = a3 - 1u;                /* a3-- */
     gte_execute(cpu, 0x0280030);                   /* RTPT */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (out base) */
-    cpu->gpr[13] = cpu->gpr[11] + 8;                /* t5 = base+8 */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[4] + 24);      /* t1 = lw 0x18(a0) */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[4] + 28);      /* t2 = lw 0x1c(a0) */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);          /* cfc2 $2, $31 */
+    t3 = a0 + t4;      /* t3 = a0+t4 (out base) */
+    t5 = t3 + 8;                /* t5 = base+8 */
+    t1  = br2_ld32(a0 + 24);      /* t1 = lw 0x18(a0) */
+    t2 = br2_ld32(a0 + 28);      /* t2 = lw 0x1c(a0) */
+    v0  = gte_read_ctrl(cpu, 31);          /* cfc2 $2, $31 */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    cpu->gpr[8]  = cpu->gte_data[24];               /* mfc2 t0, d24 (MAC0) */
-    if ((int32_t)cpu->gpr[8] > 0) {
-      br2_st32(cpu->gpr[13], cpu->gte_data[12]);    /* swc2 gte[12] -> base+8 */
-      gte_precision_store_word(cpu->gpr[13], 12);
-      cpu->gte_data[0] = cpu->gpr[9];               /* mtc2 gte[0] = t1 (V0.xy) */
-      gte_write_data(cpu, 1, cpu->gpr[10]);         /* mtc2 gte[1] = t2 (V0.z) */
-      cpu->gpr[13] = cpu->gpr[13] + cpu->gpr[24];   /* t5 += t8 */
+    t0  = cpu->gte_data[24];               /* mfc2 t0, d24 (MAC0) */
+    if ((int32_t)t0 > 0) {
+      br2_st32(t5, cpu->gte_data[12]);    /* swc2 gte[12] -> base+8 */
+      gte_precision_store_word(t5, 12);
+      cpu->gte_data[0] = t1;               /* mtc2 gte[0] = t1 (V0.xy) */
+      gte_write_data(cpu, 1, t2);         /* mtc2 gte[1] = t2 (V0.z) */
+      t5 = t5 + t8;   /* t5 += t8 */
       gte_execute(cpu, 0x0180001);                 /* RTPS: V0 -> SXY0 */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* t0 = *a1 (OT head) */
-      cpu->gpr[9]  = cpu->gpr[11] << 8;             /* base << 8 */
-      swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);      /* swl a1+2, base<<8 */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;              /* old << 8 */
-      swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);     /* swl base+2, old<<8 */
-      cpu->gpr[25] = cpu->gpr[13] + cpu->gpr[24];   /* t9 = t5+t8 */
-      cpu->gpr[11] = cpu->gpr[25] + cpu->gpr[24];   /* t3 = t9+t8 */
-      br2_st32(cpu->gpr[13], cpu->gte_data[12]);    /* swc2 gte[12] */
-      gte_precision_store_word(cpu->gpr[13], 12);
-      br2_st32(cpu->gpr[25], cpu->gte_data[13]);    /* swc2 gte[13] */
-      gte_precision_store_word(cpu->gpr[25], 13);
-      br2_st32(cpu->gpr[11], cpu->gte_data[14]);    /* swc2 gte[14] */
-      gte_precision_store_word(cpu->gpr[11], 14);
+      t0  = br2_ld32(a1);         /* t0 = *a1 (OT head) */
+      t1  = t3 << 8;             /* base << 8 */
+      swl_guest(a1 + 2, t1);      /* swl a1+2, base<<8 */
+      t0  = t0 << 8;              /* old << 8 */
+      swl_guest(t3 + 2, t0);     /* swl base+2, old<<8 */
+      t9 = t5 + t8;   /* t9 = t5+t8 */
+      t3 = t9 + t8;   /* t3 = t9+t8 */
+      br2_st32(t5, cpu->gte_data[12]);    /* swc2 gte[12] */
+      gte_precision_store_word(t5, 12);
+      br2_st32(t9, cpu->gte_data[13]);    /* swc2 gte[13] */
+      gte_precision_store_word(t9, 13);
+      br2_st32(t3, cpu->gte_data[14]);    /* swc2 gte[14] */
+      gte_precision_store_word(t3, 14);
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + t7;       /* bgtz delay slot: a0 += t7 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
 static uint32_t prim_persp_ot_emit_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = x6;
-  cpu->gpr[15] = x7;
-  cpu->gpr[24] = x8;
+  t6 = x6;
+  t7 = x7;
+  t8 = x8;
   return prim_persp_ot_emit_core();
 }
 
@@ -11048,56 +11048,56 @@ static uint32_t prim_vert3_ot_emit_core(void)
 {
   CPUState *cpu = clean_cpu_state();
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                 /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                 /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 16;                                /* beq delay slot: t4=16 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += cpu->gpr[14];
+  t4 = 16;                                /* beq delay slot: t4=16 */
+  if (a2 != zero) t4 += t6;
   do {
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[4]);           /* t0 = *(a0+0)  v0 ptr */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[4] + 4);       /* t1 = *(a0+4)  v1 ptr */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[4] + 8);       /* t2 = *(a0+8)  v2 ptr */
-    cpu->gpr[8]  = br2_ld32(cpu->gpr[8]);           /* t0 = *v0 */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[9]);           /* t1 = *v1 */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[10]);          /* t2 = *v2 */
-    gte_write_data(cpu, 12, cpu->gpr[8]);           /* mtc2 gte[12] */
-    gte_write_data(cpu, 13, cpu->gpr[9]);           /* mtc2 gte[13] */
-    gte_write_data(cpu, 14, cpu->gpr[10]);          /* mtc2 gte[14] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (out base) */
+    t0  = br2_ld32(a0);           /* t0 = *(a0+0)  v0 ptr */
+    t1  = br2_ld32(a0 + 4);       /* t1 = *(a0+4)  v1 ptr */
+    t2 = br2_ld32(a0 + 8);       /* t2 = *(a0+8)  v2 ptr */
+    t0  = br2_ld32(t0);           /* t0 = *v0 */
+    t1  = br2_ld32(t1);           /* t1 = *v1 */
+    t2 = br2_ld32(t2);          /* t2 = *v2 */
+    gte_write_data(cpu, 12, t0);           /* mtc2 gte[12] */
+    gte_write_data(cpu, 13, t1);           /* mtc2 gte[13] */
+    gte_write_data(cpu, 14, t2);          /* mtc2 gte[14] */
+    a3  = a3 - 1u;                /* a3-- */
+    t3 = a0 + t4;      /* t3 = a0+t4 (out base) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    cpu->gpr[25] = cpu->gpr[11] + 8;                /* t9 = base+8 */
-    br2_st32(cpu->gpr[25], cpu->gpr[8]);            /* sw t0 -> t9 */
-    cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[24];     /* t9 += t8 */
-    br2_st32(cpu->gpr[25], cpu->gpr[9]);            /* sw t1 */
-    cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[24];     /* t9 += t8 */
-    br2_st32(cpu->gpr[25], cpu->gpr[10]);           /* sw t2 */
-    cpu->gpr[8]  = cpu->gte_data[24];               /* mfc2 t0, d24 (MAC0) */
-    cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[24];     /* t9 += t8 -> base+20 */
-    cpu->gpr[9]  = cpu->gpr[11] << 8;               /* base << 8 (delay slot) */
-    if ((int32_t)cpu->gpr[8] > 0) {
-      cpu->gpr[13] = br2_ld32(cpu->gpr[4] + 12);    /* t5 = *(a0+12) attr ptr */
-      cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* t0 = *a1 (OT head) */
-      cpu->gpr[13] = br2_ld32(cpu->gpr[13]);        /* t5 = *attr ptr */
-      cpu->gpr[8]  = cpu->gpr[8] << 8;              /* old << 8 */
-      br2_st32(cpu->gpr[25], cpu->gpr[13]);         /* sw t5 -> base+20 */
-      swl_guest(cpu->gpr[5] + 2,   cpu->gpr[9]);    /* swl a1+2, base<<8 */
-      swl_guest(cpu->gpr[11] + 2,  cpu->gpr[8]);    /* swl base+2, old<<8 */
+    t9 = t3 + 8;                /* t9 = base+8 */
+    br2_st32(t9, t0);            /* sw t0 -> t9 */
+    t9 = t9 + t8;     /* t9 += t8 */
+    br2_st32(t9, t1);            /* sw t1 */
+    t9 = t9 + t8;     /* t9 += t8 */
+    br2_st32(t9, t2);           /* sw t2 */
+    t0  = cpu->gte_data[24];               /* mfc2 t0, d24 (MAC0) */
+    t9 = t9 + t8;     /* t9 += t8 -> base+20 */
+    t1  = t3 << 8;               /* base << 8 (delay slot) */
+    if ((int32_t)t0 > 0) {
+      t5 = br2_ld32(a0 + 12);    /* t5 = *(a0+12) attr ptr */
+      t0  = br2_ld32(a1);         /* t0 = *a1 (OT head) */
+      t5 = br2_ld32(t5);        /* t5 = *attr ptr */
+      t0  = t0 << 8;              /* old << 8 */
+      br2_st32(t9, t5);         /* sw t5 -> base+20 */
+      swl_guest(a1 + 2,   t1);    /* swl a1+2, base<<8 */
+      swl_guest(t3 + 2,  t0);    /* swl base+2, old<<8 */
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + t7;       /* bgtz delay slot: a0 += t7 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
 static uint32_t prim_vert3_ot_emit_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = x6;
-  cpu->gpr[15] = x7;
-  cpu->gpr[24] = x8;
+  t6 = x6;
+  t7 = x7;
+  t8 = x8;
   return prim_vert3_ot_emit_core();
 }
 
@@ -11151,80 +11151,80 @@ static uint32_t prim_persp_cull_emit_core(void)
 {
   CPUState *cpu = clean_cpu_state();
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                 /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                 /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 24;                                /* beq delay slot: t4=24 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += cpu->gpr[14];
+  t4 = 24;                                /* beq delay slot: t4=24 */
+  if (a2 != zero) t4 += t6;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);           /* lwc2 gte[0] DIRECT */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));  /* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);       /* lwc2 gte[2] DIRECT */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12)); /* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);      /* lwc2 gte[4] DIRECT */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20)); /* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);           /* lwc2 gte[0] DIRECT */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));  /* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);       /* lwc2 gte[2] DIRECT */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12)); /* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);      /* lwc2 gte[4] DIRECT */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20)); /* lwc2 gte[5] */
+    a3  = a3 - 1u;                /* a3-- */
     gte_execute(cpu, 0x0280030);                   /* RTPT */
-    cpu->gpr[25] = 0x7fc4u << 16;                    /* 0x7fc40000 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);          /* cfc2 $2, $31 (FLAG) */
+    t9 = 0x7fc4u << 16;                    /* 0x7fc40000 */
+    v0  = gte_read_ctrl(cpu, 31);          /* cfc2 $2, $31 (FLAG) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    cpu->gpr[25] = cpu->gpr[2] & cpu->gpr[25];      /* FLAG & mask */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (delay slot) */
-    if (cpu->gpr[25] == cpu->gpr[0]) {              /* bne mask, 0 -> culled */
-      cpu->gpr[11] = cpu->gpr[11] + 8;              /* out = base+8 */
-      cpu->gpr[9]  = cpu->gte_data[24];             /* mfc2 t1, d24 (MAC0) */
-      cpu->gpr[8]  = cpu->gte_data[12];             /* mfc2 t0, d12 (SXY0) */
-      cpu->gpr[25] = cpu->gpr[8] & 0xffffu;         /* sx0 (delay slot) */
-      if ((int32_t)cpu->gpr[9] > 0) {               /* blez MAC0 -> skip */
-        cpu->gpr[9]  = cpu->gte_data[13];           /* mfc2 SXY1 */
-        cpu->gpr[10] = cpu->gte_data[14];           /* mfc2 SXY2 */
+    t9 = v0 & t9;      /* FLAG & mask */
+    t3 = a0 + t4;      /* t3 = a0+t4 (delay slot) */
+    if (t9 == zero) {              /* bne mask, 0 -> culled */
+      t3 = t3 + 8;              /* out = base+8 */
+      t1  = cpu->gte_data[24];             /* mfc2 t1, d24 (MAC0) */
+      t0  = cpu->gte_data[12];             /* mfc2 t0, d12 (SXY0) */
+      t9 = t0 & 0xffffu;         /* sx0 (delay slot) */
+      if ((int32_t)t1 > 0) {               /* blez MAC0 -> skip */
+        t1  = cpu->gte_data[13];           /* mfc2 SXY1 */
+        t2 = cpu->gte_data[14];           /* mfc2 SXY2 */
         /* sx cull: 3x psx_ws_cull_sltiu(x&0xffff, 512) accumulated in t9 */
-        cpu->gpr[25] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[25], 512u);
-        cpu->gpr[13] = cpu->gpr[9] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[13] = cpu->gpr[10] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[25] = (int32_t)cpu->gpr[8] >> 16;   /* sy0 (beq delay slot) */
-        if (cpu->gpr[25] != 0) {                    /* beq gpr[25], 0 -> culled */
-          cpu->gpr[25] = (cpu->gpr[25] < (uint32_t)480) ? 1u : 0u;   /* sy0<480 */
-          cpu->gpr[13] = (int32_t)cpu->gpr[9] >> 16;
-          cpu->gpr[13] = (cpu->gpr[13] < (uint32_t)480) ? 1u : 0u;   /* sy1<480 */
-          cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-          cpu->gpr[13] = (int32_t)cpu->gpr[10] >> 16;
-          cpu->gpr[13] = (cpu->gpr[13] < (uint32_t)480) ? 1u : 0u;   /* sy2<480 */
-          cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-          br2_st32(cpu->gpr[11], cpu->gpr[8]);        /* sw SXY0 -> out (unconditional) */
-          if (cpu->gpr[25] != 0) {
-            cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24];   /* out += t8 */
-            br2_st32(cpu->gpr[11], cpu->gpr[9]);          /* sw SXY1 */
-            cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24];   /* out += t8 */
-            br2_st32(cpu->gpr[11], cpu->gpr[10]);         /* sw SXY2 */
-            cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];    /* t3 = a0+t4 (base) */
-            cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* t0 = *a1 (OT head) */
-            cpu->gpr[9]  = cpu->gpr[11] << 8;             /* base << 8 */
-            swl_guest(cpu->gpr[5] + 2,   cpu->gpr[9]);    /* swl a1+2, base<<8 */
-            cpu->gpr[8]  = cpu->gpr[8] << 8;              /* old << 8 */
-            swl_guest(cpu->gpr[11] + 2,  cpu->gpr[8]);    /* swl base+2, old<<8 */
+        t9 = (uint32_t)psx_ws_cull_sltiu(t9, 512u);
+        t5 = t1 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t5 = t2 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t9 = (int32_t)t0 >> 16;   /* sy0 (beq delay slot) */
+        if (t9 != 0) {                    /* beq gpr[25], 0 -> culled */
+          t9 = (t9 < (uint32_t)480) ? 1u : 0u;   /* sy0<480 */
+          t5 = (int32_t)t1 >> 16;
+          t5 = (t5 < (uint32_t)480) ? 1u : 0u;   /* sy1<480 */
+          t9 = t9 + t5;
+          t5 = (int32_t)t2 >> 16;
+          t5 = (t5 < (uint32_t)480) ? 1u : 0u;   /* sy2<480 */
+          t9 = t9 + t5;
+          br2_st32(t3, t0);        /* sw SXY0 -> out (unconditional) */
+          if (t9 != 0) {
+            t3 = t3 + t8;   /* out += t8 */
+            br2_st32(t3, t1);          /* sw SXY1 */
+            t3 = t3 + t8;   /* out += t8 */
+            br2_st32(t3, t2);         /* sw SXY2 */
+            t3 = a0 + t4;    /* t3 = a0+t4 (base) */
+            t0  = br2_ld32(a1);         /* t0 = *a1 (OT head) */
+            t1  = t3 << 8;             /* base << 8 */
+            swl_guest(a1 + 2,   t1);    /* swl a1+2, base<<8 */
+            t0  = t0 << 8;              /* old << 8 */
+            swl_guest(t3 + 2,  t0);    /* swl base+2, old<<8 */
           }
         }
       }
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + t7;       /* bgtz delay slot: a0 += t7 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
 static uint32_t prim_persp_cull_emit_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = x6;
-  cpu->gpr[15] = x7;
-  cpu->gpr[24] = x8;
+  t6 = x6;
+  t7 = x7;
+  t8 = x8;
   return prim_persp_cull_emit_core();
 }
 
@@ -11285,95 +11285,95 @@ static uint32_t prim_persp_rtps_cull_emit_core(void)
 {
   CPUState *cpu = clean_cpu_state();
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                 /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                 /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 32;                                /* beq delay slot: t4=32 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += cpu->gpr[14];
+  t4 = 32;                                /* beq delay slot: t4=32 */
+  if (a2 != zero) t4 += t6;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);           /* lwc2 gte[0] DIRECT */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));  /* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);       /* lwc2 gte[2] DIRECT */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12)); /* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);      /* lwc2 gte[4] DIRECT */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20)); /* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);           /* lwc2 gte[0] DIRECT */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));  /* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);       /* lwc2 gte[2] DIRECT */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12)); /* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);      /* lwc2 gte[4] DIRECT */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20)); /* lwc2 gte[5] */
+    a3  = a3 - 1u;                /* a3-- */
     gte_execute(cpu, 0x0280030);                   /* RTPT */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[4] + 24);      /* t1 = lw 0x18(a0) */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[4] + 28);      /* t2 = lw 0x1c(a0) */
-    cpu->gpr[25] = 0x7fc4u << 16;                    /* 0x7fc40000 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);          /* cfc2 $2, $31 (FLAG) */
+    t1  = br2_ld32(a0 + 24);      /* t1 = lw 0x18(a0) */
+    t2 = br2_ld32(a0 + 28);      /* t2 = lw 0x1c(a0) */
+    t9 = 0x7fc4u << 16;                    /* 0x7fc40000 */
+    v0  = gte_read_ctrl(cpu, 31);          /* cfc2 $2, $31 (FLAG) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    cpu->gpr[25] = cpu->gpr[2] & cpu->gpr[25];      /* FLAG & mask */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (delay slot) */
-    if (cpu->gpr[25] == cpu->gpr[0]) {              /* bne mask, 0 -> culled */
-      cpu->gpr[11] = cpu->gpr[11] + 8;              /* out = base+8 */
-      cpu->gte_data[0] = cpu->gpr[9];               /* mtc2 gte[0] = t1 (unconditional) */
-      gte_write_data(cpu, 1, cpu->gpr[10]);         /* mtc2 gte[1] = t2 */
-      cpu->gpr[9]  = cpu->gte_data[24];             /* mfc2 t1, d24 (MAC0) */
-      cpu->gpr[8]  = cpu->gte_data[12];             /* mfc2 t0, d12 (SXY0) */
-      br2_st32(cpu->gpr[11], cpu->gpr[8]);          /* sw SXY0 -> out (unconditional) */
-      if ((int32_t)cpu->gpr[9] > 0) {               /* blez MAC0 -> culled */
-        cpu->gpr[9]  = cpu->gte_data[13];           /* mfc2 SXY1 */
-        cpu->gpr[10] = cpu->gte_data[14];           /* mfc2 SXY2 */
-        cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24]; /* out += t8 */
-        br2_st32(cpu->gpr[11], cpu->gpr[9]);        /* sw SXY1 */
-        cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24]; /* out += t8 */
-        br2_st32(cpu->gpr[11], cpu->gpr[10]);       /* sw SXY2 */
+    t9 = v0 & t9;      /* FLAG & mask */
+    t3 = a0 + t4;      /* t3 = a0+t4 (delay slot) */
+    if (t9 == zero) {              /* bne mask, 0 -> culled */
+      t3 = t3 + 8;              /* out = base+8 */
+      cpu->gte_data[0] = t1;               /* mtc2 gte[0] = t1 (unconditional) */
+      gte_write_data(cpu, 1, t2);         /* mtc2 gte[1] = t2 */
+      t1  = cpu->gte_data[24];             /* mfc2 t1, d24 (MAC0) */
+      t0  = cpu->gte_data[12];             /* mfc2 t0, d12 (SXY0) */
+      br2_st32(t3, t0);          /* sw SXY0 -> out (unconditional) */
+      if ((int32_t)t1 > 0) {               /* blez MAC0 -> culled */
+        t1  = cpu->gte_data[13];           /* mfc2 SXY1 */
+        t2 = cpu->gte_data[14];           /* mfc2 SXY2 */
+        t3 = t3 + t8; /* out += t8 */
+        br2_st32(t3, t1);        /* sw SXY1 */
+        t3 = t3 + t8; /* out += t8 */
+        br2_st32(t3, t2);       /* sw SXY2 */
         gte_execute(cpu, 0x0180001);               /* RTPS: V0 -> SXY0 */
         /* sx cull on SXY0 (post-RTPS) into t9, sy cull into t0 — guest order:
          * sx0 test, sy0 test, sx1+sy1, sx2+sy2 interleaved per component. */
-        cpu->gpr[25] = cpu->gpr[8] & 0xffffu;
-        cpu->gpr[25] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[25], 512u);
-        cpu->gpr[8]  = (int32_t)cpu->gpr[8] >> 16;
-        cpu->gpr[8]  = (cpu->gpr[8] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[13] = cpu->gpr[9] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[9]  = (int32_t)cpu->gpr[9] >> 16;
-        cpu->gpr[9]  = (cpu->gpr[9] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[9];
-        cpu->gpr[13] = cpu->gpr[10] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[10] = (int32_t)cpu->gpr[10] >> 16;
-        cpu->gpr[10] = (cpu->gpr[10] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[10];
-        cpu->gpr[10] = cpu->gte_data[14];           /* mfc2 SXY2 (post-RTPS reload) */
-        cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24]; /* out += t8 */
-        br2_st32(cpu->gpr[11], cpu->gpr[10]);       /* sw SXY2' -> out+3*t8 */
-        cpu->gpr[13] = cpu->gpr[10] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[10] = (int32_t)cpu->gpr[10] >> 16; /* sy2' (delay slot) */
-        if (cpu->gpr[25] != 0) {                    /* beq sx_ok, 0 -> skip */
-          cpu->gpr[10] = (cpu->gpr[10] < (uint32_t)480) ? 1u : 0u;
-          cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[10];
-          cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];/* t3 = a0+t4 (delay slot) */
-          if (cpu->gpr[8] != 0) {                   /* beq sy_ok, 0 -> skip */
-            cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);   /* t0 = *a1 (OT head) */
-            cpu->gpr[9]  = cpu->gpr[11] << 8;       /* base << 8 */
-            swl_guest(cpu->gpr[5] + 2,   cpu->gpr[9]);  /* swl a1+2, base<<8 */
-            cpu->gpr[8]  = cpu->gpr[8] << 8;        /* old << 8 */
-            swl_guest(cpu->gpr[11] + 2,  cpu->gpr[8]);  /* swl base+2, old<<8 */
+        t9 = t0 & 0xffffu;
+        t9 = (uint32_t)psx_ws_cull_sltiu(t9, 512u);
+        t0  = (int32_t)t0 >> 16;
+        t0  = (t0 < (uint32_t)480) ? 1u : 0u;
+        t5 = t1 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t1  = (int32_t)t1 >> 16;
+        t1  = (t1 < (uint32_t)480) ? 1u : 0u;
+        t0  = t0 + t1;
+        t5 = t2 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t2 = (int32_t)t2 >> 16;
+        t2 = (t2 < (uint32_t)480) ? 1u : 0u;
+        t0  = t0 + t2;
+        t2 = cpu->gte_data[14];           /* mfc2 SXY2 (post-RTPS reload) */
+        t3 = t3 + t8; /* out += t8 */
+        br2_st32(t3, t2);       /* sw SXY2' -> out+3*t8 */
+        t5 = t2 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t2 = (int32_t)t2 >> 16; /* sy2' (delay slot) */
+        if (t9 != 0) {                    /* beq sx_ok, 0 -> skip */
+          t2 = (t2 < (uint32_t)480) ? 1u : 0u;
+          t0  = t0 + t2;
+          t3 = a0 + t4;/* t3 = a0+t4 (delay slot) */
+          if (t0 != 0) {                   /* beq sy_ok, 0 -> skip */
+            t0  = br2_ld32(a1);   /* t0 = *a1 (OT head) */
+            t1  = t3 << 8;       /* base << 8 */
+            swl_guest(a1 + 2,   t1);  /* swl a1+2, base<<8 */
+            t0  = t0 << 8;        /* old << 8 */
+            swl_guest(t3 + 2,  t0);  /* swl base+2, old<<8 */
           }
         }
       }
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + t7;       /* bgtz delay slot: a0 += t7 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
 static uint32_t prim_persp_rtps_cull_emit_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = x6;
-  cpu->gpr[15] = x7;
-  cpu->gpr[24] = x8;
+  t6 = x6;
+  t7 = x7;
+  t8 = x8;
   return prim_persp_rtps_cull_emit_core();
 }
 
@@ -11436,108 +11436,108 @@ static uint32_t prim_depth_shade_emit_40_core(void)
 {
   CPUState *cpu = clean_cpu_state();
 
-  cpu->gpr[8] = 341;                                  /* delay slot: shade lo (unconditional) */
+  t0 = 341;                                  /* delay slot: shade lo (unconditional) */
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                   /* blez a3 (skip ctc2) */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                   /* blez a3 (skip ctc2) */
+    v0 = a0;
+    return v0;
   }
-  gte_write_ctrl(cpu, 29, cpu->gpr[8]);               /* ctc2 ctrl29 = 341 */
+  gte_write_ctrl(cpu, 29, t0);               /* ctc2 ctrl29 = 341 */
 
-  cpu->gpr[12] = 24;                                /* beq delay slot: t4=24 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += cpu->gpr[14];
+  t4 = 24;                                /* beq delay slot: t4=24 */
+  if (a2 != zero) t4 += t6;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);           /* lwc2 gte[0] DIRECT */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));  /* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);       /* lwc2 gte[2] DIRECT */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12)); /* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);      /* lwc2 gte[4] DIRECT */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20)); /* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);           /* lwc2 gte[0] DIRECT */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));  /* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);       /* lwc2 gte[2] DIRECT */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12)); /* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);      /* lwc2 gte[4] DIRECT */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20)); /* lwc2 gte[5] */
+    a3  = a3 - 1u;                /* a3-- */
     gte_execute(cpu, 0x0280030);                   /* RTPT */
-    cpu->gpr[25] = 0x7fc4u << 16;                    /* 0x7fc40000 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);          /* cfc2 $2, $31 (FLAG) */
+    t9 = 0x7fc4u << 16;                    /* 0x7fc40000 */
+    v0  = gte_read_ctrl(cpu, 31);          /* cfc2 $2, $31 (FLAG) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    cpu->gpr[25] = cpu->gpr[2] & cpu->gpr[25];      /* FLAG & mask */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];      /* t3 = a0+t4 (delay slot) */
-    if (cpu->gpr[25] == cpu->gpr[0]) {              /* bne mask, 0 -> culled */
-      cpu->gpr[11] = cpu->gpr[11] + 8;              /* out = base+8 */
-      cpu->gpr[9]  = cpu->gte_data[24];             /* mfc2 t1, d24 (MAC0) */
-      cpu->gpr[8]  = cpu->gte_data[12];             /* mfc2 t0, d12 (SXY0) */
-      cpu->gpr[25] = cpu->gpr[8] & 0xffffu;         /* sx0 (delay slot) */
-      if ((int32_t)cpu->gpr[9] > 0) {               /* blez MAC0 -> skip */
-        cpu->gpr[9]  = cpu->gte_data[13];           /* mfc2 SXY1 */
-        cpu->gpr[10] = cpu->gte_data[14];           /* mfc2 SXY2 */
+    t9 = v0 & t9;      /* FLAG & mask */
+    t3 = a0 + t4;      /* t3 = a0+t4 (delay slot) */
+    if (t9 == zero) {              /* bne mask, 0 -> culled */
+      t3 = t3 + 8;              /* out = base+8 */
+      t1  = cpu->gte_data[24];             /* mfc2 t1, d24 (MAC0) */
+      t0  = cpu->gte_data[12];             /* mfc2 t0, d12 (SXY0) */
+      t9 = t0 & 0xffffu;         /* sx0 (delay slot) */
+      if ((int32_t)t1 > 0) {               /* blez MAC0 -> skip */
+        t1  = cpu->gte_data[13];           /* mfc2 SXY1 */
+        t2 = cpu->gte_data[14];           /* mfc2 SXY2 */
         /* sx cull: 3x sltiu512 into t9 via t5 */
-        cpu->gpr[25] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[25], 512u);
-        cpu->gpr[13] = cpu->gpr[9] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[13] = cpu->gpr[10] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[25] = (int32_t)cpu->gpr[8] >> 16;   /* sy0 (beq delay slot) */
-        if (cpu->gpr[25] != 0) {                    /* beq sx_ok, 0 -> skip */
-          cpu->gpr[25] = (cpu->gpr[25] < (uint32_t)480) ? 1u : 0u;
-          cpu->gpr[13] = (int32_t)cpu->gpr[9] >> 16;
-          cpu->gpr[13] = (cpu->gpr[13] < (uint32_t)480) ? 1u : 0u;
-          cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-          cpu->gpr[13] = (int32_t)cpu->gpr[10] >> 16;
-          cpu->gpr[13] = (cpu->gpr[13] < (uint32_t)480) ? 1u : 0u;
-          cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-          br2_st32(cpu->gpr[11], cpu->gpr[8]);        /* sw SXY0 -> out (unconditional) */
-          if (cpu->gpr[25] != 0) {                  /* beq sy_ok, 0 -> skip */
-            cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24];   /* out += t8 */
-            br2_st32(cpu->gpr[11], cpu->gpr[9]);          /* sw SXY1 */
-            cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24];   /* out += t8 */
-            br2_st32(cpu->gpr[11], cpu->gpr[10]);         /* sw SXY2 */
-            cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];    /* t3 = a0+t4 (base) */
+        t9 = (uint32_t)psx_ws_cull_sltiu(t9, 512u);
+        t5 = t1 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t5 = t2 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t9 = (int32_t)t0 >> 16;   /* sy0 (beq delay slot) */
+        if (t9 != 0) {                    /* beq sx_ok, 0 -> skip */
+          t9 = (t9 < (uint32_t)480) ? 1u : 0u;
+          t5 = (int32_t)t1 >> 16;
+          t5 = (t5 < (uint32_t)480) ? 1u : 0u;
+          t9 = t9 + t5;
+          t5 = (int32_t)t2 >> 16;
+          t5 = (t5 < (uint32_t)480) ? 1u : 0u;
+          t9 = t9 + t5;
+          br2_st32(t3, t0);        /* sw SXY0 -> out (unconditional) */
+          if (t9 != 0) {                  /* beq sy_ok, 0 -> skip */
+            t3 = t3 + t8;   /* out += t8 */
+            br2_st32(t3, t1);          /* sw SXY1 */
+            t3 = t3 + t8;   /* out += t8 */
+            br2_st32(t3, t2);         /* sw SXY2 */
+            t3 = a0 + t4;    /* t3 = a0+t4 (base) */
             gte_execute(cpu, 0x158002D);                 /* AVSZ3 -> OTZ */
-            cpu->gpr[10] = br2_ld32(cpu->gpr[11] + 12);   /* t2 = lw 0xc(t3) attr mem */
-            cpu->gpr[8]  = gte_read_data(cpu, 7);         /* mfc2 t0, d7 (OTZ) */
-            cpu->gpr[9]  = 0x03c0u << 16;                 /* 0x03c00000 shade mask */
-            cpu->gpr[25] = (cpu->gpr[8] < (uint32_t)256) ? 1u : 0u;
-            cpu->gpr[8]  = cpu->gpr[8] + 0xffffff00u;     /* z -= 256 (delay slot) */
-            if (cpu->gpr[25] != 0) {                  /* z < 256 */
-              cpu->gpr[9]  = ~cpu->gpr[9];            /* ~0x03c00000 */
-              cpu->gpr[9]  = cpu->gpr[9] & cpu->gpr[10];  /* attr = mem & ~mask */
+            t2 = br2_ld32(t3 + 12);   /* t2 = lw 0xc(t3) attr mem */
+            t0  = gte_read_data(cpu, 7);         /* mfc2 t0, d7 (OTZ) */
+            t1  = 0x03c0u << 16;                 /* 0x03c00000 shade mask */
+            t9 = (t0 < (uint32_t)256) ? 1u : 0u;
+            t0  = t0 + 0xffffff00u;     /* z -= 256 (delay slot) */
+            if (t9 != 0) {                  /* z < 256 */
+              t1  = ~t1;            /* ~0x03c00000 */
+              t1  = t1 & t2;  /* attr = mem & ~mask */
             } else {                                  /* z >= 256 */
-              cpu->gpr[25] = (cpu->gpr[8] < (uint32_t)1024) ? 1u : 0u;  /* (z-256)<1024 */
-              cpu->gpr[8]  = cpu->gpr[8] << 16;       /* (z-256)<<16 (delay slot) */
-              if (cpu->gpr[25] != 0) {                /* 256 <= z < 1280 */
-                cpu->gpr[8]  = cpu->gpr[8] & cpu->gpr[9];   /* ((z-256)<<16) & mask */
-                cpu->gpr[9]  = ~cpu->gpr[9];          /* ~mask */
-                cpu->gpr[10] = cpu->gpr[10] & cpu->gpr[9];  /* mem & ~mask */
-                cpu->gpr[9]  = cpu->gpr[8] | cpu->gpr[10];  /* | shade bits */
+              t9 = (t0 < (uint32_t)1024) ? 1u : 0u;  /* (z-256)<1024 */
+              t0  = t0 << 16;       /* (z-256)<<16 (delay slot) */
+              if (t9 != 0) {                /* 256 <= z < 1280 */
+                t0  = t0 & t1;   /* ((z-256)<<16) & mask */
+                t1  = ~t1;          /* ~mask */
+                t2 = t2 & t1;  /* mem & ~mask */
+                t1  = t0 | t2;  /* | shade bits */
               } else {                                /* z >= 1280 */
-                cpu->gpr[9]  = cpu->gpr[10] | cpu->gpr[9];  /* attr = mem | mask */
+                t1  = t2 | t1;  /* attr = mem | mask */
               }
             }
-            cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);     /* t0 = *a1 (OT head) */
-            br2_st32(cpu->gpr[11] + 12, cpu->gpr[9]); /* sw attr -> base+12 */
-            cpu->gpr[9]  = cpu->gpr[11] << 8;         /* base << 8 */
-            swl_guest(cpu->gpr[5] + 2,   cpu->gpr[9]);/* swl a1+2, base<<8 */
-            cpu->gpr[8]  = cpu->gpr[8] << 8;          /* old << 8 */
-            swl_guest(cpu->gpr[11] + 2,  cpu->gpr[8]);/* swl base+2, old<<8 */
+            t0  = br2_ld32(a1);     /* t0 = *a1 (OT head) */
+            br2_st32(t3 + 12, t1); /* sw attr -> base+12 */
+            t1  = t3 << 8;         /* base << 8 */
+            swl_guest(a1 + 2,   t1);/* swl a1+2, base<<8 */
+            t0  = t0 << 8;          /* old << 8 */
+            swl_guest(t3 + 2,  t0);/* swl base+2, old<<8 */
           }
         }
       }
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[8]  = 1365;                                /* shade hi */
-  gte_write_ctrl(cpu, 29, cpu->gpr[8]);               /* ctc2 ctrl29 = 1365 */
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + t7;       /* bgtz delay slot: a0 += t7 */
+  } while ((int32_t)a3 > 0);
+  t0  = 1365;                                /* shade hi */
+  gte_write_ctrl(cpu, 29, t0);               /* ctc2 ctrl29 = 1365 */
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
 static uint32_t prim_depth_shade_emit_40_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = x6;
-  cpu->gpr[15] = x7;
-  cpu->gpr[24] = x8;
+  t6 = x6;
+  t7 = x7;
+  t8 = x8;
   return prim_depth_shade_emit_40_core();
 }
 
@@ -11593,122 +11593,122 @@ static uint32_t prim_depth_shade_emit_50_core(void)
 {
   CPUState *cpu = clean_cpu_state();
 
-  cpu->gpr[8] = 256;                                  /* delay slot: ctc2 val (unconditional) */
+  t0 = 256;                                  /* delay slot: ctc2 val (unconditional) */
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                   /* blez a3 (skip ctc2) */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                   /* blez a3 (skip ctc2) */
+    v0 = a0;
+    return v0;
   }
-  gte_write_ctrl(cpu, 30, cpu->gpr[8]);               /* ctc2 ctrl30 = 256 */
+  gte_write_ctrl(cpu, 30, t0);               /* ctc2 ctrl30 = 256 */
 
-  cpu->gpr[12] = 32;                                /* beq delay slot: t4=32 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += cpu->gpr[14];
+  t4 = 32;                                /* beq delay slot: t4=32 */
+  if (a2 != zero) t4 += t6;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);           /* lwc2 gte[0] DIRECT */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));  /* lwc2 gte[1] */
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);       /* lwc2 gte[2] DIRECT */
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12)); /* lwc2 gte[3] */
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);      /* lwc2 gte[4] DIRECT */
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20)); /* lwc2 gte[5] */
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);           /* lwc2 gte[0] DIRECT */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));  /* lwc2 gte[1] */
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);       /* lwc2 gte[2] DIRECT */
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12)); /* lwc2 gte[3] */
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);      /* lwc2 gte[4] DIRECT */
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20)); /* lwc2 gte[5] */
+    a3  = a3 - 1u;                /* a3-- */
     gte_execute(cpu, 0x0280030);                   /* RTPT */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[4] + 24);      /* t1 = lw 0x18(a0) */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[4] + 28);      /* t2 = lw 0x1c(a0) */
-    cpu->gpr[25] = 0x7fc4u << 16;                    /* 0x7fc40000 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);          /* cfc2 $2, $31 (FLAG) */
+    t1  = br2_ld32(a0 + 24);      /* t1 = lw 0x18(a0) */
+    t2 = br2_ld32(a0 + 28);      /* t2 = lw 0x1c(a0) */
+    t9 = 0x7fc4u << 16;                    /* 0x7fc40000 */
+    v0  = gte_read_ctrl(cpu, 31);          /* cfc2 $2, $31 (FLAG) */
     gte_execute(cpu, 0x1400006);                   /* NCLIP */
-    cpu->gpr[25] = cpu->gpr[2] & cpu->gpr[25];      /* FLAG & mask */
-    cpu->gte_data[0] = cpu->gpr[9];                 /* mtc2 gte[0]=t1 (delay slot, unconditional) */
-    if (cpu->gpr[25] == cpu->gpr[0]) {              /* bne mask, 0 -> culled */
-      gte_write_data(cpu, 1, cpu->gpr[10]);         /* mtc2 gte[1] = t2 */
-      cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];    /* t3 = a0+t4 */
-      cpu->gpr[11] = cpu->gpr[11] + 8;              /* out = base+8 */
-      cpu->gpr[9]  = cpu->gte_data[24];             /* mfc2 t1, d24 (MAC0) */
-      cpu->gpr[8]  = cpu->gte_data[12];             /* mfc2 t0, d12 (SXY0) */
-      br2_st32(cpu->gpr[11], cpu->gpr[8]);          /* sw SXY0 -> out (unconditional) */
-      if ((int32_t)cpu->gpr[9] > 0) {               /* blez MAC0 -> culled */
-        cpu->gpr[9]  = cpu->gte_data[13];           /* mfc2 SXY1 */
-        cpu->gpr[10] = cpu->gte_data[14];           /* mfc2 SXY2 */
-        cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24]; /* out += t8 */
-        br2_st32(cpu->gpr[11], cpu->gpr[9]);        /* sw SXY1 */
-        cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24]; /* out += t8 */
-        br2_st32(cpu->gpr[11], cpu->gpr[10]);       /* sw SXY2 */
+    t9 = v0 & t9;      /* FLAG & mask */
+    cpu->gte_data[0] = t1;                 /* mtc2 gte[0]=t1 (delay slot, unconditional) */
+    if (t9 == zero) {              /* bne mask, 0 -> culled */
+      gte_write_data(cpu, 1, t2);         /* mtc2 gte[1] = t2 */
+      t3 = a0 + t4;    /* t3 = a0+t4 */
+      t3 = t3 + 8;              /* out = base+8 */
+      t1  = cpu->gte_data[24];             /* mfc2 t1, d24 (MAC0) */
+      t0  = cpu->gte_data[12];             /* mfc2 t0, d12 (SXY0) */
+      br2_st32(t3, t0);          /* sw SXY0 -> out (unconditional) */
+      if ((int32_t)t1 > 0) {               /* blez MAC0 -> culled */
+        t1  = cpu->gte_data[13];           /* mfc2 SXY1 */
+        t2 = cpu->gte_data[14];           /* mfc2 SXY2 */
+        t3 = t3 + t8; /* out += t8 */
+        br2_st32(t3, t1);        /* sw SXY1 */
+        t3 = t3 + t8; /* out += t8 */
+        br2_st32(t3, t2);       /* sw SXY2 */
         gte_execute(cpu, 0x0180001);               /* RTPS: V0 -> SXY0 */
         /* sx/sy cull — same interleaved order as prim_persp_rtps_cull_emit_58 */
-        cpu->gpr[25] = cpu->gpr[8] & 0xffffu;
-        cpu->gpr[25] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[25], 512u);
-        cpu->gpr[8]  = (int32_t)cpu->gpr[8] >> 16;
-        cpu->gpr[8]  = (cpu->gpr[8] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[13] = cpu->gpr[9] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[9]  = (int32_t)cpu->gpr[9] >> 16;
-        cpu->gpr[9]  = (cpu->gpr[9] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[9];
-        cpu->gpr[13] = cpu->gpr[10] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[10] = (int32_t)cpu->gpr[10] >> 16;
-        cpu->gpr[10] = (cpu->gpr[10] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[10];
-        cpu->gpr[10] = cpu->gte_data[14];           /* mfc2 SXY2 (post-RTPS reload) */
-        cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24]; /* out += t8 */
-        br2_st32(cpu->gpr[11], cpu->gpr[10]);       /* sw SXY2' -> out+3*t8 */
-        cpu->gpr[13] = cpu->gpr[10] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[10] = (int32_t)cpu->gpr[10] >> 16; /* sy2' (delay slot) */
-        if (cpu->gpr[25] != 0) {                    /* beq sx_ok, 0 -> skip */
-          cpu->gpr[10] = (cpu->gpr[10] < (uint32_t)480) ? 1u : 0u;
-          cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[10];
-          cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];/* t3 = a0+t4 (delay slot) */
-          if (cpu->gpr[8] != 0) {                   /* beq sy_ok, 0 -> skip */
+        t9 = t0 & 0xffffu;
+        t9 = (uint32_t)psx_ws_cull_sltiu(t9, 512u);
+        t0  = (int32_t)t0 >> 16;
+        t0  = (t0 < (uint32_t)480) ? 1u : 0u;
+        t5 = t1 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t1  = (int32_t)t1 >> 16;
+        t1  = (t1 < (uint32_t)480) ? 1u : 0u;
+        t0  = t0 + t1;
+        t5 = t2 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t2 = (int32_t)t2 >> 16;
+        t2 = (t2 < (uint32_t)480) ? 1u : 0u;
+        t0  = t0 + t2;
+        t2 = cpu->gte_data[14];           /* mfc2 SXY2 (post-RTPS reload) */
+        t3 = t3 + t8; /* out += t8 */
+        br2_st32(t3, t2);       /* sw SXY2' -> out+3*t8 */
+        t5 = t2 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t2 = (int32_t)t2 >> 16; /* sy2' (delay slot) */
+        if (t9 != 0) {                    /* beq sx_ok, 0 -> skip */
+          t2 = (t2 < (uint32_t)480) ? 1u : 0u;
+          t0  = t0 + t2;
+          t3 = a0 + t4;/* t3 = a0+t4 (delay slot) */
+          if (t0 != 0) {                   /* beq sy_ok, 0 -> skip */
             gte_execute(cpu, 0x168002E);           /* AVSZ4 -> OTZ */
-            cpu->gpr[10] = br2_ld32(cpu->gpr[11] + 12);   /* t2 = lw 0xc(t3) attr mem */
-            cpu->gpr[8]  = gte_read_data(cpu, 7);         /* mfc2 t0, d7 (OTZ) */
-            cpu->gpr[9]  = 0x03c0u << 16;                 /* 0x03c00000 shade mask */
-            cpu->gpr[25] = (cpu->gpr[8] < (uint32_t)256) ? 1u : 0u;
-            cpu->gpr[8]  = cpu->gpr[8] + 0xffffff00u;     /* z -= 256 (delay slot) */
-            if (cpu->gpr[25] != 0) {                  /* z < 256 */
-              cpu->gpr[9]  = ~cpu->gpr[9];
-              cpu->gpr[9]  = cpu->gpr[9] & cpu->gpr[10];  /* attr = mem & ~mask */
+            t2 = br2_ld32(t3 + 12);   /* t2 = lw 0xc(t3) attr mem */
+            t0  = gte_read_data(cpu, 7);         /* mfc2 t0, d7 (OTZ) */
+            t1  = 0x03c0u << 16;                 /* 0x03c00000 shade mask */
+            t9 = (t0 < (uint32_t)256) ? 1u : 0u;
+            t0  = t0 + 0xffffff00u;     /* z -= 256 (delay slot) */
+            if (t9 != 0) {                  /* z < 256 */
+              t1  = ~t1;
+              t1  = t1 & t2;  /* attr = mem & ~mask */
             } else {                                  /* z >= 256 */
-              cpu->gpr[25] = (cpu->gpr[8] < (uint32_t)1024) ? 1u : 0u;
-              cpu->gpr[8]  = cpu->gpr[8] << 16;       /* (z-256)<<16 (delay slot) */
-              if (cpu->gpr[25] != 0) {                /* 256 <= z < 1280 */
-                cpu->gpr[8]  = cpu->gpr[8] & cpu->gpr[9];
-                cpu->gpr[9]  = ~cpu->gpr[9];
-                cpu->gpr[10] = cpu->gpr[10] & cpu->gpr[9];
-                cpu->gpr[9]  = cpu->gpr[8] | cpu->gpr[10];
+              t9 = (t0 < (uint32_t)1024) ? 1u : 0u;
+              t0  = t0 << 16;       /* (z-256)<<16 (delay slot) */
+              if (t9 != 0) {                /* 256 <= z < 1280 */
+                t0  = t0 & t1;
+                t1  = ~t1;
+                t2 = t2 & t1;
+                t1  = t0 | t2;
               } else {                                /* z >= 1280 */
-                cpu->gpr[9]  = cpu->gpr[10] | cpu->gpr[9];
+                t1  = t2 | t1;
               }
             }
-            cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);     /* t0 = *a1 (OT head) */
-            br2_st32(cpu->gpr[11] + 12, cpu->gpr[9]); /* sw attr -> base+12 */
-            cpu->gpr[9]  = cpu->gpr[11] << 8;         /* base << 8 */
-            swl_guest(cpu->gpr[5] + 2,   cpu->gpr[9]);/* swl a1+2, base<<8 */
-            cpu->gpr[8]  = cpu->gpr[8] << 8;          /* old << 8 */
-            swl_guest(cpu->gpr[11] + 2,  cpu->gpr[8]);/* swl base+2, old<<8 */
+            t0  = br2_ld32(a1);     /* t0 = *a1 (OT head) */
+            br2_st32(t3 + 12, t1); /* sw attr -> base+12 */
+            t1  = t3 << 8;         /* base << 8 */
+            swl_guest(a1 + 2,   t1);/* swl a1+2, base<<8 */
+            t0  = t0 << 8;          /* old << 8 */
+            swl_guest(t3 + 2,  t0);/* swl base+2, old<<8 */
           }
         }
       }
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];       /* bgtz delay slot: a0 += t7 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[8]  = 1024;                                /* ctc2 restore val */
-  gte_write_ctrl(cpu, 30, cpu->gpr[8]);               /* ctc2 ctrl30 = 1024 */
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + t7;       /* bgtz delay slot: a0 += t7 */
+  } while ((int32_t)a3 > 0);
+  t0  = 1024;                                /* ctc2 restore val */
+  gte_write_ctrl(cpu, 30, t0);               /* ctc2 ctrl30 = 1024 */
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
 static uint32_t prim_depth_shade_emit_50_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = x6;
-  cpu->gpr[15] = x7;
-  cpu->gpr[24] = x8;
+  t6 = x6;
+  t7 = x7;
+  t8 = x8;
   return prim_depth_shade_emit_50_core();
 }
 
@@ -11759,110 +11759,110 @@ uint32_t prim_depth_shade_emit_70(uint32_t h0, uint32_t h1, uint32_t h2, uint32_
   CPUState *cpu = clean_cpu_state();
   (void)h0; (void)h1; (void)h2; (void)h3;
 
-  cpu->gpr[8] = 256;                                    /* delay slot: t0 = 256 (unconditional) */
-  if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  t0 = 256;                                    /* delay slot: t0 = 256 (unconditional) */
+  if ((int32_t)a3 <= 0) {                     /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  gte_write_ctrl(cpu, 30, cpu->gpr[8]);                 /* ctc2 ctrl30 = 256 */
+  gte_write_ctrl(cpu, 30, t0);                 /* ctc2 ctrl30 = 256 */
 
-  cpu->gpr[12] = 32;                                  /* beq delay slot: t4 = 32 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 40;
+  t4 = 32;                                  /* beq delay slot: t4 = 32 */
+  if (a2 != zero) t4 += 40;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);        /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12));
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20));
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);        /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12));
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20));
+    a3  = a3 - 1u;                  /* a3-- */
     gte_execute(cpu, 0x0280030);                     /* RTPT */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 24);        /* lw t7, 0x18(a0) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 28);        /* lw t8, 0x1c(a0) */
-    cpu->gpr[25] = 0x7fc40000u;                       /* lui t9, 0x7fc4 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, FLAG */
+    t7 = br2_ld32(a0 + 24);        /* lw t7, 0x18(a0) */
+    t8 = br2_ld32(a0 + 28);        /* lw t8, 0x1c(a0) */
+    t9 = 0x7fc40000u;                       /* lui t9, 0x7fc4 */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, FLAG */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
-    cpu->gpr[25] = cpu->gpr[2] & cpu->gpr[25];        /* t9 = flag & mask */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* delay: t3 = a0+t4 (unconditional) */
-    if (cpu->gpr[25] == cpu->gpr[0]) {                /* bne mask, 0 -> skip emit */
-      cpu->gte_data[0] = cpu->gpr[15];                /* mtc2 gte[0] = t7 */
-      gte_write_data(cpu, 1, cpu->gpr[24]);           /* mtc2 gte[1] = t8 */
-      cpu->gpr[9]  = cpu->gte_data[24];               /* mfc2 t1, MAC0 */
-      cpu->gpr[8]  = cpu->gte_data[12];               /* mfc2 t0, SXY0 */
-      br2_st32(cpu->gpr[11] + 8, cpu->gpr[8]);        /* sw SXY0, 8(t3) (unconditional) */
-      if ((int32_t)cpu->gpr[9] > 0) {                 /* blez t1 -> skip */
-        cpu->gpr[9]  = cpu->gte_data[13];             /* mfc2 t1, SXY1 */
-        cpu->gpr[10] = cpu->gte_data[14];             /* mfc2 t2, SXY2 */
-        br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);     /* sw SXY1, 16(t3) */
-        br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);    /* sw SXY2, 24(t3) */
+    t9 = v0 & t9;        /* t9 = flag & mask */
+    t3 = a0 + t4;        /* delay: t3 = a0+t4 (unconditional) */
+    if (t9 == zero) {                /* bne mask, 0 -> skip emit */
+      cpu->gte_data[0] = t7;                /* mtc2 gte[0] = t7 */
+      gte_write_data(cpu, 1, t8);           /* mtc2 gte[1] = t8 */
+      t1  = cpu->gte_data[24];               /* mfc2 t1, MAC0 */
+      t0  = cpu->gte_data[12];               /* mfc2 t0, SXY0 */
+      br2_st32(t3 + 8, t0);        /* sw SXY0, 8(t3) (unconditional) */
+      if ((int32_t)t1 > 0) {                 /* blez t1 -> skip */
+        t1  = cpu->gte_data[13];             /* mfc2 t1, SXY1 */
+        t2 = cpu->gte_data[14];             /* mfc2 t2, SXY2 */
+        br2_st32(t3 + 16, t1);     /* sw SXY1, 16(t3) */
+        br2_st32(t3 + 24, t2);    /* sw SXY2, 24(t3) */
         gte_execute(cpu, 0x0180001);                 /* RTPS */
-        cpu->gpr[25] = cpu->gpr[8] & 0xffffu;         /* sx0 = SXY0 & 0xffff */
-        cpu->gpr[25] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[25], 512u);
-        cpu->gpr[8]  = (int32_t)cpu->gpr[8] >> 16;    /* SXY0 >> 16 */
-        cpu->gpr[8]  = (cpu->gpr[8] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[13] = cpu->gpr[9] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];   /* sx_ok += */
-        cpu->gpr[9]  = (int32_t)cpu->gpr[9] >> 16;
-        cpu->gpr[9]  = (cpu->gpr[9] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[9];    /* sy_ok += */
-        cpu->gpr[13] = cpu->gpr[10] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[10] = (int32_t)cpu->gpr[10] >> 16;
-        cpu->gpr[10] = (cpu->gpr[10] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[9]  = cpu->gte_data[14];             /* post-RTPS SXY2 */
-        cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[10];    /* sy_ok += */
-        br2_st32(cpu->gpr[11] + 32, cpu->gpr[9]);     /* sw SXY2', 32(t3) */
-        cpu->gpr[13] = cpu->gpr[9] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];   /* sx_ok 4th */
-        cpu->gpr[9]  = (int32_t)cpu->gpr[9] >> 16;    /* delay: SXY2' >> 16 (unconditional) */
-        if (cpu->gpr[25] != 0) {                      /* beq sx_ok, zero -> skip */
-          cpu->gpr[9]  = (cpu->gpr[9] < (uint32_t)480) ? 1u : 0u;
-          cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[9];  /* sy_ok 4th */
-          if (cpu->gpr[8] != 0) {                     /* beq sy_ok, zero -> skip */
+        t9 = t0 & 0xffffu;         /* sx0 = SXY0 & 0xffff */
+        t9 = (uint32_t)psx_ws_cull_sltiu(t9, 512u);
+        t0  = (int32_t)t0 >> 16;    /* SXY0 >> 16 */
+        t0  = (t0 < (uint32_t)480) ? 1u : 0u;
+        t5 = t1 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;   /* sx_ok += */
+        t1  = (int32_t)t1 >> 16;
+        t1  = (t1 < (uint32_t)480) ? 1u : 0u;
+        t0  = t0 + t1;    /* sy_ok += */
+        t5 = t2 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t2 = (int32_t)t2 >> 16;
+        t2 = (t2 < (uint32_t)480) ? 1u : 0u;
+        t1  = cpu->gte_data[14];             /* post-RTPS SXY2 */
+        t0  = t0 + t2;    /* sy_ok += */
+        br2_st32(t3 + 32, t1);     /* sw SXY2', 32(t3) */
+        t5 = t1 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;   /* sx_ok 4th */
+        t1  = (int32_t)t1 >> 16;    /* delay: SXY2' >> 16 (unconditional) */
+        if (t9 != 0) {                      /* beq sx_ok, zero -> skip */
+          t1  = (t1 < (uint32_t)480) ? 1u : 0u;
+          t0  = t0 + t1;  /* sy_ok 4th */
+          if (t0 != 0) {                     /* beq sy_ok, zero -> skip */
             gte_execute(cpu, 0x168002E);             /* AVSZ4 -> OTZ */
-            cpu->gpr[10] = br2_ld32(cpu->gpr[11] + 12);   /* lw t2, 0xc(t3) attr */
-            cpu->gpr[8]  = gte_read_data(cpu, 7);         /* mfc2 t0, OTZ */
-            cpu->gpr[9]  = 0x03c00000u;                   /* lui t1, 0x03c0 */
-            cpu->gpr[25] = (cpu->gpr[8] < (uint32_t)256) ? 1u : 0u;
-            cpu->gpr[8]  = cpu->gpr[8] + 0xffffff00u;     /* delay: t0 -= 256 (unconditional) */
+            t2 = br2_ld32(t3 + 12);   /* lw t2, 0xc(t3) attr */
+            t0  = gte_read_data(cpu, 7);         /* mfc2 t0, OTZ */
+            t1  = 0x03c00000u;                   /* lui t1, 0x03c0 */
+            t9 = (t0 < (uint32_t)256) ? 1u : 0u;
+            t0  = t0 + 0xffffff00u;     /* delay: t0 -= 256 (unconditional) */
             uint32_t shade_emit = 0;
-            if (cpu->gpr[25] != 0) {                      /* z < 256 */
-              cpu->gpr[9]  = ~cpu->gpr[9];
-              cpu->gpr[9]  = cpu->gpr[9] & cpu->gpr[10];  /* t1 &= mem */
+            if (t9 != 0) {                      /* z < 256 */
+              t1  = ~t1;
+              t1  = t1 & t2;  /* t1 &= mem */
               shade_emit = 1;
             } else {                                      /* z >= 256 */
-              cpu->gpr[25] = (cpu->gpr[8] < (uint32_t)1024) ? 1u : 0u;
-              cpu->gpr[8]  = cpu->gpr[8] << 16;           /* delay: t0 <<= 16 (unconditional) */
-              if (cpu->gpr[25] != 0) {                    /* 256 <= z < 1280 */
-                cpu->gpr[8]  = cpu->gpr[8] & cpu->gpr[9]; /* t0 &= 0x03c00000 */
-                cpu->gpr[9]  = ~cpu->gpr[9];              /* not mask */
-                cpu->gpr[10] = cpu->gpr[10] & cpu->gpr[9];/* mem &= ~mask */
-                cpu->gpr[9]  = cpu->gpr[8] | cpu->gpr[10];/* attr = shade|mem */
+              t9 = (t0 < (uint32_t)1024) ? 1u : 0u;
+              t0  = t0 << 16;           /* delay: t0 <<= 16 (unconditional) */
+              if (t9 != 0) {                    /* 256 <= z < 1280 */
+                t0  = t0 & t1; /* t0 &= 0x03c00000 */
+                t1  = ~t1;              /* not mask */
+                t2 = t2 & t1;/* mem &= ~mask */
+                t1  = t0 | t2;/* attr = shade|mem */
                 shade_emit = 1;
               }
               /* z >= 1280: beq -> loop tail, emit skipped entirely */
             }
             if (shade_emit) {
-              br2_st32(cpu->gpr[11] + 12, cpu->gpr[9]); /* sw attr, 0xc(t3) */
-              cpu->gpr[9]  = cpu->gpr[11] << 8;         /* sll t1, t3, 8 */
-              cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);     /* lw t0, (a1) old OT */
-              swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);  /* swl (t3<<8), 2(a1) */
-              cpu->gpr[8]  = cpu->gpr[8] << 8;          /* sll t0, 8 */
-              swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]); /* swl (t0<<8), 2(t3) */
+              br2_st32(t3 + 12, t1); /* sw attr, 0xc(t3) */
+              t1  = t3 << 8;         /* sll t1, t3, 8 */
+              t0  = br2_ld32(a1);     /* lw t0, (a1) old OT */
+              swl_guest(a1 + 2, t1);  /* swl (t3<<8), 2(a1) */
+              t0  = t0 << 8;          /* sll t0, 8 */
+              swl_guest(t3 + 2, t0); /* swl (t0<<8), 2(t3) */
             }
           }
         }
       }
     }
-    cpu->gpr[4] = cpu->gpr[4] + 112;                  /* bgtz delay slot: a0 += 112 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[8] = 1024;                                 /* t0 = 1024 */
-  gte_write_ctrl(cpu, 30, cpu->gpr[8]);               /* ctc2 ctrl30 = 1024 */
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 112;                  /* bgtz delay slot: a0 += 112 */
+  } while ((int32_t)a3 > 0);
+  t0 = 1024;                                 /* t0 = 1024 */
+  gte_write_ctrl(cpu, 30, t0);               /* ctc2 ctrl30 = 1024 */
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x8018aee8 ======== */
@@ -11879,110 +11879,110 @@ uint32_t prim_depth_shade_emit_88(uint32_t h0, uint32_t h1, uint32_t h2, uint32_
   CPUState *cpu = clean_cpu_state();
   (void)h0; (void)h1; (void)h2; (void)h3;
 
-  cpu->gpr[8] = 256;                                    /* delay slot: t0 = 256 (unconditional) */
-  if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  t0 = 256;                                    /* delay slot: t0 = 256 (unconditional) */
+  if ((int32_t)a3 <= 0) {                     /* blez a3 */
+    v0 = a0;
+    return v0;
   }
-  gte_write_ctrl(cpu, 30, cpu->gpr[8]);                 /* ctc2 ctrl30 = 256 */
+  gte_write_ctrl(cpu, 30, t0);                 /* ctc2 ctrl30 = 256 */
 
-  cpu->gpr[12] = 32;                                  /* beq delay slot: t4 = 32 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += 52;
+  t4 = 32;                                  /* beq delay slot: t4 = 32 */
+  if (a2 != zero) t4 += 52;
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);        /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12));
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20));
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);        /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12));
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20));
+    a3  = a3 - 1u;                  /* a3-- */
     gte_execute(cpu, 0x0280030);                     /* RTPT */
-    cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 24);        /* lw t7, 0x18(a0) */
-    cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 28);        /* lw t8, 0x1c(a0) */
-    cpu->gpr[25] = 0x7fc40000u;                       /* lui t9, 0x7fc4 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, FLAG */
+    t7 = br2_ld32(a0 + 24);        /* lw t7, 0x18(a0) */
+    t8 = br2_ld32(a0 + 28);        /* lw t8, 0x1c(a0) */
+    t9 = 0x7fc40000u;                       /* lui t9, 0x7fc4 */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, FLAG */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
-    cpu->gpr[25] = cpu->gpr[2] & cpu->gpr[25];        /* t9 = flag & mask */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* delay: t3 = a0+t4 (unconditional) */
-    if (cpu->gpr[25] == cpu->gpr[0]) {                /* bne mask, 0 -> skip emit */
-      cpu->gte_data[0] = cpu->gpr[15];                /* mtc2 gte[0] = t7 */
-      gte_write_data(cpu, 1, cpu->gpr[24]);           /* mtc2 gte[1] = t8 */
-      cpu->gpr[9]  = cpu->gte_data[24];               /* mfc2 t1, MAC0 */
-      cpu->gpr[8]  = cpu->gte_data[12];               /* mfc2 t0, SXY0 */
-      br2_st32(cpu->gpr[11] + 8, cpu->gpr[8]);        /* sw SXY0, 8(t3) (unconditional) */
-      if ((int32_t)cpu->gpr[9] > 0) {                 /* blez t1 -> skip */
-        cpu->gpr[9]  = cpu->gte_data[13];             /* mfc2 t1, SXY1 */
-        cpu->gpr[10] = cpu->gte_data[14];             /* mfc2 t2, SXY2 */
-        br2_st32(cpu->gpr[11] + 20, cpu->gpr[9]);     /* sw SXY1, 20(t3) */
-        br2_st32(cpu->gpr[11] + 32, cpu->gpr[10]);    /* sw SXY2, 32(t3) */
+    t9 = v0 & t9;        /* t9 = flag & mask */
+    t3 = a0 + t4;        /* delay: t3 = a0+t4 (unconditional) */
+    if (t9 == zero) {                /* bne mask, 0 -> skip emit */
+      cpu->gte_data[0] = t7;                /* mtc2 gte[0] = t7 */
+      gte_write_data(cpu, 1, t8);           /* mtc2 gte[1] = t8 */
+      t1  = cpu->gte_data[24];               /* mfc2 t1, MAC0 */
+      t0  = cpu->gte_data[12];               /* mfc2 t0, SXY0 */
+      br2_st32(t3 + 8, t0);        /* sw SXY0, 8(t3) (unconditional) */
+      if ((int32_t)t1 > 0) {                 /* blez t1 -> skip */
+        t1  = cpu->gte_data[13];             /* mfc2 t1, SXY1 */
+        t2 = cpu->gte_data[14];             /* mfc2 t2, SXY2 */
+        br2_st32(t3 + 20, t1);     /* sw SXY1, 20(t3) */
+        br2_st32(t3 + 32, t2);    /* sw SXY2, 32(t3) */
         gte_execute(cpu, 0x0180001);                 /* RTPS */
-        cpu->gpr[25] = cpu->gpr[8] & 0xffffu;         /* sx0 = SXY0 & 0xffff */
-        cpu->gpr[25] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[25], 512u);
-        cpu->gpr[8]  = (int32_t)cpu->gpr[8] >> 16;
-        cpu->gpr[8]  = (cpu->gpr[8] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[13] = cpu->gpr[9] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];   /* sx_ok += */
-        cpu->gpr[9]  = (int32_t)cpu->gpr[9] >> 16;
-        cpu->gpr[9]  = (cpu->gpr[9] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[9];    /* sy_ok += */
-        cpu->gpr[13] = cpu->gpr[10] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[10] = (int32_t)cpu->gpr[10] >> 16;
-        cpu->gpr[10] = (cpu->gpr[10] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[9]  = cpu->gte_data[14];             /* post-RTPS SXY2 */
-        cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[10];    /* sy_ok += */
-        br2_st32(cpu->gpr[11] + 44, cpu->gpr[9]);     /* sw SXY2', 44(t3) */
-        cpu->gpr[13] = cpu->gpr[9] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];   /* sx_ok 4th */
-        cpu->gpr[9]  = (int32_t)cpu->gpr[9] >> 16;    /* delay: SXY2' >> 16 (unconditional) */
-        if (cpu->gpr[25] != 0) {                      /* beq sx_ok, zero -> skip */
-          cpu->gpr[9]  = (cpu->gpr[9] < (uint32_t)480) ? 1u : 0u;
-          cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[9];  /* sy_ok 4th */
-          if (cpu->gpr[8] != 0) {                     /* beq sy_ok, zero -> skip */
+        t9 = t0 & 0xffffu;         /* sx0 = SXY0 & 0xffff */
+        t9 = (uint32_t)psx_ws_cull_sltiu(t9, 512u);
+        t0  = (int32_t)t0 >> 16;
+        t0  = (t0 < (uint32_t)480) ? 1u : 0u;
+        t5 = t1 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;   /* sx_ok += */
+        t1  = (int32_t)t1 >> 16;
+        t1  = (t1 < (uint32_t)480) ? 1u : 0u;
+        t0  = t0 + t1;    /* sy_ok += */
+        t5 = t2 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t2 = (int32_t)t2 >> 16;
+        t2 = (t2 < (uint32_t)480) ? 1u : 0u;
+        t1  = cpu->gte_data[14];             /* post-RTPS SXY2 */
+        t0  = t0 + t2;    /* sy_ok += */
+        br2_st32(t3 + 44, t1);     /* sw SXY2', 44(t3) */
+        t5 = t1 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;   /* sx_ok 4th */
+        t1  = (int32_t)t1 >> 16;    /* delay: SXY2' >> 16 (unconditional) */
+        if (t9 != 0) {                      /* beq sx_ok, zero -> skip */
+          t1  = (t1 < (uint32_t)480) ? 1u : 0u;
+          t0  = t0 + t1;  /* sy_ok 4th */
+          if (t0 != 0) {                     /* beq sy_ok, zero -> skip */
             gte_execute(cpu, 0x168002E);             /* AVSZ4 -> OTZ */
-            cpu->gpr[10] = br2_ld32(cpu->gpr[11] + 12);   /* lw t2, 0xc(t3) attr */
-            cpu->gpr[8]  = gte_read_data(cpu, 7);         /* mfc2 t0, OTZ */
-            cpu->gpr[9]  = 0x03c00000u;                   /* lui t1, 0x03c0 */
-            cpu->gpr[25] = (cpu->gpr[8] < (uint32_t)256) ? 1u : 0u;
-            cpu->gpr[8]  = cpu->gpr[8] + 0xffffff00u;     /* delay: t0 -= 256 (unconditional) */
+            t2 = br2_ld32(t3 + 12);   /* lw t2, 0xc(t3) attr */
+            t0  = gte_read_data(cpu, 7);         /* mfc2 t0, OTZ */
+            t1  = 0x03c00000u;                   /* lui t1, 0x03c0 */
+            t9 = (t0 < (uint32_t)256) ? 1u : 0u;
+            t0  = t0 + 0xffffff00u;     /* delay: t0 -= 256 (unconditional) */
             uint32_t shade_emit = 0;
-            if (cpu->gpr[25] != 0) {                      /* z < 256 */
-              cpu->gpr[9]  = ~cpu->gpr[9];
-              cpu->gpr[9]  = cpu->gpr[9] & cpu->gpr[10];  /* t1 &= mem */
+            if (t9 != 0) {                      /* z < 256 */
+              t1  = ~t1;
+              t1  = t1 & t2;  /* t1 &= mem */
               shade_emit = 1;
             } else {                                      /* z >= 256 */
-              cpu->gpr[25] = (cpu->gpr[8] < (uint32_t)1024) ? 1u : 0u;
-              cpu->gpr[8]  = cpu->gpr[8] << 16;           /* delay: t0 <<= 16 (unconditional) */
-              if (cpu->gpr[25] != 0) {                    /* 256 <= z < 1280 */
-                cpu->gpr[8]  = cpu->gpr[8] & cpu->gpr[9]; /* t0 &= 0x03c00000 */
-                cpu->gpr[9]  = ~cpu->gpr[9];              /* not mask */
-                cpu->gpr[10] = cpu->gpr[10] & cpu->gpr[9];/* mem &= ~mask */
-                cpu->gpr[9]  = cpu->gpr[8] | cpu->gpr[10];/* attr = shade|mem */
+              t9 = (t0 < (uint32_t)1024) ? 1u : 0u;
+              t0  = t0 << 16;           /* delay: t0 <<= 16 (unconditional) */
+              if (t9 != 0) {                    /* 256 <= z < 1280 */
+                t0  = t0 & t1; /* t0 &= 0x03c00000 */
+                t1  = ~t1;              /* not mask */
+                t2 = t2 & t1;/* mem &= ~mask */
+                t1  = t0 | t2;/* attr = shade|mem */
                 shade_emit = 1;
               }
               /* z >= 1280: beq -> loop tail, emit skipped entirely */
             }
             if (shade_emit) {
-              br2_st32(cpu->gpr[11] + 12, cpu->gpr[9]); /* sw attr, 0xc(t3) */
-              cpu->gpr[9]  = cpu->gpr[11] << 8;         /* sll t1, t3, 8 */
-              cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);     /* lw t0, (a1) old OT */
-              swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);  /* swl (t3<<8), 2(a1) */
-              cpu->gpr[8]  = cpu->gpr[8] << 8;          /* sll t0, 8 */
-              swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]); /* swl (t0<<8), 2(t3) */
+              br2_st32(t3 + 12, t1); /* sw attr, 0xc(t3) */
+              t1  = t3 << 8;         /* sll t1, t3, 8 */
+              t0  = br2_ld32(a1);     /* lw t0, (a1) old OT */
+              swl_guest(a1 + 2, t1);  /* swl (t3<<8), 2(a1) */
+              t0  = t0 << 8;          /* sll t0, 8 */
+              swl_guest(t3 + 2, t0); /* swl (t0<<8), 2(t3) */
             }
           }
         }
       }
     }
-    cpu->gpr[4] = cpu->gpr[4] + 136;                  /* bgtz delay slot: a0 += 136 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[8] = 1024;                                 /* t0 = 1024 */
-  gte_write_ctrl(cpu, 30, cpu->gpr[8]);               /* ctc2 ctrl30 = 1024 */
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + 136;                  /* bgtz delay slot: a0 += 136 */
+  } while ((int32_t)a3 > 0);
+  t0 = 1024;                                 /* t0 = 1024 */
+  gte_write_ctrl(cpu, 30, t0);               /* ctc2 ctrl30 = 1024 */
+  v0 = a0;                          /* move v0, a0 */
+  return v0;
 }
 
 /* ======== 0x8018b380 ======== */
@@ -12009,81 +12009,81 @@ static uint32_t prim_nclip_cull_emit_core(void)
 {
   CPUState *cpu = clean_cpu_state();
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 (nop delay) */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                     /* blez a3 (nop delay) */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 24;                                  /* beq delay slot: t4 = 24 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += cpu->gpr[14];  /* t4 = 24+t6 */
+  t4 = 24;                                  /* beq delay slot: t4 = 24 */
+  if (a2 != zero) t4 += t6;  /* t4 = 24+t6 */
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);        /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12));
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20));
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);        /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12));
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20));
+    a3  = a3 - 1u;                  /* a3-- */
     gte_execute(cpu, 0x0280030);                     /* RTPT */
-    cpu->gpr[25] = 0x7fc40000u;                       /* lui t9, 0x7fc4 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, FLAG */
+    t9 = 0x7fc40000u;                       /* lui t9, 0x7fc4 */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, FLAG */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
     /* nop delay slot */
-    cpu->gpr[25] = cpu->gpr[2] & cpu->gpr[25];        /* t9 = flag & mask */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* delay: t3 = a0+t4 (unconditional) */
-    if (cpu->gpr[25] == cpu->gpr[0]) {                /* bne mask, 0 -> skip emit */
-      cpu->gpr[11] = cpu->gpr[11] + 8;                /* out = base+8 */
-      cpu->gpr[9]  = cpu->gte_data[24];               /* mfc2 t1, MAC0 */
-      cpu->gpr[8]  = cpu->gte_data[12];               /* mfc2 t0, SXY0 */
-      cpu->gpr[25] = cpu->gpr[8] & 0xffffu;           /* delay: t9 = sx0 (unconditional) */
-      if ((int32_t)cpu->gpr[9] > 0) {                 /* blez t1 -> skip */
-        cpu->gpr[9]  = cpu->gte_data[13];             /* mfc2 t1, SXY1 */
-        cpu->gpr[10] = cpu->gte_data[14];             /* mfc2 t2, SXY2 */
-        cpu->gpr[25] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[25], 512u);
-        cpu->gpr[13] = cpu->gpr[9] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[13] = cpu->gpr[10] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];   /* sx_ok (3 verts) */
-        int sx_ok = (cpu->gpr[25] != cpu->gpr[0]);    /* beq sx_ok, zero (pre-delay value) */
-        cpu->gpr[25] = (int32_t)cpu->gpr[8] >> 16;    /* delay: SXY0 >> 16 (unconditional) */
+    t9 = v0 & t9;        /* t9 = flag & mask */
+    t3 = a0 + t4;        /* delay: t3 = a0+t4 (unconditional) */
+    if (t9 == zero) {                /* bne mask, 0 -> skip emit */
+      t3 = t3 + 8;                /* out = base+8 */
+      t1  = cpu->gte_data[24];               /* mfc2 t1, MAC0 */
+      t0  = cpu->gte_data[12];               /* mfc2 t0, SXY0 */
+      t9 = t0 & 0xffffu;           /* delay: t9 = sx0 (unconditional) */
+      if ((int32_t)t1 > 0) {                 /* blez t1 -> skip */
+        t1  = cpu->gte_data[13];             /* mfc2 t1, SXY1 */
+        t2 = cpu->gte_data[14];             /* mfc2 t2, SXY2 */
+        t9 = (uint32_t)psx_ws_cull_sltiu(t9, 512u);
+        t5 = t1 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t5 = t2 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;   /* sx_ok (3 verts) */
+        int sx_ok = (t9 != zero);    /* beq sx_ok, zero (pre-delay value) */
+        t9 = (int32_t)t0 >> 16;    /* delay: SXY0 >> 16 (unconditional) */
         if (sx_ok) {
-          cpu->gpr[25] = (cpu->gpr[25] < (uint32_t)480) ? 1u : 0u;
-          cpu->gpr[13] = (int32_t)cpu->gpr[9] >> 16;
-          cpu->gpr[13] = (cpu->gpr[13] < (uint32_t)480) ? 1u : 0u;
-          cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-          cpu->gpr[13] = (int32_t)cpu->gpr[10] >> 16;
-          cpu->gpr[13] = (cpu->gpr[13] < (uint32_t)480) ? 1u : 0u;
-          cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13]; /* sy_ok (3 verts) */
-          br2_st32(cpu->gpr[11], cpu->gpr[8]);        /* delay: sw SXY0, (t3) (unconditional) */
-          if (cpu->gpr[25] != cpu->gpr[0]) {          /* beq sy_ok, zero -> skip */
-            cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24];   /* out += t8 */
-            br2_st32(cpu->gpr[11], cpu->gpr[9]);          /* sw SXY1, (t3) */
-            cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24];   /* out += t8 */
-            br2_st32(cpu->gpr[11], cpu->gpr[10]);         /* sw SXY2, (t3) */
-            cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];    /* t3 = a0+t4 (base) */
-            cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* lw t0, (a1) old OT */
-            cpu->gpr[9]  = cpu->gpr[11] << 8;             /* sll t1, t3, 8 */
-            swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);      /* swl (t3<<8), 2(a1) */
-            cpu->gpr[8]  = cpu->gpr[8] << 8;              /* sll t0, 8 */
-            swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);     /* swl (t0<<8), 2(t3) */
+          t9 = (t9 < (uint32_t)480) ? 1u : 0u;
+          t5 = (int32_t)t1 >> 16;
+          t5 = (t5 < (uint32_t)480) ? 1u : 0u;
+          t9 = t9 + t5;
+          t5 = (int32_t)t2 >> 16;
+          t5 = (t5 < (uint32_t)480) ? 1u : 0u;
+          t9 = t9 + t5; /* sy_ok (3 verts) */
+          br2_st32(t3, t0);        /* delay: sw SXY0, (t3) (unconditional) */
+          if (t9 != zero) {          /* beq sy_ok, zero -> skip */
+            t3 = t3 + t8;   /* out += t8 */
+            br2_st32(t3, t1);          /* sw SXY1, (t3) */
+            t3 = t3 + t8;   /* out += t8 */
+            br2_st32(t3, t2);         /* sw SXY2, (t3) */
+            t3 = a0 + t4;    /* t3 = a0+t4 (base) */
+            t0  = br2_ld32(a1);         /* lw t0, (a1) old OT */
+            t1  = t3 << 8;             /* sll t1, t3, 8 */
+            swl_guest(a1 + 2, t1);      /* swl (t3<<8), 2(a1) */
+            t0  = t0 << 8;              /* sll t0, 8 */
+            swl_guest(t3 + 2, t0);     /* swl (t0<<8), 2(t3) */
           }
         }
       }
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];           /* bgtz delay slot: a0 += t7 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                            /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + t7;           /* bgtz delay slot: a0 += t7 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                            /* move v0, a0 */
+  return v0;
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
 static uint32_t prim_nclip_cull_emit_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = x6;
-  cpu->gpr[15] = x7;
-  cpu->gpr[24] = x8;
+  t6 = x6;
+  t7 = x7;
+  t8 = x8;
   return prim_nclip_cull_emit_core();
 }
 
@@ -12140,94 +12140,94 @@ static uint32_t prim_rtps_cull_emit_core(void)
 {
   CPUState *cpu = clean_cpu_state();
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 (nop delay) */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                     /* blez a3 (nop delay) */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 32;                                  /* beq delay slot: t4 = 32 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += cpu->gpr[14];  /* t4 = 32+t6 */
+  t4 = 32;                                  /* beq delay slot: t4 = 32 */
+  if (a2 != zero) t4 += t6;  /* t4 = 32+t6 */
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);        /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12));
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20));
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);        /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12));
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20));
+    a3  = a3 - 1u;                  /* a3-- */
     gte_execute(cpu, 0x0280030);                     /* RTPT */
-    cpu->gpr[9]  = br2_ld32(cpu->gpr[4] + 24);        /* lw t1, 0x18(a0) */
-    cpu->gpr[10] = br2_ld32(cpu->gpr[4] + 28);        /* lw t2, 0x1c(a0) */
-    cpu->gpr[25] = 0x7fc40000u;                       /* lui t9, 0x7fc4 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, FLAG */
+    t1  = br2_ld32(a0 + 24);        /* lw t1, 0x18(a0) */
+    t2 = br2_ld32(a0 + 28);        /* lw t2, 0x1c(a0) */
+    t9 = 0x7fc40000u;                       /* lui t9, 0x7fc4 */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, FLAG */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
     /* nop delay slot */
-    cpu->gpr[25] = cpu->gpr[2] & cpu->gpr[25];        /* t9 = flag & mask */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* delay: t3 = a0+t4 (unconditional) */
-    if (cpu->gpr[25] == cpu->gpr[0]) {                /* bne mask, 0 -> skip emit */
-      cpu->gpr[11] = cpu->gpr[11] + 8;                /* out = base+8 */
-      cpu->gte_data[0] = cpu->gpr[9];                 /* mtc2 gte[0] = t1 */
-      gte_write_data(cpu, 1, cpu->gpr[10]);           /* mtc2 gte[1] = t2 */
-      cpu->gpr[9]  = cpu->gte_data[24];               /* mfc2 t1, MAC0 */
-      cpu->gpr[8]  = cpu->gte_data[12];               /* mfc2 t0, SXY0 */
-      br2_st32(cpu->gpr[11], cpu->gpr[8]);            /* delay: sw SXY0, (t3) (unconditional) */
-      if ((int32_t)cpu->gpr[9] > 0) {                 /* blez t1 -> skip */
-        cpu->gpr[9]  = cpu->gte_data[13];             /* mfc2 t1, SXY1 */
-        cpu->gpr[10] = cpu->gte_data[14];             /* mfc2 t2, SXY2 */
-        cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24];    /* out += t8 */
-        br2_st32(cpu->gpr[11], cpu->gpr[9]);          /* sw SXY1, (t3) */
-        cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24];    /* out += t8 */
-        br2_st32(cpu->gpr[11], cpu->gpr[10]);         /* sw SXY2, (t3) */
+    t9 = v0 & t9;        /* t9 = flag & mask */
+    t3 = a0 + t4;        /* delay: t3 = a0+t4 (unconditional) */
+    if (t9 == zero) {                /* bne mask, 0 -> skip emit */
+      t3 = t3 + 8;                /* out = base+8 */
+      cpu->gte_data[0] = t1;                 /* mtc2 gte[0] = t1 */
+      gte_write_data(cpu, 1, t2);           /* mtc2 gte[1] = t2 */
+      t1  = cpu->gte_data[24];               /* mfc2 t1, MAC0 */
+      t0  = cpu->gte_data[12];               /* mfc2 t0, SXY0 */
+      br2_st32(t3, t0);            /* delay: sw SXY0, (t3) (unconditional) */
+      if ((int32_t)t1 > 0) {                 /* blez t1 -> skip */
+        t1  = cpu->gte_data[13];             /* mfc2 t1, SXY1 */
+        t2 = cpu->gte_data[14];             /* mfc2 t2, SXY2 */
+        t3 = t3 + t8;    /* out += t8 */
+        br2_st32(t3, t1);          /* sw SXY1, (t3) */
+        t3 = t3 + t8;    /* out += t8 */
+        br2_st32(t3, t2);         /* sw SXY2, (t3) */
         gte_execute(cpu, 0x0180001);                 /* RTPS */
-        cpu->gpr[25] = cpu->gpr[8] & 0xffffu;         /* sx0 = SXY0 & 0xffff */
-        cpu->gpr[25] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[25], 512u);
-        cpu->gpr[8]  = (int32_t)cpu->gpr[8] >> 16;
-        cpu->gpr[8]  = (cpu->gpr[8] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[13] = cpu->gpr[9] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];   /* sx_ok += */
-        cpu->gpr[9]  = (int32_t)cpu->gpr[9] >> 16;
-        cpu->gpr[9]  = (cpu->gpr[9] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[9];    /* sy_ok += */
-        cpu->gpr[13] = cpu->gpr[10] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[10] = (int32_t)cpu->gpr[10] >> 16;
-        cpu->gpr[10] = (cpu->gpr[10] < (uint32_t)480) ? 1u : 0u;
-        cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[10];   /* sy_ok (3 verts) */
-        cpu->gpr[10] = cpu->gte_data[14];             /* post-RTPS SXY2 */
-        cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24];   /* out += t8 */
-        br2_st32(cpu->gpr[11], cpu->gpr[10]);         /* sw SXY2', (t3) */
-        cpu->gpr[13] = cpu->gpr[10] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];   /* sx_ok 4th */
-        cpu->gpr[10] = (int32_t)cpu->gpr[10] >> 16;   /* delay: SXY2' >> 16 (unconditional) */
-        if (cpu->gpr[25] != cpu->gpr[0]) {            /* beq sx_ok, zero -> skip */
-          cpu->gpr[10] = (cpu->gpr[10] < (uint32_t)480) ? 1u : 0u;
-          cpu->gpr[8]  = cpu->gpr[8] + cpu->gpr[10]; /* sy_ok 4th */
-          cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12]; /* delay: t3 = a0+t4 (unconditional) */
-          if (cpu->gpr[8] != cpu->gpr[0]) {          /* beq sy_ok, zero -> skip */
-            cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);     /* lw t0, (a1) old OT */
-            cpu->gpr[9]  = cpu->gpr[11] << 8;         /* sll t1, t3, 8 */
-            swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);  /* swl (t3<<8), 2(a1) */
-            cpu->gpr[8]  = cpu->gpr[8] << 8;          /* sll t0, 8 */
-            swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]); /* swl (t0<<8), 2(t3) */
+        t9 = t0 & 0xffffu;         /* sx0 = SXY0 & 0xffff */
+        t9 = (uint32_t)psx_ws_cull_sltiu(t9, 512u);
+        t0  = (int32_t)t0 >> 16;
+        t0  = (t0 < (uint32_t)480) ? 1u : 0u;
+        t5 = t1 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;   /* sx_ok += */
+        t1  = (int32_t)t1 >> 16;
+        t1  = (t1 < (uint32_t)480) ? 1u : 0u;
+        t0  = t0 + t1;    /* sy_ok += */
+        t5 = t2 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t2 = (int32_t)t2 >> 16;
+        t2 = (t2 < (uint32_t)480) ? 1u : 0u;
+        t0  = t0 + t2;   /* sy_ok (3 verts) */
+        t2 = cpu->gte_data[14];             /* post-RTPS SXY2 */
+        t3 = t3 + t8;   /* out += t8 */
+        br2_st32(t3, t2);         /* sw SXY2', (t3) */
+        t5 = t2 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;   /* sx_ok 4th */
+        t2 = (int32_t)t2 >> 16;   /* delay: SXY2' >> 16 (unconditional) */
+        if (t9 != zero) {            /* beq sx_ok, zero -> skip */
+          t2 = (t2 < (uint32_t)480) ? 1u : 0u;
+          t0  = t0 + t2; /* sy_ok 4th */
+          t3 = a0 + t4; /* delay: t3 = a0+t4 (unconditional) */
+          if (t0 != zero) {          /* beq sy_ok, zero -> skip */
+            t0  = br2_ld32(a1);     /* lw t0, (a1) old OT */
+            t1  = t3 << 8;         /* sll t1, t3, 8 */
+            swl_guest(a1 + 2, t1);  /* swl (t3<<8), 2(a1) */
+            t0  = t0 << 8;          /* sll t0, 8 */
+            swl_guest(t3 + 2, t0); /* swl (t0<<8), 2(t3) */
           }
         }
       }
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];           /* bgtz delay slot: a0 += t7 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                            /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + t7;           /* bgtz delay slot: a0 += t7 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                            /* move v0, a0 */
+  return v0;
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
 static uint32_t prim_rtps_cull_emit_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = x6;
-  cpu->gpr[15] = x7;
-  cpu->gpr[24] = x8;
+  t6 = x6;
+  t7 = x7;
+  t8 = x8;
   return prim_rtps_cull_emit_core();
 }
 
@@ -12285,90 +12285,90 @@ uint32_t prim_avsz3_cull_emit_58(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t
   (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* entry 0x8018b628: t6=32, t7=88, t8=8 */
-  cpu->gpr[14] = 32;
-  cpu->gpr[15] = 88;
-  cpu->gpr[24] = 8;
+  t6 = 32;
+  t7 = 88;
+  t8 = 8;
 
-  if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 (nop delay) */
-    cpu->gpr[2] = cpu->gpr[4];
-    return cpu->gpr[2];
+  if ((int32_t)a3 <= 0) {                     /* blez a3 (nop delay) */
+    v0 = a0;
+    return v0;
   }
-  cpu->gpr[12] = 24;                                  /* beq delay slot: t4 = 24 */
-  if (cpu->gpr[6] != cpu->gpr[0]) cpu->gpr[12] += cpu->gpr[14];  /* t4 = 24+t6 */
+  t4 = 24;                                  /* beq delay slot: t4 = 24 */
+  if (a2 != zero) t4 += t6;  /* t4 = 24+t6 */
   do {
-    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);        /* lwc2 gte[0] */
-    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));
-    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);
-    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12));
-    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);
-    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20));
-    cpu->gpr[7]  = cpu->gpr[7] - 1u;                  /* a3-- */
+    cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);        /* lwc2 gte[0] */
+    gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));
+    cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);
+    gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12));
+    cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);
+    gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20));
+    a3  = a3 - 1u;                  /* a3-- */
     gte_execute(cpu, 0x0280030);                     /* RTPT */
-    cpu->gpr[25] = 0x7fc40000u;                       /* lui t9, 0x7fc4 */
-    cpu->gpr[2]  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, FLAG */
+    t9 = 0x7fc40000u;                       /* lui t9, 0x7fc4 */
+    v0  = gte_read_ctrl(cpu, 31);            /* cfc2 v0, FLAG */
     gte_execute(cpu, 0x1400006);                     /* NCLIP */
     /* nop delay slot */
-    cpu->gpr[25] = cpu->gpr[2] & cpu->gpr[25];        /* t9 = flag & mask */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* delay: t3 = a0+t4 (unconditional) */
-    if (cpu->gpr[25] == cpu->gpr[0]) {                /* bne mask, 0 -> skip emit */
-      cpu->gpr[11] = cpu->gpr[11] + 8;                /* out = base+8 */
-      cpu->gpr[9]  = cpu->gte_data[24];               /* mfc2 t1, MAC0 */
-      cpu->gpr[8]  = cpu->gte_data[12];               /* mfc2 t0, SXY0 */
-      cpu->gpr[25] = cpu->gpr[8] & 0xffffu;           /* delay: t9 = sx0 (unconditional) */
-      if ((int32_t)cpu->gpr[9] > 0) {                 /* blez t1 -> skip */
-        cpu->gpr[9]  = cpu->gte_data[13];             /* mfc2 t1, SXY1 */
-        cpu->gpr[10] = cpu->gte_data[14];             /* mfc2 t2, SXY2 */
-        cpu->gpr[25] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[25], 512u);
-        cpu->gpr[13] = cpu->gpr[9] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-        cpu->gpr[13] = cpu->gpr[10] & 0xffffu;
-        cpu->gpr[13] = (uint32_t)psx_ws_cull_sltiu(cpu->gpr[13], 512u);
-        cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];   /* sx_ok (3 verts) */
-        int sx_ok = (cpu->gpr[25] != cpu->gpr[0]);    /* beq sx_ok, zero (pre-delay value) */
-        cpu->gpr[25] = (int32_t)cpu->gpr[8] >> 16;    /* delay: SXY0 >> 16 (unconditional) */
+    t9 = v0 & t9;        /* t9 = flag & mask */
+    t3 = a0 + t4;        /* delay: t3 = a0+t4 (unconditional) */
+    if (t9 == zero) {                /* bne mask, 0 -> skip emit */
+      t3 = t3 + 8;                /* out = base+8 */
+      t1  = cpu->gte_data[24];               /* mfc2 t1, MAC0 */
+      t0  = cpu->gte_data[12];               /* mfc2 t0, SXY0 */
+      t9 = t0 & 0xffffu;           /* delay: t9 = sx0 (unconditional) */
+      if ((int32_t)t1 > 0) {                 /* blez t1 -> skip */
+        t1  = cpu->gte_data[13];             /* mfc2 t1, SXY1 */
+        t2 = cpu->gte_data[14];             /* mfc2 t2, SXY2 */
+        t9 = (uint32_t)psx_ws_cull_sltiu(t9, 512u);
+        t5 = t1 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;
+        t5 = t2 & 0xffffu;
+        t5 = (uint32_t)psx_ws_cull_sltiu(t5, 512u);
+        t9 = t9 + t5;   /* sx_ok (3 verts) */
+        int sx_ok = (t9 != zero);    /* beq sx_ok, zero (pre-delay value) */
+        t9 = (int32_t)t0 >> 16;    /* delay: SXY0 >> 16 (unconditional) */
         if (sx_ok) {
-          cpu->gpr[25] = (cpu->gpr[25] < (uint32_t)480) ? 1u : 0u;
-          cpu->gpr[13] = (int32_t)cpu->gpr[9] >> 16;
-          cpu->gpr[13] = (cpu->gpr[13] < (uint32_t)480) ? 1u : 0u;
-          cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-          cpu->gpr[13] = (int32_t)cpu->gpr[10] >> 16;
-          cpu->gpr[13] = (cpu->gpr[13] < (uint32_t)480) ? 1u : 0u;
-          cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13]; /* sy_ok (3 verts) */
-          br2_st32(cpu->gpr[11], cpu->gpr[8]);        /* delay: sw SXY0, (t3) (unconditional) */
-          if (cpu->gpr[25] != cpu->gpr[0]) {          /* beq sy_ok, zero -> skip */
-            cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24];   /* out += t8 */
-            br2_st32(cpu->gpr[11], cpu->gpr[9]);          /* sw SXY1, (t3) */
-            cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24];   /* out += t8 */
-            br2_st32(cpu->gpr[11], cpu->gpr[10]);         /* sw SXY2, (t3) */
+          t9 = (t9 < (uint32_t)480) ? 1u : 0u;
+          t5 = (int32_t)t1 >> 16;
+          t5 = (t5 < (uint32_t)480) ? 1u : 0u;
+          t9 = t9 + t5;
+          t5 = (int32_t)t2 >> 16;
+          t5 = (t5 < (uint32_t)480) ? 1u : 0u;
+          t9 = t9 + t5; /* sy_ok (3 verts) */
+          br2_st32(t3, t0);        /* delay: sw SXY0, (t3) (unconditional) */
+          if (t9 != zero) {          /* beq sy_ok, zero -> skip */
+            t3 = t3 + t8;   /* out += t8 */
+            br2_st32(t3, t1);          /* sw SXY1, (t3) */
+            t3 = t3 + t8;   /* out += t8 */
+            br2_st32(t3, t2);         /* sw SXY2, (t3) */
             gte_execute(cpu, 0x158002D);                 /* AVSZ3 -> OTZ */
-            cpu->gpr[8]  = gte_read_data(cpu, 7);         /* mfc2 t0, OTZ */
+            t0  = gte_read_data(cpu, 7);         /* mfc2 t0, OTZ */
             /* nop delay slot */
-            cpu->gpr[8]  = ((int32_t)cpu->gpr[8] < 2048) ? 1u : 0u;/* slti t0, otz, 2048 */
-            if (cpu->gpr[8] != cpu->gpr[0]) {
+            t0  = ((int32_t)t0 < 2048) ? 1u : 0u;/* slti t0, otz, 2048 */
+            if (t0 != zero) {
               /* CPS taken split: tail-dispatch to 0x8018b884 (shared emit tail).
                * Direct call into prim_emit_tail_advance — identical observable
                * behavior (it advances a0 by t7 then re-enters the B76C emit loop
                * while a3 > 0, else returns the cursor). */
-              return prim_emit_tail_advance(cpu->gpr[4], cpu->gpr[5],
-                                            (int32_t)cpu->gpr[7], cpu->gpr[12],
-                                            cpu->gpr[15], cpu->gpr[24]);
+              return prim_emit_tail_advance(a0, a1,
+                                            (int32_t)a3, t4,
+                                            t7, t8);
             }
             /* nop delay slot */
-            cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];    /* t3 = a0+t4 (base) */
-            cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);         /* lw t0, (a1) old OT */
-            cpu->gpr[9]  = cpu->gpr[11] << 8;             /* sll t1, t3, 8 */
-            swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);      /* swl (t3<<8), 2(a1) */
-            cpu->gpr[8]  = cpu->gpr[8] << 8;              /* sll t0, 8 */
-            swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);     /* swl (t0<<8), 2(t3) */
+            t3 = a0 + t4;    /* t3 = a0+t4 (base) */
+            t0  = br2_ld32(a1);         /* lw t0, (a1) old OT */
+            t1  = t3 << 8;             /* sll t1, t3, 8 */
+            swl_guest(a1 + 2, t1);      /* swl (t3<<8), 2(a1) */
+            t0  = t0 << 8;              /* sll t0, 8 */
+            swl_guest(t3 + 2, t0);     /* swl (t0<<8), 2(t3) */
           }
         }
       }
     }
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];           /* bgtz delay slot: a0 += t7 */
-  } while ((int32_t)cpu->gpr[7] > 0);
-  cpu->gpr[2] = cpu->gpr[4];                            /* move v0, a0 */
-  return cpu->gpr[2];
+    a0 = a0 + t7;           /* bgtz delay slot: a0 += t7 */
+  } while ((int32_t)a3 > 0);
+  v0 = a0;                            /* move v0, a0 */
+  return v0;
 }
 
 /* px_jal — faithful guest `jal`/`jalr` from clean C: dispatch the callee
@@ -12383,26 +12383,26 @@ static uint32_t px_jal(CPUState *cpu, uint32_t fn, uint32_t link)
     /* saved_* locals: names avoid the CPS region's MIPS-GPR #defines */
     uint32_t saved_ra, saved_pc, saved_sp;
     if (!cpu || fn == 0) return 0;
-    if (br2_bail_pending()) return cpu->gpr[2];
-    saved_ra = cpu->gpr[31]; saved_pc = cpu->pc; saved_sp = cpu->gpr[29];
+    if (br2_bail_pending()) return v0;
+    saved_ra = ra; saved_pc = cpu->pc; saved_sp = sp;
     uint32_t cs[10];
     br2_cs_save(cpu, cs);
-    cpu->gpr[31] = link;
+    ra = link;
     if (clean_try_dispatch(cpu, fn)) {
         extern void br2_clean_call_drive(CPUState *, uint32_t);
         br2_clean_call_drive(cpu, link);
-        if (br2_bail_pending()) return cpu->gpr[2];
-        uint32_t r = cpu->gpr[2];
-        cpu->gpr[31] = saved_ra; cpu->pc = saved_pc;
+        if (br2_bail_pending()) return v0;
+        uint32_t r = v0;
+        ra = saved_ra; cpu->pc = saved_pc;
         br2_cs_restore(cpu, cs);
         return r;
     }
     psx_dispatch_call(cpu, fn, link);
-    if (br2_bail_pending()) return cpu->gpr[2];
-    cpu->gpr[29] = saved_sp;
+    if (br2_bail_pending()) return v0;
+    sp = saved_sp;
     {
-        uint32_t r = cpu->gpr[2];
-        cpu->gpr[31] = saved_ra; cpu->pc = saved_pc;
+        uint32_t r = v0;
+        ra = saved_ra; cpu->pc = saved_pc;
         br2_cs_restore(cpu, cs);
         return r;
     }
@@ -12452,8 +12452,8 @@ uint32_t prim_xform3_task_run(void)
   }
 
   /* block_8018B100 — entry: blez a3 -> shared epilogue; delay t0 = SPAD */
-  cpu->gpr[8] = 0x1f800000u;                        /* delay: t0 = 0x1f800000 (unconditional) */
-  if ((int32_t)cpu->gpr[7] <= 0) {                   /* blez a3 */
+  t0 = 0x1f800000u;                        /* delay: t0 = 0x1f800000 (unconditional) */
+  if ((int32_t)a3 <= 0) {                   /* blez a3 */
     psx_check_interrupts_at(cpu, 0x8018b200u);
     goto b200;
   } else {
@@ -12463,26 +12463,26 @@ uint32_t prim_xform3_task_run(void)
 
 b108:
   /* save caller s0-s6 + ra into scratchpad 0x1f8003e0..0x3fc */
-  br2_st32(cpu->gpr[8] + 1020, cpu->gpr[31]);            /* ra  -> 0x1f8003fc */
-  br2_st32(cpu->gpr[8] + 1016, cpu->gpr[16]);            /* s0  -> 0x1f8003f8 */
-  br2_st32(cpu->gpr[8] + 1012, cpu->gpr[17]);            /* s1  -> 0x1f8003f4 */
-  br2_st32(cpu->gpr[8] + 1008, cpu->gpr[18]);            /* s2  -> 0x1f8003f0 */
-  br2_st32(cpu->gpr[8] + 1004, cpu->gpr[19]);            /* s3  -> 0x1f8003ec */
-  br2_st32(cpu->gpr[8] + 1000, cpu->gpr[20]);            /* s4  -> 0x1f8003e8 */
-  br2_st32(cpu->gpr[8] +  996, cpu->gpr[21]);            /* s5  -> 0x1f8003e4 */
-  br2_st32(cpu->gpr[8] +  992, cpu->gpr[22]);            /* s6  -> 0x1f8003e0 */
-  cpu->gpr[16] = cpu->gpr[4];                            /* s0 = a0 */
-  cpu->gpr[17] = cpu->gpr[5];                            /* s1 = a1 */
-  cpu->gpr[19] = cpu->gpr[7];                            /* s3 = a3 */
-  cpu->gpr[20] = br2_ld32(cpu->gpr[29] + 16);            /* s4 = lw sp+16 (a4) */
-  cpu->gpr[21] = br2_ld32(cpu->gpr[29] + 20);            /* s5 = lw sp+20 (a5) */
+  br2_st32(t0 + 1020, ra);            /* ra  -> 0x1f8003fc */
+  br2_st32(t0 + 1016, s0);            /* s0  -> 0x1f8003f8 */
+  br2_st32(t0 + 1012, s1);            /* s1  -> 0x1f8003f4 */
+  br2_st32(t0 + 1008, s2);            /* s2  -> 0x1f8003f0 */
+  br2_st32(t0 + 1004, s3);            /* s3  -> 0x1f8003ec */
+  br2_st32(t0 + 1000, s4);            /* s4  -> 0x1f8003e8 */
+  br2_st32(t0 +  996, s5);            /* s5  -> 0x1f8003e4 */
+  br2_st32(t0 +  992, s6);            /* s6  -> 0x1f8003e0 */
+  s0 = a0;                            /* s0 = a0 */
+  s1 = a1;                            /* s1 = a1 */
+  s3 = a3;                            /* s3 = a3 */
+  s4 = br2_ld32(sp + 16);            /* s4 = lw sp+16 (a4) */
+  s5 = br2_ld32(sp + 20);            /* s5 = lw sp+20 (a5) */
   /* fallthrough */
 
 b13C:                                               /* record loop head */
-  cpu->gpr[8] = (uint32_t)(int32_t)(int16_t)br2_ld16(cpu->gpr[16] + 12); /* lh sx16 */
-  cpu->gpr[5] = br2_ld32(cpu->gpr[16]);                  /* delay: a1 = lw(s0) prim */
-  cpu->gpr[4] = cpu->gpr[21];                          /* delay: a0 = s5 (unconditional) */
-  if (cpu->gpr[8] != cpu->gpr[0]) {                     /* bne t0, zero -> skip */
+  t0 = (uint32_t)(int32_t)(int16_t)br2_ld16(s0 + 12); /* lh sx16 */
+  a1 = br2_ld32(s0);                  /* delay: a1 = lw(s0) prim */
+  a0 = s5;                          /* delay: a0 = s5 (unconditional) */
+  if (t0 != zero) {                     /* bne t0, zero -> skip */
     psx_check_interrupts_at(cpu, 0x8018b1ccu);
     goto b1CC;
   } else {
@@ -12491,7 +12491,7 @@ b13C:                                               /* record loop head */
   }
 
 b14C:
-  if (cpu->gpr[5] == cpu->gpr[0]) {                    /* beq a1, zero -> skip (nop delay) */
+  if (a1 == zero) {                    /* beq a1, zero -> skip (nop delay) */
     psx_check_interrupts_at(cpu, 0x8018b1ccu);
     goto b1CC;
   } else {
@@ -12500,40 +12500,40 @@ b14C:
   }
 
 b154:
-  cpu->gpr[5]  = cpu->gpr[5] + 32;                       /* delay: a1 = prim+0x20 */
-  cpu->gpr[2]  = px_jal(cpu, 0x80186f5cu, 0x8018b15cu);  /* jal gte_xform3_t_ip */
+  a1  = a1 + 32;                       /* delay: a1 = prim+0x20 */
+  v0  = px_jal(cpu, 0x80186f5cu, 0x8018b15cu);  /* jal gte_xform3_t_ip */
   psx_check_interrupts_at(cpu, 0x8018b15cu);           /* return-addr boundary */
   goto b15C;
 
 b15C:
-  cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[16] + 4);    /* lwc2 gte[0] */
-  gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[16] + 8)); /* lwc2 gte[1] */
-  cpu->gpr[11] = 0x1f800000u;                          /* t3 = 0x1f800000 */
+  cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, s0 + 4);    /* lwc2 gte[0] */
+  gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, s0 + 8)); /* lwc2 gte[1] */
+  t3 = 0x1f800000u;                          /* t3 = 0x1f800000 */
   gte_execute(cpu, 0x0480012);                        /* GTE cmd 0x12 */
-  br2_st32(cpu->gpr[11] + 960, cpu->gpr[14]);             /* sw t6 -> 0x1f8003c0 */
-  br2_st32(cpu->gpr[11] + 964, cpu->gpr[12]);             /* sw t4 -> 0x1f8003c4 */
-  br2_st32(cpu->gpr[11] + 968, cpu->gpr[15]);             /* sw t7 -> 0x1f8003c8 */
-  br2_st32(cpu->gpr[11] + 972, cpu->gpr[24]);             /* sw t8 -> 0x1f8003cc */
-  br2_st32(cpu->gpr[11] + 976, cpu->gpr[13]);             /* sw t5 -> 0x1f8003d0 */
-  cpu->gpr[5]  = cpu->gpr[11] + 960;                      /* a1 = 0x1f8003c0 */
-  br2_st32(cpu->gpr[11] + 980, cpu->gte_data[25]);        /* swc2 gte[25] -> 3D4 */
-  gte_precision_store_word(cpu->gpr[11] + 980, 25);
-  br2_st32(cpu->gpr[11] + 984, cpu->gte_data[26]);        /* swc2 gte[26] -> 3D8 */
-  gte_precision_store_word(cpu->gpr[11] + 984, 26);
-  br2_st32(cpu->gpr[11] + 988, cpu->gte_data[27]);        /* swc2 gte[27] -> 3DC */
-  gte_precision_store_word(cpu->gpr[11] + 988, 27);
-  cpu->gpr[4]  = cpu->gpr[20];                            /* delay: a0 = s4 */
-  cpu->gpr[2]  = px_jal(cpu, 0x80186f5cu, 0x8018b198u);  /* jal gte_xform3_t_ip */
+  br2_st32(t3 + 960, t6);             /* sw t6 -> 0x1f8003c0 */
+  br2_st32(t3 + 964, t4);             /* sw t4 -> 0x1f8003c4 */
+  br2_st32(t3 + 968, t7);             /* sw t7 -> 0x1f8003c8 */
+  br2_st32(t3 + 972, t8);             /* sw t8 -> 0x1f8003cc */
+  br2_st32(t3 + 976, t5);             /* sw t5 -> 0x1f8003d0 */
+  a1  = t3 + 960;                      /* a1 = 0x1f8003c0 */
+  br2_st32(t3 + 980, cpu->gte_data[25]);        /* swc2 gte[25] -> 3D4 */
+  gte_precision_store_word(t3 + 980, 25);
+  br2_st32(t3 + 984, cpu->gte_data[26]);        /* swc2 gte[26] -> 3D8 */
+  gte_precision_store_word(t3 + 984, 26);
+  br2_st32(t3 + 988, cpu->gte_data[27]);        /* swc2 gte[27] -> 3DC */
+  gte_precision_store_word(t3 + 988, 27);
+  a0  = s4;                            /* delay: a0 = s4 */
+  v0  = px_jal(cpu, 0x80186f5cu, 0x8018b198u);  /* jal gte_xform3_t_ip */
   psx_check_interrupts_at(cpu, 0x8018b198u);           /* return-addr boundary */
   goto b198;
 
 b198:
-  cpu->gpr[18] = br2_ld32(cpu->gpr[16] + 28);             /* s2 = lw(s0+0x1c) tasks */
-  cpu->gpr[5]  = cpu->gpr[17];                            /* a1 = s1 */
-  cpu->gpr[22] = br2_ld32(cpu->gpr[18]);                  /* s6 = lw(s2) count */
+  s2 = br2_ld32(s0 + 28);             /* s2 = lw(s0+0x1c) tasks */
+  a1  = s1;                            /* a1 = s1 */
+  s6 = br2_ld32(s2);                  /* s6 = lw(s2) count */
   /* nop delay slot */
-  cpu->gpr[18] = cpu->gpr[18] + 4;                      /* delay: s2 += 4 (entries, unconditional) */
-  if (cpu->gpr[22] == cpu->gpr[0]) {                     /* beq s6, zero -> next rec */
+  s2 = s2 + 4;                      /* delay: s2 += 4 (entries, unconditional) */
+  if (s6 == zero) {                     /* beq s6, zero -> next rec */
     psx_check_interrupts_at(cpu, 0x8018b1ccu);
     goto b1CC;
   } else {
@@ -12542,17 +12542,17 @@ b198:
   }
 
 b1B0:                                               /* task-entry loop */
-  cpu->gpr[7] = br2_ld32(cpu->gpr[18] + 4);               /* a3 = ent[1] */
-  cpu->gpr[8] = br2_ld32(cpu->gpr[18] + 12);              /* t0 = ent[3] fn */
-  cpu->gpr[4] = br2_ld32(cpu->gpr[18] + 8);               /* a0 = ent[2] */
-  cpu->gpr[22] = cpu->gpr[22] + 0xffffffffu;              /* delay: s6-- */
-  cpu->gpr[2] = px_jal(cpu, cpu->gpr[8], 0x8018b1c4u);      /* jalr $ra,$t0 */
+  a3 = br2_ld32(s2 + 4);               /* a3 = ent[1] */
+  t0 = br2_ld32(s2 + 12);              /* t0 = ent[3] fn */
+  a0 = br2_ld32(s2 + 8);               /* a0 = ent[2] */
+  s6 = s6 + 0xffffffffu;              /* delay: s6-- */
+  v0 = px_jal(cpu, t0, 0x8018b1c4u);      /* jalr $ra,$t0 */
   psx_check_interrupts_at(cpu, 0x8018b1c4u);           /* return-addr boundary */
   goto b1C4;
 
 b1C4:
-  cpu->gpr[18] = cpu->gpr[18] + 16;                     /* delay: s2 += 16 (unconditional) */
-  if ((int32_t)cpu->gpr[22] > 0) {                     /* bgtz s6 -> next entry */
+  s2 = s2 + 16;                     /* delay: s2 += 16 (unconditional) */
+  if ((int32_t)s6 > 0) {                     /* bgtz s6 -> next entry */
     psx_check_interrupts_at(cpu, 0x8018b1b0u);
     goto b1B0;
   } else {
@@ -12561,9 +12561,9 @@ b1C4:
   }
 
 b1CC:                                               /* record loop tail */
-  cpu->gpr[19] = cpu->gpr[19] + 0xffffffffu;              /* s3-- */
-  cpu->gpr[16] = cpu->gpr[16] + 40;                     /* delay: s0 += 0x28 (unconditional) */
-  if ((int32_t)cpu->gpr[19] > 0) {                     /* bgtz s3 -> next record */
+  s3 = s3 + 0xffffffffu;              /* s3-- */
+  s0 = s0 + 40;                     /* delay: s0 += 0x28 (unconditional) */
+  if ((int32_t)s3 > 0) {                     /* bgtz s3 -> next record */
     psx_check_interrupts_at(cpu, 0x8018b13cu);
     goto b13C;
   } else {
@@ -12572,24 +12572,24 @@ b1CC:                                               /* record loop tail */
   }
 
 b1D8:                                               /* epilogue: restore SPAD */
-  cpu->gpr[4]  = cpu->gpr[16];                            /* a0 = final record ptr */
-  cpu->gpr[8]  = 0x1f800000u;                           /* t0 = 0x1f800000 */
-  cpu->gpr[31] = br2_ld32(cpu->gpr[8] + 1020);            /* ra  <- 0x1f8003fc */
-  cpu->gpr[16] = br2_ld32(cpu->gpr[8] + 1016);            /* s0  <- 0x1f8003f8 */
-  cpu->gpr[17] = br2_ld32(cpu->gpr[8] + 1012);            /* s1  <- 0x1f8003f4 */
-  cpu->gpr[18] = br2_ld32(cpu->gpr[8] + 1008);            /* s2  <- 0x1f8003f0 */
-  cpu->gpr[19] = br2_ld32(cpu->gpr[8] + 1004);            /* s3  <- 0x1f8003ec */
-  cpu->gpr[20] = br2_ld32(cpu->gpr[8] + 1000);            /* s4  <- 0x1f8003e8 */
-  cpu->gpr[21] = br2_ld32(cpu->gpr[8] +  996);            /* s5  <- 0x1f8003e4 */
-  cpu->gpr[22] = br2_ld32(cpu->gpr[8] +  992);            /* s6  <- 0x1f8003e0 */
+  a0  = s0;                            /* a0 = final record ptr */
+  t0  = 0x1f800000u;                           /* t0 = 0x1f800000 */
+  ra = br2_ld32(t0 + 1020);            /* ra  <- 0x1f8003fc */
+  s0 = br2_ld32(t0 + 1016);            /* s0  <- 0x1f8003f8 */
+  s1 = br2_ld32(t0 + 1012);            /* s1  <- 0x1f8003f4 */
+  s2 = br2_ld32(t0 + 1008);            /* s2  <- 0x1f8003f0 */
+  s3 = br2_ld32(t0 + 1004);            /* s3  <- 0x1f8003ec */
+  s4 = br2_ld32(t0 + 1000);            /* s4  <- 0x1f8003e8 */
+  s5 = br2_ld32(t0 +  996);            /* s5  <- 0x1f8003e4 */
+  s6 = br2_ld32(t0 +  992);            /* s6  <- 0x1f8003e0 */
   /* fallthrough */
 
 b200:
-  { uint32_t _jt = cpu->gpr[31];                        /* jr $ra */
-    cpu->gpr[2] = cpu->gpr[4];                            /* delay: v0 = a0 */
+  { uint32_t _jt = ra;                        /* jr $ra */
+    v0 = a0;                            /* delay: v0 = a0 */
     psx_check_interrupts_at(cpu, _jt);
     cpu->pc = _jt;
-    return cpu->gpr[2]; }
+    return v0; }
 }
 
 /* ---- end CPS region GPR aliases ---- */
