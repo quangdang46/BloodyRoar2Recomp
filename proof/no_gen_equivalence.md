@@ -489,10 +489,19 @@ generated/SLES_*.c for `sb +0x98` stores with scratchpad base:
 | 0x8016F1B4 | br2eu_func_8016E21C hud_state_machine | clean | save.c:5525/5548 |
 | 0x8017588C | br2eu_func_801757B8 players_ctrl_init | clean | clean |
 
-`br2eu_func_80129450` (124B leaf, CPS-split pair with thunk
-0x80129444, adjacent to menu_stepper_state_advance) copies a source
-struct's fields to dst+0x98/+0x99/+0xA0 — a globals-block
-restore/sync. dst is an arg (likely 0x1f800000); src+0x12 -> 0x98.
-NOT fnmap-mapped so the generated body executes. If src+0x12 can
-hold arbitrary bytes this is a fifth producer class invisible to
-the clean-C census — prime suspect for :4615's 0x90-class byte.
+`br2eu_func_80129450` (124B, CPS-split pair with thunk
+0x80129444, adjacent to menu_stepper_state_advance) is a
+CPS-iterated struct RESTORE into the scratchpad globals block:
+phase 1 copies src->dst 16B per CPS iteration (self tail-jump via
+cpu->pc=0x80129444, so no external jal xref exists — entry is
+indirect); phase 2 (after jal 0x80128268) writes derived fields:
+dst+0x06 = src+0x06-1 clamped to 599 if negative, dst+0x98 byte =
+src+0x12, dst+0x99 = src+0x14, dst+0xA0 half = src+0x16. src is a
+persisted RECORD struct (save-state / versus-options / memcard
+record). src+0x12 is an arbitrary persisted byte — if the record
+type is wrong or the field is a char/stage/option id wider than
+picker_table, 0x90-class bytes are possible. NOT fnmap-mapped so
+the generated body executes — fifth producer class invisible to
+the clean-C census, prime suspect for :4615's 0x90-class byte.
+It calls debug_server_log_call_entry(0x80129450), so the call-entry
+ring on armed lanes gives free attribution if it ever fires.
