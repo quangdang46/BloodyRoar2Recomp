@@ -212,6 +212,32 @@ play — burst eliminated. Remaining unported funcs in the region are
 cold; the 104-func gap is tracked as residual coverage debt, exercised
 only if their specific opcodes appear.
 
+### Residual decode notes — 4 cold op-handlers (deferred, needs live lane)
+
+Decoded from `generated/SLES_017.22_full_53.c`; all four are
+CPS-split multi-block functions (prologue saves s0=a0/ra, `jal
+0x801AD284` shared helper, continuation block resumes mid-function) —
+NOT self-contained leaf handlers, so a clean-C port must reproduce the
+call+resume ABI or go through the `cpst_` CPS-transliteration path.
+Deferred because :4626 is down (no live 2P lane to verify against)
+and the interp fallback is faithful — porting unverifiable multi-block
+CPS continuations risks a subtle mis-port worse than the ~90 insns/sec
+cold interp it replaces.
+
+- `0x801AD788` (48B, 2 blocks): `v=ld32(ld32(gp+0x4c)+0x14)`; `bltz v`
+  → `0x801AD7B8` tail else `0x801AD7A0`: `*a1 = lhu(a0)+ld32(gp+0x50)`,
+  return sum. Sibling of `op_deref14_gate_hadd` (0x801ad7cc) with
+  INVERTED branch polarity (bltz vs bgez) and lhu vs lh.
+- `0x801AD7B8` (20B, 1 block): `*a1 += 4; return stored` — identical
+  body to `op_dword_add4_ret` (0x801ad7fc); reached as 0x801AD788's
+  bltz target AND as its own dispatch entry.
+- `0x801AE96C` (92B, 2 blocks): frame+save, `a0=ld32(a1)` then
+  `jal 0x801AD284`; continuation `0x801AE988` does gp-deref table
+  walks (`ld32(gp+0x4c)`, `lh(s0+4)`, `ld32(+8)`).
+- `0x801AE9C8` (88B, 2 blocks): same prologue/jal-0x801AD284 shape;
+  continuation `0x801AE9E4` table-lookup chain (`ld32(gp+0x4c)`,
+  `lh(s0+2)`, `ld32(+8)`, `lh(s0+4)`, index<<2 deref).
+
 ## Versus-mode wedge family — forensics + heap_serialize fix (fea2eace)
 
 Three simultaneous live wedges across both builds (:4622 no-gen f88901,
