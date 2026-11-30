@@ -453,3 +453,22 @@ bytes, previously misread as 0x98-adjacent noise.
 Watch remains armed; any write with new-byte >= 0x80 (or in the
 {90,DA,50,6A} wild set) is by elimination menu.c:9052
 battle_frame-exit `MW8(0x98, B36_8(0x30))` = ctx+0x18.
+
+### Sibling-site audit (s8-indexed fn dispatch)
+
+Swept game/*.c for the dangerous idiom — sign/zero-extended guest
+byte -> *4 -> MB32 -> call_guest/br2_call_clean/fn_lookup:
+
+- `(x<<24)>>22` / `(x<<0x18)>>0x16` s8*4 idiom: ONLY the two known
+  0x98 consumers (battle.c:657, menu.c:4938).
+- vm.c EV dispatchers checked: ev4_branch_dispatch op&0x3f bound
+  >=27 fail-path (bounded); ev6_guard_sync_dispatch is a switch
+  (bounded); ev20_timer_dispatch op<5 bound.
+- menu.c:10901 indexed_task_spawn idx&0x7f bound >=3; menu.c:7589
+  idx<6 bound + result only compared not called; menu.c:15401
+  s8(0x98)*8 row read is data-only (u16 coords, no dispatch).
+- Remaining call_guest sites are vtable/struct-field loads
+  (*(obj+off)) — memory-corruption class, not index-OOB.
+
+No other scratchpad-byte->s8->fn-dispatch landmines found; the 0x98
+pair appears unique. Audit stays crash-driven for anything missed.
