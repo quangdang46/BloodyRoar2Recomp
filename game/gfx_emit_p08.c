@@ -21,6 +21,40 @@ extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
 #define DB16(a) (*(uint16_t *)guest_at(a))
 #define DB32(a) (*(uint32_t *)guest_at(a))
 
+/* MIPS GPR names — file-local aliases for cpu->gpr[N] (readability). */
+#define zero cpu->gpr[0]
+#define at   cpu->gpr[1]
+#define v0   cpu->gpr[2]
+#define v1   cpu->gpr[3]
+#define a0   cpu->gpr[4]
+#define a1   cpu->gpr[5]
+#define a2   cpu->gpr[6]
+#define a3   cpu->gpr[7]
+#define t0   cpu->gpr[8]
+#define t1   cpu->gpr[9]
+#define t2   cpu->gpr[10]
+#define t3   cpu->gpr[11]
+#define t4   cpu->gpr[12]
+#define t5   cpu->gpr[13]
+#define t6   cpu->gpr[14]
+#define t7   cpu->gpr[15]
+#define s0   cpu->gpr[16]
+#define s1   cpu->gpr[17]
+#define s2   cpu->gpr[18]
+#define s3   cpu->gpr[19]
+#define s4   cpu->gpr[20]
+#define s5   cpu->gpr[21]
+#define s6   cpu->gpr[22]
+#define s7   cpu->gpr[23]
+#define t8   cpu->gpr[24]
+#define t9   cpu->gpr[25]
+#define k0   cpu->gpr[26]
+#define k1   cpu->gpr[27]
+#define gp   cpu->gpr[28]
+#define sp   cpu->gpr[29]
+#define fp   cpu->gpr[30]
+#define ra   cpu->gpr[31]
+
 /* GPU display-list command case-entries of the packet interpreter at guest
  * 0x8018EF6C. The function's opcode dispatcher tail-jumps (`jr v0` through a
  * 45-entry table at 0x80120000) into per-command blocks; each of these guest
@@ -84,8 +118,8 @@ void gpu_pkt_cmd_f4f0(void)
 {
     CPUState *cpu = clean_cpu_state();
     if (!cpu) return;
-    cpu->gpr[7] = 0x8012u << 16;        /* lui a3,0x8012 */
-    cpu->gpr[7] = cpu->gpr[7] + 21000;  /* addiu a3,a3,0x5208 (delay slot) */
+    a3 = 0x8012u << 16;        /* lui a3,0x8012 */
+    a3 = a3 + 21000;  /* addiu a3,a3,0x5208 (delay slot) */
     psx_check_interrupts_at(cpu, 0x8018F504u);
     cpu->pc = 0x8018F504u;
     cpst_8018ef6c();

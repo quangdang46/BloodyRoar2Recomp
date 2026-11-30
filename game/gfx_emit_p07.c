@@ -69,6 +69,40 @@ extern void     cpst_8018ef6c(void);
 #define DB16(a) (*(uint16_t *)guest_at(a))
 #define DB32(a) (*(uint32_t *)guest_at(a))
 
+/* MIPS GPR names — file-local aliases for cpu->gpr[N] (readability). */
+#define zero cpu->gpr[0]
+#define at   cpu->gpr[1]
+#define v0   cpu->gpr[2]
+#define v1   cpu->gpr[3]
+#define a0   cpu->gpr[4]
+#define a1   cpu->gpr[5]
+#define a2   cpu->gpr[6]
+#define a3   cpu->gpr[7]
+#define t0   cpu->gpr[8]
+#define t1   cpu->gpr[9]
+#define t2   cpu->gpr[10]
+#define t3   cpu->gpr[11]
+#define t4   cpu->gpr[12]
+#define t5   cpu->gpr[13]
+#define t6   cpu->gpr[14]
+#define t7   cpu->gpr[15]
+#define s0   cpu->gpr[16]
+#define s1   cpu->gpr[17]
+#define s2   cpu->gpr[18]
+#define s3   cpu->gpr[19]
+#define s4   cpu->gpr[20]
+#define s5   cpu->gpr[21]
+#define s6   cpu->gpr[22]
+#define s7   cpu->gpr[23]
+#define t8   cpu->gpr[24]
+#define t9   cpu->gpr[25]
+#define k0   cpu->gpr[26]
+#define k1   cpu->gpr[27]
+#define gp   cpu->gpr[28]
+#define sp   cpu->gpr[29]
+#define fp   cpu->gpr[30]
+#define ra   cpu->gpr[31]
+
 /* CPS tail-dispatch into a shared printf_core/engine block: identical to
  * the generated `psx_check_interrupts_at(cpu, T); goto block_T` — the
  * check runs, then control leaves this host frame with cpu->pc = T so
@@ -77,7 +111,7 @@ static uint32_t printf_tail_dispatch(CPUState *cpu, uint32_t target)
 {
   psx_check_interrupts_at(cpu, target);
   cpu->pc = target;
-  return cpu->gpr[2];
+  return v0;
 }
 
 /* ======== 0x8018e86c ======== */
@@ -91,9 +125,9 @@ uint32_t printf_core_piece_e86c(void)
 {
   CPUState *cpu = clean_cpu_state();
   int _bc;
-  cpu->gpr[17] = cpu->gpr[17] + 4;            /* addiu s1,s1,4 */
-  cpu->gpr[18] = br2_ld32(cpu->gpr[17] - 4);  /* lw s2,-4(s1) */
-  _bc = (cpu->gpr[18] != cpu->gpr[0]);       /* bne s2,zero (delay: nop) */
+  s1 = s1 + 4;            /* addiu s1,s1,4 */
+  s2 = br2_ld32(s1 - 4);  /* lw s2,-4(s1) */
+  _bc = (s2 != zero);       /* bne s2,zero (delay: nop) */
   if (_bc) {
     psx_check_interrupts_at(cpu, 0x8018E888u);
     cpu->pc = 0x8018E888u;
@@ -101,7 +135,7 @@ uint32_t printf_core_piece_e86c(void)
     psx_check_interrupts_at(cpu, 0x8018E880u);
     cpu->pc = 0x8018E880u;
   }
-  return cpu->gpr[2];
+  return v0;
 }
 
 /* ======== 0x8018e8cc ======== */
@@ -116,11 +150,11 @@ uint32_t printf_core_piece_e8cc(void)
 {
   CPUState *cpu = clean_cpu_state();
   int _bc;
-  cpu->gpr[19] = cpu->gpr[19] | 0x0001;       /* ori s3,s3,1 (E8CC) */
+  s3 = s3 | 0x0001;       /* ori s3,s3,1 (E8CC) */
   /* fall through to block_8018E8D0 */
-  cpu->gpr[2] = cpu->gpr[19] & 0x0001;        /* andi v0,s3,1 */
-  _bc = (cpu->gpr[2] != cpu->gpr[0]);         /* save branch cond */
-  cpu->gpr[2] = cpu->gpr[19] & 0x0004;        /* delay: andi v0,s3,4 */
+  v0 = s3 & 0x0001;        /* andi v0,s3,1 */
+  _bc = (v0 != zero);         /* save branch cond */
+  v0 = s3 & 0x0004;        /* delay: andi v0,s3,4 */
   if (_bc) {
     psx_check_interrupts_at(cpu, 0x8018E8F4u);
     cpu->pc = 0x8018E8F4u;
@@ -128,7 +162,7 @@ uint32_t printf_core_piece_e8cc(void)
     psx_check_interrupts_at(cpu, 0x8018E8DCu);
     cpu->pc = 0x8018E8DCu;
   }
-  return cpu->gpr[2];
+  return v0;
 }
 
 /* ======== 0x8018e8d0 ======== */
@@ -140,9 +174,9 @@ uint32_t printf_core_piece_e8d0(void)
 {
   CPUState *cpu = clean_cpu_state();
   int _bc;
-  cpu->gpr[2] = cpu->gpr[19] & 0x0001;        /* andi v0,s3,1 */
-  _bc = (cpu->gpr[2] != cpu->gpr[0]);         /* save branch cond */
-  cpu->gpr[2] = cpu->gpr[19] & 0x0004;        /* delay: andi v0,s3,4 */
+  v0 = s3 & 0x0001;        /* andi v0,s3,1 */
+  _bc = (v0 != zero);         /* save branch cond */
+  v0 = s3 & 0x0004;        /* delay: andi v0,s3,4 */
   if (_bc) {
     psx_check_interrupts_at(cpu, 0x8018E8F4u);
     cpu->pc = 0x8018E8F4u;
@@ -150,7 +184,7 @@ uint32_t printf_core_piece_e8d0(void)
     psx_check_interrupts_at(cpu, 0x8018E8DCu);
     cpu->pc = 0x8018E8DCu;
   }
-  return cpu->gpr[2];
+  return v0;
 }
 
 /* ======== 0x8018e904 ======== */
@@ -165,13 +199,13 @@ uint32_t printf_core_piece_e904(void)
 {
   CPUState *cpu = clean_cpu_state();
   int _bc;
-  cpu->gpr[7]  = 0x80120000u;                  /* lui a3,0x8012 */
-  cpu->gpr[7] += 0x5004u;                      /* addiu a3,a3,0x5004 */
-  br2_st32(cpu->gpr[29] + 72, cpu->gpr[7]);    /* sw a3,72(sp) */
+  a3  = 0x80120000u;                  /* lui a3,0x8012 */
+  a3 += 0x5004u;                      /* addiu a3,a3,0x5004 */
+  br2_st32(sp + 72, a3);    /* sw a3,72(sp) */
   /* fall through to block_8018E910 */
-  cpu->gpr[2] = cpu->gpr[19] & 0x0001;        /* andi v0,s3,1 */
-  _bc = (cpu->gpr[2] != cpu->gpr[0]);         /* save branch cond */
-  cpu->gpr[2] = cpu->gpr[19] & 0x0004;        /* delay: andi v0,s3,4 */
+  v0 = s3 & 0x0001;        /* andi v0,s3,1 */
+  _bc = (v0 != zero);         /* save branch cond */
+  v0 = s3 & 0x0004;        /* delay: andi v0,s3,4 */
   if (_bc) {
     psx_check_interrupts_at(cpu, 0x8018E934u);
     cpu->pc = 0x8018E934u;
@@ -179,7 +213,7 @@ uint32_t printf_core_piece_e904(void)
     psx_check_interrupts_at(cpu, 0x8018E91Cu);
     cpu->pc = 0x8018E91Cu;
   }
-  return cpu->gpr[2];
+  return v0;
 }
 
 /* ======== 0x8018e910 ======== */
@@ -191,9 +225,9 @@ uint32_t printf_core_piece_e910(void)
 {
   CPUState *cpu = clean_cpu_state();
   int _bc;
-  cpu->gpr[2] = cpu->gpr[19] & 0x0001;        /* andi v0,s3,1 */
-  _bc = (cpu->gpr[2] != cpu->gpr[0]);         /* save branch cond */
-  cpu->gpr[2] = cpu->gpr[19] & 0x0004;        /* delay: andi v0,s3,4 */
+  v0 = s3 & 0x0001;        /* andi v0,s3,1 */
+  _bc = (v0 != zero);         /* save branch cond */
+  v0 = s3 & 0x0004;        /* delay: andi v0,s3,4 */
   if (_bc) {
     psx_check_interrupts_at(cpu, 0x8018E934u);
     cpu->pc = 0x8018E934u;
@@ -201,7 +235,7 @@ uint32_t printf_core_piece_e910(void)
     psx_check_interrupts_at(cpu, 0x8018E91Cu);
     cpu->pc = 0x8018E91Cu;
   }
-  return cpu->gpr[2];
+  return v0;
 }
 
 /* ======== 0x8018ebc0 ======== */
@@ -214,7 +248,7 @@ uint32_t printf_core_piece_e910(void)
 uint32_t printf_core_piece_ebc0(void)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[31] = 0x8018EBC8u;                  /* jal link */
+  ra = 0x8018EBC8u;                  /* jal link */
   return printf_tail_dispatch(cpu, 0x8018EDECu); /* CPS jal -> 0x8018EDEC */
 }
 
@@ -228,12 +262,12 @@ uint32_t printf_core_piece_ebc0(void)
 uint32_t printf_core_piece_ebd4(void)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[7]  = br2_ld32(cpu->gpr[29] + 56);  /* lw a3,56(sp) */
-  cpu->gpr[4]  = (uint32_t)(int32_t)(int8_t)br2_ld8(cpu->gpr[23]); /* lb a0,0(s7) */
-  cpu->gpr[7] += 1;                            /* addiu a3,a3,1 */
-  br2_st32(cpu->gpr[29] + 56, cpu->gpr[7]);    /* sw a3,56(sp) */
+  a3  = br2_ld32(sp + 56);  /* lw a3,56(sp) */
+  a0  = (uint32_t)(int32_t)(int8_t)br2_ld8(s7); /* lb a0,0(s7) */
+  a3 += 1;                            /* addiu a3,a3,1 */
+  br2_st32(sp + 56, a3);    /* sw a3,56(sp) */
   /* fall through to block_8018EBE4 */
-  cpu->gpr[31] = 0x8018EBECu;                  /* jal link */
+  ra = 0x8018EBECu;                  /* jal link */
   return printf_tail_dispatch(cpu, 0x8018ECF0u); /* CPS jal -> 0x8018ECF0 */
 }
 
