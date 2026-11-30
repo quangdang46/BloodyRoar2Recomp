@@ -528,3 +528,21 @@ to {80,40,20,c0,08,04,02,e0,01}+zeros past idx63), select_screen_tick
 0x90/0xDA-class bytes are reachable ONLY via 0x80129450 => it is the
 definitive :4615 suspect; fntrace armed on 0x80129444/0x80129450
 across live lanes while options/versus-record flows are driven.
+
+### 0x80129450 identification — victory/record-restore family
+
+br2eu_func_80129450's phase-2 jal targets 0x80128268 =
+victory_record_restore (clean menu.c:9901) — the same helper
+stage_char_data_load @0x80129218 uses for its identical tail, and
+it shares the fingerprint clamp (ret-1 -> +6, <0 -> 0x257). It
+sits in the record cluster (victory_record_restore,
+stage_char_data_load, engine_tables_restore, versus_stage_commit,
+perm_table_apply): bulk-copy a persisted record, then restore
+victory/versus fields into the globals block. The +0x98 byte is a
+persisted record field.
+
+Trigger hypothesis: versus rematch cycles skip it (zero fntrace
+hits on :4629 across f236k, consistent with ret=-1 exits bypassing
+the record-restore chain). Likely fires on match-end -> RESULTS ->
+versus-record apply, VS-DATA load, or a specific stage/char-data
+path — flows our instant-rematch drivers don't exercise.
