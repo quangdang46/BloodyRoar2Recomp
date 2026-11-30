@@ -1177,9 +1177,11 @@ extern void op_dbg_dump_node(void);
 extern void op_dbg_dump_ring(void);
 extern void op_dbg_dump_tbl(void);
 extern void op_deref14_gate_hadd(void);
+extern void op_deref14_gate_hadd_inv(void);
 extern void op_dword_add4(void);
 extern void op_dword_add4_entry(void);
 extern void op_dword_add4_ret(void);
+extern void op_dword_add4_ret_b(void);
 extern void op_dword_add_field2(void);
 extern void op_dword_add_idx2(void);
 extern void op_dword_and_store(void);
@@ -1250,6 +1252,8 @@ extern void op_tag_K_set(void);
 extern void op_tag_L_set(void);
 extern void op_tag_dispatch(void);
 extern void op_tbl_elem_copy(void);
+extern void op_tblwalk_store(void);
+extern void op_tblwalk_store_b(void);
 extern void op_trace_print_a(void);
 extern void op_trace_print_b(void);
 extern void op_u16_idx_copy(void);
@@ -3732,6 +3736,8 @@ const Br2FnEnt fn_table[] = {
   { 0x801ad6ac, (void *)op_gp_cond_add },
   { 0x801ad6dc, (void *)op_dword_add4_entry },
   { 0x801ad6f0, (void *)op_ctx_fc_set },
+  { 0x801ad788, (void *)op_deref14_gate_hadd_inv },
+  { 0x801ad7b8, (void *)op_dword_add4_ret_b },
   { 0x801ad7cc, (void *)op_deref14_gate_hadd },
   { 0x801ad7fc, (void *)op_dword_add4_ret },
   { 0x801ad810, (void *)op_g4c_cnt_gate_store },
@@ -3775,6 +3781,8 @@ const Br2FnEnt fn_table[] = {
   { 0x801ae8a8, (void *)op_call_ad38c },
   { 0x801ae8dc, (void *)op_ad38c_store },
   { 0x801ae91c, (void *)op_ad38c_ctx_store },
+  { 0x801ae96c, (void *)op_tblwalk_store },
+  { 0x801ae9c8, (void *)op_tblwalk_store_b },
   { 0x801aea20, (void *)op_pair_store },
   { 0x801aea94, (void *)op_ctx_chain3 },
   { 0x801aeb24, (void *)op_row4_tbl_fetch },

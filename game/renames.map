@@ -1617,6 +1617,10 @@
 
 801ae91c op_ad38c_ctx_store
 
+801ae96c op_tblwalk_store
+
+801ae9c8 op_tblwalk_store_b
+
 801a54f8 prim_emit_tri_ot_idx
 
 801a5698 prim_emit_quad_ot_idx
@@ -2467,6 +2471,8 @@
 801597e0 u16_pair_store_2c
 80167b00 buf_cmp_next
 80167b20 buf_cmp_range
+801ad788 op_deref14_gate_hadd_inv
+801ad7b8 op_dword_add4_ret_b
 801ad7cc op_deref14_gate_hadd
 801ad7fc op_dword_add4_ret
 801ad9bc op_hsub_to_deref14

@@ -5440,6 +5440,21 @@ uint32_t op_dword_add_idx2(uint32_t a0, uint32_t a1, uint32_t a2)
   return s;
 }
 
+/* ======== 0x801ad7b8 ======== */
+
+/* op_dword_add4_ret_b — *a1 += 4; returns the stored value.
+ * Byte-identical body to op_dword_add4_ret (0x801AD7FC); reached both as
+ * the bltz-taken CPS split tail of op_deref14_gate_hadd_inv (0x801AD788)
+ * and as its own op-table dispatch entry. Disasm 0x801ad7b8-0x801ad7cc
+ * (lw/addiu, sw in jr delay slot). */
+uint32_t op_dword_add4_ret_b(uint32_t a0, uint32_t a1)
+{
+  (void)a0;
+  uint32_t w = br2_ld32(a1) + 4;
+  br2_st32(a1, w);
+  return w;
+}
+
 /* ======== 0x801ad7cc ======== */
 
 /* op_deref14_gate_hadd — v = *(u32*)(*(gp+0x4c)+0x14); if (int32)v >= 0

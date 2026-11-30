@@ -7917,3 +7917,6 @@
 8019466c vec3_s32_h_normalize_store_tail
 80194678 vec3_s32_h_normalize_store_tail
 80194940 fixed_recip_neg_exp
+801ad7a0 op_deref14_gate_hadd_inv
+801ae988 op_tblwalk_store
+801ae9e4 op_tblwalk_store_b
