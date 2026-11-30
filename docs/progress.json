@@ -1,7 +1,7 @@
 {
-  "done": 3178,
+  "done": 3161,
   "todo": 0,
-  "total": 3178,
+  "total": 3161,
   "percent": 100.0,
   "groups": [
     {
@@ -43,7 +43,7 @@
     {
       "name": "cd_irq_probe",
       "label": "cd_irq_probe",
-      "done": 148,
+      "done": 131,
       "todo": 0
     },
     {
