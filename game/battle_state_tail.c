@@ -24,6 +24,14 @@ extern void     br2_st8(uint32_t a, uint8_t v);
 extern void     br2_st16(uint32_t a, uint16_t v);
 extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
 
+/* MIPS GPR names — file-local aliases for cpu->gpr[N] (readability). */
+#define zero cpu->gpr[0]
+#define v0   cpu->gpr[2]
+#define v1   cpu->gpr[3]
+#define a0   cpu->gpr[4]
+#define s1   cpu->gpr[17]
+#define ra   cpu->gpr[31]
+
 /* ======== battle_state_gate (guest 0x801521A4) piece tail ========
  * Jump-table tail of battle_state_gate (clean port: menu.c). The parent's
  * JT @0x80120948 dispatches states {12-14} here: block 0x80152248 loads
@@ -42,10 +50,10 @@ void battle_state_gate_tail(void)
   goto block_80152258;
 
 block_80152248:
-  cpu->gpr[2] = (int32_t)(int16_t)br2_ld16(cpu->gpr[4] + 0xa4); /* lh v0,0xa4(a0) */
+  v0 = (int32_t)(int16_t)br2_ld16(a0 + 0xa4); /* lh v0,0xa4(a0) */
   /* nop @0x8015224C */
-  { int slot_a4_nonneg = ((int32_t)cpu->gpr[2] >= 0);   /* bgez v0 — cond before delay */
-    cpu->gpr[2] = 1;                          /* delay: li v0,1 */
+  { int slot_a4_nonneg = ((int32_t)v0 >= 0);   /* bgez v0 — cond before delay */
+    v0 = 1;                          /* delay: li v0,1 */
     if (slot_a4_nonneg) {
       psx_check_interrupts_at(cpu, 0x80152264u);
       cpu->pc = 0x80152264u; return;          /* CPS taken: split -> jr-ra stub */
@@ -54,8 +62,8 @@ block_80152248:
     } }
 
 block_80152258:
-  { uint32_t jr_target = cpu->gpr[31];              /* jr $ra — latch before delay */
-    cpu->gpr[2] = cpu->gpr[0];                /* delay: move v0,zero */
+  { uint32_t jr_target = ra;              /* jr $ra — latch before delay */
+    v0 = zero;                /* delay: move v0,zero */
     psx_check_interrupts_at(cpu, jr_target);
     cpu->pc = jr_target; return; }                  /* CPS: jr $ra */
 }
@@ -91,11 +99,11 @@ void post_battle_dispatch_sel(void)
   goto block_80155708;
 
 block_80155678:
-  cpu->gpr[2] = (int32_t)(int16_t)br2_ld16(cpu->gpr[17] + 0x8c); /* lh v0,0x8c(s1) */
+  v0 = (int32_t)(int16_t)br2_ld16(s1 + 0x8c); /* lh v0,0x8c(s1) */
   /* nop @0x8015567C */
-  cpu->gpr[2] = ((int32_t)cpu->gpr[2] < 30) ? 1u : 0u;  /* slti v0,v0,0x1e */
-  { int count8c_lt_30 = (cpu->gpr[2] != cpu->gpr[0]);   /* bnez v0 — cond before delay */
-    cpu->gpr[3] = 0x80020000u;                /* delay: lui v1,0x8002 */
+  v0 = ((int32_t)v0 < 30) ? 1u : 0u;  /* slti v0,v0,0x1e */
+  { int count8c_lt_30 = (v0 != zero);   /* bnez v0 — cond before delay */
+    v1 = 0x80020000u;                /* delay: lui v1,0x8002 */
     if (count8c_lt_30) {
       psx_check_interrupts_at(cpu, 0x801556ACu);
       cpu->pc = 0x801556ACu; return;
@@ -105,10 +113,10 @@ block_80155678:
     } }
 
 block_80155708:
-  cpu->gpr[3] = (int32_t)(int16_t)br2_ld16(cpu->gpr[17] + 0x8c); /* lh v1,0x8c(s1) */
-  cpu->gpr[2] = 1;                            /* addiu v0,zero,1 */
-  { int count8c_nonzero = (cpu->gpr[3] != cpu->gpr[0]);   /* bnez v1 — cond before delay */
-    br2_st8(cpu->gpr[17] + 0xb1, (uint8_t)cpu->gpr[2]); /* delay: sb v0,0xb1(s1) */
+  v1 = (int32_t)(int16_t)br2_ld16(s1 + 0x8c); /* lh v1,0x8c(s1) */
+  v0 = 1;                            /* addiu v0,zero,1 */
+  { int count8c_nonzero = (v1 != zero);   /* bnez v1 — cond before delay */
+    br2_st8(s1 + 0xb1, (uint8_t)v0); /* delay: sb v0,0xb1(s1) */
     if (count8c_nonzero) {
       psx_check_interrupts_at(cpu, 0x80155720u);
       cpu->pc = 0x80155720u; return;

@@ -128,7 +128,7 @@ block_8015EE40:
     /* delay slot (always executes) */
     cpu->write_word(sp + 52, s1);  /* 0x8015EE6C: 0xAFB10034 */
     rs_jal(0x8012CD9Cu, 0x8015EE70u);  /* jal scroll_offset_set */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015EE70u);
     goto block_8015EE70;
 
@@ -176,7 +176,7 @@ block_8015EED8:
     /* delay slot (always executes) */
     a0 += 4;  /* 0x8015EEDC: 0x24840004 */
     rs_jal(0x8012E61Cu, 0x8015EEE0u);  /* jal hud_text_b */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015EEE0u);
     goto block_8015EEE0;
 
@@ -294,7 +294,7 @@ block_8015EF40:
     /* delay slot (always executes) */
     a1 = 24;  /* 0x8015EF48: 0x24050018 */
     rs_jal(0x8012CD9Cu, 0x8015EF4Cu);  /* jal scroll_offset_set */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015EF4Cu);
     goto block_8015EF4C;
 
@@ -310,7 +310,7 @@ block_8015EF4C:
     /* delay slot (always executes) */
     a0 += 4;  /* 0x8015EF74: 0x24840004 */
     rs_jal(0x8012E58Cu, 0x8015EF78u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015EF78u);
     goto block_8015EF78;
 
@@ -321,7 +321,7 @@ block_8015EF78:
     /* delay slot (always executes) */
     a3 = a0;  /* 0x8015EF88: 0x00803821 */
     rs_jal(0x8012BF0Cu, 0x8015EF8Cu);  /* jal banner_stripe_scroll */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015EF8Cu);
     goto block_8015EF8C;
 
@@ -500,7 +500,7 @@ block_8015F0A4:
     /* delay slot (always executes) */
     a2 = zero;  /* 0x8015F0AC: 0x00003021 */
     rs_jal(0x80156EF4u, 0x8015F0B0u);  /* jal deferred_cmd_post */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F0B0u);
     goto block_8015F0B0;
 
@@ -524,7 +524,7 @@ block_8015F0C8:
     /* delay slot (always executes) */
     a2 = zero;  /* 0x8015F0D0: 0x00003021 */
     rs_jal(0x80156EF4u, 0x8015F0D4u);  /* jal deferred_cmd_post */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F0D4u);
     goto block_8015F0D4;
 
@@ -532,7 +532,7 @@ block_8015F0D4:
     /* delay slot (always executes) */
     a0 = s0;  /* 0x8015F0D8: 0x02002021 */
     rs_jal(0x8012AEECu, 0x8015F0DCu);  /* jal frame_tick */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F0DCu);
     goto block_8015F0DC;
 
@@ -579,7 +579,7 @@ block_8015F0EC:
     /* delay slot (always executes) */
     a1 = v0 - a1;  /* 0x8015F148: 0x00452823 */
     rs_jal(0x80156048u, 0x8015F14Cu);  /* jal gauge_scale_fixed */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F14Cu);
     goto block_8015F14C;
 
@@ -592,7 +592,7 @@ block_8015F150:
     /* delay slot (always executes) */
     a2 = 1;  /* 0x8015F158: 0x24060001 */
     rs_jal(0x80159028u, 0x8015F15Cu);  /* jal scene_entry */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F15Cu);
     goto block_8015F15C;
 
@@ -625,7 +625,7 @@ block_8015F16C:
     /* delay slot (always executes) */
     a1 = v0 - a1;  /* 0x8015F198: 0x00452823 */
     rs_jal(0x80156048u, 0x8015F19Cu);  /* jal gauge_scale_fixed */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F19Cu);
     goto block_8015F19C;
 
@@ -633,7 +633,7 @@ block_8015F19C:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015F1A0: 0x00000000 */
     rs_jal(0x8015E87Cu, 0x8015F1A4u);  /* jal display_cur_invalidate */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F1A4u);
     goto block_8015F1A4;
 
@@ -641,7 +641,7 @@ block_8015F1A4:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015F1A8: 0x00000000 */
     rs_jal(0x8015E88Cu, 0x8015F1ACu);  /* jal display_pair_invalidate */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F1ACu);
     goto block_8015F1AC;
 
@@ -663,7 +663,7 @@ block_8015F1B4:
     /* delay slot (always executes) */
     a0 += 4;  /* 0x8015F1D8: 0x24840004 */
     rs_jal(0x8012E58Cu, 0x8015F1DCu);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F1DCu);
     goto block_8015F1DC;
 
@@ -791,7 +791,7 @@ block_8015F2A8:
     /* delay slot (always executes) */
     a2 = zero;  /* 0x8015F2AC: 0x00003021 */
     rs_jal(0x80156EF4u, 0x8015F2B0u);  /* jal deferred_cmd_post */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F2B0u);
     goto block_8015F2B0;
 
@@ -815,7 +815,7 @@ block_8015F2C8:
     /* delay slot (always executes) */
     a2 = zero;  /* 0x8015F2D0: 0x00003021 */
     rs_jal(0x80156EF4u, 0x8015F2D4u);  /* jal deferred_cmd_post */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F2D4u);
     goto block_8015F2D4;
 
@@ -823,7 +823,7 @@ block_8015F2D4:
     /* delay slot (always executes) */
     a0 = 0x1F800000u;  /* 0x1F800000 */  /* 0x8015F2D8: 0x3C041F80 */
     rs_jal(0x8012B23Cu, 0x8015F2DCu);  /* jal frame_present */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F2DCu);
     goto block_8015F2DC;
 
@@ -959,7 +959,7 @@ block_8015F380:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015F388: 0x00000000 */
     rs_jal(0x8015E8A4u, 0x8015F38Cu);  /* jal display_page_commit_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F38Cu);
     goto block_8015F38C;
 
@@ -994,7 +994,7 @@ block_8015F39C:
     /* delay slot (always executes) */
     a0 += 4;  /* 0x8015F3C4: 0x24840004 */
     rs_jal(0x8012E58Cu, 0x8015F3C8u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F3C8u);
     goto block_8015F3C8;
 
@@ -1041,7 +1041,7 @@ block_8015F3E4:
     /* delay slot (always executes) */
     cpu->write_word(sp + 16, v0);  /* 0x8015F42C: 0xAFA20010 */
     rs_jal(0x8018EF60u, 0x8015F430u);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F430u);
     goto block_8015F430;
 
@@ -1058,7 +1058,7 @@ block_8015F434:
     /* delay slot (always executes) */
     a0 += 4;  /* 0x8015F44C: 0x24840004 */
     rs_jal(0x8012E58Cu, 0x8015F450u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F450u);
     goto block_8015F450;
 
@@ -1117,7 +1117,7 @@ block_8015F48C:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, v1);  /* 0x8015F4BC: 0xAFA30014 */
     rs_jal(0x8018C71Cu, 0x8015F4C0u);  /* jal spr_attr_alloc_b */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F4C0u);
     goto block_8015F4C0;
 
@@ -1137,7 +1137,7 @@ block_8015F4C8:
     /* delay slot (always executes) */
     a0 += 8;  /* 0x8015F4E4: 0x24840008 */
     rs_jal(0x8018C824u, 0x8015F4E8u);  /* jal spr_slot_pkt_submit */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F4E8u);
     goto block_8015F4E8;
 
@@ -1163,7 +1163,7 @@ block_8015F4F0:
     /* delay slot (always executes) */
     a0 += 8;  /* 0x8015F524: 0x24840008 */
     rs_jal(0x8018CC6Cu, 0x8015F528u);  /* jal spr_attr_alloc_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F528u);
     goto block_8015F528;
 
@@ -1192,7 +1192,7 @@ block_8015F554:
     /* delay slot (always executes) */
     a0 += 4;  /* 0x8015F558: 0x24840004 */
     rs_jal(0x8012E58Cu, 0x8015F55Cu);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F55Cu);
     goto block_8015F55C;
 
@@ -1205,7 +1205,7 @@ block_8015F564:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015F568: 0x00000000 */
     rs_jal(0x8012CDD8u, 0x8015F56Cu);  /* jal scroll_offset_accumulate */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015F56Cu);
     goto block_8015F56C;
 
@@ -1221,7 +1221,7 @@ block_8015F56C:
     /* delay slot (always executes) */
     sp += 72;  /* 0x8015F58C: 0x27BD0048 */
     psx_check_interrupts_at(cpu, jt_8015F588);
-    cpu->pc = jt_8015F588; return cpu->gpr[2];  /* CPS: jr $ra */
+    cpu->pc = jt_8015F588; return v0;  /* CPS: jr $ra */
 }
 
 /* ======== screen_menu_stepper_cb (guest 0x80160A64) ========
@@ -1261,7 +1261,7 @@ block_80160A64:
     /* delay slot (always executes) */
     cpu->write_word(sp + 156, s1);  /* 0x80160AA0: 0xAFB1009C */
     rs_jal(0x8012CD9Cu, 0x80160AA4u);  /* jal scroll_offset_set */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160AA4u);
     goto block_80160AA4;
 
@@ -1308,7 +1308,7 @@ block_80160B08:
     /* delay slot (always executes) */
     /* nop */  /* 0x80160B0C: 0x00000000 */
     rs_jal(0x8012E61Cu, 0x80160B10u);  /* jal hud_text_b */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160B10u);
     goto block_80160B10;
 
@@ -1390,7 +1390,7 @@ block_80160B54:
     /* delay slot (always executes) */
     a1 = 24;  /* 0x80160B5C: 0x24050018 */
     rs_jal(0x8012CD9Cu, 0x80160B60u);  /* jal scroll_offset_set */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160B60u);
     goto block_80160B60;
 
@@ -1405,7 +1405,7 @@ block_80160B60:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, zero);  /* 0x80160B84: 0xAFA00014 */
     rs_jal(0x8012E58Cu, 0x80160B88u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160B88u);
     goto block_80160B88;
 
@@ -1471,7 +1471,7 @@ block_80160BDC:
     /* delay slot (always executes) */
     a3 = 7;  /* 0x80160BEC: 0x24070007 */
     rs_jal(0x8012BF0Cu, 0x80160BF0u);  /* jal banner_stripe_scroll */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160BF0u);
     goto block_80160BF0;
 
@@ -1480,7 +1480,7 @@ block_80160BF0:
     /* delay slot (always executes) */
     a1 = 24;  /* 0x80160BF8: 0x24050018 */
     rs_jal(0x8012CDD8u, 0x80160BFCu);  /* jal scroll_offset_accumulate */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160BFCu);
     goto block_80160BFC;
 
@@ -1536,7 +1536,7 @@ block_80160C4C:
     /* delay slot (always executes) */
     a1 = 48;  /* 0x80160C58: 0x24050030 */
     rs_jal(0x8012CD9Cu, 0x80160C5Cu);  /* jal scroll_offset_set */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160C5Cu);
     goto block_80160C5C;
 
@@ -1554,7 +1554,7 @@ block_80160C74:
     /* delay slot (always executes) */
     a2 = s3 + 1;  /* 0x80160C80: 0x26660001 */
     rs_jal(0x8018EF60u, 0x80160C84u);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160C84u);
     goto block_80160C84;
 
@@ -1568,7 +1568,7 @@ block_80160C84:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, v0);  /* 0x80160CA0: 0xAFA20014 */
     rs_jal(0x8012E58Cu, 0x80160CA4u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160CA4u);
     goto block_80160CA4;
 
@@ -1581,7 +1581,7 @@ block_80160CA4:
     /* delay slot (always executes) */
     a3 = 4096;  /* 0x80160CBC: 0x24071000 */
     rs_jal(0x8012E58Cu, 0x80160CC0u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160CC0u);
     goto block_80160CC0;
 
@@ -1678,7 +1678,7 @@ block_80160D14:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s1);  /* 0x80160D34: 0xAFB10014 */
     rs_jal(0x80163E38u, 0x80160D38u);  /* jal hud_time_score_draw */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160D38u);
     goto block_80160D38;
 
@@ -1687,7 +1687,7 @@ block_80160D38:
     /* delay slot (always executes) */
     a1 = 12;  /* 0x80160D40: 0x2405000C */
     rs_jal(0x8012CDD8u, 0x80160D44u);  /* jal scroll_offset_accumulate */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160D44u);
     goto block_80160D44;
 
@@ -1811,7 +1811,7 @@ block_80160E04:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, zero);  /* 0x80160E30: 0xAFA00014 */
     rs_jal(0x8012E7CCu, 0x80160E34u);  /* jal hud_text_d */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160E34u);
     goto block_80160E34;
 
@@ -1824,7 +1824,7 @@ block_80160E34:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, zero);  /* 0x80160E50: 0xAFA00014 */
     rs_jal(0x8012E7CCu, 0x80160E54u);  /* jal hud_text_d */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160E54u);
     goto block_80160E54;
 
@@ -1888,7 +1888,7 @@ block_80160E9C:
     /* delay slot (always executes) */
     s4 = t4 + v1;  /* 0x80160ED8: 0x0183A021 */
     rs_jal(0x8018EF60u, 0x80160EDCu);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160EDCu);
     goto block_80160EDC;
 
@@ -1901,7 +1901,7 @@ block_80160EDC:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, zero);  /* 0x80160EF4: 0xAFA00014 */
     rs_jal(0x8012E7CCu, 0x80160EF8u);  /* jal hud_text_d */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160EF8u);
     goto block_80160EF8;
 
@@ -1914,7 +1914,7 @@ block_80160EF8:
     /* delay slot (always executes) */
     s5 = v0 < (uint32_t)1;  /* 0x80160F10: 0x2C550001 */
     rs_jal(0x8018EF60u, 0x80160F14u);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160F14u);
     goto block_80160F14;
 
@@ -1927,7 +1927,7 @@ block_80160F14:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s5);  /* 0x80160F2C: 0xAFB50014 */
     rs_jal(0x8012E85Cu, 0x80160F30u);  /* jal descblk_variant_d */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160F30u);
     goto block_80160F30;
 
@@ -1958,7 +1958,7 @@ block_80160F30:
     /* delay slot (always executes) */
     a3 = t0 - a3;  /* 0x80160F80: 0x01073823 */
     rs_jal(0x8018EF60u, 0x80160F84u);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160F84u);
     goto block_80160F84;
 
@@ -1971,7 +1971,7 @@ block_80160F84:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s5);  /* 0x80160F9C: 0xAFB50014 */
     rs_jal(0x8012E85Cu, 0x80160FA0u);  /* jal descblk_variant_d */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80160FA0u);
     goto block_80160FA0;
 
@@ -2019,7 +2019,7 @@ block_80160FB4:
     /* delay slot (always executes) */
     a3 = t0 - a3;  /* 0x80161004: 0x01073823 */
     rs_jal(0x8018EF60u, 0x80161008u);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80161008u);
     goto block_80161008;
 
@@ -2032,7 +2032,7 @@ block_80161008:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s5);  /* 0x80161020: 0xAFB50014 */
     rs_jal(0x8012E85Cu, 0x80161024u);  /* jal descblk_variant_d */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80161024u);
     goto block_80161024;
 
@@ -2081,7 +2081,7 @@ block_80161038:
     /* delay slot (always executes) */
     a3 = t0 - a3;  /* 0x8016108C: 0x01073823 */
     rs_jal(0x8018EF60u, 0x80161090u);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80161090u);
     goto block_80161090;
 
@@ -2094,7 +2094,7 @@ block_80161090:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s5);  /* 0x801610A8: 0xAFB50014 */
     rs_jal(0x8012E85Cu, 0x801610ACu);  /* jal descblk_variant_d */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x801610ACu);
     goto block_801610AC;
 
@@ -2103,7 +2103,7 @@ block_801610AC:
     /* delay slot (always executes) */
     a1 = 8;  /* 0x801610B4: 0x24050008 */
     rs_jal(0x8012CDD8u, 0x801610B8u);  /* jal scroll_offset_accumulate */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x801610B8u);
     goto block_801610B8;
 
@@ -2371,7 +2371,7 @@ block_80161270:
     /* delay slot (always executes) */
     s3++;  /* 0x80161298: 0x26730001 */
     rs_jal(0x8018EF60u, 0x8016129Cu);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8016129Cu);
     goto block_8016129C;
 
@@ -2387,7 +2387,7 @@ block_8016129C:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, zero);  /* 0x801612C0: 0xAFA00014 */
     rs_jal(0x8012E7CCu, 0x801612C4u);  /* jal hud_text_d */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x801612C4u);
     goto block_801612C4;
 
@@ -2419,7 +2419,7 @@ block_801612D0:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, zero);  /* 0x80161308: 0xAFA00014 */
     rs_jal(0x8012E7CCu, 0x8016130Cu);  /* jal hud_text_d */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8016130Cu);
     goto block_8016130C;
 
@@ -2442,7 +2442,7 @@ block_80161310:
     /* delay slot (always executes) */
     s4 = t4 + v1;  /* 0x8016134C: 0x0183A021 */
     rs_jal(0x8018EF60u, 0x80161350u);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80161350u);
     goto block_80161350;
 
@@ -2456,7 +2456,7 @@ block_80161350:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, zero);  /* 0x8016136C: 0xAFA00014 */
     rs_jal(0x8012E7CCu, 0x80161370u);  /* jal hud_text_d */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80161370u);
     goto block_80161370;
 
@@ -2594,7 +2594,7 @@ block_80161484:
     /* delay slot (always executes) */
     a2 = t0;  /* 0x80161498: 0x01003021 */
     rs_jal(0x8018EF60u, 0x8016149Cu);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8016149Cu);
     goto block_8016149C;
 
@@ -2615,7 +2615,7 @@ block_801614C8:
     /* delay slot (always executes) */
     s6 += 4;  /* 0x801614CC: 0x26D60004 */
     rs_jal(0x8012E7CCu, 0x801614D0u);  /* jal hud_text_d */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x801614D0u);
     goto block_801614D0;
 
@@ -2637,7 +2637,7 @@ block_801614E0:
     /* delay slot (always executes) */
     a2 = s0;  /* 0x801614EC: 0x02003021 */
     rs_jal(0x8018EF60u, 0x801614F0u);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x801614F0u);
     goto block_801614F0;
 
@@ -2657,7 +2657,7 @@ block_801614F0:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, v0);  /* 0x80161524: 0xAFA20014 */
     rs_jal(0x8012E7CCu, 0x80161528u);  /* jal hud_text_d */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80161528u);
     goto block_80161528;
 
@@ -2666,7 +2666,7 @@ block_80161528:
     /* delay slot (always executes) */
     a1 = 8;  /* 0x80161530: 0x24050008 */
     rs_jal(0x8012CDD8u, 0x80161534u);  /* jal scroll_offset_accumulate */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80161534u);
     goto block_80161534;
 
@@ -2691,7 +2691,7 @@ block_80161544:
     /* delay slot (always executes) */
     a1 = t4 + 152;  /* 0x8016154C: 0x25850098 */
     rs_jal(0x8012CD9Cu, 0x80161550u);  /* jal scroll_offset_set */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80161550u);
     goto block_80161550;
 
@@ -2706,7 +2706,7 @@ block_80161558:
     /* delay slot (always executes) */
     a2 = 1;  /* 0x80161560: 0x24060001 */
     rs_jal(0x80129978u, 0x80161564u);  /* jal u16_counter_step_pad_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80161564u);
     goto block_80161564;
 
@@ -2728,7 +2728,7 @@ block_8016156C:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s1);  /* 0x80161590: 0xAFB10014 */
     rs_jal(0x8012E58Cu, 0x80161594u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80161594u);
     goto block_80161594;
 
@@ -2763,7 +2763,7 @@ block_801615E8:
     /* delay slot (always executes) */
     /* nop */  /* 0x801615EC: 0x00000000 */
     rs_jal(0x8012E58Cu, 0x801615F0u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x801615F0u);
     goto block_801615F0;
 
@@ -2772,7 +2772,7 @@ block_801615F0:
     /* delay slot (always executes) */
     a1 = 12;  /* 0x801615F8: 0x2405000C */
     rs_jal(0x8012CDD8u, 0x801615FCu);  /* jal scroll_offset_accumulate */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x801615FCu);
     goto block_801615FC;
 
@@ -2792,7 +2792,7 @@ block_801615FC:
     /* delay slot (always executes) */
     sp += 192;  /* 0x8016162C: 0x27BD00C0 */
     psx_check_interrupts_at(cpu, jt_80161628);
-    cpu->pc = jt_80161628; return cpu->gpr[2];  /* CPS: jr $ra */
+    cpu->pc = jt_80161628; return v0;  /* CPS: jr $ra */
 }
 
 
@@ -2843,7 +2843,7 @@ block_8015D69C:
     /* delay slot (always executes) */
     cpu->write_word(sp + 60, s1);  /* 0x8015D6E8: 0xAFB1003C */
     rs_jal(0x8012CD9Cu, 0x8015D6ECu);  /* jal scroll_offset_set */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015D6ECu);
     goto block_8015D6EC;
 
@@ -3050,7 +3050,7 @@ block_8015D834:
     /* delay slot (always executes) */
     s3 = 0x1F800000u;  /* 0x1F800000 */  /* 0x8015D838: 0x3C131F80 */
     rs_jal(0x8012E61Cu, 0x8015D83Cu);  /* jal hud_text_b */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015D83Cu);
     goto block_8015D83C;
 
@@ -3374,7 +3374,7 @@ block_8015D950:
     /* delay slot (always executes) */
     a1 = 24;  /* 0x8015D958: 0x24050018 */
     rs_jal(0x8012CD9Cu, 0x8015D95Cu);  /* jal scroll_offset_set */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015D95Cu);
     goto block_8015D95C;
 
@@ -3388,7 +3388,7 @@ block_8015D95C:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, zero);  /* 0x8015D97C: 0xAFA00014 */
     rs_jal(0x8012E58Cu, 0x8015D980u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015D980u);
     goto block_8015D980;
 
@@ -3399,7 +3399,7 @@ block_8015D980:
     /* delay slot (always executes) */
     a3 = 7;  /* 0x8015D990: 0x24070007 */
     rs_jal(0x8012BF0Cu, 0x8015D994u);  /* jal banner_stripe_scroll */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015D994u);
     goto block_8015D994;
 
@@ -3415,7 +3415,7 @@ block_8015D9A0:
     /* delay slot (always executes) */
     a2 = a1;  /* 0x8015D9A8: 0x00A03021 */
     rs_jal(0x80129978u, 0x8015D9ACu);  /* jal u16_counter_step_pad_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015D9ACu);
     goto block_8015D9AC;
 
@@ -3442,7 +3442,7 @@ block_8015D9B4:
     /* delay slot (always executes) */
     a0 ^= 0x0001;  /* 0x8015D9D4: 0x38840001 */
     rs_jal(0x801561C8u, 0x8015D9D8u);  /* jal brightness_commit */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015D9D8u);
     goto block_8015D9D8;
 
@@ -3463,7 +3463,7 @@ block_8015D9E0:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s0);  /* 0x8015DA00: 0xAFB00014 */
     rs_jal(0x8012E58Cu, 0x8015DA04u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DA04u);
     goto block_8015DA04;
 
@@ -3489,7 +3489,7 @@ block_8015DA34:
     /* delay slot (always executes) */
     a2 = a1;  /* 0x8015DA40: 0x00A03021 */
     rs_jal(0x80129978u, 0x8015DA44u);  /* jal u16_counter_step_pad_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DA44u);
     goto block_8015DA44;
 
@@ -3530,7 +3530,7 @@ block_8015DA74:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s0);  /* 0x8015DA98: 0xAFB00014 */
     rs_jal(0x8012E58Cu, 0x8015DA9Cu);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DA9Cu);
     goto block_8015DA9C;
 
@@ -3555,7 +3555,7 @@ block_8015DACC:
     /* delay slot (always executes) */
     a1 = 100;  /* 0x8015DAD4: 0x24050064 */
     rs_jal(0x80129B48u, 0x8015DAD8u);  /* jal u16_counter_step_pad_b */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DAD8u);
     goto block_8015DAD8;
 
@@ -3596,7 +3596,7 @@ block_8015DB08:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s0);  /* 0x8015DB2C: 0xAFB00014 */
     rs_jal(0x8012E58Cu, 0x8015DB30u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DB30u);
     goto block_8015DB30;
 
@@ -3607,7 +3607,7 @@ block_8015DB30:
     /* delay slot (always executes) */
     a1 += 4816;  /* 0x8015DB40: 0x24A512D0 */
     rs_jal(0x8018EF60u, 0x8015DB44u);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DB44u);
     goto block_8015DB44;
 
@@ -3620,7 +3620,7 @@ block_8015DB44:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s0);  /* 0x8015DB5C: 0xAFB00014 */
     rs_jal(0x8012E58Cu, 0x8015DB60u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DB60u);
     goto block_8015DB60;
 
@@ -3628,7 +3628,7 @@ block_8015DB60:
     /* delay slot (always executes) */
     s0 = s6 + 32;  /* 0x8015DB64: 0x26D00020 */
     rs_jal(0x8012CE20u, 0x8015DB68u);  /* jal scroll_offset_y_get */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DB68u);
     goto block_8015DB68;
 
@@ -3650,7 +3650,7 @@ block_8015DB68:
     /* delay slot (always executes) */
     a0 += 4;  /* 0x8015DBA4: 0x24840004 */
     rs_jal(0x8018CE70u, 0x8015DBA8u);  /* jal sprite_node_emit_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DBA8u);
     goto block_8015DBA8;
 
@@ -3658,7 +3658,7 @@ block_8015DBA8:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015DBAC: 0x00000000 */
     rs_jal(0x8012CE20u, 0x8015DBB0u);  /* jal scroll_offset_y_get */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DBB0u);
     goto block_8015DBB0;
 
@@ -3673,7 +3673,7 @@ block_8015DBB0:
     /* delay slot (always executes) */
     a0 += 4;  /* 0x8015DBD0: 0x24840004 */
     rs_jal(0x8018CC6Cu, 0x8015DBD4u);  /* jal spr_attr_alloc_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DBD4u);
     goto block_8015DBD4;
 
@@ -3687,7 +3687,7 @@ block_8015DBDC:
     /* delay slot (always executes) */
     a1 = 100;  /* 0x8015DBE0: 0x24050064 */
     rs_jal(0x80129B48u, 0x8015DBE4u);  /* jal u16_counter_step_pad_b */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DBE4u);
     goto block_8015DBE4;
 
@@ -3720,7 +3720,7 @@ block_8015DBF4:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s0);  /* 0x8015DC14: 0xAFB00014 */
     rs_jal(0x8012E58Cu, 0x8015DC18u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DC18u);
     goto block_8015DC18;
 
@@ -3731,7 +3731,7 @@ block_8015DC18:
     /* delay slot (always executes) */
     a1 += 4816;  /* 0x8015DC28: 0x24A512D0 */
     rs_jal(0x8018EF60u, 0x8015DC2Cu);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DC2Cu);
     goto block_8015DC2C;
 
@@ -3744,7 +3744,7 @@ block_8015DC2C:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s0);  /* 0x8015DC44: 0xAFB00014 */
     rs_jal(0x8012E58Cu, 0x8015DC48u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DC48u);
     goto block_8015DC48;
 
@@ -3752,7 +3752,7 @@ block_8015DC48:
     /* delay slot (always executes) */
     s1 = s6 + 32;  /* 0x8015DC4C: 0x26D10020 */
     rs_jal(0x8012CE20u, 0x8015DC50u);  /* jal scroll_offset_y_get */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DC50u);
     goto block_8015DC50;
 
@@ -3777,7 +3777,7 @@ block_8015DC50:
     /* delay slot (always executes) */
     a0 += 4;  /* 0x8015DC98: 0x24840004 */
     rs_jal(0x8018CE70u, 0x8015DC9Cu);  /* jal sprite_node_emit_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DC9Cu);
     goto block_8015DC9C;
 
@@ -3785,7 +3785,7 @@ block_8015DC9C:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015DCA0: 0x00000000 */
     rs_jal(0x8012CE20u, 0x8015DCA4u);  /* jal scroll_offset_y_get */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DCA4u);
     goto block_8015DCA4;
 
@@ -3800,7 +3800,7 @@ block_8015DCA4:
     /* delay slot (always executes) */
     a0 += 4;  /* 0x8015DCC4: 0x24840004 */
     rs_jal(0x8018CC6Cu, 0x8015DCC8u);  /* jal spr_attr_alloc_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DCC8u);
     goto block_8015DCC8;
 
@@ -3827,7 +3827,7 @@ block_8015DCDC:
     /* delay slot (always executes) */
     a2 = 1;  /* 0x8015DCE4: 0x24060001 */
     rs_jal(0x80129978u, 0x8015DCE8u);  /* jal u16_counter_step_pad_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DCE8u);
     goto block_8015DCE8;
 
@@ -3878,7 +3878,7 @@ block_8015DD24:
     /* delay slot (always executes) */
     cpu->write_half(s5 + 38, (uint16_t)v0);  /* 0x8015DD2C: 0xA6A20026 */
     rs_jal(0x801573ECu, 0x8015DD30u);  /* jal mc_state_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DD30u);
     goto block_8015DD30;
 
@@ -3886,7 +3886,7 @@ block_8015DD30:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015DD34: 0x00000000 */
     rs_jal(0x801582C0u, 0x8015DD38u);  /* jal chan_reset_register */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DD38u);
     goto block_8015DD38;
 
@@ -3895,7 +3895,7 @@ block_8015DD38:
     /* delay slot (always executes) */
     a1 = zero;  /* 0x8015DD40: 0x00002821 */
     rs_jal(0x801577BCu, 0x8015DD44u);  /* jal mc_confirm_dispatch */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DD44u);
     goto block_8015DD44;
 
@@ -3910,7 +3910,7 @@ block_8015DD4C:
     /* delay slot (always executes) */
     a2 = 1;  /* 0x8015DD54: 0x24060001 */
     rs_jal(0x80129978u, 0x8015DD58u);  /* jal u16_counter_step_pad_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DD58u);
     goto block_8015DD58;
 
@@ -3960,7 +3960,7 @@ block_8015DD90:
     /* delay slot (always executes) */
     cpu->write_half(s5 + 38, (uint16_t)v0);  /* 0x8015DD98: 0xA6A20026 */
     rs_jal(0x801573ECu, 0x8015DD9Cu);  /* jal mc_state_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DD9Cu);
     goto block_8015DD9C;
 
@@ -3968,7 +3968,7 @@ block_8015DD9C:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015DDA0: 0x00000000 */
     rs_jal(0x801582C0u, 0x8015DDA4u);  /* jal chan_reset_register */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DDA4u);
     goto block_8015DDA4;
 
@@ -3978,7 +3978,7 @@ block_8015DDA4:
     /* delay slot (always executes) */
     a0 += 19;  /* 0x8015DDB0: 0x24840013 */
     rs_jal(0x801577BCu, 0x8015DDB4u);  /* jal mc_confirm_dispatch */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DDB4u);
     goto block_8015DDB4;
 
@@ -3992,7 +3992,7 @@ block_8015DDBC:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015DDC0: 0x00000000 */
     rs_jal(0x801573ECu, 0x8015DDC4u);  /* jal mc_state_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DDC4u);
     goto block_8015DDC4;
 
@@ -4045,7 +4045,7 @@ block_8015DE08:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s0);  /* 0x8015DE2C: 0xAFB00014 */
     rs_jal(0x8012E58Cu, 0x8015DE30u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DE30u);
     goto block_8015DE30;
 
@@ -4057,7 +4057,7 @@ block_8015DE30:
     /* delay slot (always executes) */
     a2++;  /* 0x8015DE44: 0x24C60001 */
     rs_jal(0x8018EF60u, 0x8015DE48u);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DE48u);
     goto block_8015DE48;
 
@@ -4070,7 +4070,7 @@ block_8015DE48:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s0);  /* 0x8015DE60: 0xAFB00014 */
     rs_jal(0x8012E58Cu, 0x8015DE64u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DE64u);
     goto block_8015DE64;
 
@@ -4079,7 +4079,7 @@ block_8015DE64:
     /* delay slot (always executes) */
     a1 = 12;  /* 0x8015DE6C: 0x2405000C */
     rs_jal(0x8012CDD8u, 0x8015DE70u);  /* jal scroll_offset_accumulate */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DE70u);
     goto block_8015DE70;
 
@@ -4087,7 +4087,7 @@ block_8015DE70:
     /* delay slot (always executes) */
     a0 = sp + 40;  /* 0x8015DE74: 0x27A40028 */
     rs_jal(0x80158DA8u, 0x8015DE78u);  /* jal bcd_time_frame_print */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DE78u);
     goto block_8015DE78;
 
@@ -4100,7 +4100,7 @@ block_8015DE78:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s0);  /* 0x8015DE90: 0xAFB00014 */
     rs_jal(0x8012E61Cu, 0x8015DE94u);  /* jal hud_text_b */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DE94u);
     goto block_8015DE94;
 
@@ -4109,7 +4109,7 @@ block_8015DE94:
     /* delay slot (always executes) */
     a1 = 13;  /* 0x8015DE9C: 0x2405000D */
     rs_jal(0x8012CDD8u, 0x8015DEA0u);  /* jal scroll_offset_accumulate */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DEA0u);
     goto block_8015DEA0;
 
@@ -4117,7 +4117,7 @@ block_8015DEA0:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015DEA4: 0x00000000 */
     rs_jal(0x8012CE20u, 0x8015DEA8u);  /* jal scroll_offset_y_get */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DEA8u);
     goto block_8015DEA8;
 
@@ -4133,7 +4133,7 @@ block_8015DEA8:
     /* delay slot (always executes) */
     cpu->write_word(sp + 16, v0);  /* 0x8015DED0: 0xAFA20010 */
     rs_jal(0x801587C0u, 0x8015DED4u);  /* jal hud_gauge_frame_emit */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DED4u);
     goto block_8015DED4;
 
@@ -4149,7 +4149,7 @@ block_8015DEE0:
     /* delay slot (always executes) */
     a2 = zero;  /* 0x8015DEE8: 0x00003021 */
     rs_jal(0x80129978u, 0x8015DEECu);  /* jal u16_counter_step_pad_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DEECu);
     goto block_8015DEEC;
 
@@ -4169,7 +4169,7 @@ block_8015DEF4:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015DEF8: 0x00000000 */
     rs_jal(0x80156220u, 0x8015DEFCu);  /* jal rec_slot_scan */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DEFCu);
     goto block_8015DEFC;
 
@@ -4178,7 +4178,7 @@ block_8015DEFC:
     /* delay slot (always executes) */
     a1 = 24;  /* 0x8015DF04: 0x24050018 */
     rs_jal(0x80156344u, 0x8015DF08u);  /* jal rec_clear_irq */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DF08u);
     goto block_8015DF08;
 
@@ -4186,7 +4186,7 @@ block_8015DF08:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015DF0C: 0x00000000 */
     rs_jal(0x80158358u, 0x8015DF10u);  /* jal chan_reset_clear */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DF10u);
     goto block_8015DF10;
 
@@ -4194,7 +4194,7 @@ block_8015DF10:
     /* delay slot (always executes) */
     a0 = 0x1F800000u;  /* 0x1F800000 */  /* 0x8015DF14: 0x3C041F80 */
     rs_jal(0x8012B23Cu, 0x8015DF18u);  /* jal frame_present */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DF18u);
     goto block_8015DF18;
 
@@ -4269,7 +4269,7 @@ block_8015DF54:
     /* delay slot (always executes) */
     a3 = a2;  /* 0x8015DF64: 0x00C03821 */
     rs_jal(0x8015ABC0u, 0x8015DF68u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DF68u);
     goto block_8015DF68;
 
@@ -4289,7 +4289,7 @@ block_8015DF70:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015DF74: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015DF78u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DF78u);
     goto block_8015DF78;
 
@@ -4310,7 +4310,7 @@ block_8015DF84:
     /* delay slot (always executes) */
     a3 = 1;  /* 0x8015DF94: 0x24070001 */
     rs_jal(0x8015ABC0u, 0x8015DF98u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DF98u);
     goto block_8015DF98;
 
@@ -4330,7 +4330,7 @@ block_8015DFA0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015DFA4: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015DFA8u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DFA8u);
     goto block_8015DFA8;
 
@@ -4351,7 +4351,7 @@ block_8015DFB4:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015DFC4: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015DFC8u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DFC8u);
     goto block_8015DFC8;
 
@@ -4371,7 +4371,7 @@ block_8015DFD0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015DFD4: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015DFD8u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DFD8u);
     goto block_8015DFD8;
 
@@ -4392,7 +4392,7 @@ block_8015DFE4:
     /* delay slot (always executes) */
     a3 = a2;  /* 0x8015DFF4: 0x00C03821 */
     rs_jal(0x8015ABC0u, 0x8015DFF8u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015DFF8u);
     goto block_8015DFF8;
 
@@ -4412,7 +4412,7 @@ block_8015E000:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E004: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E008u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E008u);
     goto block_8015E008;
 
@@ -4433,7 +4433,7 @@ block_8015E014:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E024: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E028u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E028u);
     goto block_8015E028;
 
@@ -4453,7 +4453,7 @@ block_8015E030:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E034: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E038u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E038u);
     goto block_8015E038;
 
@@ -4474,7 +4474,7 @@ block_8015E044:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E054: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E058u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E058u);
     goto block_8015E058;
 
@@ -4494,7 +4494,7 @@ block_8015E060:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E064: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E068u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E068u);
     goto block_8015E068;
 
@@ -4515,7 +4515,7 @@ block_8015E074:
     /* delay slot (always executes) */
     a3 = 3;  /* 0x8015E084: 0x24070003 */
     rs_jal(0x8015ABC0u, 0x8015E088u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E088u);
     goto block_8015E088;
 
@@ -4535,7 +4535,7 @@ block_8015E090:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E094: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E098u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E098u);
     goto block_8015E098;
 
@@ -4556,7 +4556,7 @@ block_8015E0A4:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E0B4: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E0B8u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E0B8u);
     goto block_8015E0B8;
 
@@ -4576,7 +4576,7 @@ block_8015E0C0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E0C4: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E0C8u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E0C8u);
     goto block_8015E0C8;
 
@@ -4597,7 +4597,7 @@ block_8015E0D4:
     /* delay slot (always executes) */
     a3 = 3;  /* 0x8015E0E4: 0x24070003 */
     rs_jal(0x8015ABC0u, 0x8015E0E8u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E0E8u);
     goto block_8015E0E8;
 
@@ -4617,7 +4617,7 @@ block_8015E0F0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E0F4: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E0F8u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E0F8u);
     goto block_8015E0F8;
 
@@ -4638,7 +4638,7 @@ block_8015E104:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E114: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E118u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E118u);
     goto block_8015E118;
 
@@ -4658,7 +4658,7 @@ block_8015E120:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E124: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E128u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E128u);
     goto block_8015E128;
 
@@ -4679,7 +4679,7 @@ block_8015E134:
     /* delay slot (always executes) */
     a3 = 3;  /* 0x8015E144: 0x24070003 */
     rs_jal(0x8015ABC0u, 0x8015E148u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E148u);
     goto block_8015E148;
 
@@ -4699,7 +4699,7 @@ block_8015E150:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E154: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E158u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E158u);
     goto block_8015E158;
 
@@ -4720,7 +4720,7 @@ block_8015E164:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E174: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E178u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E178u);
     goto block_8015E178;
 
@@ -4740,7 +4740,7 @@ block_8015E180:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E184: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E188u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E188u);
     goto block_8015E188;
 
@@ -4761,7 +4761,7 @@ block_8015E194:
     /* delay slot (always executes) */
     a3 = a2;  /* 0x8015E1A4: 0x00C03821 */
     rs_jal(0x8015ABC0u, 0x8015E1A8u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E1A8u);
     goto block_8015E1A8;
 
@@ -4781,7 +4781,7 @@ block_8015E1B0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E1B4: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E1B8u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E1B8u);
     goto block_8015E1B8;
 
@@ -4802,7 +4802,7 @@ block_8015E1C4:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E1D4: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E1D8u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E1D8u);
     goto block_8015E1D8;
 
@@ -4822,7 +4822,7 @@ block_8015E1E0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E1E4: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E1E8u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E1E8u);
     goto block_8015E1E8;
 
@@ -4843,7 +4843,7 @@ block_8015E1F4:
     /* delay slot (always executes) */
     a3 = 3;  /* 0x8015E204: 0x24070003 */
     rs_jal(0x8015ABC0u, 0x8015E208u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E208u);
     goto block_8015E208;
 
@@ -4863,7 +4863,7 @@ block_8015E210:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E214: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E218u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E218u);
     goto block_8015E218;
 
@@ -4884,7 +4884,7 @@ block_8015E224:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E234: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E238u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E238u);
     goto block_8015E238;
 
@@ -4904,7 +4904,7 @@ block_8015E240:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E244: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E248u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E248u);
     goto block_8015E248;
 
@@ -4925,7 +4925,7 @@ block_8015E254:
     /* delay slot (always executes) */
     a3 = 3;  /* 0x8015E264: 0x24070003 */
     rs_jal(0x8015ABC0u, 0x8015E268u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E268u);
     goto block_8015E268;
 
@@ -4945,7 +4945,7 @@ block_8015E270:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E274: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E278u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E278u);
     goto block_8015E278;
 
@@ -4966,7 +4966,7 @@ block_8015E284:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E294: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E298u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E298u);
     goto block_8015E298;
 
@@ -4986,7 +4986,7 @@ block_8015E2A0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E2A4: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E2A8u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E2A8u);
     goto block_8015E2A8;
 
@@ -5007,7 +5007,7 @@ block_8015E2B4:
     /* delay slot (always executes) */
     a3 = 3;  /* 0x8015E2C4: 0x24070003 */
     rs_jal(0x8015ABC0u, 0x8015E2C8u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E2C8u);
     goto block_8015E2C8;
 
@@ -5027,7 +5027,7 @@ block_8015E2D0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E2D4: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E2D8u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E2D8u);
     goto block_8015E2D8;
 
@@ -5048,7 +5048,7 @@ block_8015E2E4:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E2F4: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E2F8u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E2F8u);
     goto block_8015E2F8;
 
@@ -5068,7 +5068,7 @@ block_8015E300:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E304: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E308u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E308u);
     goto block_8015E308;
 
@@ -5089,7 +5089,7 @@ block_8015E314:
     /* delay slot (always executes) */
     a3 = 3;  /* 0x8015E324: 0x24070003 */
     rs_jal(0x8015ABC0u, 0x8015E328u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E328u);
     goto block_8015E328;
 
@@ -5109,7 +5109,7 @@ block_8015E330:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E334: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E338u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E338u);
     goto block_8015E338;
 
@@ -5130,7 +5130,7 @@ block_8015E344:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E354: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E358u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E358u);
     goto block_8015E358;
 
@@ -5150,7 +5150,7 @@ block_8015E360:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E364: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E368u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E368u);
     goto block_8015E368;
 
@@ -5171,7 +5171,7 @@ block_8015E374:
     /* delay slot (always executes) */
     a3 = 3;  /* 0x8015E384: 0x24070003 */
     rs_jal(0x8015ABC0u, 0x8015E388u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E388u);
     goto block_8015E388;
 
@@ -5191,7 +5191,7 @@ block_8015E390:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E394: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E398u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E398u);
     goto block_8015E398;
 
@@ -5212,7 +5212,7 @@ block_8015E3A4:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E3B4: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E3B8u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E3B8u);
     goto block_8015E3B8;
 
@@ -5232,7 +5232,7 @@ block_8015E3C0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E3C4: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E3C8u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E3C8u);
     goto block_8015E3C8;
 
@@ -5253,7 +5253,7 @@ block_8015E3D4:
     /* delay slot (always executes) */
     a3 = 3;  /* 0x8015E3E4: 0x24070003 */
     rs_jal(0x8015ABC0u, 0x8015E3E8u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E3E8u);
     goto block_8015E3E8;
 
@@ -5273,7 +5273,7 @@ block_8015E3F0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E3F4: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E3F8u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E3F8u);
     goto block_8015E3F8;
 
@@ -5294,7 +5294,7 @@ block_8015E404:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E414: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E418u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E418u);
     goto block_8015E418;
 
@@ -5314,7 +5314,7 @@ block_8015E420:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E424: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E428u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E428u);
     goto block_8015E428;
 
@@ -5335,7 +5335,7 @@ block_8015E434:
     /* delay slot (always executes) */
     a3 = 3;  /* 0x8015E444: 0x24070003 */
     rs_jal(0x8015ABC0u, 0x8015E448u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E448u);
     goto block_8015E448;
 
@@ -5355,7 +5355,7 @@ block_8015E450:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E454: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E458u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E458u);
     goto block_8015E458;
 
@@ -5376,7 +5376,7 @@ block_8015E464:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E474: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E478u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E478u);
     goto block_8015E478;
 
@@ -5396,7 +5396,7 @@ block_8015E480:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E484: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E488u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E488u);
     goto block_8015E488;
 
@@ -5417,7 +5417,7 @@ block_8015E494:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E4A4: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E4A8u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E4A8u);
     goto block_8015E4A8;
 
@@ -5437,7 +5437,7 @@ block_8015E4B0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E4B4: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E4B8u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E4B8u);
     goto block_8015E4B8;
 
@@ -5458,7 +5458,7 @@ block_8015E4C4:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E4D4: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E4D8u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E4D8u);
     goto block_8015E4D8;
 
@@ -5478,7 +5478,7 @@ block_8015E4E0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E4E4: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E4E8u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E4E8u);
     goto block_8015E4E8;
 
@@ -5499,7 +5499,7 @@ block_8015E4F4:
     /* delay slot (always executes) */
     a3 = a2;  /* 0x8015E504: 0x00C03821 */
     rs_jal(0x8015ABC0u, 0x8015E508u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E508u);
     goto block_8015E508;
 
@@ -5519,7 +5519,7 @@ block_8015E510:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E514: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E518u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E518u);
     goto block_8015E518;
 
@@ -5540,7 +5540,7 @@ block_8015E524:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E534: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E538u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E538u);
     goto block_8015E538;
 
@@ -5560,7 +5560,7 @@ block_8015E540:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E544: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E548u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E548u);
     goto block_8015E548;
 
@@ -5581,7 +5581,7 @@ block_8015E554:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E564: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E568u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E568u);
     goto block_8015E568;
 
@@ -5601,7 +5601,7 @@ block_8015E570:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E574: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E578u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E578u);
     goto block_8015E578;
 
@@ -5622,7 +5622,7 @@ block_8015E584:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E594: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E598u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E598u);
     goto block_8015E598;
 
@@ -5642,7 +5642,7 @@ block_8015E5A0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E5A4: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E5A8u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E5A8u);
     goto block_8015E5A8;
 
@@ -5663,7 +5663,7 @@ block_8015E5B4:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E5C4: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E5C8u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E5C8u);
     goto block_8015E5C8;
 
@@ -5683,7 +5683,7 @@ block_8015E5D0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E5D4: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E5D8u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E5D8u);
     goto block_8015E5D8;
 
@@ -5704,7 +5704,7 @@ block_8015E5E4:
     /* delay slot (always executes) */
     a3 = 2;  /* 0x8015E5F4: 0x24070002 */
     rs_jal(0x8015ABC0u, 0x8015E5F8u);  /* jal menu_sprite_load_sm */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E5F8u);
     goto block_8015E5F8;
 
@@ -5724,7 +5724,7 @@ block_8015E600:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x8015E604: 0x00002021 */
     rs_jal(0x8019A460u, 0x8015E608u);  /* jal cpst_8019a460 */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E608u);
     goto block_8015E608;
 
@@ -5746,7 +5746,7 @@ block_8015E610:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s1);  /* 0x8015E638: 0xAFB10014 */
     rs_jal(0x8012E58Cu, 0x8015E63Cu);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E63Cu);
     goto block_8015E63C;
 
@@ -5773,7 +5773,7 @@ block_8015E66C:
     /* delay slot (always executes) */
     a2 = 1;  /* 0x8015E67C: 0x24060001 */
     rs_jal(0x80129978u, 0x8015E680u);  /* jal u16_counter_step_pad_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E680u);
     goto block_8015E680;
 
@@ -5797,7 +5797,7 @@ block_8015E694:
     /* delay slot (always executes) */
     a1 += s2;  /* 0x8015E6A0: 0x00B22821 */
     rs_jal(0x80156EF4u, 0x8015E6A4u);  /* jal deferred_cmd_post */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E6A4u);
     goto block_8015E6A4;
 
@@ -5818,7 +5818,7 @@ block_8015E6AC:
     /* delay slot (always executes) */
     cpu->write_word(sp + 20, s0);  /* 0x8015E6CC: 0xAFB00014 */
     rs_jal(0x8012E58Cu, 0x8015E6D0u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E6D0u);
     goto block_8015E6D0;
 
@@ -5830,7 +5830,7 @@ block_8015E6D0:
     /* delay slot (always executes) */
     a2++;  /* 0x8015E6E4: 0x24C60001 */
     rs_jal(0x8018EF60u, 0x8015E6E8u);  /* jal sprintf_core_guest */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E6E8u);
     goto block_8015E6E8;
 
@@ -5864,7 +5864,7 @@ block_8015E718:
     /* delay slot (always executes) */
     a2 = zero;  /* 0x8015E720: 0x00003021 */
     rs_jal(0x80156EF4u, 0x8015E724u);  /* jal deferred_cmd_post */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E724u);
     goto block_8015E724;
 
@@ -5874,7 +5874,7 @@ block_8015E724:
     /* delay slot (always executes) */
     a2 = a1;  /* 0x8015E730: 0x00A03021 */
     rs_jal(0x80156EF4u, 0x8015E734u);  /* jal deferred_cmd_post */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E734u);
     goto block_8015E734;
 
@@ -5908,7 +5908,7 @@ block_8015E734:
     /* delay slot (always executes) */
     a0 ^= 0x0001;  /* 0x8015E7A4: 0x38840001 */
     rs_jal(0x801561C8u, 0x8015E7A8u);  /* jal brightness_commit */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E7A8u);
     goto block_8015E7A8;
 
@@ -5943,7 +5943,7 @@ block_8015E7F4:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015E7F8: 0x00000000 */
     rs_jal(0x80156048u, 0x8015E7FCu);  /* jal gauge_scale_fixed */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E7FCu);
     goto block_8015E7FC;
 
@@ -5978,7 +5978,7 @@ block_8015E830:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015E834: 0x00000000 */
     rs_jal(0x8012E58Cu, 0x8015E838u);  /* jal announce_param_block_init */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E838u);
     goto block_8015E838;
 
@@ -5994,7 +5994,7 @@ block_8015E840:
     /* delay slot (always executes) */
     /* nop */  /* 0x8015E844: 0x00000000 */
     rs_jal(0x8012CDD8u, 0x8015E848u);  /* jal scroll_offset_accumulate */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015E848u);
     goto block_8015E848;
 
@@ -6014,7 +6014,7 @@ block_8015E848:
     /* delay slot (always executes) */
     sp += 96;  /* 0x8015E878: 0x27BD0060 */
     psx_check_interrupts_at(cpu, jt_8015E874);
-    cpu->pc = jt_8015E874; return cpu->gpr[2];  /* CPS: jr $ra */
+    cpu->pc = jt_8015E874; return v0;  /* CPS: jr $ra */
 }
 
 /* ================================================================== */
@@ -6059,26 +6059,26 @@ static uint32_t md_jal(uint32_t fn, uint32_t link)
     CPUState *cpu = clean_cpu_state();
     uint32_t s_ra, s_pc, s_sp;
     if (!cpu || fn == 0) return 0;
-    if (br2_bail_pending()) return cpu->gpr[2];
-    s_ra = cpu->gpr[31]; s_pc = cpu->pc; s_sp = cpu->gpr[29];
+    if (br2_bail_pending()) return v0;
+    s_ra = ra; s_pc = cpu->pc; s_sp = sp;
     uint32_t cs[10];
     br2_cs_save(cpu, cs);
-    cpu->gpr[31] = link;
+    ra = link;
     if (clean_try_dispatch(cpu, fn)) {
         extern void br2_clean_call_drive(CPUState *, uint32_t);
         br2_clean_call_drive(cpu, link);
-        if (br2_bail_pending()) return cpu->gpr[2];
-        uint32_t r = cpu->gpr[2];
-        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        if (br2_bail_pending()) return v0;
+        uint32_t r = v0;
+        ra = s_ra; cpu->pc = s_pc;
         br2_cs_restore(cpu, cs);
         return r;
     }
     psx_dispatch_call(cpu, fn, link);
-    if (br2_bail_pending()) return cpu->gpr[2];
-    cpu->gpr[29] = s_sp;
+    if (br2_bail_pending()) return v0;
+    sp = s_sp;
     {
-        uint32_t r = cpu->gpr[2];
-        cpu->gpr[31] = s_ra; cpu->pc = s_pc;
+        uint32_t r = v0;
+        ra = s_ra; cpu->pc = s_pc;
         br2_cs_restore(cpu, cs);
         return r;
     }
@@ -6121,14 +6121,14 @@ static uint32_t memcard_dialog_core(uint32_t entry)
         case 0x801581FCu: goto block_801581FC;
         case 0x80158228u: goto block_80158228;
         case 0x80158230u: goto block_80158230;
-        default: return cpu->gpr[2];
+        default: return v0;
     }
 
 block_80157AD0:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x80157AD4: 0x00002021 */
     md_jal(0x80156114u, 0x80157AD8u);  /* jal brightness_packet_send */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157AD8u);
     goto block_80157AD8;
 
@@ -6140,7 +6140,7 @@ block_80157AD8:
     /* delay slot (always executes) */
     cpu->write_byte(s0, (uint8_t)v0);  /* 0x80157AE8: 0xA2020000 */
     md_jal(0x80195EC8u, 0x80157AECu);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157AECu);
     goto block_80157AEC;
 
@@ -6182,7 +6182,7 @@ block_80157B20:
     /* delay slot (always executes) */
     a1 = s0 + 4;  /* 0x80157B28: 0x26050004 */
     md_jal(0x80195D24u, 0x80157B2Cu);  /* jal cd_sync_wait_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157B2Cu);
     goto block_80157B2C;
 
@@ -6205,7 +6205,7 @@ block_80157B3C:
     /* delay slot (always executes) */
     a1 = sp + 16;  /* 0x80157B44: 0x27A50010 */
     md_jal(0x801961ECu, 0x80157B48u);  /* jal cd_file_open */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157B48u);
     goto block_80157B48;
 
@@ -6215,7 +6215,7 @@ block_80157B48:
     /* delay slot (always executes) */
     a1 = sp + 16;  /* 0x80157B50: 0x27A50010 */
     md_jal(0x80195EC8u, 0x80157B54u);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157B54u);
     goto block_80157B54;
 
@@ -6250,7 +6250,7 @@ block_80157B74:
     /* delay slot (always executes) */
     a1 = s0 + 4;  /* 0x80157B7C: 0x26050004 */
     md_jal(0x80195D24u, 0x80157B80u);  /* jal cd_sync_wait_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157B80u);
     goto block_80157B80;
 
@@ -6272,7 +6272,7 @@ block_80157B90:
     /* delay slot (always executes) */
     a0 = -1;  /* 0x80157B94: 0x2404FFFF */
     md_jal(0x80156114u, 0x80157B98u);  /* jal brightness_packet_send */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157B98u);
     goto block_80157B98;
 
@@ -6282,7 +6282,7 @@ block_80157B98:
     /* delay slot (always executes) */
     a1 = zero;  /* 0x80157BA0: 0x00002821 */
     md_jal(0x80195EC8u, 0x80157BA4u);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157BA4u);
     goto block_80157BA4;
 
@@ -6317,7 +6317,7 @@ block_80157BC4:
     /* delay slot (always executes) */
     a1 = s0 + 4;  /* 0x80157BCC: 0x26050004 */
     md_jal(0x80195D24u, 0x80157BD0u);  /* jal cd_sync_wait_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157BD0u);
     goto block_80157BD0;
 
@@ -6365,7 +6365,7 @@ block_80157C00:
     /* delay slot (always executes) */
     a1 = zero;  /* 0x80157C08: 0x00002821 */
     md_jal(0x80195EC8u, 0x80157C0Cu);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157C0Cu);
     goto block_80157C0C;
 
@@ -6378,7 +6378,7 @@ block_80157C0C:
     /* delay slot (always executes) */
     cpu->write_byte(s0 + 13, (uint8_t)v0);  /* 0x80157C20: 0xA202000D */
     md_jal(0x80195D44u, 0x80157C24u);  /* jal cd_result_wait_b_fwd */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157C24u);
     goto block_80157C24;
 
@@ -6419,7 +6419,7 @@ block_80157C48:
     /* delay slot (always executes) */
     cpu->write_byte(sp + 18, (uint8_t)a1);  /* 0x80157C60: 0xA3A50012 */
     md_jal(0x801962F0u, 0x80157C64u);  /* jal cd_stamp_to_sector */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157C64u);
     goto block_80157C64;
 
@@ -6485,7 +6485,7 @@ block_80157CA0:
     /* delay slot (always executes) */
     a1 = s0 + 4;  /* 0x80157CA8: 0x26050004 */
     md_jal(0x80195D24u, 0x80157CACu);  /* jal cd_sync_wait_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157CACu);
     goto block_80157CAC;
 
@@ -6532,7 +6532,7 @@ block_80157CDC:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x80157CE0: 0x00002021 */
     md_jal(0x80156114u, 0x80157CE4u);  /* jal brightness_packet_send */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157CE4u);
     goto block_80157CE4;
 
@@ -6570,7 +6570,7 @@ block_80157D10:
     /* delay slot (always executes) */
     a1 = zero;  /* 0x80157D18: 0x00002821 */
     md_jal(0x80195EC8u, 0x80157D1Cu);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157D1Cu);
     goto block_80157D1C;
 
@@ -6587,7 +6587,7 @@ block_80157D28:
     /* delay slot (always executes) */
     a1 = s0 + 4;  /* 0x80157D30: 0x26050004 */
     md_jal(0x80195D24u, 0x80157D34u);  /* jal cd_sync_wait_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157D34u);
     goto block_80157D34;
 
@@ -6657,7 +6657,7 @@ block_80157D84:
     /* delay slot (always executes) */
     a1 = zero;  /* 0x80157D8C: 0x00002821 */
     md_jal(0x80195EC8u, 0x80157D90u);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157D90u);
     goto block_80157D90;
 
@@ -6674,7 +6674,7 @@ block_80157D9C:
     /* delay slot (always executes) */
     a1 = s0 + 4;  /* 0x80157DA4: 0x26050004 */
     md_jal(0x80195D24u, 0x80157DA8u);  /* jal cd_sync_wait_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157DA8u);
     goto block_80157DA8;
 
@@ -6715,7 +6715,7 @@ block_80157DC8:
     /* delay slot (always executes) */
     a1 = zero;  /* 0x80157DD0: 0x00002821 */
     md_jal(0x80195EC8u, 0x80157DD4u);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157DD4u);
     goto block_80157DD4;
 
@@ -6732,7 +6732,7 @@ block_80157DE0:
     /* delay slot (always executes) */
     a1 = s0 + 4;  /* 0x80157DE8: 0x26050004 */
     md_jal(0x80195D24u, 0x80157DECu);  /* jal cd_sync_wait_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157DECu);
     goto block_80157DEC;
 
@@ -6754,7 +6754,7 @@ block_80157DFC:
     /* delay slot (always executes) */
     a0 = s0 + 44;  /* 0x80157E00: 0x2604002C */
     md_jal(0x80195830u, 0x80157E04u);  /* jal cd_dir_read_wrap */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157E04u);
     goto block_80157E04;
 
@@ -6823,7 +6823,7 @@ block_80157E58:
     /* delay slot (always executes) */
     a0 = s0 + a0;  /* 0x80157E6C: 0x02042021 */
     md_jal(0x801962F0u, 0x80157E70u);  /* jal cd_stamp_to_sector */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157E70u);
     goto block_80157E70;
 
@@ -6863,7 +6863,7 @@ block_80157EC4:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x80157EC8: 0x00002021 */
     md_jal(0x80156114u, 0x80157ECCu);  /* jal brightness_packet_send */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157ECCu);
     goto block_80157ECC;
 
@@ -6875,7 +6875,7 @@ block_80157ECC:
     /* delay slot (always executes) */
     cpu->write_byte(s0, (uint8_t)v0);  /* 0x80157EDC: 0xA2020000 */
     md_jal(0x80195EC8u, 0x80157EE0u);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157EE0u);
     goto block_80157EE0;
 
@@ -6918,7 +6918,7 @@ block_80157F18:
     /* delay slot (always executes) */
     a1 = s0 + 4;  /* 0x80157F20: 0x26050004 */
     md_jal(0x80195D24u, 0x80157F24u);  /* jal cd_sync_wait_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157F24u);
     goto block_80157F24;
 
@@ -6941,7 +6941,7 @@ block_80157F34:
     /* delay slot (always executes) */
     a1 = sp + 16;  /* 0x80157F3C: 0x27A50010 */
     md_jal(0x801961ECu, 0x80157F40u);  /* jal cd_file_open */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157F40u);
     goto block_80157F40;
 
@@ -6951,7 +6951,7 @@ block_80157F40:
     /* delay slot (always executes) */
     a1 = sp + 16;  /* 0x80157F48: 0x27A50010 */
     md_jal(0x80195EC8u, 0x80157F4Cu);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157F4Cu);
     goto block_80157F4C;
 
@@ -6986,7 +6986,7 @@ block_80157F6C:
     /* delay slot (always executes) */
     a1 = s0 + 4;  /* 0x80157F74: 0x26050004 */
     md_jal(0x80195D24u, 0x80157F78u);  /* jal cd_sync_wait_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157F78u);
     goto block_80157F78;
 
@@ -7008,7 +7008,7 @@ block_80157F88:
     /* delay slot (always executes) */
     a0 = -1;  /* 0x80157F8C: 0x2404FFFF */
     md_jal(0x80156114u, 0x80157F90u);  /* jal brightness_packet_send */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157F90u);
     goto block_80157F90;
 
@@ -7018,7 +7018,7 @@ block_80157F90:
     /* delay slot (always executes) */
     a1 = zero;  /* 0x80157F98: 0x00002821 */
     md_jal(0x80195EC8u, 0x80157F9Cu);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157F9Cu);
     goto block_80157F9C;
 
@@ -7053,7 +7053,7 @@ block_80157FBC:
     /* delay slot (always executes) */
     a1 = s0 + 4;  /* 0x80157FC4: 0x26050004 */
     md_jal(0x80195D24u, 0x80157FC8u);  /* jal cd_sync_wait_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157FC8u);
     goto block_80157FC8;
 
@@ -7075,7 +7075,7 @@ block_80157FD8:
     /* delay slot (always executes) */
     a1 = zero;  /* 0x80157FDC: 0x00002821 */
     md_jal(0x80195EC8u, 0x80157FE0u);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80157FE0u);
     goto block_80157FE0;
 
@@ -7110,7 +7110,7 @@ block_80158000:
     /* delay slot (always executes) */
     a1 = s0 + 4;  /* 0x80158008: 0x26050004 */
     md_jal(0x80195D24u, 0x8015800Cu);  /* jal cd_sync_wait_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015800Cu);
     goto block_8015800C;
 
@@ -7179,7 +7179,7 @@ block_80158058:
     /* delay slot (always executes) */
     a1 = zero;  /* 0x80158060: 0x00002821 */
     md_jal(0x80195EC8u, 0x80158064u);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80158064u);
     goto block_80158064;
 
@@ -7197,7 +7197,7 @@ block_80158070:
     /* delay slot (always executes) */
     a1 = s1;  /* 0x8015807C: 0x02202821 */
     md_jal(0x80195D24u, 0x80158080u);  /* jal cd_sync_wait_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80158080u);
     goto block_80158080;
 
@@ -7219,7 +7219,7 @@ block_80158090:
     /* delay slot (always executes) */
     a0 = s1;  /* 0x80158094: 0x02202021 */
     md_jal(0x801962F0u, 0x80158098u);  /* jal cd_stamp_to_sector */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80158098u);
     goto block_80158098;
 
@@ -7282,7 +7282,7 @@ block_801580F4:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x801580F8: 0x00002021 */
     md_jal(0x80156114u, 0x801580FCu);  /* jal brightness_packet_send */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x801580FCu);
     goto block_801580FC;
 
@@ -7292,7 +7292,7 @@ block_801580FC:
     /* delay slot (always executes) */
     a1 = zero;  /* 0x80158104: 0x00002821 */
     md_jal(0x80195EC8u, 0x80158108u);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80158108u);
     goto block_80158108;
 
@@ -7336,7 +7336,7 @@ block_8015813C:
     /* delay slot (always executes) */
     a0 = zero;  /* 0x80158140: 0x00002021 */
     md_jal(0x80156114u, 0x80158144u);  /* jal brightness_packet_send */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80158144u);
     goto block_80158144;
 
@@ -7374,7 +7374,7 @@ block_80158170:
     /* delay slot (always executes) */
     a1 = zero;  /* 0x80158178: 0x00002821 */
     md_jal(0x80195EC8u, 0x8015817Cu);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x8015817Cu);
     goto block_8015817C;
 
@@ -7391,7 +7391,7 @@ block_80158188:
     /* delay slot (always executes) */
     a1 = s0 + 4;  /* 0x80158190: 0x26050004 */
     md_jal(0x80195D24u, 0x80158194u);  /* jal cd_sync_wait_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80158194u);
     goto block_80158194;
 
@@ -7461,7 +7461,7 @@ block_801581E4:
     /* delay slot (always executes) */
     a1 = zero;  /* 0x801581EC: 0x00002821 */
     md_jal(0x80195EC8u, 0x801581F0u);  /* jal cd_cmd_issue_async */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x801581F0u);
     goto block_801581F0;
 
@@ -7478,7 +7478,7 @@ block_801581FC:
     /* delay slot (always executes) */
     a1 = s0 + 4;  /* 0x80158204: 0x26050004 */
     md_jal(0x80195D24u, 0x80158208u);  /* jal cd_sync_wait_a */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     psx_check_interrupts_at(cpu, 0x80158208u);
     goto block_80158208;
 
@@ -7530,7 +7530,7 @@ block_80158230:
     /* delay slot (always executes) */
     sp += 40;  /* 0x80158240: 0x27BD0028 */
     psx_check_interrupts_at(cpu, jt_8015823C);
-    cpu->pc = jt_8015823C; return cpu->gpr[2];  /* CPS: jr $ra */
+    cpu->pc = jt_8015823C; return v0;  /* CPS: jr $ra */
 }
 
 /* ---- per-entry thunks: one public symbol per guest alias addr ---- */

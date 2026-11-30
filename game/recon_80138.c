@@ -433,7 +433,7 @@ block_8013F904:
     /* slot finished (or gated off): release the task slot and return —
      * j epilogue. */
     wb_jal(0x801A482Cu, 0x8013F90Cu);                   /* jal task_slot_step */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     goto block_8013F90C;
 
 block_8013F90C:
@@ -490,7 +490,7 @@ block_8013F954:
     a0 = cpu->read_word(s6 + 2364);                     /* lw +0x93C */
     a1 = s6 + 2376;                                     /* delay slot +0x948 */
     wb_jal(0x80194F40u, 0x8013F960u);                   /* jal gte_rtps3_sxy_pack_ctrl */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     goto block_8013F960;
 
 block_8013F960:
@@ -681,7 +681,7 @@ block_8013FB4C:
     a0 = cpu->read_word(s6 + 2364);                     /* lw +0x93C */
     a1 = s6 + 2376;                                     /* delay slot +0x948 */
     wb_jal(0x80194F40u, 0x8013FB58u);                   /* jal gte_rtps3_sxy_pack_ctrl */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     goto block_8013FB58;
 
 block_8013FB58:
@@ -852,7 +852,7 @@ block_8013FDA4:
     cpu->write_half(s0 + 16, (uint16_t)v0);
     cpu->write_word(sp + 16, a1);                       /* delay slot spill */
     wb_jal(0x80194A70u, 0x8013FE18u);                   /* jal gte_rtps3_sxy_pack */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     goto block_8013FE18;
 
 block_8013FE18:
@@ -979,7 +979,7 @@ block_8013FF0C:
     s0 = cpu->read_word(s1 + -560);
     a2 = 1;                                             /* delay slot */
     wb_jal(0x80194840u, 0x8013FF38u);                   /* jal gte_xform_accum */
-    if (br2_bail_pending()) return cpu->gpr[2];
+    if (br2_bail_pending()) return v0;
     goto block_8013FF38;
 
 block_8013FF38:
@@ -1241,5 +1241,5 @@ block_80140198:
         psx_check_interrupts_at(cpu, jt);
         cpu->pc = jt;                                   /* jr $ra */
     }
-    return cpu->gpr[2];
+    return v0;
 }

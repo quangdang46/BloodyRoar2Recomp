@@ -2015,7 +2015,7 @@ uint32_t scriptop_wait_80183964(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
   scriptop_wait_body(cpu);
-  return cpu->gpr[2];
+  return v0;
 }
 
 /* scriptop_wait_8018397c — CPS piece-entry wrapper: resume scriptop_wait_body at guest 0x8018397c */
@@ -2024,7 +2024,7 @@ uint32_t scriptop_wait_8018397c(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
   scriptop_wait_body(cpu);
-  return cpu->gpr[2];
+  return v0;
 }
 
 /* scriptop_wait_80183988 — CPS piece-entry wrapper: resume scriptop_wait_body at guest 0x80183988 */
@@ -2033,7 +2033,7 @@ uint32_t scriptop_wait_80183988(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
   scriptop_wait_body(cpu);
-  return cpu->gpr[2];
+  return v0;
 }
 
 /* scriptop_wait_80183a48 — CPS piece-entry wrapper: resume scriptop_wait_body at guest 0x80183a48 */
@@ -2042,7 +2042,7 @@ uint32_t scriptop_wait_80183a48(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
   scriptop_wait_body(cpu);
-  return cpu->gpr[2];
+  return v0;
 }
 
 /* scriptop_wait_80183a74 — CPS piece-entry wrapper: resume scriptop_wait_body at guest 0x80183a74 */
@@ -2051,7 +2051,7 @@ uint32_t scriptop_wait_80183a74(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
   scriptop_wait_body(cpu);
-  return cpu->gpr[2];
+  return v0;
 }
 
 /* scriptop_wait_80183aa4 — CPS piece-entry wrapper: resume scriptop_wait_body at guest 0x80183aa4 */
@@ -2060,7 +2060,7 @@ uint32_t scriptop_wait_80183aa4(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
   scriptop_wait_body(cpu);
-  return cpu->gpr[2];
+  return v0;
 }
 
 /* scriptop_chk_80183ce4 — CPS piece-entry wrapper: resume scriptop_chk_body at guest 0x80183ce4 */
@@ -2069,7 +2069,7 @@ uint32_t scriptop_chk_80183ce4(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
   scriptop_chk_body(cpu);
-  return cpu->gpr[2];
+  return v0;
 }
 
 /* scriptop_chk_80183cf0 — CPS piece-entry wrapper: resume scriptop_chk_body at guest 0x80183cf0 */
@@ -2078,5 +2078,5 @@ uint32_t scriptop_chk_80183cf0(void)
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return 0;
   scriptop_chk_body(cpu);
-  return cpu->gpr[2];
+  return v0;
 }
