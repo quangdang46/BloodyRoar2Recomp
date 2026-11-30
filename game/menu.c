@@ -10006,6 +10006,7 @@ void versus_stage_commit(uint32_t baddr,uint32_t stage)
   int32_t stg = (int32_t)stage;
   uint32_t rec = MB32(baddr + 0xcc);
   int32_t idx;
+  vrr_trace_record(0x96,baddr,stage,0,0);
   {
     decomp_trace_record(47,baddr,stage,rec,MB32(baddr+0xcc)); }
 
@@ -10033,6 +10034,7 @@ void versus_stage_commit_b(uint32_t baddr,int32_t stage)
   int32_t stg = stage;
   uint32_t rec = MB32(baddr + 0xcc);
   int32_t idx;
+  vrr_trace_record(0x97,baddr,(uint32_t)stage,0,0);
   {
     decomp_trace_record(48,baddr,stage,rec,MB32(baddr+0xcc)); }
 
