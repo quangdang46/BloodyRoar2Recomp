@@ -261,3 +261,80 @@ survives past the previous wedge horizon or tag-40 fires. The :4623
 (bad index byte) and :4615 (desc-frag record) classes remain open;
 shared trigger environment is the versus CD-IRQ storm driving
 IRQ-stack callback walks.
+
+## Versus wedge — per_side_setup OOB dispatch ROOT-CAUSED (byte-exact)
+
+Follow-up forensics closed the :4623/:4624/:4627 class end-to-end.
+All three frozen specimens share one mechanism, verified against the
+generated guest code (`generated/SLES_017.22_full_*.c` in br2-recomp):
+
+1. **Writer** — `hud_state_machine` @0x8016e21c (game/save.c:5548
+   mode2sel, :5525 mode0body tail194; `g = guest_at(0x1f800000)`)
+   stores `g[0x98] = *(uint8_t*)guest_at(0x801f4770 +
+   to_s16(g[0xa4]))`. Guest instruction verified: `0x8016F1B4:
+   sb $v0,0x98($s5)` with `$v0 = lb 0x801F4770+s16($g+0xa4)`. The
+   versus tally/results state machine (called from
+   battle_flow_state_machine case 0xb, menu.c:961
+   `hud_state_machine(1)`) writes scratchpad+0x98 every match tally.
+
+2. **The bad byte** — `0x801f4770` is the 11-entry versus picker
+   table (picker_table_shuffle fills `tab_b[n]=n%9`, n<11, and
+   resets `ctx+0xa4=0` — but only via `mc_slot_action`, reached
+   through `mc_pad_button_handler` on MENU selection, NOT on versus
+   rematch). Frozen lanes' `g[0xa4]` = 0x14 (:4623/:4624) and 0x10
+   (:4627) index PAST the 11 entries into the bitmask region at
+   `0x801f4780` = `{80,00,40,00,20,00,c0,00,08,04,02,00,e0,00,01,00}`.
+   `a4=20` → byte `0x20`; `a4=16` → byte `0x80` — EXACT match to the
+   frozen `0x1F800098` values on all three specimens.
+
+3. **The consumer** — `per_side_setup` @0x801358e8 (menu.c:4942)
+   computes `t = 0x801b1774 + s8(0x1f800098)*4; fn = MB32(t);
+   call_guest(fn,...)`. Verified faithful: generated code has NO
+   bounds check. Table idx 32-37 = `0x00D400D4` (the wild fn/addr in
+   wild_tcb_ring). The tally byte survives to phase-6 battle init
+   because `select_phase_update`'s `ctx[0x98]=vb` rewrite is gated
+   on `!ctx[0x9b]` — versus keeps `0x9b`=battle-type nonzero, so the
+   gate is closed during versus.
+
+4. **a4 accumulation** — `g[0xa4]` grows +1 per tally call while
+   `sp24[0xe4] >= sp20[0xe4]` (side round-win counters, verified
+   faithful vs generated sltu at 0x8016E434). Live :4629 trajectory:
+   7→8→9→10→11→12 across versus AND gs2/gs0/gs4 transitions, never
+   resets within a session; resets only on full exit
+   (game_globals_reset / picker_table_shuffle). Frozen specimens at
+   a4=16/20 ≈ 10-16 chained matches — matches wedge latency
+   (f130-170k).
+
+### Fidelity resolution — faithful latent guest bug (high confidence)
+
+Exhaustive `a4`-writer audit (every `guest_at(0x1f8000a4)` /
+`+0xa4` store site in game/*.c):
+
+- `picker_table_shuffle` (save.c:1923 `*(int16_t*)(a0+0xa4)=0`) —
+  the ONLY gameplay reset. Reached solely via `mc_slot_action`
+  (save.c:2025), which is called only from `mc_pad_button_handler`
+  (save.c:1724/1736/1745) and `dialog_sel_dispatch_wide` case-1
+  (save.c:5644/5647). `mc_pad_button_handler` fires only inside
+  `attract_menu_dispatch` mode-select (menu.c:2854-2905, btn 1-5)
+  and the system-config menu — i.e. on MODE ENTRY, never mid-versus.
+- `game_globals_reset` (game.c:1376) — boot only (game.c:837).
+- `select_confirm_handler` (menu.c:3693, char-confirm) does NOT
+  touch a4. `select_phase_update` copies a4→a2 but never resets.
+- Versus tally→rematch path (`battle_flow_state_machine` case `'\v'`
+  → `hud_state_machine(1)` → DAT1=2 → phase-2 → `per_side_setup`)
+  goes straight back to battle — no char-select, no mode-select,
+  no a4 reset leg exists in the versus rematch cycle.
+
+Conclusion: with every link verified byte-exact against generated
+guest code AND no a4-reset reachable from the versus rematch path,
+the accumulation is faithful. Real HW versus rematch-spam hits the
+same OOB after ~16 chained matches — a genuine latent PS1 bug, not
+a port gap. The soak driver's auto-remash simply reaches it far
+faster than a human. Faithful reproduction is correct per the
+faithful-core rule; the "fix" for soak stability is driver-side
+(occasionally exit/re-enter versus to reset a4), not a game-code
+patch. Residual uncertainty: a versus post-match-winner/options
+screen that routes pad input through `mc_pad_button_handler` would
+reset a4 — none was found in the versus flow (vs_confirm_*/
+hud_state_machine carry no such call), but a Beetle-oracle versus
+soak remains the gold-standard confirmation.
