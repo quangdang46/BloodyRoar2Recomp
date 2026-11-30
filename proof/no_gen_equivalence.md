@@ -364,3 +364,53 @@ screen that routes pad input through `mc_pad_button_handler` would
 reset a4 — none was found in the versus flow (vs_confirm_*/
 hud_state_machine carry no such call), but a Beetle-oracle versus
 soak remains the gold-standard confirmation.
+
+### :4615 fn=0x06000000 — RESOLVED: same consumer family, s8 sign-extension
+
+The third wedge specimen (:4615, GEN build f137192) showed `fn=
+0x06000000` after `desc_frag_op_dispatch` x4. Its preserved dump has an
+empty call_ring, but the wild-fn value is now explained byte-exact:
+
+**`per_side_setup`'s index is SIGNED.** menu.c:4938 computes
+`t = 0x801b1774 + s8(0x98)*4` — bytes >=0x80 index BACKWARD into the
+u16-pair struct data below the table. EXE dump of the reachable window
+(s8 -128..+127) shows `0x801b1774-112*4 = 0x801b15b4 -> 0x06000000`
+EXACTLY — i.e. `0x98 = 0x90` (or 0xDA) produces :4615's wild fn.
+
+**There is a SECOND consumer with the same bug.** `player_light_apply`
+@0x8012ecbc (battle.c:657) dispatches `0x801b140c + s8(0x98)*4`
+EVERY FRAME during battle — it fires long before per_side_setup's
+phase-6 init. For 0x98=0x20/0x40 its OOB reads land on pointers into
+the versus UI string region (0x8011fa14 -> "2P_UP"/"FIXED"/"RANKING"
+strings) — calling string data as code, same crash class.
+
+**Byte -> wild-fn map (both consumers, from EXE):**
+
+| 0x98  | player_light_apply | per_side_setup |
+|-------|--------------------|----------------|
+| 0x20  | 0x8011fa14 (str)   | 0x00D400D4     |
+| 0x40  | 0x8011fa38 (str)   | NULL (safe)    |
+| 0x80  | 0x018d0018         | 0x01000000     |
+| 0x90  | 0x01f87820         | **0x06000000** |
+| 0xDA  | 0x000000a0         | **0x06000000** |
+| 0x50  | **0x06000000**     | 0x00320064     |
+| 0x6A  | **0x06000000**     | 0x003f003f     |
+| 0xC0  | 0x88c880d0         | 0xfffffe00     |
+
+Live picker_table dump (:4628/:4629, 0x801f4770+160B): layout is
+[0-10] shuffled picker, [11-15] zero, [16-47] bitmask
+{80,00,40,00,20,00,c0,00,08,04,02,00,e0,00,01,00}x2, [48-58] second
+shuffled table (0-10), [59+] zeros. So picker_table[a4] can only
+produce {80,40,20,c0,08,04,02,e0,01,00} — it CANNOT produce
+0x90/0xDA/0x50/0x6A.
+
+**Implication for :4615:** fn=0x06000000 requires 0x98 in
+{90,DA,50,6A} — outside the picker_table OOB set. Either (a) a4 grew
+past the dumped window into unrelated globals (a4>=160, ~150 chained
+matches — unlikely at f137k), or (b) a different 0x98 writer produced
+it: `select_phase_update`'s unbounded `ctx[0x98]=vb` chan-table byte
+(save.c:3302) or `battle_frame` exit's side-record +0x30 store
+(menu.c:9052) — both can yield arbitrary byte values. The consumer
+side is confirmed same-family regardless; the producer for :4615 is
+the open question. This also means the wedge family has (at least) two
+producer bugs feeding one consumer bug — all faithful.
