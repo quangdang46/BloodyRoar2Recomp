@@ -569,3 +569,16 @@ If a loaded record copies into the 0x1f800000 globals block,
 save/continue-load is the highest-value trigger once a real
 card save exists (peer landed save blk but dirent registration
 still failing — slot status stuck at 3).
+
+### picker_table deep-OOB reachability (live read_ram map, :4628)
+
+Byte-level map of 0x801f4770 region: legit table+bitmask idx0-58,
+ALL ZERO idx~59-2047, NONZERO runtime data from idx~2048 (0x80-class
+bytes present ~idx4096), sparse to ~8192. a4 grows ~+1/tally
+(~1/6800f); :4629 hit a4=18 at f122k. Reaching nonzero region needs
+a4>~2048 (~14M frames) — impossible in any lane lifetime; s16
+negative-index needs a4>=0x8000. Picker OOB is a real latent bug
+(bitmask 0x80/0xc0/0xe0 -> wild fns verified on BOTH consumer
+tables) but CANNOT produce :4615's 0x90/0xDA at realistic a4.
+Two-producer conclusion stands: a4-picker bug + unidentified
+computed-copy/file-load writer for the 0x90-class byte.
