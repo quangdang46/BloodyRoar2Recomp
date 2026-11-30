@@ -2316,7 +2316,9 @@ void cd_chan_init_wrap(void)
 /* cd_subsystem_reset — CD subsystem reset: FUN_8018e300, then mode dispatch on
  * *(u32*)0x801bc868 (==1 -> a120c/a11e4 else 961a8; mc_session_b(0) joins
  * both paths), zero two indirect u16s @0x801bcbd0/0x801bcbdc targets,
- * FUN_8018e310(0). Disasm 0x80199070-0x801990e8. */
+ * cpu_critical_exit(0). Disasm 0x80199070-0x801990e8. */
+extern uint32_t cpu_critical_enter(void);
+extern uint32_t cpu_critical_exit(uint32_t);
 extern void FUN_8018e300(void);
 extern void FUN_8018e310(uint32_t);
 extern void cd_tbl4_dispatch3(int32_t);
@@ -2325,7 +2327,7 @@ void cd_subsystem_reset(void)
 {
   uint16_t *p;
   CDFN(CDFN_SUBSYS_RESET,0);
-  FUN_8018e300();
+  cpu_critical_enter();
   /* generated reads mode @0x801bc868 (lui 0x801c + lw -0x3798), cells
    * @0x801bcbd0/0x801bcbdc — br2eu_func_80199070. */
   if (DB32(0x801bc868) == 1) {
@@ -2343,7 +2345,7 @@ void cd_subsystem_reset(void)
   *p = 0;
   p = (uint16_t *)guest_at(DB32(0x801bcbdc));
   *p = 0;
-  FUN_8018e310(0);
+  cpu_critical_exit(0);
 }
 
 /* cd_probe_retry — CD probe retry: up to 5 cd_ready_probe attempts; on first
@@ -2556,7 +2558,7 @@ uint32_t cpu_critical_enter(void)
   FUN_8018e300();
   return c ? c->gpr[2] : 0;
 }
-/* cpu_critical_exit — critical-section exit: FUN_8018e310(0) (pairs with cpu_critical_enter's FUN_8018e300); a0 unused, returns v0. */
+/* cpu_critical_exit — critical-section exit: cpu_critical_exit(0) (pairs with cpu_critical_enter's FUN_8018e300); a0 unused, returns v0. */
 uint32_t cpu_critical_exit(uint32_t a0)
 {
   CPUState *c = clean_cpu_state();
@@ -2588,14 +2590,14 @@ uint32_t cd_extent_len(uint32_t a0)
 void cd_subchan_table_install(void)
 {
   uint32_t s0 = 0x801feb40;
-  FUN_8018e300();
+  cpu_critical_enter();
   DB32(0x801feb44) = 0x801aa244;
   DB32(0x801feb48) = 0x801aa2ac;
   DB32(0x801feb40) = 0;
   DB32(0x801feb4c) = 0;
   bios_tramp_c003(1,s0);
   bios_tramp_c002(1,s0);
-  FUN_8018e310(0);
+  cpu_critical_exit(0);
 }
 
 /* cd_dispatch_tbl8 — indirect dispatch: call *(u32*)(*0x801bdda0 + 8). */
@@ -5706,9 +5708,9 @@ void cd_chan_reset_seq(void)
 
 int cd_crit_c003(void)
 {
-  FUN_8018e300();
+  cpu_critical_enter();
   bios_tramp_c003(1,0x801feb40);
-  FUN_8018e310(0);
+  cpu_critical_exit(0);
   return 1;
 }
 
@@ -6204,7 +6206,7 @@ uint32_t cd_state_blk_save(void)
   DB16(s0) = 1;
   br2_st16p(0x801bdda8, DB16(s0 + 0x32));
   br2_st32p(0x801bddac, DB32(s0 + 0x34));
-  FUN_8018e310(DB32(0x801bdda8));
+  cpu_critical_exit(DB32(0x801bdda8));
   return s0;
 }
 
@@ -6229,7 +6231,7 @@ uint32_t cd_state_blk_restore(void)
   uint32_t s0 = 0x801bcd18;
   uint32_t v0, v1, a0;
   if (DB16(s0) == 0) return 0;
-  FUN_8018e300();
+  cpu_critical_enter();
   v0 = DB32(0x801bdda8);
   a0 = DB32(0x801bddac);
   v1 = br2_ld16(v0);

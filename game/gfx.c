@@ -52,8 +52,8 @@ extern int      clean_try_dispatch(CPUState *cpu, uint32_t addr);
 extern void     psx_dispatch_call(CPUState *cpu, uint32_t target_addr,
                                   uint32_t return_addr);
 extern void     br2_irq_poll(void);
-extern void     FUN_8018e300(void);
-extern void     FUN_8018e310(uint32_t);
+extern uint32_t cpu_critical_enter(void);
+extern uint32_t cpu_critical_exit(uint32_t);
 extern void     br2_bios_tramp(uint32_t, uint32_t);
 extern uint32_t bios_svc6(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 extern void     gte_precision_store_word(uint32_t, uint8_t);
@@ -3304,7 +3304,7 @@ void gpu_state_patch_defer(void)
   int i, same = 1;
   if (!c) return;
   GP32(0x801fc670) = c->gpr[31];        /* sw ra scratch slot */
-  FUN_8018e300();                       /* jal 0x8018e300: EnterCriticalSection */
+  cpu_critical_enter();                       /* jal 0x8018e300: EnterCriticalSection */
   br2_bios_tramp(0xb0, 0x56);           /* jalr 0xb0, $t1=0x56 — B0 svc 0x56 */
   v0 = c->gpr[2];                       /* BIOS $v0 */
   base = GP32(v0 + 24) + 40;
@@ -3324,7 +3324,7 @@ void gpu_state_patch_defer(void)
       GP32(base + (uint32_t)i * 4u) = GP32(0x801957d4u + (uint32_t)i * 4u);
   }
   br2_bios_tramp(0xa0, 0x44);           /* jal 0x801957f0: BIOS A0 svc 0x44 */
-  FUN_8018e310(0);                      /* jal 0x8018e310: ExitCriticalSection */
+  cpu_critical_exit(0);                      /* jal 0x8018e310: ExitCriticalSection */
 }
 
 /* =====================================================================

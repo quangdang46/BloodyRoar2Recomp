@@ -1262,7 +1262,7 @@ extern CPUState *clean_cpu_state(void);
 static uint32_t br2_gpr(int r){ CPUState *c = clean_cpu_state(); return c ? c->gpr[r] : 0; }
 extern int lut_cos_q12(int angle);
 extern int lut_sin_q12(uint32_t angle);
-extern int FUN_80194500(uint32_t val, ...);
+extern uint32_t fixed_rsqrt_q12(uint32_t val);
 
 /* Faithful signed 32/32 `div` LO result (same idiom as resolve.c).
  * Guest div has NO trap: div-by-zero yields LO = (dividend>=0) ? -1 : 1,
@@ -1920,7 +1920,7 @@ switchD_801306ac_caseD_1:
       dv[2] = (int)*(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x46) ))- (int)*(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x3e)));
       t0 = FUN_80194630((uint32_t *)dv,(uint32_t *)dv);
       if (t0 != 0) {
-        t0 = FUN_80194500(t0);
+        t0 = fixed_rsqrt_q12(t0);
         *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x3a) ))=
              *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x3a) ))+ (short)((uint32_t)(dv[0] * t0) >> 0x10);
         *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x3c) ))=
@@ -2133,7 +2133,7 @@ LAB_80131c60:
       dv[2] = (int)ang_prev[2] - (int)*(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x3e)));
       t0 = FUN_80194630((uint32_t *)dv,(uint32_t *)dv);
       if (t0 != 0) {
-        t0 = FUN_80194500(t0);
+        t0 = fixed_rsqrt_q12(t0);
         *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x3a) ))=
              *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x3a) ))+ (short)((uint32_t)(dv[0] * t0) >> 0x10);
         *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x3c) ))=
@@ -7907,7 +7907,7 @@ uint32_t * vec3_step_toward(uint32_t *out,short *pos,short *dst,short stp)
   }
   step = (int)stp;
   len2 = FUN_80194630((uint32_t *)delta,(uint32_t *)ndir);
-  len = FUN_80194500(len2);
+  len = fixed_rsqrt_q12(len2);
   if (len < step) {
     *pos = *dst;
     pos[1] = dst[1];
@@ -7964,7 +7964,7 @@ uint32_t * vec3_step_toward_spd(uint32_t *out,short *pos,short *dst,int spd)
     rs_h[2] = 0;
   }
   else {
-    t = FUN_80194500((uint32_t)t);
+    t = fixed_rsqrt_q12((uint32_t)t);
     sh = (spd + 0xc) * 0x10000 >> 0x10;
     rx = ndir[0] * t >> (sh & 0x1f);
     ry = (uint16_t)(ndir[1] * t >> (sh & 0x1f));
@@ -8015,7 +8015,7 @@ uint32_t * vec3_step_toward_q(uint32_t *out,short *pos,short *dst,short stp)
   }
   step = (int)stp;
   len2 = FUN_80194660((uint16_t *)pk,(uint16_t *)ndir);
-  len = FUN_80194500(len2);
+  len = fixed_rsqrt_q12(len2);
   if (step < len) {
     dc = (short)(ndir[0] * step >> 0xc);
     *pos = *pos + dc;
@@ -8061,7 +8061,7 @@ uint32_t * vec3_step_toward_q_spd(uint32_t *out,short *pos,short *dst,int spd)
     pk[0] = 0;
   }
   else {
-    t = FUN_80194500((uint32_t)t);
+    t = fixed_rsqrt_q12((uint32_t)t);
     sh = (spd + 0xc) * 0x10000 >> 0x10;
     rx = ndir[0] * t >> (sh & 0x1f);
     ry = (uint16_t)(ndir[1] * t >> (sh & 0x1f));
@@ -10530,7 +10530,7 @@ void target_angles_set(short *dst,int idx)
   dz = (int)dst[2] - (int)*(short *)guest_at((uint32_t)(uintptr_t)((idx + 0x4e)));
   y0 = dst[1];
   y1 = *(short *)guest_at((uint32_t)(uintptr_t)((idx + 0x4c)));
-  d2 = FUN_80194500(dx * dx + dz * dz);
+  d2 = fixed_rsqrt_q12(dx * dx + dz * dz);
   ang = atan2_lut(d2,(int)y0 - (int)y1);
   *(uint16_t *)guest_at((uint32_t)(uintptr_t)((idx + 0x30) ))= ang;
   ang = atan2_lut(dz,dx);
@@ -10651,7 +10651,7 @@ void target_angles_depth_set(short *dst,int idx)
   _DAT_1f80038e = (uint16_t)t4;
   dz = (int)dst[2] - (int)*(short *)guest_at((uint32_t)(uintptr_t)((idx + 0x4e)));
   _DAT_1f800390 = (uint16_t)dz;
-  d2 = FUN_80194500(dx * dx + dz * dz);
+  d2 = fixed_rsqrt_q12(dx * dx + dz * dz);
   ang = atan2_lut(d2,t4);
   *(uint16_t *)guest_at((uint32_t)(uintptr_t)((idx + 0x30) ))= ang;
   ang = atan2_lut(dz,dx);
@@ -10694,7 +10694,7 @@ void midpoint_angles_set(int *pa,int *pb,int idx)
   dep = (int)mz - (int)*(short *)guest_at((uint32_t)(uintptr_t)((idx + 0x4e)));
   s1 = *(short *)guest_at((uint32_t)(uintptr_t)((idx + 0x4c)));
   *(short *)guest_at((uint32_t)(uintptr_t)((idx + 0x46) ))= mz;
-  d2 = FUN_80194500(ad * ad + dep * dep);
+  d2 = fixed_rsqrt_q12(ad * ad + dep * dep);
   ang = atan2_lut(d2,(int)my - (int)s1);
   *(uint16_t *)guest_at((uint32_t)(uintptr_t)((idx + 0x30) ))= ang;
   ang = atan2_lut(dep,ad);
@@ -10812,7 +10812,7 @@ void dual_target_track(int tgt,int f_a,int f_b)
   t = FUN_80194630((uint32_t *)tpa,(uint32_t *)tpb);
   dz = bz - t3;
   if (t != 0) {
-    t = FUN_80194500((uint32_t)t);
+    t = fixed_rsqrt_q12((uint32_t)t);
     *(short *)guest_at((uint32_t)(uintptr_t)((tgt + 0x4a) ))=
          *(short *)guest_at((uint32_t)(uintptr_t)((tgt + 0x4a) ))+ (short)((uint32_t)(tpb[0] * t) >> 0x10);
     *(short *)guest_at((uint32_t)(uintptr_t)((tgt + 0x4c) ))=
@@ -10821,7 +10821,7 @@ void dual_target_track(int tgt,int f_a,int f_b)
          *(short *)guest_at((uint32_t)(uintptr_t)((tgt + 0x4e) ))+ (short)((uint32_t)(tpb[2] * t) >> 0x10);
   }
   dx = bx - ax;
-  t = FUN_80194500(dz * dz + dx * dx);
+  t = fixed_rsqrt_q12(dz * dz + dx * dx);
   if (0x80 < t) {
     t = atan2_lut(dx,dz);
     nang = -t;
@@ -10959,7 +10959,7 @@ LAB_80132e74:
   }
   dx = bx - ax;
   *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x4e) ))= (short)((bz + az) / 2);
-  t = FUN_80194500(t + dx * dx);
+  t = fixed_rsqrt_q12(t + dx * dx);
   if (t < 0x81) goto LAB_80132f50;
   tmp = atan2_lut(dx,tmp);
   nang = -(short)tmp;
@@ -11072,7 +11072,7 @@ void camera_track_shot(int cam,int f_a,int f_b)
   delta[2] = (int)*(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x56) ))- (int)*(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x4e)));
   t = FUN_80194630((uint32_t *)delta,(uint32_t *)delta);
   if (t != 0) {
-    t = FUN_80194500(t);
+    t = fixed_rsqrt_q12(t);
     *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x4a) ))=
          *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x4a) ))+ (short)((uint32_t)(delta[0] * t) >> 0x10);
     *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x4c) ))=
@@ -11154,14 +11154,14 @@ void camera_track_step(int cam,int fa,int fb)
   tpa[2] = (int)*(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x56) ))- (int)*(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x4e)));
   t = FUN_80194630((uint32_t *)tpa,(uint32_t *)tpb);
   if (t != 0) {
-    t = FUN_80194500(t);
+    t = fixed_rsqrt_q12(t);
     *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x4a) ))= *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x4a) ))+ (short)(tpb[0] * t >> 0xc);
     *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x4c) ))= *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x4c) ))+ (short)(tpb[1] * t >> 0xc);
     *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x4e) ))= *(short *)guest_at((uint32_t)(uintptr_t)((cam + 0x4e) ))+ (short)(tpb[2] * t >> 0xc);
   }
   t = bz - az;
   t8 = bx - ax;
-  dst = FUN_80194500(t * t + t8 * t8);
+  dst = fixed_rsqrt_q12(t * t + t8 * t8);
   if (0x80 < dst) {
     t = atan2_lut(t8,t);
     nang = -t;
@@ -18388,7 +18388,7 @@ void vec3_midpoint_angles(int pa,int pb,int dst)
   *(short *)guest_at((uint32_t)(uintptr_t)(dst + 0x44)) = (short)my;
   *(short *)guest_at((uint32_t)(uintptr_t)(dst + 0x46)) = (short)t;
   dy = (short)my - *(short *)guest_at((uint32_t)(uintptr_t)(dst + 0x4c));
-  t = FUN_80194500(dx2 + dz2,pb);
+  t = fixed_rsqrt_q12(dx2 + dz2);
   t = atan2_lut(t,dy);
   *(short *)guest_at((uint32_t)(uintptr_t)(dst + 0x30)) = (short)t;
   t = atan2_lut(dz,dx);
@@ -18992,7 +18992,7 @@ int vec3_approach_step(int out,int pos,int dst,int amt)
     step = 1;
   }
   len = FUN_80194630(delta,ndir);
-  len = FUN_80194500(len);
+  len = fixed_rsqrt_q12(len);
   if (len < step) {
     *(uint32_t *)guest_at((uint32_t)(uintptr_t)pos) = *(uint32_t *)guest_at((uint32_t)(uintptr_t)dst);
     *(uint32_t *)guest_at((uint32_t)(uintptr_t)(pos + 4)) = *(uint32_t *)guest_at((uint32_t)(uintptr_t)(dst + 4));

@@ -2789,13 +2789,13 @@ void rec_slot_scan(void)
  * for idx in [a0,a1): rec[0]!=0 -> rec[0]=0, irqmask|=rec[8], rec[1]=0.
  * Then cd_reg_window_u16(0,mask), @0x801f2650=mask, +4=3, +8/+0xa=0,
  * cd_chan_attr_push(@0x801f2650). Disasm 0x80156344-0x80156400. */
-extern void FUN_8018e300(void);
-extern void FUN_8018e310(void);
+extern uint32_t cpu_critical_enter(void);
+extern uint32_t cpu_critical_exit(uint32_t);
 extern void cd_chan_attr_push(uint32_t);
 void rec_clear_irq(uint32_t a0,uint32_t a1)
 {
   uint32_t acc = 0, i;
-  FUN_8018e300();
+  cpu_critical_enter();
   for (i = a0; i < a1; i++) {
     uint8_t *r = (uint8_t *)guest_at(0x801f24d0 + i * 0x10);
     if (r[0]) {
@@ -2810,7 +2810,7 @@ void rec_clear_irq(uint32_t a0,uint32_t a1)
   *(uint16_t *)guest_at(0x801f265a) = 0;
   cd_chan_attr_push(0x801f2650);
   *(uint16_t *)guest_at(0x801f2658) = 0;
-  FUN_8018e310();
+  cpu_critical_exit(0);
 }
 
 /* fighter_record_build — fighter record builder (a0=guest rec, a1=slot idx,
@@ -8162,23 +8162,23 @@ void cd_svc_dual(uint32_t a0,uint32_t a1)
 
 /* 0x801a1b0c — CD channel init: crit-in, mode 3/1, table 0x801fefc0,
  * crit-out. Faithful port of generated 0x801A1B0C-0x801A1B48:
- *   FUN_8018e300();                          // EnterCriticalSection
+ *   cpu_critical_enter();                          // EnterCriticalSection
  *   a0=3, a1=1; jal 0x8019a670;              // bios_kobj_tramp C0/0x0a —
  *     // the guest stub forwards caller a0-a3 untouched, so stage them on
  *     // the live CPUState for br2_bios_tramp's gpr read.
  *   a0=2, a1=0x801FEFC0; jal 0x8019a340;     // bios_tramp_c003 -> C0/0x03
- *   FUN_8018e310();                           // ExitCriticalSection
+ *   cpu_critical_exit(0);                           // ExitCriticalSection
  * a2/a3 are never written by the guest body, so they stay whatever the
  * kobj service left in $a2/$a3 — matching bios_svc's live-gpr read. */
 extern CPUState *clean_cpu_state(void);
 void cd_channel_init(void)
 {
   CPUState *cpu = clean_cpu_state();
-  FUN_8018e300();
+  cpu_critical_enter();
   if (cpu != NULL) { cpu->gpr[4] = 3; cpu->gpr[5] = 1; }
   bios_kobj_tramp();
   bios_tramp_c003(2,0x801fefc0);
-  FUN_8018e310();
+  cpu_critical_exit(0);
 }
 
 /* 0x801a30c0 — ctx fn-ptr call + dev_byte_xfer(ctx,-2). */
