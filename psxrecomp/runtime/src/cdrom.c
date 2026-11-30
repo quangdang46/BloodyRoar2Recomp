@@ -1769,6 +1769,15 @@ static void clear_sector_buffer(void) {
 static uint8_t  pending_dataready;        /* 0/1: INT1 awaiting presentation */
 static uint8_t  pending_dataready_stat;   /* stat_reg snapshot at pend time */
 static int      pending_dataready_slot;   /* ring slot THIS INT1 announces */
+/* Pause(0x09) issued mid-stream does NOT kill the sector pipeline
+ * instantly (psx-spx: "despite of Pause, the CDROM is still writing to
+ * the internal buffer"; the in-flight sector's INT1 still delivers,
+ * queued ahead of Pause's INT2). pause_drain=1 lets the already-scheduled
+ * sector tick run exactly once more — its INT1 presents/pends normally —
+ * then the stream stops with pending_dataready preserved. Cleared by
+ * stop_read_stream/start_read_stream (any other drive-state command
+ * resets the pipe outright, matching Beetle's AIP clear). */
+static uint8_t  pause_drain;
 /* Absolute cycle at which a pended data-ready may be PRESENTED, or 0.
  *
  * Presenting it synchronously inside the guest's ack write is what loses the
@@ -1846,6 +1855,7 @@ static void start_read_stream(uint8_t cmd) {
         spu_cd_audio_reset();
     }
     setloc_pending = 0;
+    pause_drain = 0;
     read_min = seek_min;
     read_sec = seek_sec;
     read_sect = seek_sect;
@@ -1890,7 +1900,21 @@ static void stop_read_stream(void) {
     read_delay = 0;
     s_read_sectors = 0;
     s_cd_timing_next_due = 0;
+    pause_drain = 0;
     cdrom_clear_pending_dataready();
+}
+
+/* Pause drain completion: same teardown as stop_read_stream EXCEPT the
+ * pended data-ready INT1 survives — hardware still delivers the
+ * in-flight sector's notification after Pause (psx-spx response-queue
+ * ordering: the buffered-sector INT1 precedes Pause's INT2). */
+static void pause_drain_finish(void) {
+    reading = 0;
+    read_cmd = 0;
+    read_delay = 0;
+    s_read_sectors = 0;
+    s_cd_timing_next_due = 0;
+    pause_drain = 0;
 }
 
 /* Stop CDDA playback. */
@@ -2472,11 +2496,22 @@ static void exec_command(uint8_t cmd) {
         complete_delay = pause_complete_delay_cycles();
         response_push(stat_reg);
         set_irq(CDIRQ_ACK);
-        stop_read_stream();
+        if (reading) {
+            /* Pipeline drain, not instant kill: the sector already
+             * scheduled/in-buffer still delivers its INT1 (immediate or
+             * pended one deep), THEN the stream stops. pending_dataready
+             * is deliberately preserved — clearing it here is what drops
+             * the notification BR2's channel-entry finalize gate counts. */
+            pause_drain = 1;
+            stat_reg &= (uint8_t)~CDSTAT_READ;
+        } else {
+            stop_read_stream();
+            stat_reg &= (uint8_t)~CDSTAT_READ;
+        }
         stop_cdda_playback();
         xa_reset_decode();
         spu_cd_audio_reset();
-        stat_reg &= ~(CDSTAT_READ | CDSTAT_PLAY);
+        stat_reg &= (uint8_t)~CDSTAT_PLAY;
         pending_arm(0x09, complete_delay, 1);
         s_cd_probe_pause_count++;
         s_cd_probe_pause_cycles += (uint64_t)complete_delay;
@@ -3037,6 +3072,11 @@ static void process_read_stream(uint32_t cycles) {
             read_delay = sector_delay_cycles();
         }
         s_cd_timing_next_due = psx_cycle_count + (uint64_t)read_delay;
+        /* Pause drain: the one scheduled sector above WAS the in-flight
+         * pipeline slot — its INT1 has now presented or pended (the
+         * pending_dataready write above survives pause_drain_finish).
+         * Stop the stream; no further sectors are read. */
+        if (pause_drain) pause_drain_finish();
     }
 }
 
@@ -3114,6 +3154,7 @@ void cdrom_init(const char* cue_path) {
           pending.cmd, pending.pending, (unsigned long long)psx_cycle_count);
     memset(&pending, 0, sizeof(pending));
     memset(&queued_cmd, 0, sizeof(queued_cmd));
+    pause_drain = 0;
     cdrom_clear_pending_dataready();
     read_min = read_sec = read_sect = 0;
     reading = 0;
