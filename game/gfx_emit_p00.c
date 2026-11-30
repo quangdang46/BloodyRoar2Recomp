@@ -28,6 +28,42 @@ extern uint32_t prim_persp_ot_emit(uint32_t cur, uint32_t ot, uint32_t count,
 #define DB16(a) (*(uint16_t *)guest_at(a))
 #define DB32(a) (*(uint32_t *)guest_at(a))
 
+/* MIPS GPR names — file-local aliases for cpu->gpr[N] (readability).
+ * px_jal uses saved_ locals; host params renamed hN/xN to avoid
+ * colliding with a0..a3/t6..t8. */
+#define zero cpu->gpr[0]
+#define at   cpu->gpr[1]
+#define v0   cpu->gpr[2]
+#define v1   cpu->gpr[3]
+#define a0   cpu->gpr[4]
+#define a1   cpu->gpr[5]
+#define a2   cpu->gpr[6]
+#define a3   cpu->gpr[7]
+#define t0   cpu->gpr[8]
+#define t1   cpu->gpr[9]
+#define t2   cpu->gpr[10]
+#define t3   cpu->gpr[11]
+#define t4   cpu->gpr[12]
+#define t5   cpu->gpr[13]
+#define t6   cpu->gpr[14]
+#define t7   cpu->gpr[15]
+#define s0   cpu->gpr[16]
+#define s1   cpu->gpr[17]
+#define s2   cpu->gpr[18]
+#define s3   cpu->gpr[19]
+#define s4   cpu->gpr[20]
+#define s5   cpu->gpr[21]
+#define s6   cpu->gpr[22]
+#define s7   cpu->gpr[23]
+#define t8   cpu->gpr[24]
+#define t9   cpu->gpr[25]
+#define k0   cpu->gpr[26]
+#define k1   cpu->gpr[27]
+#define gp   cpu->gpr[28]
+#define sp   cpu->gpr[29]
+#define fp   cpu->gpr[30]
+#define ra   cpu->gpr[31]
+
 static void swl_guest(uint32_t addr, uint32_t v)
 {
   uint32_t al = addr & ~3u;
@@ -50,28 +86,29 @@ static void swl_guest(uint32_t addr, uint32_t v)
  * target already in $t0, exactly like the guest). */
 static uint32_t px_jal(CPUState *cpu, uint32_t fn, uint32_t link)
 {
-    uint32_t ra, pc, sp;
+    /* saved_* locals: names avoid the file's MIPS-GPR #define aliases */
+    uint32_t saved_ra, saved_pc, saved_sp;
     if (!cpu || fn == 0) return 0;
-    if (br2_bail_pending()) return cpu->gpr[2];
-    ra = cpu->gpr[31]; pc = cpu->pc; sp = cpu->gpr[29];
+    if (br2_bail_pending()) return v0;
+    saved_ra = ra; saved_pc = cpu->pc; saved_sp = sp;
     uint32_t cs[10];
     br2_cs_save(cpu, cs);
-    cpu->gpr[31] = link;
+    ra = link;
     if (clean_try_dispatch(cpu, fn)) {
         extern void br2_clean_call_drive(CPUState *, uint32_t);
         br2_clean_call_drive(cpu, link);
-        if (br2_bail_pending()) return cpu->gpr[2];
-        uint32_t r = cpu->gpr[2];
-        cpu->gpr[31] = ra; cpu->pc = pc;
+        if (br2_bail_pending()) return v0;
+        uint32_t r = v0;
+        ra = saved_ra; cpu->pc = saved_pc;
         br2_cs_restore(cpu, cs);
         return r;
     }
     psx_dispatch_call(cpu, fn, link);
-    if (br2_bail_pending()) return cpu->gpr[2];
-    cpu->gpr[29] = sp;
+    if (br2_bail_pending()) return v0;
+    sp = saved_sp;
     {
-        uint32_t r = cpu->gpr[2];
-        cpu->gpr[31] = ra; cpu->pc = pc;
+        uint32_t r = v0;
+        ra = saved_ra; cpu->pc = saved_pc;
         br2_cs_restore(cpu, cs);
         return r;
     }
@@ -103,10 +140,10 @@ static uint32_t px_jal(CPUState *cpu, uint32_t fn, uint32_t link)
  * them. Disasm generated/SLES_017.22_full_40.c br2eu_func_801870A4. */
 uint32_t prim_xform3_task_run_b(void)
 {
-  CPUState *c = clean_cpu_state();
+  CPUState *cpu = clean_cpu_state();
   uint32_t pc;
-  if (!c) return 0;
-  pc = c->pc;
+  if (!cpu) return 0;
+  pc = cpu->pc;
   if (pc != 0u && pc != 0x801870A4u) {
     switch (pc) {
     case 0x801870ACu: goto b0AC;
@@ -127,167 +164,167 @@ uint32_t prim_xform3_task_run_b(void)
   }
 
   /* block_801870A4 — entry: blez a3 -> shared epilogue; delay t0 = SPAD */
-  { int _bc = ((int32_t)c->gpr[7] <= 0);
-    c->gpr[8] = 0x1F800000u;                        /* delay: t0 = 0x1F800000 */
+  { int _bc = ((int32_t)a3 <= 0);
+    t0 = 0x1F800000u;                        /* delay: t0 = 0x1F800000 */
     if (_bc) {
-      psx_check_interrupts_at(c, 0x801871B4u);
+      psx_check_interrupts_at(cpu, 0x801871B4u);
       goto b1B4;
     } else {
-      psx_check_interrupts_at(c, 0x801870ACu);
+      psx_check_interrupts_at(cpu, 0x801870ACu);
       goto b0AC;
     } }
 
 b0AC:
   /* save caller s0-s6 + ra into scratchpad 0x1F8003E0..0x3FC */
-  br2_st32(c->gpr[8] + 1020, c->gpr[31]);            /* ra  -> 0x1F8003FC */
-  br2_st32(c->gpr[8] + 1016, c->gpr[16]);            /* s0  -> 0x1F8003F8 */
-  br2_st32(c->gpr[8] + 1012, c->gpr[17]);            /* s1  -> 0x1F8003F4 */
-  br2_st32(c->gpr[8] + 1008, c->gpr[18]);            /* s2  -> 0x1F8003F0 */
-  br2_st32(c->gpr[8] + 1004, c->gpr[19]);            /* s3  -> 0x1F8003EC */
-  br2_st32(c->gpr[8] + 1000, c->gpr[20]);            /* s4  -> 0x1F8003E8 */
-  br2_st32(c->gpr[8] +  996, c->gpr[21]);            /* s5  -> 0x1F8003E4 */
-  br2_st32(c->gpr[8] +  992, c->gpr[22]);            /* s6  -> 0x1F8003E0 */
-  c->gpr[8]  = 1365;
-  gte_write_ctrl(c, 29, c->gpr[8]);                  /* ctc2 ctrl29 = 1365 */
-  c->gpr[8]  = 1024;
-  gte_write_ctrl(c, 30, c->gpr[8]);                  /* ctc2 ctrl30 = 1024 */
-  c->gpr[16] = c->gpr[4];                            /* s0 = a0 */
-  c->gpr[17] = c->gpr[5];                            /* s1 = a1 */
-  c->gpr[19] = c->gpr[7];                            /* s3 = a3 */
-  c->gpr[20] = br2_ld32(c->gpr[29] + 16);            /* s4 = lw sp+16 (a4) */
-  c->gpr[21] = br2_ld32(c->gpr[29] + 20);            /* s5 = lw sp+20 (a5) */
-  psx_check_interrupts_at(c, 0x801870F0u);
+  br2_st32(t0 + 1020, ra);            /* ra  -> 0x1F8003FC */
+  br2_st32(t0 + 1016, s0);            /* s0  -> 0x1F8003F8 */
+  br2_st32(t0 + 1012, s1);            /* s1  -> 0x1F8003F4 */
+  br2_st32(t0 + 1008, s2);            /* s2  -> 0x1F8003F0 */
+  br2_st32(t0 + 1004, s3);            /* s3  -> 0x1F8003EC */
+  br2_st32(t0 + 1000, s4);            /* s4  -> 0x1F8003E8 */
+  br2_st32(t0 +  996, s5);            /* s5  -> 0x1F8003E4 */
+  br2_st32(t0 +  992, s6);            /* s6  -> 0x1F8003E0 */
+  t0  = 1365;
+  gte_write_ctrl(cpu, 29, t0);                  /* ctc2 ctrl29 = 1365 */
+  t0  = 1024;
+  gte_write_ctrl(cpu, 30, t0);                  /* ctc2 ctrl30 = 1024 */
+  s0 = a0;                            /* s0 = a0 */
+  s1 = a1;                            /* s1 = a1 */
+  s3 = a3;                            /* s3 = a3 */
+  s4 = br2_ld32(sp + 16);            /* s4 = lw sp+16 (a4) */
+  s5 = br2_ld32(sp + 20);            /* s5 = lw sp+20 (a5) */
+  psx_check_interrupts_at(cpu, 0x801870F0u);
   goto b0F0;
 
 b0F0:                                               /* record loop head */
-  c->gpr[8] = (uint32_t)(int32_t)(int16_t)br2_ld16(c->gpr[16] + 12); /* lh sx16 */
-  c->gpr[5] = br2_ld32(c->gpr[16]);                  /* a1 = lw(s0) prim */
-  { int _bc = (c->gpr[8] != c->gpr[0]);              /* bne t0,zero -> skip */
-    c->gpr[4] = c->gpr[21];                          /* delay: a0 = s5 */
+  t0 = (uint32_t)(int32_t)(int16_t)br2_ld16(s0 + 12); /* lh sx16 */
+  a1 = br2_ld32(s0);                  /* a1 = lw(s0) prim */
+  { int _bc = (t0 != zero);              /* bne t0,zero -> skip */
+    a0 = s5;                          /* delay: a0 = s5 */
     if (_bc) {
-      psx_check_interrupts_at(c, 0x80187180u);
+      psx_check_interrupts_at(cpu, 0x80187180u);
       goto b180;
     } else {
-      psx_check_interrupts_at(c, 0x80187100u);
+      psx_check_interrupts_at(cpu, 0x80187100u);
       goto b100;
     } }
 
 b100:
-  { int _bc = (c->gpr[5] == c->gpr[0]);              /* beq a1,zero -> skip */
+  { int _bc = (a1 == zero);              /* beq a1,zero -> skip */
     /* nop delay slot */
     if (_bc) {
-      psx_check_interrupts_at(c, 0x80187180u);
+      psx_check_interrupts_at(cpu, 0x80187180u);
       goto b180;
     } else {
-      psx_check_interrupts_at(c, 0x80187108u);
+      psx_check_interrupts_at(cpu, 0x80187108u);
       goto b108;
     } }
 
 b108:
-  c->gpr[5]  = c->gpr[5] + 32;                       /* delay: a1 = prim+0x20 */
-  c->gpr[2]  = px_jal(c, 0x80186E64u, 0x80187110u);  /* jal -> 0x80186E64 */
-  psx_check_interrupts_at(c, 0x80187110u);           /* return-addr boundary */
+  a1  = a1 + 32;                       /* delay: a1 = prim+0x20 */
+  v0  = px_jal(cpu, 0x80186E64u, 0x80187110u);  /* jal -> 0x80186E64 */
+  psx_check_interrupts_at(cpu, 0x80187110u);           /* return-addr boundary */
   goto b110;
 
 b110:
-  c->gpr[4]  = c->gpr[20];                            /* delay: a0 = s4 */
-  c->gpr[2]  = px_jal(c, 0x80186F5Cu, 0x80187118u);  /* jal -> 0x80186F5C */
-  psx_check_interrupts_at(c, 0x80187118u);           /* return-addr boundary */
+  a0  = s4;                            /* delay: a0 = s4 */
+  v0  = px_jal(cpu, 0x80186F5Cu, 0x80187118u);  /* jal -> 0x80186F5C */
+  psx_check_interrupts_at(cpu, 0x80187118u);           /* return-addr boundary */
   goto b118;
 
 b118:
-  c->gte_data[0] = psx_cyc_lwc2_read(c, c->gpr[16] + 4);    /* lwc2 gte[0] */
-  gte_write_data(c, 1, psx_cyc_lwc2_read(c, c->gpr[16] + 8)); /* lwc2 gte[1] */
+  cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, s0 + 4);    /* lwc2 gte[0] */
+  gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, s0 + 8)); /* lwc2 gte[1] */
   /* nop */
-  gte_execute(c, 0x0480012u);                        /* GTE cmd 0x12 */
-  c->gpr[18] = br2_ld32(c->gpr[16] + 28);             /* s2 = lw(s0+0x1C) tasks */
+  gte_execute(cpu, 0x0480012u);                        /* GTE cmd 0x12 */
+  s2 = br2_ld32(s0 + 28);             /* s2 = lw(s0+0x1C) tasks */
   /* nop */
-  c->gpr[22] = br2_ld32(c->gpr[18]);                  /* s6 = lw(s2) count */
-  c->gpr[10] = c->gte_data[27];                       /* mfc2 t2, data27 */
-  c->gpr[9]  = c->gte_data[26];                       /* mfc2 t1, data26 */
-  { int _bc = ((int32_t)c->gpr[10] <= 0);            /* blez t2 -> skip rec */
+  s6 = br2_ld32(s2);                  /* s6 = lw(s2) count */
+  t2 = cpu->gte_data[27];                       /* mfc2 t2, data27 */
+  t1  = cpu->gte_data[26];                       /* mfc2 t1, data26 */
+  { int _bc = ((int32_t)t2 <= 0);            /* blez t2 -> skip rec */
     /* nop delay slot */
     if (_bc) {
-      psx_check_interrupts_at(c, 0x80187180u);
+      psx_check_interrupts_at(cpu, 0x80187180u);
       goto b180;
     } else {
-      psx_check_interrupts_at(c, 0x80187144u);
+      psx_check_interrupts_at(cpu, 0x80187144u);
       goto b144;
     } }
 
 b144:
-  { int _bc = (c->gpr[22] == c->gpr[0]);              /* beq s6,zero -> skip */
-    c->gpr[18] = c->gpr[18] + 4;                      /* delay: s2 += 4 */
+  { int _bc = (s6 == zero);              /* beq s6,zero -> skip */
+    s2 = s2 + 4;                      /* delay: s2 += 4 */
     if (_bc) {
-      psx_check_interrupts_at(c, 0x80187180u);
+      psx_check_interrupts_at(cpu, 0x80187180u);
       goto b180;
     } else {
-      psx_check_interrupts_at(c, 0x8018714Cu);
+      psx_check_interrupts_at(cpu, 0x8018714Cu);
       goto b14C;
     } }
 
 b14C:
-  c->gpr[8]  = c->gte_data[25];                       /* mfc2 t0, data25 */
-  c->gpr[11] = (uint32_t)(int32_t)(int16_t)br2_ld16(c->gpr[16] + 14); /* lh sx16 */
-  c->gte_ctrl[5] = c->gpr[8];                         /* ctc2 ctrl5 = MAC1 */
-  c->gte_ctrl[6] = c->gpr[9];                         /* ctc2 ctrl6 = MAC2 */
-  c->gte_ctrl[7] = c->gpr[10];                        /* ctc2 ctrl7 = MAC3 */
-  c->gpr[5]  = c->gpr[17] + c->gpr[11];               /* a1 = s1 + lh(s0+0xE) */
-  psx_check_interrupts_at(c, 0x80187164u);
+  t0  = cpu->gte_data[25];                       /* mfc2 t0, data25 */
+  t3 = (uint32_t)(int32_t)(int16_t)br2_ld16(s0 + 14); /* lh sx16 */
+  cpu->gte_ctrl[5] = t0;                         /* ctc2 ctrl5 = MAC1 */
+  cpu->gte_ctrl[6] = t1;                         /* ctc2 ctrl6 = MAC2 */
+  cpu->gte_ctrl[7] = t2;                        /* ctc2 ctrl7 = MAC3 */
+  a1  = s1 + t3;               /* a1 = s1 + lh(s0+0xE) */
+  psx_check_interrupts_at(cpu, 0x80187164u);
   goto b164;
 
 b164:                                               /* task-entry loop */
-  c->gpr[7] = br2_ld32(c->gpr[18] + 4);               /* a3 = ent[1] */
-  c->gpr[8] = br2_ld32(c->gpr[18] + 12);              /* t0 = ent[3] fn */
-  c->gpr[4] = br2_ld32(c->gpr[18] + 8);               /* a0 = ent[2] */
-  c->gpr[22] = c->gpr[22] + 0xFFFFFFFFu;              /* delay: s6-- */
-  c->gpr[2] = px_jal(c, c->gpr[8], 0x80187178u);      /* jalr $ra,$t0 */
-  psx_check_interrupts_at(c, 0x80187178u);           /* return-addr boundary */
+  a3 = br2_ld32(s2 + 4);               /* a3 = ent[1] */
+  t0 = br2_ld32(s2 + 12);              /* t0 = ent[3] fn */
+  a0 = br2_ld32(s2 + 8);               /* a0 = ent[2] */
+  s6 = s6 + 0xFFFFFFFFu;              /* delay: s6-- */
+  v0 = px_jal(cpu, t0, 0x80187178u);      /* jalr $ra,$t0 */
+  psx_check_interrupts_at(cpu, 0x80187178u);           /* return-addr boundary */
   goto b178;
 
 b178:
-  { int _bc = ((int32_t)c->gpr[22] > 0);              /* bgtz s6 -> next entry */
-    c->gpr[18] = c->gpr[18] + 16;                     /* delay: s2 += 16 */
+  { int _bc = ((int32_t)s6 > 0);              /* bgtz s6 -> next entry */
+    s2 = s2 + 16;                     /* delay: s2 += 16 */
     if (_bc) {
-      psx_check_interrupts_at(c, 0x80187164u);
+      psx_check_interrupts_at(cpu, 0x80187164u);
       goto b164;
     } else {
-      psx_check_interrupts_at(c, 0x80187180u);
+      psx_check_interrupts_at(cpu, 0x80187180u);
       goto b180;
     } }
 
 b180:                                               /* record loop tail */
-  c->gpr[19] = c->gpr[19] + 0xFFFFFFFFu;              /* s3-- */
-  { int _bc = ((int32_t)c->gpr[19] > 0);              /* bgtz s3 -> next record */
-    c->gpr[16] = c->gpr[16] + 40;                     /* delay: s0 += 0x28 */
+  s3 = s3 + 0xFFFFFFFFu;              /* s3-- */
+  { int _bc = ((int32_t)s3 > 0);              /* bgtz s3 -> next record */
+    s0 = s0 + 40;                     /* delay: s0 += 0x28 */
     if (_bc) {
-      psx_check_interrupts_at(c, 0x801870F0u);
+      psx_check_interrupts_at(cpu, 0x801870F0u);
       goto b0F0;
     } else {
-      psx_check_interrupts_at(c, 0x8018718Cu);
+      psx_check_interrupts_at(cpu, 0x8018718Cu);
       goto b18C;
     } }
 
 b18C:                                               /* epilogue: restore SPAD */
-  c->gpr[4]  = c->gpr[16];                            /* a0 = final record ptr */
-  c->gpr[8]  = 0x1F800000u;                           /* t0 = 0x1F800000 */
-  c->gpr[31] = br2_ld32(c->gpr[8] + 1020);            /* ra  <- 0x1F8003FC */
-  c->gpr[16] = br2_ld32(c->gpr[8] + 1016);            /* s0  <- 0x1F8003F8 */
-  c->gpr[17] = br2_ld32(c->gpr[8] + 1012);            /* s1  <- 0x1F8003F4 */
-  c->gpr[18] = br2_ld32(c->gpr[8] + 1008);            /* s2  <- 0x1F8003F0 */
-  c->gpr[19] = br2_ld32(c->gpr[8] + 1004);            /* s3  <- 0x1F8003EC */
-  c->gpr[20] = br2_ld32(c->gpr[8] + 1000);            /* s4  <- 0x1F8003E8 */
-  c->gpr[21] = br2_ld32(c->gpr[8] +  996);            /* s5  <- 0x1F8003E4 */
-  c->gpr[22] = br2_ld32(c->gpr[8] +  992);            /* s6  <- 0x1F8003E0 */
-  psx_check_interrupts_at(c, 0x801871B4u);
+  a0  = s0;                            /* a0 = final record ptr */
+  t0  = 0x1F800000u;                           /* t0 = 0x1F800000 */
+  ra = br2_ld32(t0 + 1020);            /* ra  <- 0x1F8003FC */
+  s0 = br2_ld32(t0 + 1016);            /* s0  <- 0x1F8003F8 */
+  s1 = br2_ld32(t0 + 1012);            /* s1  <- 0x1F8003F4 */
+  s2 = br2_ld32(t0 + 1008);            /* s2  <- 0x1F8003F0 */
+  s3 = br2_ld32(t0 + 1004);            /* s3  <- 0x1F8003EC */
+  s4 = br2_ld32(t0 + 1000);            /* s4  <- 0x1F8003E8 */
+  s5 = br2_ld32(t0 +  996);            /* s5  <- 0x1F8003E4 */
+  s6 = br2_ld32(t0 +  992);            /* s6  <- 0x1F8003E0 */
+  psx_check_interrupts_at(cpu, 0x801871B4u);
   goto b1B4;
 
 b1B4:
-  { uint32_t _jt = c->gpr[31];                        /* jr $ra */
-    c->gpr[2] = c->gpr[4];                            /* delay: v0 = a0 */
-    psx_check_interrupts_at(c, _jt);
-    c->pc = _jt;
-    return c->gpr[2]; }
+  { uint32_t _jt = ra;                        /* jr $ra */
+    v0 = a0;                            /* delay: v0 = a0 */
+    psx_check_interrupts_at(cpu, _jt);
+    cpu->pc = _jt;
+    return v0; }
 }
 
 /* ======== 0x80188200 ======== */
@@ -312,92 +349,92 @@ b1B4:
  * (slot = a1 + (otz & 0x1ffc), swl pair) and swc2 gte[22]->out+20.
  * a0 += 84 per element.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80188200. */
-uint32_t prim_quad_emit_54(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_quad_emit_54(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
 block_80188200:
-  if ((int32_t)cpu->gpr[7] <= 0) goto block_80188300;   /* blez a3 */
+  if ((int32_t)a3 <= 0) goto block_80188300;   /* blez a3 */
 
 block_80188208:
-  { int _bc = (cpu->gpr[6] == cpu->gpr[0]);            /* beq a2,zero */
-    cpu->gpr[12] = 28;                               /* delay slot: t4=28 */
+  { int _bc = (a2 == zero);            /* beq a2,zero */
+    t4 = 28;                               /* delay slot: t4=28 */
     if (_bc) goto block_80188214; else goto block_80188210; }
 
 block_80188210:
-  cpu->gpr[12] = cpu->gpr[12] + 28;                   /* t4 = 56 */
+  t4 = t4 + 28;                   /* t4 = 56 */
   /* fall through */
 
 block_80188214:
-  cpu->gpr[14] = br2_ld32(cpu->gpr[4]);               /* t6 = vertex ptr0 */
-  cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);           /* t7 = vertex ptr1 */
-  cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);           /* t8 = vertex ptr2 */
-  cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);              /* t0 = *t6 (xyz) */
-  cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);              /* t1 = *t7 */
-  cpu->gpr[10] = br2_ld32(cpu->gpr[24]);              /* t2 = *t8 */
-  gte_write_data(cpu, 12, cpu->gpr[8]);               /* mtc2 V0.xy */
-  gte_write_data(cpu, 13, cpu->gpr[9]);               /* mtc2 V0.z  */
-  gte_write_data(cpu, 14, cpu->gpr[10]);              /* mtc2        */
-  cpu->gpr[7]  = cpu->gpr[7] + 0xFFFFFFFFu;           /* a3-- */
-  cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];          /* t3 = a0+t4 (out) */
+  t6 = br2_ld32(a0);               /* t6 = vertex ptr0 */
+  t7 = br2_ld32(a0 + 4);           /* t7 = vertex ptr1 */
+  t8 = br2_ld32(a0 + 8);           /* t8 = vertex ptr2 */
+  t0  = br2_ld32(t6);              /* t0 = *t6 (xyz) */
+  t1  = br2_ld32(t7);              /* t1 = *t7 */
+  t2 = br2_ld32(t8);              /* t2 = *t8 */
+  gte_write_data(cpu, 12, t0);               /* mtc2 V0.xy */
+  gte_write_data(cpu, 13, t1);               /* mtc2 V0.z  */
+  gte_write_data(cpu, 14, t2);              /* mtc2        */
+  a3  = a3 + 0xFFFFFFFFu;           /* a3-- */
+  t3 = a0 + t4;          /* t3 = a0+t4 (out) */
   gte_execute(cpu, 0x1400006u);                       /* NCLIP */
-  br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);
-  br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);
-  br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);
-  cpu->gpr[13] = cpu->gte_data[24];                   /* mfc2 t5, data24 */
-  if ((int32_t)cpu->gpr[13] <= 0) goto block_801882F8;/* blez t5 */
+  br2_st32(t3 + 8,  t0);
+  br2_st32(t3 + 16, t1);
+  br2_st32(t3 + 24, t2);
+  t5 = cpu->gte_data[24];                   /* mfc2 t5, data24 */
+  if ((int32_t)t5 <= 0) goto block_801882F8;/* blez t5 */
 
 block_80188260:
-  cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 24);          /* v1 attr ptr */
-  cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12); /* lwc2 gte[6] */
-  cpu->gpr[9]  = br2_ld32(cpu->gpr[8]);               /* *attrptr */
-  cpu->gpr[10] = br2_ld16(cpu->gpr[8] + 4);           /* lhu attrptr+4 */
-  cpu->gpr[8]  = cpu->gpr[9] << 16;
-  cpu->gpr[8]  = (uint32_t)cpu->gpr[8] >> 16;         /* *ptr low16 */
-  cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;         /* *ptr high16 */
-  gte_write_data(cpu, 9,  cpu->gpr[8]);               /* mtc2 */
-  gte_write_data(cpu, 10, cpu->gpr[9]);               /* mtc2 */
-  gte_write_data(cpu, 11, cpu->gpr[10]);              /* mtc2 */
-  gte_write_data(cpu, 17, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 */
+  t0  = br2_ld32(a0 + 24);          /* v1 attr ptr */
+  cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 12); /* lwc2 gte[6] */
+  t1  = br2_ld32(t0);               /* *attrptr */
+  t2 = br2_ld16(t0 + 4);           /* lhu attrptr+4 */
+  t0  = t1 << 16;
+  t0  = (uint32_t)t0 >> 16;         /* *ptr low16 */
+  t1  = (uint32_t)t1 >> 16;         /* *ptr high16 */
+  gte_write_data(cpu, 9,  t0);               /* mtc2 */
+  gte_write_data(cpu, 10, t1);               /* mtc2 */
+  gte_write_data(cpu, 11, t2);              /* mtc2 */
+  gte_write_data(cpu, 17, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 */
   gte_execute(cpu, 0x138041Cu);                       /* RTPS */
-  gte_write_data(cpu, 18, psx_cyc_lwc2_read(cpu, cpu->gpr[15] + 4)); /* lwc2 */
-  br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);      /* swc2 gte[22] */
-  gte_precision_store_word(cpu->gpr[11] + 4, 22);
-  gte_write_data(cpu, 9,  cpu->gpr[8]);               /* mtc2 (repeat) */
-  gte_write_data(cpu, 10, cpu->gpr[9]);               /* mtc2 (repeat) */
-  gte_write_data(cpu, 11, cpu->gpr[10]);              /* mtc2 (repeat) */
-  cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16); /* lwc2 gte[6] */
+  gte_write_data(cpu, 18, psx_cyc_lwc2_read(cpu, t7 + 4)); /* lwc2 */
+  br2_st32(t3 + 4, cpu->gte_data[22]);      /* swc2 gte[22] */
+  gte_precision_store_word(t3 + 4, 22);
+  gte_write_data(cpu, 9,  t0);               /* mtc2 (repeat) */
+  gte_write_data(cpu, 10, t1);               /* mtc2 (repeat) */
+  gte_write_data(cpu, 11, t2);              /* mtc2 (repeat) */
+  cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 16); /* lwc2 gte[6] */
   gte_execute(cpu, 0x138041Cu);                       /* RTPS */
-  gte_write_data(cpu, 19, psx_cyc_lwc2_read(cpu, cpu->gpr[24] + 4)); /* lwc2 */
+  gte_write_data(cpu, 19, psx_cyc_lwc2_read(cpu, t8 + 4)); /* lwc2 */
   gte_execute(cpu, 0x158002Du);                       /* OP */
-  br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]);     /* swc2 gte[22] */
-  gte_precision_store_word(cpu->gpr[11] + 12, 22);
-  gte_write_data(cpu, 9,  cpu->gpr[8]);               /* mtc2 (repeat) */
-  gte_write_data(cpu, 10, cpu->gpr[9]);               /* mtc2 (repeat) */
-  gte_write_data(cpu, 11, cpu->gpr[10]);              /* mtc2 (repeat) */
-  cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20); /* lwc2 gte[6] */
-  cpu->gpr[8]  = gte_read_data(cpu, 7);               /* mfc2 t0, OTZ */
+  br2_st32(t3 + 12, cpu->gte_data[22]);     /* swc2 gte[22] */
+  gte_precision_store_word(t3 + 12, 22);
+  gte_write_data(cpu, 9,  t0);               /* mtc2 (repeat) */
+  gte_write_data(cpu, 10, t1);               /* mtc2 (repeat) */
+  gte_write_data(cpu, 11, t2);              /* mtc2 (repeat) */
+  cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 20); /* lwc2 gte[6] */
+  t0  = gte_read_data(cpu, 7);               /* mfc2 t0, OTZ */
   gte_execute(cpu, 0x138041Cu);                       /* RTPS */
-  cpu->gpr[2]  = cpu->gpr[8] & 0x1FFCu;               /* otz & 0x1ffc */
-  cpu->gpr[2]  = cpu->gpr[5] + cpu->gpr[2];           /* OT slot */
-  cpu->gpr[8]  = br2_ld32(cpu->gpr[2]);               /* old = *slot */
-  cpu->gpr[9]  = cpu->gpr[11] << 8;                   /* out << 8 */
-  swl_guest(cpu->gpr[2] + 2, cpu->gpr[9]);            /* swl slot+2 */
-  cpu->gpr[8]  = cpu->gpr[8] << 8;                    /* old << 8 */
-  swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);           /* swl out+2 */
-  br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]);     /* swc2 gte[22] */
-  gte_precision_store_word(cpu->gpr[11] + 20, 22);
+  v0  = t0 & 0x1FFCu;               /* otz & 0x1ffc */
+  v0  = a1 + v0;           /* OT slot */
+  t0  = br2_ld32(v0);               /* old = *slot */
+  t1  = t3 << 8;                   /* out << 8 */
+  swl_guest(v0 + 2, t1);            /* swl slot+2 */
+  t0  = t0 << 8;                    /* old << 8 */
+  swl_guest(t3 + 2, t0);           /* swl out+2 */
+  br2_st32(t3 + 20, cpu->gte_data[22]);     /* swc2 gte[22] */
+  gte_precision_store_word(t3 + 20, 22);
   /* fall through */
 
 block_801882F8:
-  { int _bc = ((int32_t)cpu->gpr[7] > 0);             /* bgtz a3 */
-    cpu->gpr[4] = cpu->gpr[4] + 84;                   /* delay slot: a0 += 0x54 */
+  { int _bc = ((int32_t)a3 > 0);             /* bgtz a3 */
+    a0 = a0 + 84;                   /* delay slot: a0 += 0x54 */
     if (_bc) goto block_80188214; else goto block_80188300; }
 
 block_80188300:
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0,a0 */
-  return cpu->gpr[2];
+  v0 = a0;                          /* move v0,a0 */
+  return v0;
 }
 
 /* ======== 0x80188308 ======== */
@@ -414,101 +451,101 @@ block_80188300:
  * vertex reads OTZ (data7), RTPS, indexed OT link, swc2 gte[22]->out+20.
  * a0 += 92 per element.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80188308. */
-uint32_t prim_quad_emit_5c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_quad_emit_5c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
 block_80188308:
-  if ((int32_t)cpu->gpr[7] <= 0) goto block_8018842C;   /* blez a3 */
+  if ((int32_t)a3 <= 0) goto block_8018842C;   /* blez a3 */
 
 block_80188310:
-  { int _bc = (cpu->gpr[6] == cpu->gpr[0]);            /* beq a2,zero */
-    cpu->gpr[12] = 36;                               /* delay slot: t4=36 */
+  { int _bc = (a2 == zero);            /* beq a2,zero */
+    t4 = 36;                               /* delay slot: t4=36 */
     if (_bc) goto block_8018831C; else goto block_80188318; }
 
 block_80188318:
-  cpu->gpr[12] = cpu->gpr[12] + 28;                   /* t4 = 64 */
+  t4 = t4 + 28;                   /* t4 = 64 */
   /* fall through */
 
 block_8018831C:
-  cpu->gpr[14] = br2_ld32(cpu->gpr[4]);               /* t6 = vertex ptr0 */
-  cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);           /* t7 = vertex ptr1 */
-  cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);           /* t8 = vertex ptr2 */
-  cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);              /* t0 = *t6 (xyz) */
-  cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);              /* t1 = *t7 */
-  cpu->gpr[10] = br2_ld32(cpu->gpr[24]);              /* t2 = *t8 */
-  gte_write_data(cpu, 12, cpu->gpr[8]);               /* mtc2 V0.xy */
-  gte_write_data(cpu, 13, cpu->gpr[9]);               /* mtc2 V0.z  */
-  gte_write_data(cpu, 14, cpu->gpr[10]);              /* mtc2        */
-  cpu->gpr[7]  = cpu->gpr[7] + 0xFFFFFFFFu;           /* a3-- */
-  cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];          /* t3 = a0+t4 (out) */
+  t6 = br2_ld32(a0);               /* t6 = vertex ptr0 */
+  t7 = br2_ld32(a0 + 4);           /* t7 = vertex ptr1 */
+  t8 = br2_ld32(a0 + 8);           /* t8 = vertex ptr2 */
+  t0  = br2_ld32(t6);              /* t0 = *t6 (xyz) */
+  t1  = br2_ld32(t7);              /* t1 = *t7 */
+  t2 = br2_ld32(t8);              /* t2 = *t8 */
+  gte_write_data(cpu, 12, t0);               /* mtc2 V0.xy */
+  gte_write_data(cpu, 13, t1);               /* mtc2 V0.z  */
+  gte_write_data(cpu, 14, t2);              /* mtc2        */
+  a3  = a3 + 0xFFFFFFFFu;           /* a3-- */
+  t3 = a0 + t4;          /* t3 = a0+t4 (out) */
   gte_execute(cpu, 0x1400006u);                       /* NCLIP */
-  br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);
-  br2_st32(cpu->gpr[11] + 16, cpu->gpr[9]);
-  br2_st32(cpu->gpr[11] + 24, cpu->gpr[10]);
-  cpu->gpr[13] = cpu->gte_data[24];                   /* mfc2 t5, data24 */
-  if ((int32_t)cpu->gpr[13] <= 0) goto block_80188424;/* blez t5 */
+  br2_st32(t3 + 8,  t0);
+  br2_st32(t3 + 16, t1);
+  br2_st32(t3 + 24, t2);
+  t5 = cpu->gte_data[24];                   /* mfc2 t5, data24 */
+  if ((int32_t)t5 <= 0) goto block_80188424;/* blez t5 */
 
 block_80188368:
-  cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 24);          /* v1 attr ptr */
-  gte_write_data(cpu, 17, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 */
-  cpu->gpr[10] = br2_ld32(cpu->gpr[8]);               /* *attrptr */
-  cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12); /* lwc2 gte[6] */
-  cpu->gpr[9]  = cpu->gpr[10] << 16;
-  cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;         /* *ptr low16 */
-  cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;        /* *ptr high16 */
-  gte_write_data(cpu, 9,  cpu->gpr[9]);               /* mtc2 */
-  gte_write_data(cpu, 10, cpu->gpr[10]);              /* mtc2 */
-  gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[8] + 4)); /* lwc2 */
+  t0  = br2_ld32(a0 + 24);          /* v1 attr ptr */
+  gte_write_data(cpu, 17, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 */
+  t2 = br2_ld32(t0);               /* *attrptr */
+  cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 12); /* lwc2 gte[6] */
+  t1  = t2 << 16;
+  t1  = (uint32_t)t1 >> 16;         /* *ptr low16 */
+  t2 = (uint32_t)t2 >> 16;        /* *ptr high16 */
+  gte_write_data(cpu, 9,  t1);               /* mtc2 */
+  gte_write_data(cpu, 10, t2);              /* mtc2 */
+  gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t0 + 4)); /* lwc2 */
   gte_execute(cpu, 0x138041Cu);                       /* RTPS (v1) */
-  cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 28);          /* v2 attr ptr */
-  gte_write_data(cpu, 18, psx_cyc_lwc2_read(cpu, cpu->gpr[15] + 4)); /* lwc2 */
-  cpu->gpr[10] = br2_ld32(cpu->gpr[8]);               /* *attrptr */
-  br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);      /* swc2 gte[22] (v1) */
-  gte_precision_store_word(cpu->gpr[11] + 4, 22);
-  cpu->gpr[9]  = cpu->gpr[10] << 16;
-  cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;
-  cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;
-  gte_write_data(cpu, 9,  cpu->gpr[9]);               /* mtc2 */
-  gte_write_data(cpu, 10, cpu->gpr[10]);              /* mtc2 */
-  gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[8] + 4)); /* lwc2 */
-  cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16); /* lwc2 gte[6] */
+  t0  = br2_ld32(a0 + 28);          /* v2 attr ptr */
+  gte_write_data(cpu, 18, psx_cyc_lwc2_read(cpu, t7 + 4)); /* lwc2 */
+  t2 = br2_ld32(t0);               /* *attrptr */
+  br2_st32(t3 + 4, cpu->gte_data[22]);      /* swc2 gte[22] (v1) */
+  gte_precision_store_word(t3 + 4, 22);
+  t1  = t2 << 16;
+  t1  = (uint32_t)t1 >> 16;
+  t2 = (uint32_t)t2 >> 16;
+  gte_write_data(cpu, 9,  t1);               /* mtc2 */
+  gte_write_data(cpu, 10, t2);              /* mtc2 */
+  gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t0 + 4)); /* lwc2 */
+  cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 16); /* lwc2 gte[6] */
   gte_execute(cpu, 0x138041Cu);                       /* RTPS (v2) */
-  cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 32);          /* v3 attr ptr */
-  gte_write_data(cpu, 19, psx_cyc_lwc2_read(cpu, cpu->gpr[24] + 4)); /* lwc2 */
-  cpu->gpr[10] = br2_ld32(cpu->gpr[8]);               /* *attrptr */
-  br2_st32(cpu->gpr[11] + 12, cpu->gte_data[22]);     /* swc2 gte[22] (v2) */
-  gte_precision_store_word(cpu->gpr[11] + 12, 22);
+  t0  = br2_ld32(a0 + 32);          /* v3 attr ptr */
+  gte_write_data(cpu, 19, psx_cyc_lwc2_read(cpu, t8 + 4)); /* lwc2 */
+  t2 = br2_ld32(t0);               /* *attrptr */
+  br2_st32(t3 + 12, cpu->gte_data[22]);     /* swc2 gte[22] (v2) */
+  gte_precision_store_word(t3 + 12, 22);
   gte_execute(cpu, 0x158002Du);                       /* OP */
-  cpu->gpr[9]  = cpu->gpr[10] << 16;
-  cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;
-  cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;
-  gte_write_data(cpu, 9,  cpu->gpr[9]);               /* mtc2 */
-  gte_write_data(cpu, 10, cpu->gpr[10]);              /* mtc2 */
-  gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[8] + 4)); /* lwc2 */
-  cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20); /* lwc2 gte[6] */
-  cpu->gpr[8]  = gte_read_data(cpu, 7);               /* mfc2 t0, OTZ */
+  t1  = t2 << 16;
+  t1  = (uint32_t)t1 >> 16;
+  t2 = (uint32_t)t2 >> 16;
+  gte_write_data(cpu, 9,  t1);               /* mtc2 */
+  gte_write_data(cpu, 10, t2);              /* mtc2 */
+  gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t0 + 4)); /* lwc2 */
+  cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 20); /* lwc2 gte[6] */
+  t0  = gte_read_data(cpu, 7);               /* mfc2 t0, OTZ */
   gte_execute(cpu, 0x138041Cu);                       /* RTPS (v3) */
-  cpu->gpr[2]  = cpu->gpr[8] & 0x1FFCu;               /* otz & 0x1ffc */
-  cpu->gpr[2]  = cpu->gpr[5] + cpu->gpr[2];           /* OT slot */
-  cpu->gpr[8]  = br2_ld32(cpu->gpr[2]);               /* old = *slot */
-  cpu->gpr[9]  = cpu->gpr[11] << 8;                   /* out << 8 */
-  swl_guest(cpu->gpr[2] + 2, cpu->gpr[9]);            /* swl slot+2 */
-  cpu->gpr[8]  = cpu->gpr[8] << 8;                    /* old << 8 */
-  swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);           /* swl out+2 */
-  br2_st32(cpu->gpr[11] + 20, cpu->gte_data[22]);     /* swc2 gte[22] */
-  gte_precision_store_word(cpu->gpr[11] + 20, 22);
+  v0  = t0 & 0x1FFCu;               /* otz & 0x1ffc */
+  v0  = a1 + v0;           /* OT slot */
+  t0  = br2_ld32(v0);               /* old = *slot */
+  t1  = t3 << 8;                   /* out << 8 */
+  swl_guest(v0 + 2, t1);            /* swl slot+2 */
+  t0  = t0 << 8;                    /* old << 8 */
+  swl_guest(t3 + 2, t0);           /* swl out+2 */
+  br2_st32(t3 + 20, cpu->gte_data[22]);     /* swc2 gte[22] */
+  gte_precision_store_word(t3 + 20, 22);
   /* fall through */
 
 block_80188424:
-  { int _bc = ((int32_t)cpu->gpr[7] > 0);             /* bgtz a3 */
-    cpu->gpr[4] = cpu->gpr[4] + 92;                   /* delay slot: a0 += 0x5c */
+  { int _bc = ((int32_t)a3 > 0);             /* bgtz a3 */
+    a0 = a0 + 92;                   /* delay slot: a0 += 0x5c */
     if (_bc) goto block_8018831C; else goto block_8018842C; }
 
 block_8018842C:
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0,a0 */
-  return cpu->gpr[2];
+  v0 = a0;                          /* move v0,a0 */
+  return v0;
 }
 
 /* ======== 0x80188434 ======== */
@@ -527,81 +564,81 @@ block_8018842C:
  * OTZ (data7) read, RTPS, indexed OT link, swc2 gte[22]->out+4.
  * a0 += 72 per element.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80188434. */
-uint32_t prim_emit_48(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_emit_48(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
 block_80188434:
-  if ((int32_t)cpu->gpr[7] <= 0) goto block_80188508;   /* blez a3 */
+  if ((int32_t)a3 <= 0) goto block_80188508;   /* blez a3 */
 
 block_8018843C:
-  { int _bc = (cpu->gpr[6] == cpu->gpr[0]);            /* beq a2,zero */
-    cpu->gpr[12] = 24;                               /* delay slot: t4=24 */
+  { int _bc = (a2 == zero);            /* beq a2,zero */
+    t4 = 24;                               /* delay slot: t4=24 */
     if (_bc) goto block_80188448; else goto block_80188444; }
 
 block_80188444:
-  cpu->gpr[12] = cpu->gpr[12] + 24;                   /* t4 = 48 */
+  t4 = t4 + 24;                   /* t4 = 48 */
   /* fall through */
 
 block_80188448:
-  cpu->gpr[14] = br2_ld32(cpu->gpr[4]);               /* t6 = vertex ptr0 */
-  cpu->gpr[15] = br2_ld32(cpu->gpr[4] + 4);           /* t7 = vertex ptr1 */
-  cpu->gpr[24] = br2_ld32(cpu->gpr[4] + 8);           /* t8 = vertex ptr2 */
-  cpu->gpr[8]  = br2_ld32(cpu->gpr[14]);              /* t0 = *t6 (xyz) */
-  cpu->gpr[9]  = br2_ld32(cpu->gpr[15]);              /* t1 = *t7 */
-  cpu->gpr[10] = br2_ld32(cpu->gpr[24]);              /* t2 = *t8 */
-  gte_write_data(cpu, 12, cpu->gpr[8]);               /* mtc2 V0.xy */
-  gte_write_data(cpu, 13, cpu->gpr[9]);               /* mtc2 V0.z  */
-  gte_write_data(cpu, 14, cpu->gpr[10]);              /* mtc2        */
-  cpu->gpr[7]  = cpu->gpr[7] + 0xFFFFFFFFu;           /* a3-- */
-  cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];          /* t3 = a0+t4 (out) */
+  t6 = br2_ld32(a0);               /* t6 = vertex ptr0 */
+  t7 = br2_ld32(a0 + 4);           /* t7 = vertex ptr1 */
+  t8 = br2_ld32(a0 + 8);           /* t8 = vertex ptr2 */
+  t0  = br2_ld32(t6);              /* t0 = *t6 (xyz) */
+  t1  = br2_ld32(t7);              /* t1 = *t7 */
+  t2 = br2_ld32(t8);              /* t2 = *t8 */
+  gte_write_data(cpu, 12, t0);               /* mtc2 V0.xy */
+  gte_write_data(cpu, 13, t1);               /* mtc2 V0.z  */
+  gte_write_data(cpu, 14, t2);              /* mtc2        */
+  a3  = a3 + 0xFFFFFFFFu;           /* a3-- */
+  t3 = a0 + t4;          /* t3 = a0+t4 (out) */
   gte_execute(cpu, 0x1400006u);                       /* NCLIP */
-  br2_st32(cpu->gpr[11] + 8,  cpu->gpr[8]);
-  br2_st32(cpu->gpr[11] + 12, cpu->gpr[9]);
-  br2_st32(cpu->gpr[11] + 16, cpu->gpr[10]);
-  cpu->gpr[13] = cpu->gte_data[24];                   /* mfc2 t5, data24 */
-  if ((int32_t)cpu->gpr[13] <= 0) goto block_80188500;/* blez t5 */
+  br2_st32(t3 + 8,  t0);
+  br2_st32(t3 + 12, t1);
+  br2_st32(t3 + 16, t2);
+  t5 = cpu->gte_data[24];                   /* mfc2 t5, data24 */
+  if ((int32_t)t5 <= 0) goto block_80188500;/* blez t5 */
 
 block_80188494:
-  cpu->gpr[25] = br2_ld32(cpu->gpr[4] + 12);          /* t9 = *(a0+12) ptr */
-  cpu->gpr[8]  = br2_ld32(cpu->gpr[4] + 20);          /* t0 = *(a0+20) ptr */
-  cpu->gpr[13] = br2_ld32(cpu->gpr[25]);              /* t5 = *t9 */
-  gte_write_data(cpu, 16, psx_cyc_lwc2_read(cpu, cpu->gpr[14] + 4)); /* lwc2 */
-  gte_write_data(cpu, 17, psx_cyc_lwc2_read(cpu, cpu->gpr[15] + 4)); /* lwc2 */
-  gte_write_data(cpu, 18, psx_cyc_lwc2_read(cpu, cpu->gpr[24] + 4)); /* lwc2 */
-  gte_write_data(cpu, 19, psx_cyc_lwc2_read(cpu, cpu->gpr[25] + 4)); /* lwc2 */
-  br2_st32(cpu->gpr[11] + 20, cpu->gpr[13]);          /* sw t5,20(t3) */
+  t9 = br2_ld32(a0 + 12);          /* t9 = *(a0+12) ptr */
+  t0  = br2_ld32(a0 + 20);          /* t0 = *(a0+20) ptr */
+  t5 = br2_ld32(t9);              /* t5 = *t9 */
+  gte_write_data(cpu, 16, psx_cyc_lwc2_read(cpu, t6 + 4)); /* lwc2 */
+  gte_write_data(cpu, 17, psx_cyc_lwc2_read(cpu, t7 + 4)); /* lwc2 */
+  gte_write_data(cpu, 18, psx_cyc_lwc2_read(cpu, t8 + 4)); /* lwc2 */
+  gte_write_data(cpu, 19, psx_cyc_lwc2_read(cpu, t9 + 4)); /* lwc2 */
+  br2_st32(t3 + 20, t5);          /* sw t5,20(t3) */
   gte_execute(cpu, 0x168002Eu);                       /* AVSZ4 */
-  cpu->gpr[10] = br2_ld32(cpu->gpr[8]);               /* *t0 */
-  cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16); /* lwc2 gte[6] */
-  cpu->gpr[9]  = cpu->gpr[10] << 16;
-  cpu->gpr[9]  = (uint32_t)cpu->gpr[9] >> 16;         /* *t0 low16 */
-  cpu->gpr[10] = (uint32_t)cpu->gpr[10] >> 16;        /* *t0 high16 */
-  gte_write_data(cpu, 9,  cpu->gpr[9]);               /* mtc2 */
-  gte_write_data(cpu, 10, cpu->gpr[10]);              /* mtc2 */
-  gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, cpu->gpr[8] + 4)); /* lwc2 */
-  cpu->gpr[8]  = gte_read_data(cpu, 7);               /* mfc2 t0, OTZ */
+  t2 = br2_ld32(t0);               /* *t0 */
+  cpu->gte_data[6] = psx_cyc_lwc2_read(cpu, a0 + 16); /* lwc2 gte[6] */
+  t1  = t2 << 16;
+  t1  = (uint32_t)t1 >> 16;         /* *t0 low16 */
+  t2 = (uint32_t)t2 >> 16;        /* *t0 high16 */
+  gte_write_data(cpu, 9,  t1);               /* mtc2 */
+  gte_write_data(cpu, 10, t2);              /* mtc2 */
+  gte_write_data(cpu, 11, psx_cyc_lwc2_read(cpu, t0 + 4)); /* lwc2 */
+  t0  = gte_read_data(cpu, 7);               /* mfc2 t0, OTZ */
   gte_execute(cpu, 0x138041Cu);                       /* RTPS */
-  cpu->gpr[2]  = cpu->gpr[8] & 0x1FFCu;               /* otz & 0x1ffc */
-  cpu->gpr[2]  = cpu->gpr[5] + cpu->gpr[2];           /* OT slot */
-  cpu->gpr[8]  = br2_ld32(cpu->gpr[2]);               /* old = *slot */
-  cpu->gpr[9]  = cpu->gpr[11] << 8;                   /* out << 8 */
-  swl_guest(cpu->gpr[2] + 2, cpu->gpr[9]);            /* swl slot+2 */
-  cpu->gpr[8]  = cpu->gpr[8] << 8;                    /* old << 8 */
-  swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);           /* swl out+2 */
-  br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);      /* swc2 gte[22] */
-  gte_precision_store_word(cpu->gpr[11] + 4, 22);
+  v0  = t0 & 0x1FFCu;               /* otz & 0x1ffc */
+  v0  = a1 + v0;           /* OT slot */
+  t0  = br2_ld32(v0);               /* old = *slot */
+  t1  = t3 << 8;                   /* out << 8 */
+  swl_guest(v0 + 2, t1);            /* swl slot+2 */
+  t0  = t0 << 8;                    /* old << 8 */
+  swl_guest(t3 + 2, t0);           /* swl out+2 */
+  br2_st32(t3 + 4, cpu->gte_data[22]);      /* swc2 gte[22] */
+  gte_precision_store_word(t3 + 4, 22);
   /* fall through */
 
 block_80188500:
-  { int _bc = ((int32_t)cpu->gpr[7] > 0);             /* bgtz a3 */
-    cpu->gpr[4] = cpu->gpr[4] + 72;                   /* delay slot: a0 += 0x48 */
+  { int _bc = ((int32_t)a3 > 0);             /* bgtz a3 */
+    a0 = a0 + 72;                   /* delay slot: a0 += 0x48 */
     if (_bc) goto block_80188448; else goto block_80188508; }
 
 block_80188508:
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0,a0 */
-  return cpu->gpr[2];
+  v0 = a0;                          /* move v0,a0 */
+  return v0;
 }
 
 /* ======== 0x801890DC ======== */
@@ -623,80 +660,80 @@ block_80188508:
  * gte[12]->out+16, swc2 gte[13]->out+24, swc2 gte[22]->out+4.
  * a0 += 120 per element.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_801890DC. */
-uint32_t prim_persp_emit_78(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_emit_78(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
 block_801890DC:
-  if ((int32_t)cpu->gpr[7] <= 0) goto block_8018919C;   /* blez a3 */
+  if ((int32_t)a3 <= 0) goto block_8018919C;   /* blez a3 */
 
 block_801890E4:
-  { int _bc = (cpu->gpr[6] == cpu->gpr[0]);            /* beq a2,zero */
-    cpu->gpr[12] = 40;                               /* delay slot: t4=40 */
+  { int _bc = (a2 == zero);            /* beq a2,zero */
+    t4 = 40;                               /* delay slot: t4=40 */
     if (_bc) goto block_801890F0; else goto block_801890EC; }
 
 block_801890EC:
-  cpu->gpr[12] = cpu->gpr[12] + 40;                   /* t4 = 80 */
+  t4 = t4 + 40;                   /* t4 = 80 */
   /* fall through */
 
 block_801890F0:
-  cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);           /* lwc2 gte[0] */
-  gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));  /* lwc2 gte[1] */
-  cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);       /* lwc2 gte[2] */
-  gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12)); /* lwc2 gte[3] */
-  cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);      /* lwc2 gte[4] */
-  gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20)); /* lwc2 gte[5] */
-  cpu->gpr[7]  = cpu->gpr[7] + 0xFFFFFFFFu;           /* a3-- */
+  cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);           /* lwc2 gte[0] */
+  gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));  /* lwc2 gte[1] */
+  cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);       /* lwc2 gte[2] */
+  gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12)); /* lwc2 gte[3] */
+  cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);      /* lwc2 gte[4] */
+  gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20)); /* lwc2 gte[5] */
+  a3  = a3 + 0xFFFFFFFFu;           /* a3-- */
   gte_execute(cpu, 0x0280030u);                       /* RTPT */
-  cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];          /* t3 = a0+t4 (out) */
-  cpu->gpr[24] = br2_ld8(cpu->gpr[11] + 7);           /* lbu t8,7(t3) attr */
-  cpu->gpr[25] = 0x0080u << 16;                       /* lui t9,0x80 */
-  cpu->gpr[25] = cpu->gpr[25] | 0x8080u;              /* ori t9,0x8080 */
-  cpu->gpr[24] = cpu->gpr[24] << 24;                  /* attr << 24 */
-  cpu->gpr[24] = cpu->gpr[24] | cpu->gpr[25];         /* | 0x00808080 */
-  cpu->gpr[9]  = br2_ld32(cpu->gpr[4] + 24);          /* t1 = *(a0+24) */
-  cpu->gpr[10] = br2_ld32(cpu->gpr[4] + 28);          /* t2 = *(a0+28) */
-  cpu->gpr[2]  = gte_read_ctrl(cpu, 31);              /* cfc2 v0,ctrl31 */
+  t3 = a0 + t4;          /* t3 = a0+t4 (out) */
+  t8 = br2_ld8(t3 + 7);           /* lbu t8,7(t3) attr */
+  t9 = 0x0080u << 16;                       /* lui t9,0x80 */
+  t9 = t9 | 0x8080u;              /* ori t9,0x8080 */
+  t8 = t8 << 24;                  /* attr << 24 */
+  t8 = t8 | t9;         /* | 0x00808080 */
+  t1  = br2_ld32(a0 + 24);          /* t1 = *(a0+24) */
+  t2 = br2_ld32(a0 + 28);          /* t2 = *(a0+28) */
+  v0  = gte_read_ctrl(cpu, 31);              /* cfc2 v0,ctrl31 */
   gte_execute(cpu, 0x1400006u);                       /* NCLIP */
-  cpu->gte_data[6] = cpu->gpr[24];                    /* mtc2 gte[6] attr */
-  cpu->gte_data[0] = cpu->gpr[9];                     /* mtc2 gte[0] */
-  gte_write_data(cpu, 1, cpu->gpr[10]);               /* mtc2 gte[1] */
-  cpu->gpr[8]  = cpu->gte_data[24];                   /* mfc2 t0, data24 */
-  cpu->gpr[25] = cpu->gte_data[12];                   /* mfc2 t9, SXY0 */
-  if ((int32_t)cpu->gpr[8] <= 0) goto block_80189194; /* blez t0 */
+  cpu->gte_data[6] = t8;                    /* mtc2 gte[6] attr */
+  cpu->gte_data[0] = t1;                     /* mtc2 gte[0] */
+  gte_write_data(cpu, 1, t2);               /* mtc2 gte[1] */
+  t0  = cpu->gte_data[24];                   /* mfc2 t0, data24 */
+  t9 = cpu->gte_data[12];                   /* mfc2 t9, SXY0 */
+  if ((int32_t)t0 <= 0) goto block_80189194; /* blez t0 */
 
 block_80189154:
   gte_execute(cpu, 0x0180001u);                       /* gte cmd 0x01 */
-  cpu->gpr[9]  = br2_ld32(cpu->gpr[4] + 32);          /* t1 = *(a0+32) */
-  cpu->gpr[10] = br2_ld32(cpu->gpr[4] + 36);          /* t2 = *(a0+36) */
-  br2_st32(cpu->gpr[11] + 32, cpu->gte_data[14]);     /* swc2 gte[14] */
-  gte_precision_store_word(cpu->gpr[11] + 32, 14);
-  cpu->gte_data[0] = cpu->gpr[9];                     /* mtc2 gte[0] */
-  gte_write_data(cpu, 1, cpu->gpr[10]);               /* mtc2 gte[1] */
-  br2_st32(cpu->gpr[11] + 8, cpu->gpr[25]);           /* sw t9,SXY0 -> out+8 */
+  t1  = br2_ld32(a0 + 32);          /* t1 = *(a0+32) */
+  t2 = br2_ld32(a0 + 36);          /* t2 = *(a0+36) */
+  br2_st32(t3 + 32, cpu->gte_data[14]);     /* swc2 gte[14] */
+  gte_precision_store_word(t3 + 32, 14);
+  cpu->gte_data[0] = t1;                     /* mtc2 gte[0] */
+  gte_write_data(cpu, 1, t2);               /* mtc2 gte[1] */
+  br2_st32(t3 + 8, t9);           /* sw t9,SXY0 -> out+8 */
   gte_execute(cpu, 0x108041Bu);                       /* gte cmd 0x1B */
-  cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);               /* old = *a1 (OT) */
-  br2_st32(cpu->gpr[11] + 16, cpu->gte_data[12]);     /* swc2 gte[12] */
-  gte_precision_store_word(cpu->gpr[11] + 16, 12);
-  br2_st32(cpu->gpr[11] + 24, cpu->gte_data[13]);     /* swc2 gte[13] */
-  gte_precision_store_word(cpu->gpr[11] + 24, 13);
-  cpu->gpr[9]  = cpu->gpr[11] << 8;                   /* out << 8 */
-  swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);            /* swl a1+2 */
-  cpu->gpr[8]  = cpu->gpr[8] << 8;                    /* old << 8 */
-  swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);           /* swl out+2 */
-  br2_st32(cpu->gpr[11] + 4, cpu->gte_data[22]);      /* swc2 gte[22] */
-  gte_precision_store_word(cpu->gpr[11] + 4, 22);
+  t0  = br2_ld32(a1);               /* old = *a1 (OT) */
+  br2_st32(t3 + 16, cpu->gte_data[12]);     /* swc2 gte[12] */
+  gte_precision_store_word(t3 + 16, 12);
+  br2_st32(t3 + 24, cpu->gte_data[13]);     /* swc2 gte[13] */
+  gte_precision_store_word(t3 + 24, 13);
+  t1  = t3 << 8;                   /* out << 8 */
+  swl_guest(a1 + 2, t1);            /* swl a1+2 */
+  t0  = t0 << 8;                    /* old << 8 */
+  swl_guest(t3 + 2, t0);           /* swl out+2 */
+  br2_st32(t3 + 4, cpu->gte_data[22]);      /* swc2 gte[22] */
+  gte_precision_store_word(t3 + 4, 22);
   /* fall through */
 
 block_80189194:
-  { int _bc = ((int32_t)cpu->gpr[7] > 0);             /* bgtz a3 */
-    cpu->gpr[4] = cpu->gpr[4] + 120;                  /* delay slot: a0 += 0x78 */
+  { int _bc = ((int32_t)a3 > 0);             /* bgtz a3 */
+    a0 = a0 + 120;                  /* delay slot: a0 += 0x78 */
     if (_bc) goto block_801890F0; else goto block_8018919C; }
 
 block_8018919C:
-  cpu->gpr[2] = cpu->gpr[4];                          /* move v0,a0 */
-  return cpu->gpr[2];
+  v0 = a0;                          /* move v0,a0 */
+  return v0;
 }
 
 /* ======== 0x8018B738 ======== */
@@ -712,34 +749,34 @@ block_8018919C:
  * The callee consumes the live cursor/OT/count/delta/strides from
  * gpr[4]/[5]/[7]/[12]/[15]/[24] exactly like the generated fallthrough.
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018B738. */
-static uint32_t prim_persp_ot_emit_var_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+static uint32_t prim_persp_ot_emit_var_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
 
-  cpu->gpr[14] = t6;
-  cpu->gpr[15] = t7;
-  cpu->gpr[24] = t8;
-  if ((int32_t)cpu->gpr[7] <= 0) {                  /* blez a3 -> 0x8018B88C */
-    cpu->gpr[2] = cpu->gpr[4];                      /* v0 = a0 */
-    return cpu->gpr[2];
+  t6 = x6;
+  t7 = x7;
+  t8 = x8;
+  if ((int32_t)a3 <= 0) {                  /* blez a3 -> 0x8018B88C */
+    v0 = a0;                      /* v0 = a0 */
+    return v0;
   }
-  cpu->gpr[12] = 32;                                /* delay slot: t4 = 32 */
-  if (cpu->gpr[6] != cpu->gpr[0])                   /* bnez a2 -> B768 */
-    cpu->gpr[12] = cpu->gpr[12] + cpu->gpr[14];     /* t4 += t6 */
+  t4 = 32;                                /* delay slot: t4 = 32 */
+  if (a2 != zero)                   /* bnez a2 -> B768 */
+    t4 = t4 + t6;     /* t4 += t6 */
   /* CPS fallthrough into 0x8018B76C — direct clean call on live regs. */
-  return prim_persp_ot_emit(cpu->gpr[4], cpu->gpr[5], cpu->gpr[7],
-                            cpu->gpr[12], cpu->gpr[15], cpu->gpr[24]);
+  return prim_persp_ot_emit(a0, a1, a3,
+                            t4, t7, t8);
 }
 
-uint32_t prim_persp_ot_emit_var(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_ot_emit_var(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_ot_emit_var_entry(24, 80, 4);   /* 0x8018b738 */
 }
 
-uint32_t prim_persp_ot_emit_var_112(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_ot_emit_var_112(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_ot_emit_var_entry(40, 112, 8);  /* 0x8018b748 */
 }
 
@@ -752,8 +789,8 @@ uint32_t prim_persp_ot_emit_var_112(uint32_t a0, uint32_t a1, uint32_t a2, uint3
 uint32_t prim_emit_ret_a0(void)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[2] = cpu->gpr[4];                        /* delay slot: v0 = a0 */
-  return cpu->gpr[2];
+  v0 = a0;                        /* delay slot: v0 = a0 */
+  return v0;
 }
 
 /* ======== 0x8018B894 ======== */
@@ -773,101 +810,101 @@ uint32_t prim_emit_ret_a0(void)
  * SXY1/SXY2 store at out+16/+24 via t3 += t8 steps, t3 recomputed to
  * base, FIXED OT link at a1 (lw a1, swl pair). a0 += 88 per element.
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018B894. */
-uint32_t prim_persp_ot_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_ot_emit_58(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
 block_8018B894:
-  cpu->gpr[14] = 32;                                /* t6 = 32 */
-  cpu->gpr[15] = 88;                                /* t7 = 88 */
-  cpu->gpr[24] = 8;                                 /* t8 = 8  */
+  t6 = 32;                                /* t6 = 32 */
+  t7 = 88;                                /* t7 = 88 */
+  t8 = 8;                                 /* t8 = 8  */
   /* fall into blez a3 */
 
 block_8018B8A0:
-  if ((int32_t)cpu->gpr[7] <= 0) goto block_8018B984;/* blez a3 */
+  if ((int32_t)a3 <= 0) goto block_8018B984;/* blez a3 */
 
 block_8018B8A8:
-  { int _bc = (cpu->gpr[6] == cpu->gpr[0]);            /* beq a2,zero */
-    cpu->gpr[12] = 24;                               /* delay slot: t4=24 */
+  { int _bc = (a2 == zero);            /* beq a2,zero */
+    t4 = 24;                               /* delay slot: t4=24 */
     if (_bc) goto block_8018B8B4; else goto block_8018B8B0; }
 
 block_8018B8B0:
-  cpu->gpr[12] = cpu->gpr[12] + cpu->gpr[14];       /* t4 += t6 (56) */
+  t4 = t4 + t6;       /* t4 += t6 (56) */
   /* fall through */
 
 block_8018B8B4:                                     /* record loop head */
-  cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[4]);           /* lwc2 gte[0] */
-  gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 4));  /* lwc2 gte[1] */
-  cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 8);       /* lwc2 gte[2] */
-  gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 12)); /* lwc2 gte[3] */
-  cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 16);      /* lwc2 gte[4] */
-  gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, cpu->gpr[4] + 20)); /* lwc2 gte[5] */
-  cpu->gpr[7]  = cpu->gpr[7] + 0xFFFFFFFFu;           /* a3-- */
+  cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, a0);           /* lwc2 gte[0] */
+  gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, a0 + 4));  /* lwc2 gte[1] */
+  cpu->gte_data[2] = psx_cyc_lwc2_read(cpu, a0 + 8);       /* lwc2 gte[2] */
+  gte_write_data(cpu, 3, psx_cyc_lwc2_read(cpu, a0 + 12)); /* lwc2 gte[3] */
+  cpu->gte_data[4] = psx_cyc_lwc2_read(cpu, a0 + 16);      /* lwc2 gte[4] */
+  gte_write_data(cpu, 5, psx_cyc_lwc2_read(cpu, a0 + 20)); /* lwc2 gte[5] */
+  a3  = a3 + 0xFFFFFFFFu;           /* a3-- */
   gte_execute(cpu, 0x0280030u);                       /* RTPT */
-  cpu->gpr[25] = 0x7FC4u << 16;                       /* t9 = 0x7FC40000 */
-  cpu->gpr[2]  = gte_read_ctrl(cpu, 31);              /* cfc2 v0,ctrl31 */
+  t9 = 0x7FC4u << 16;                       /* t9 = 0x7FC40000 */
+  v0  = gte_read_ctrl(cpu, 31);              /* cfc2 v0,ctrl31 */
   gte_execute(cpu, 0x1400006u);                       /* NCLIP */
   /* nop */
-  cpu->gpr[25] = cpu->gpr[2] & cpu->gpr[25];          /* t9 = flag & mask */
-  { int _bc = (cpu->gpr[25] != cpu->gpr[0]);          /* bne t9,zero -> skip */
-    cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];        /* delay: t3 = a0+t4 */
+  t9 = v0 & t9;          /* t9 = flag & mask */
+  { int _bc = (t9 != zero);          /* bne t9,zero -> skip */
+    t3 = a0 + t4;        /* delay: t3 = a0+t4 */
     if (_bc) goto block_8018B984; else goto block_8018B8F0; }
 
 block_8018B8F0:
-  cpu->gpr[11] = cpu->gpr[11] + 8;                    /* t3 += 8 (out) */
-  cpu->gpr[9]  = cpu->gte_data[24];                   /* mfc2 t1, MAC0 */
-  cpu->gpr[8]  = cpu->gte_data[12];                   /* mfc2 t0, SXY0 */
-  cpu->gpr[25] = cpu->gpr[8] & 0xFFFFu;               /* delay: t9 = sxy0 lo */
-  if ((int32_t)cpu->gpr[9] <= 0) goto block_8018B984; /* blez t1 */
+  t3 = t3 + 8;                    /* t3 += 8 (out) */
+  t1  = cpu->gte_data[24];                   /* mfc2 t1, MAC0 */
+  t0  = cpu->gte_data[12];                   /* mfc2 t0, SXY0 */
+  t9 = t0 & 0xFFFFu;               /* delay: t9 = sxy0 lo */
+  if ((int32_t)t1 <= 0) goto block_8018B984; /* blez t1 */
 
 block_8018B904:
-  cpu->gpr[9]  = cpu->gte_data[13];                   /* mfc2 t1, SXY1 */
-  cpu->gpr[10] = cpu->gte_data[14];                   /* mfc2 t2, SXY2 */
-  cpu->gpr[25] = psx_ws_cull_sltiu(cpu->gpr[25], 512); /* sx cull sxy0 */
-  cpu->gpr[13] = cpu->gpr[9] & 0xFFFFu;
-  cpu->gpr[13] = psx_ws_cull_sltiu(cpu->gpr[13], 512); /* sx cull sxy1 */
-  cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-  cpu->gpr[13] = cpu->gpr[10] & 0xFFFFu;
-  cpu->gpr[13] = psx_ws_cull_sltiu(cpu->gpr[13], 512); /* sx cull sxy2 */
-  cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-  { int _bc = (cpu->gpr[25] == cpu->gpr[0]);          /* beq sx_ok,zero */
-    cpu->gpr[25] = (uint32_t)((int32_t)cpu->gpr[8] >> 16); /* delay: sxy0 hi */
+  t1  = cpu->gte_data[13];                   /* mfc2 t1, SXY1 */
+  t2 = cpu->gte_data[14];                   /* mfc2 t2, SXY2 */
+  t9 = psx_ws_cull_sltiu(t9, 512); /* sx cull sxy0 */
+  t5 = t1 & 0xFFFFu;
+  t5 = psx_ws_cull_sltiu(t5, 512); /* sx cull sxy1 */
+  t9 = t9 + t5;
+  t5 = t2 & 0xFFFFu;
+  t5 = psx_ws_cull_sltiu(t5, 512); /* sx cull sxy2 */
+  t9 = t9 + t5;
+  { int _bc = (t9 == zero);          /* beq sx_ok,zero */
+    t9 = (uint32_t)((int32_t)t0 >> 16); /* delay: sxy0 hi */
     if (_bc) goto block_8018B97C; else goto block_8018B930; }
 
 block_8018B930:
-  cpu->gpr[25] = (cpu->gpr[25] < (uint32_t)480) ? 1u : 0u;  /* sltiu t9,480 */
-  cpu->gpr[13] = (uint32_t)((int32_t)cpu->gpr[9] >> 16);
-  cpu->gpr[13] = (cpu->gpr[13] < (uint32_t)480) ? 1u : 0u;
-  cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-  cpu->gpr[13] = (uint32_t)((int32_t)cpu->gpr[10] >> 16);
-  cpu->gpr[13] = (cpu->gpr[13] < (uint32_t)480) ? 1u : 0u;
-  cpu->gpr[25] = cpu->gpr[25] + cpu->gpr[13];
-  { int _bc = (cpu->gpr[25] == cpu->gpr[0]);          /* beq sy_ok,zero */
-    br2_st32(cpu->gpr[11], cpu->gpr[8]);              /* delay: sw SXY0,(t3) */
+  t9 = (t9 < (uint32_t)480) ? 1u : 0u;  /* sltiu t9,480 */
+  t5 = (uint32_t)((int32_t)t1 >> 16);
+  t5 = (t5 < (uint32_t)480) ? 1u : 0u;
+  t9 = t9 + t5;
+  t5 = (uint32_t)((int32_t)t2 >> 16);
+  t5 = (t5 < (uint32_t)480) ? 1u : 0u;
+  t9 = t9 + t5;
+  { int _bc = (t9 == zero);          /* beq sy_ok,zero */
+    br2_st32(t3, t0);              /* delay: sw SXY0,(t3) */
     if (_bc) goto block_8018B97C; else goto block_8018B954; }
 
 block_8018B954:
-  cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24];        /* t3 += t8 */
-  br2_st32(cpu->gpr[11], cpu->gpr[9]);               /* sw SXY1,(t3) */
-  cpu->gpr[11] = cpu->gpr[11] + cpu->gpr[24];        /* t3 += t8 */
-  br2_st32(cpu->gpr[11], cpu->gpr[10]);              /* sw SXY2,(t3) */
-  cpu->gpr[11] = cpu->gpr[4] + cpu->gpr[12];         /* t3 = a0+t4 (base) */
-  cpu->gpr[8]  = br2_ld32(cpu->gpr[5]);              /* old = *a1 (OT) */
-  cpu->gpr[9]  = cpu->gpr[11] << 8;                  /* out << 8 */
-  swl_guest(cpu->gpr[5] + 2, cpu->gpr[9]);           /* swl a1+2 */
-  cpu->gpr[8]  = cpu->gpr[8] << 8;                   /* old << 8 */
-  swl_guest(cpu->gpr[11] + 2, cpu->gpr[8]);          /* swl out+2 */
+  t3 = t3 + t8;        /* t3 += t8 */
+  br2_st32(t3, t1);               /* sw SXY1,(t3) */
+  t3 = t3 + t8;        /* t3 += t8 */
+  br2_st32(t3, t2);              /* sw SXY2,(t3) */
+  t3 = a0 + t4;         /* t3 = a0+t4 (base) */
+  t0  = br2_ld32(a1);              /* old = *a1 (OT) */
+  t1  = t3 << 8;                  /* out << 8 */
+  swl_guest(a1 + 2, t1);           /* swl a1+2 */
+  t0  = t0 << 8;                   /* old << 8 */
+  swl_guest(t3 + 2, t0);          /* swl out+2 */
   /* fall through */
 
 block_8018B97C:
-  { int _bc = ((int32_t)cpu->gpr[7] > 0);            /* bgtz a3 */
-    cpu->gpr[4] = cpu->gpr[4] + cpu->gpr[15];        /* delay: a0 += t7 (88) */
+  { int _bc = ((int32_t)a3 > 0);            /* bgtz a3 */
+    a0 = a0 + t7;        /* delay: a0 += t7 (88) */
     if (_bc) goto block_8018B8B4; else goto block_8018B984; }
 
 block_8018B984:
-  cpu->gpr[2] = cpu->gpr[4];                         /* delay: v0 = a0 */
-  return cpu->gpr[2];
+  v0 = a0;                         /* delay: v0 = a0 */
+  return v0;
 }
 
 /* ======== 0x8018BAE8 ======== */
@@ -878,5 +915,5 @@ block_8018B984:
 uint32_t prim_emit_ret_v0(void)
 {
   CPUState *cpu = clean_cpu_state();
-  return cpu->gpr[2];
+  return v0;
 }
