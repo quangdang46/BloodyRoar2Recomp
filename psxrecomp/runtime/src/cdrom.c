@@ -1769,6 +1769,15 @@ static void clear_sector_buffer(void) {
 static uint8_t  pending_dataready;        /* 0/1: INT1 awaiting presentation */
 static uint8_t  pending_dataready_stat;   /* stat_reg snapshot at pend time */
 static int      pending_dataready_slot;   /* ring slot THIS INT1 announces */
+/* Pause(0x09) issued mid-stream does NOT kill the sector pipeline
+ * instantly (psx-spx: "despite of Pause, the CDROM is still writing to
+ * the internal buffer"; the in-flight sector's INT1 still delivers,
+ * queued ahead of Pause's INT2). pause_drain=1 lets the already-scheduled
+ * sector tick run exactly once more — its INT1 presents/pends normally —
+ * then the stream stops with pending_dataready preserved. Cleared by
+ * stop_read_stream/start_read_stream (any other drive-state command
+ * resets the pipe outright, matching Beetle's AIP clear). */
+static uint8_t  pause_drain;
 /* Absolute cycle at which a pended data-ready may be PRESENTED, or 0.
  *
  * Presenting it synchronously inside the guest's ack write is what loses the
@@ -1846,6 +1855,7 @@ static void start_read_stream(uint8_t cmd) {
         spu_cd_audio_reset();
     }
     setloc_pending = 0;
+    pause_drain = 0;
     read_min = seek_min;
     read_sec = seek_sec;
     read_sect = seek_sect;
@@ -1890,7 +1900,21 @@ static void stop_read_stream(void) {
     read_delay = 0;
     s_read_sectors = 0;
     s_cd_timing_next_due = 0;
+    pause_drain = 0;
     cdrom_clear_pending_dataready();
+}
+
+/* Pause drain completion: same teardown as stop_read_stream EXCEPT the
+ * pended data-ready INT1 survives — hardware still delivers the
+ * in-flight sector's notification after Pause (psx-spx response-queue
+ * ordering: the buffered-sector INT1 precedes Pause's INT2). */
+static void pause_drain_finish(void) {
+    reading = 0;
+    read_cmd = 0;
+    read_delay = 0;
+    s_read_sectors = 0;
+    s_cd_timing_next_due = 0;
+    pause_drain = 0;
 }
 
 /* Stop CDDA playback. */
@@ -2238,7 +2262,15 @@ static uint64_t cmd_ack_delay(uint8_t cmd) {
 
 /* Execute a queued command if its delay elapsed. */
 static void try_execute_queued_command(void) {
-    if (!queued_cmd.pending || irq_flag != 0) return;
+    /* The CD sub-CPU runs one transaction at a time: a command is held until
+     * the previous command's second response (INT2) has been delivered — not
+     * cancelled by the newcomer (psx.wiki CD command flow; the HC05 executes a
+     * command only when no interrupt/response is pending). Gating on
+     * pending.pending serializes command execution behind outstanding
+     * completions, so a Pause/Seek/Stop INT2 can never be lost to a following
+     * command and leave the BIOS state machine waiting on an event that will
+     * never arrive. */
+    if (!queued_cmd.pending || irq_flag != 0 || pending.pending) return;
     if (psx_cycle_count < queued_cmd.exec_due) return;
 
     uint8_t cmd = queued_cmd.cmd;
@@ -2329,28 +2361,13 @@ static void exec_command(uint8_t cmd) {
     trace_cdrom('C', 0, cmd, 0);
     /* ENQUEUE: a CD command was issued (aux = command byte). */
     event_ring_record_aux(EV_ENQ, (uint8_t)SRC_CD_CMD, (uint32_t)cmd);
-    /* A new command CANCELS the previous command's outstanding second
-     * response (psx-spx command flow; DuckStation BeginCommand "command
-     * cancellation"). The sub-CPU runs one transaction at a time: once a
-     * new command is accepted, the superseded command's INT2 is never
-     * delivered. Two-phase handlers below already overwrite `pending`;
-     * this clears it for single-phase commands (GetStat/Setmode/Setloc/…)
-     * and for ReadN/ReadS, which do not use `pending` at all.
-     *
-     * Without this, a Pause(0x09) INT2 scheduled ~1.1M cycles out (see
-     * pause_complete_delay_cycles) survives into the guest's next
-     * Setmode/Setloc/ReadN sequence and fires MID-READ as a stale
-     * COMPLETE. LIBDS drivers treat that as a read failure: MOHU Mission 1
-     * wedged in a phase-locked DsRead FATAL/retry loop on its single-sector
-     * marker reads, corrupting the streamed resource chain
-     * (medal-of-honor-underground DEVLOG 2026-08-05). GT1 race loading
-     * shows the same stale-Pause overlap during ReadS streaming. */
-    if (pending.pending) {
-        trace_cdrom('X', 0, pending.cmd, 0);
-        CDDBG("[cdpend] CANCEL cmd=0x%02X by new cmd=0x%02X cyc=%llu\n",
-              pending.cmd, cmd, (unsigned long long)psx_cycle_count);
-        pending.pending = 0;
-    }
+    /* Commands are serialized upstream: try_execute_queued_command holds a
+     * new command until any outstanding second response (pending) has fired,
+     * matching the sub-CPU's one-transaction-at-a-time contract. There is
+     * therefore no in-flight completion here to cancel — a stale Pause INT2
+     * can never fire mid-read because the next command cannot execute until
+     * it has been delivered (the MOHU/GT1 failure mode this used to guard
+     * against is prevented by the same serialization). */
     /* Snapshot the param FIFO before handlers consume it, so the
      * command-history record at the end sees the original params. */
     uint8_t cmd_params[PARAM_FIFO_SIZE];
@@ -2479,11 +2496,22 @@ static void exec_command(uint8_t cmd) {
         complete_delay = pause_complete_delay_cycles();
         response_push(stat_reg);
         set_irq(CDIRQ_ACK);
-        stop_read_stream();
+        if (reading) {
+            /* Pipeline drain, not instant kill: the sector already
+             * scheduled/in-buffer still delivers its INT1 (immediate or
+             * pended one deep), THEN the stream stops. pending_dataready
+             * is deliberately preserved — clearing it here is what drops
+             * the notification BR2's channel-entry finalize gate counts. */
+            pause_drain = 1;
+            stat_reg &= (uint8_t)~CDSTAT_READ;
+        } else {
+            stop_read_stream();
+            stat_reg &= (uint8_t)~CDSTAT_READ;
+        }
         stop_cdda_playback();
         xa_reset_decode();
         spu_cd_audio_reset();
-        stat_reg &= ~(CDSTAT_READ | CDSTAT_PLAY);
+        stat_reg &= (uint8_t)~CDSTAT_PLAY;
         pending_arm(0x09, complete_delay, 1);
         s_cd_probe_pause_count++;
         s_cd_probe_pause_cycles += (uint64_t)complete_delay;
@@ -3044,6 +3072,11 @@ static void process_read_stream(uint32_t cycles) {
             read_delay = sector_delay_cycles();
         }
         s_cd_timing_next_due = psx_cycle_count + (uint64_t)read_delay;
+        /* Pause drain: the one scheduled sector above WAS the in-flight
+         * pipeline slot — its INT1 has now presented or pended (the
+         * pending_dataready write above survives pause_drain_finish).
+         * Stop the stream; no further sectors are read. */
+        if (pause_drain) pause_drain_finish();
     }
 }
 
@@ -3121,6 +3154,7 @@ void cdrom_init(const char* cue_path) {
           pending.cmd, pending.pending, (unsigned long long)psx_cycle_count);
     memset(&pending, 0, sizeof(pending));
     memset(&queued_cmd, 0, sizeof(queued_cmd));
+    pause_drain = 0;
     cdrom_clear_pending_dataready();
     read_min = read_sec = read_sect = 0;
     reading = 0;

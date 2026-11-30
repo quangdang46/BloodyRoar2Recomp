@@ -1869,6 +1869,7 @@ static void mc_process_byte(uint8_t tx_byte) {
         } else {
             sio_rx_data = 0xFF;
         }
+        sio_stat |= SIO_STAT_ACK;
         break;
     }
 
@@ -1926,6 +1927,7 @@ static void mc_process_byte(uint8_t tx_byte) {
         mc_state = MC_IDLE;
         sio_rx_data = mc_checksum;
         mc_flag = 0x00; /* Clear "new data" flag after first write */
+        sio_stat |= SIO_STAT_ACK;
         break;
 
     default:

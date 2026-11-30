@@ -88,6 +88,12 @@ def dump_wedge(tag):
              0x801fc6c8,0x801fc6cc,0x801fc6d0]
     out["cells"] = {hex(a): cmd({"cmd":"read_ram","addr":hex(a),"len":8},10).get("hex") for a in cells}
     out["cd_blk"] = cmd({"cmd":"read_ram","addr":"0x801bcd00","len":256},10).get("hex")
+    # Spliced-ctx test: dump kernel TCBH pointer + the whole parked-TCB/ctx
+    # region (phys 0x8F00-0x9100 covers pcb 0x8FD0 / tcb 0x8FE0 and neighbors)
+    # plus the low kernel globals page holding dword_108 (TCBH).
+    out["tcbh_ptr"] = cmd({"cmd":"read_ram","addr":"0x80000100","len":32},10).get("hex")
+    out["tcb_pool"] = cmd({"cmd":"read_ram","addr":"0x80008E00","len":1024},10).get("hex")
+    out["klow"] = cmd({"cmd":"read_ram","addr":"0x80000000","len":512},10).get("hex")
     path = "/tmp/wedge_arcade_%d.json" % PORT
     with open(path, "w") as f:
         json.dump(out, f, indent=1)
