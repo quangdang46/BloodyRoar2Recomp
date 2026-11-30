@@ -8154,10 +8154,49 @@ uint32_t part_skin_emit(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * helper masks to 0xffff — different semantics, both replicated).
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80188510. */
 
-uint32_t prim_poly_emit_6c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+/* ---- CPS region: MIPS GPR name aliases -------------------------------
+ * The prim_* emit family below (0x80188510..0x8018B200) is CPS
+ * transliteration where cpu->gpr[] is live state. File-scoped #defines
+ * would collide with real locals in the host code above, so the alias
+ * block is scoped to this region only (#undef at EOF). Host params in
+ * the region were renamed h0..h3 / x6..x8; px_jal keeps saved_* locals. */
+#define zero cpu->gpr[0]
+#define at   cpu->gpr[1]
+#define v0   cpu->gpr[2]
+#define v1   cpu->gpr[3]
+#define a0   cpu->gpr[4]
+#define a1   cpu->gpr[5]
+#define a2   cpu->gpr[6]
+#define a3   cpu->gpr[7]
+#define t0   cpu->gpr[8]
+#define t1   cpu->gpr[9]
+#define t2   cpu->gpr[10]
+#define t3   cpu->gpr[11]
+#define t4   cpu->gpr[12]
+#define t5   cpu->gpr[13]
+#define t6   cpu->gpr[14]
+#define t7   cpu->gpr[15]
+#define s0   cpu->gpr[16]
+#define s1   cpu->gpr[17]
+#define s2   cpu->gpr[18]
+#define s3   cpu->gpr[19]
+#define s4   cpu->gpr[20]
+#define s5   cpu->gpr[21]
+#define s6   cpu->gpr[22]
+#define s7   cpu->gpr[23]
+#define t8   cpu->gpr[24]
+#define t9   cpu->gpr[25]
+#define k0   cpu->gpr[26]
+#define k1   cpu->gpr[27]
+#define gp   cpu->gpr[28]
+#define sp   cpu->gpr[29]
+#define fp   cpu->gpr[30]
+#define ra   cpu->gpr[31]
+
+uint32_t prim_poly_emit_6c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
     cpu->gpr[2] = cpu->gpr[4];
@@ -8282,10 +8321,10 @@ uint32_t prim_poly_emit_6c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * 0xffff); swc2 keeps the generated gte_precision_store_word side-call.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_8018866C. */
 
-uint32_t prim_poly_emit_64(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_64(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
     cpu->gpr[2] = cpu->gpr[4];
@@ -8364,10 +8403,10 @@ uint32_t prim_poly_emit_64(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * before its swc2 — NOT before the first RTPS like the 0x6c variant);
  * same AVSZ3 -> OTZ -> swl OT-link tail. Record stride 136.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80188754. */
-uint32_t prim_poly_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_88(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
     cpu->gpr[2] = cpu->gpr[4];
@@ -8482,10 +8521,10 @@ uint32_t prim_poly_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * the first RTPS. Three RTPS (0x138041C) + one AVSZ4 (0x168002E); lagged
  * swc2 gte[22] at out+4/+12/+20/+28; same OTZ->swl tail.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_801888C0. */
-uint32_t prim_poly_emit_6c_tex(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_6c_tex(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
     cpu->gpr[2] = cpu->gpr[4];
@@ -8582,10 +8621,10 @@ uint32_t prim_poly_emit_6c_tex(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a
  * RTPS; four RTPS + one AVSZ4; lagged swc2 gte[22] at out+4/+12/+20/+28;
  * same OTZ->swl tail.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_801889F4. */
-uint32_t prim_poly_emit_78(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_78(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
     cpu->gpr[2] = cpu->gpr[4];
@@ -8701,10 +8740,10 @@ uint32_t prim_poly_emit_78(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  *   0x80188b8c: t6=40 t7=104 t8=12   multi-entry contract for them)
  * out-delta t4 = 24 (a2==0) else 24+t6.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80188B5C. */
-uint32_t prim_xform_emit(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_xform_emit(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* entry 0x80188b5c: t6=20, t7=64, t8=4 */
   cpu->gpr[14] = 20;                                 /* t6 = 20 */
@@ -8768,10 +8807,10 @@ uint32_t prim_xform_emit(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * as the slot (ld32(a1), swl a1+2 <- out<<8, swl out+2 <- old<<8); single
  * RTPS and a single lagged swc2 gte[22] at out+4. a0 += 100 per element.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80189E2C. */
-uint32_t prim_poly_emit_64_vs(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_64_vs(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
     cpu->gpr[2] = cpu->gpr[4];
@@ -8850,10 +8889,10 @@ uint32_t prim_poly_emit_64_vs(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3
  * a1 + (otz & 0x1ffc) linked with the swl pair; loop a0 += t7.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80188C34. */
 
-uint32_t prim_nclip_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_emit_50(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   cpu->gpr[14] = 24;                                 /* t6 = 24 */
   cpu->gpr[15] = 80;                                 /* t7 = 80 */
@@ -8924,10 +8963,10 @@ uint32_t prim_nclip_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * +16; OT link is FIXED at a1 (no OTZ index — ld32(a1), swl a1+2 <-
  * out<<8, swl out+2 <- old<<8); swc2 gte[22] -> out+4.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80188D2C. */
-uint32_t prim_nclip_emit_4c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_emit_4c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x80188d2c: out-delta t4 = 36 (a2==0) else 56, computed once;
    * per element NCLIP gates the emit on gte data24 (MAC0) > 0;
@@ -8988,10 +9027,10 @@ uint32_t prim_nclip_emit_4c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * swc2 gte[12]/[13] -> out+12/+16; FIXED OT link at a1 (no OTZ);
  * swc2 gte[22] -> out+4.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80188DCC. */
-uint32_t prim_nclip_emit_5c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_emit_5c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x80188dcc: out-delta t4 = 44 (a2==0) else 68, computed once;
    * per element NCLIP gates on gte data24 > 0; a3-- mid-body, a0 += 92
@@ -9055,10 +9094,10 @@ uint32_t prim_nclip_emit_5c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * Distinct from prim_poly_emit_6c which dereferences vertex pointers and
  * runs RTPS passes — this variant feeds packed records straight to GTE.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80188E88. */
-uint32_t prim_nclip_emit_6c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_emit_6c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x80188e88: out-delta t4 = 52 (a2==0) else 80, computed once;
    * per element NCLIP gates on gte data24 > 0; a3-- mid-body, a0 += 108
@@ -9122,10 +9161,10 @@ uint32_t prim_nclip_emit_6c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * gte[1]=a0+64, gte cmd 0x108041B; FIXED OT link at a1; swc2
  * gte[22]/[20]/[21] -> out+28/+12/+20.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80188F40. */
-uint32_t prim_nclip_emit_8c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_emit_8c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x80188f40: out-delta t4 = 68 (a2==0) else 104, computed once;
    * per element NCLIP gates on gte data24 > 0; a3-- mid-body, a0 += 140
@@ -9203,10 +9242,10 @@ uint32_t prim_nclip_emit_8c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * data24<=0 skips. Otherwise gte cmd 0x108041B; swc2 gte[12]/[13]/[14]
  * -> out+8/+16/+24; FIXED OT link at a1; swc2 gte[22] -> out+4.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_8018902C. */
-uint32_t prim_nclip_emit_60(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_emit_60(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x8018902c: out-delta t4 = 32 (a2==0) else 64; per element NCLIP
    * gates on gte data24 > 0; a3-- mid-body, a0 += 96 in the bgtz delay
@@ -9280,10 +9319,10 @@ uint32_t prim_nclip_emit_60(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * pair); swc2 gte[20]/[21]/[22] -> out+4/+16/+28.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_801891A4. */
 
-uint32_t prim_nclip_emit_80(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_emit_80(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x801891a4: out-delta t4 = 48 (a2==0) else 88; per element NCLIP
    * gates on gte data24 > 0; a3-- mid-body, a0 += 128 in the bgtz delay
@@ -9357,10 +9396,10 @@ uint32_t prim_nclip_emit_80(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * 0x108041B; FIXED OT link at a1; swc2 gte[22]/[20]/[21] -> out+40/+16/+28.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_8018926C. */
 
-uint32_t prim_nclip_emit_a8(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_emit_a8(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x8018926c: out-delta t4 = 64 (a2==0) else 116; per element NCLIP
    * gates on gte data24 > 0; a3-- mid-body, a0 += 168 in the bgtz delay
@@ -9445,10 +9484,10 @@ uint32_t prim_nclip_emit_a8(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * 0x108041B, swc2 gte[22]->out+20. a0 += 100 per element.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80189360. */
 
-uint32_t prim_nclip_emit_64(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_emit_64(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x80189360: out-delta t4 = 44 (a2==0) else 72; per element NCLIP
    * gates on gte data24 > 0; a3-- mid-body, a0 += 100 in the bgtz delay
@@ -9517,10 +9556,10 @@ uint32_t prim_nclip_emit_64(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * a0 += 116 per element.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80189428. */
 
-uint32_t prim_nclip_emit_74(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_emit_74(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x80189428: out-delta t4 = 60 (a2==0) else 88; per element NCLIP
    * gates on gte data24 > 0; a3-- mid-body, a0 += 116 in the bgtz delay
@@ -9597,10 +9636,10 @@ uint32_t prim_nclip_emit_74(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * a0 += 128 per element.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80189500. */
 
-uint32_t prim_nclip_emit_80b(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_emit_80b(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x80189500: out-delta t4 = 56 (a2==0) else 92; per element NCLIP
    * gates on gte data24 > 0; a3-- mid-body, a0 += 128 in the bgtz delay
@@ -9680,10 +9719,10 @@ uint32_t prim_nclip_emit_80b(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * a0 += 152 per element.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_801895F8. */
 
-uint32_t prim_nclip_emit_98(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_emit_98(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x801895f8: out-delta t4 = 80 (a2==0) else 116; per element NCLIP
    * gates on gte data24 > 0; a3-- mid-body, a0 += 152 in the bgtz delay
@@ -9773,10 +9812,10 @@ uint32_t prim_nclip_emit_98(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * (0x138041C); FIXED OT link at a1 (lw *a1, swl pair — NO OTZ index);
  * swc2 gte[22] -> out+4.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80189704. */
-uint32_t prim_poly_emit_3c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_3c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x80189704: out-delta t4 = 20 (a2==0) else 40; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 60 in
@@ -9843,10 +9882,10 @@ uint32_t prim_poly_emit_3c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * out+4/+12/+20; the third vertex's swc2 lands after the FIXED OT link
  * at a1 (lw *a1, swl pair out+2 FIRST then a1+2 — generated order).
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_801897B0. */
-uint32_t prim_poly_emit_54(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_54(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x801897b0: out-delta t4 = 28 (a2==0) else 56; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 84 in
@@ -9931,10 +9970,10 @@ uint32_t prim_poly_emit_54(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * (lhu x @v+0 -> data9, lhu y @v+2 -> data10, lwc2 data11 = v+4); RTPS
  * (0x138041C); FIXED OT link at a1 (swl pair); swc2 gte[22] -> out+4.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_801898A0. */
-uint32_t prim_poly_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_50(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x801898a0: out-delta t4 = 16 (a2==0) else 48; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 80 in
@@ -10008,10 +10047,10 @@ uint32_t prim_poly_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * (lbu(out+7)<<24 | 0x00808080) written DIRECT once; swc2 gte[22]
  * -> out+4/+16/+28; FIXED OT link at a1 before the last swc2.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_8018995C. */
-uint32_t prim_poly_emit_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_68(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x8018995c: out-delta t4 = 24 (a2==0) else 64; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 104 in
@@ -10102,10 +10141,10 @@ uint32_t prim_poly_emit_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * swc2 gte[22] -> out+4/+12/+20; FIXED OT link at a1 before the last
  * swc2.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80189A60. */
-uint32_t prim_poly_emit_54b(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_54b(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x80189a60: out-delta t4 = 28 (a2==0) else 56; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 84 in
@@ -10188,10 +10227,10 @@ uint32_t prim_poly_emit_54b(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * (inline record words) while position halves come from *ptr. swc2
  * gte[22] -> out+4/+12/+20; FIXED OT link at a1 before the last swc2.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80189B50. */
-uint32_t prim_poly_emit_5c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_5c(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x80189b50: out-delta t4 = 36 (a2==0) else 64; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 92 in
@@ -10277,10 +10316,10 @@ uint32_t prim_poly_emit_5c(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * swc2 gte[22] -> out+4; FIXED OT link at a1 before the swc2.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80189C4C. */
 
-uint32_t prim_point_emit_48(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_point_emit_48(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x80189c4c: out-delta t4 = 24 (a2==0) else 48; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 72 in
@@ -10357,10 +10396,10 @@ uint32_t prim_point_emit_48(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * the last swc2.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80189D08. */
 
-uint32_t prim_poly_emit_6cb(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_6cb(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x80189d08: out-delta t4 = 36 (a2==0) else 72; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 108 in
@@ -10465,10 +10504,10 @@ uint32_t prim_poly_emit_6cb(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * out+4/+16/+28/+40; FIXED OT link at a1 before the last swc2.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_80189EFC. */
 
-uint32_t prim_poly_emit_88b(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_88b(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x80189efc: out-delta t4 = 32 (a2==0) else 84; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 136 in
@@ -10578,10 +10617,10 @@ uint32_t prim_poly_emit_88b(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * last swc2.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_8018A030. */
 
-uint32_t prim_poly_emit_6cc(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_6cc(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x8018a030: out-delta t4 = 36 (a2==0) else 72; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 108 in
@@ -10684,10 +10723,10 @@ uint32_t prim_poly_emit_6cc(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
  * out+4/+12/+20/+28; FIXED OT link at a1 before the last swc2.
  * Disasm generated/SLES_017.22_full_40.c br2eu_func_8018A14C. */
 
-uint32_t prim_poly_emit_78b(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_poly_emit_78b(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* Guest 0x8018a14c: out-delta t4 = 48 (a2==0) else 84; per element NCLIP
    * gates on gte data24 > 0 (kept in gpr[13]); a3-- mid-body, a0 += 120 in
@@ -10846,36 +10885,36 @@ static uint32_t prim_xform_emit_core(void)
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
-static uint32_t prim_xform_emit_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+static uint32_t prim_xform_emit_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = t6;
-  cpu->gpr[15] = t7;
-  cpu->gpr[24] = t8;
+  cpu->gpr[14] = x6;
+  cpu->gpr[15] = x7;
+  cpu->gpr[24] = x8;
   return prim_xform_emit_core();
 }
 
-uint32_t prim_xform_emit_64(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_xform_emit_64(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_xform_emit_entry(20, 64, 4);            /* 0x8018a27c */
 }
 
-uint32_t prim_xform_emit_80(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_xform_emit_80(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_xform_emit_entry(28, 80, 8);            /* 0x8018a28c */
 }
 
-uint32_t prim_xform_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_xform_emit_88(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_xform_emit_entry(32, 88, 8);            /* 0x8018a29c */
 }
 
-uint32_t prim_xform_emit_104(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_xform_emit_104(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_xform_emit_entry(40, 104, 12);          /* 0x8018a2ac */
 }
 
@@ -10953,36 +10992,36 @@ static uint32_t prim_persp_ot_emit_core(void)
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
-static uint32_t prim_persp_ot_emit_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+static uint32_t prim_persp_ot_emit_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = t6;
-  cpu->gpr[15] = t7;
-  cpu->gpr[24] = t8;
+  cpu->gpr[14] = x6;
+  cpu->gpr[15] = x7;
+  cpu->gpr[24] = x8;
   return prim_persp_ot_emit_core();
 }
 
-uint32_t prim_persp_ot_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_ot_emit_50(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_ot_emit_entry(24, 80, 4);         /* 0x8018a340 */
 }
 
-uint32_t prim_persp_ot_emit_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_ot_emit_68(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_ot_emit_entry(36, 104, 8);        /* 0x8018a350 */
 }
 
-uint32_t prim_persp_ot_emit_70(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_ot_emit_70(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_ot_emit_entry(40, 112, 8);        /* 0x8018a360 */
 }
 
-uint32_t prim_persp_ot_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_ot_emit_88(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_ot_emit_entry(52, 136, 12);       /* 0x8018a370 */
 }
 
@@ -11053,36 +11092,36 @@ static uint32_t prim_vert3_ot_emit_core(void)
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
-static uint32_t prim_vert3_ot_emit_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+static uint32_t prim_vert3_ot_emit_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = t6;
-  cpu->gpr[15] = t7;
-  cpu->gpr[24] = t8;
+  cpu->gpr[14] = x6;
+  cpu->gpr[15] = x7;
+  cpu->gpr[24] = x8;
   return prim_vert3_ot_emit_core();
 }
 
-uint32_t prim_vert3_ot_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_vert3_ot_emit_40(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_vert3_ot_emit_entry(24, 64, 4);         /* 0x8018a424 */
 }
 
-uint32_t prim_vert3_ot_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_vert3_ot_emit_58(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_vert3_ot_emit_entry(36, 88, 8);         /* 0x8018a434 */
 }
 
-uint32_t prim_vert3_ot_emit_60(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_vert3_ot_emit_60(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_vert3_ot_emit_entry(40, 96, 8);         /* 0x8018a444 */
 }
 
-uint32_t prim_vert3_ot_emit_78(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_vert3_ot_emit_78(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_vert3_ot_emit_entry(52, 120, 12);       /* 0x8018a454 */
 }
 
@@ -11180,42 +11219,42 @@ static uint32_t prim_persp_cull_emit_core(void)
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
-static uint32_t prim_persp_cull_emit_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+static uint32_t prim_persp_cull_emit_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = t6;
-  cpu->gpr[15] = t7;
-  cpu->gpr[24] = t8;
+  cpu->gpr[14] = x6;
+  cpu->gpr[15] = x7;
+  cpu->gpr[24] = x8;
   return prim_persp_cull_emit_core();
 }
 
-uint32_t prim_persp_cull_emit_48(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_cull_emit_48(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_cull_emit_entry(24, 72, 4);        /* 0x8018a59c */
 }
 
-uint32_t prim_persp_cull_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_cull_emit_40(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_cull_emit_entry(20, 64, 4);        /* 0x8018a5ac */
 }
 
-uint32_t prim_persp_cull_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_cull_emit_50(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_cull_emit_entry(28, 80, 8);        /* 0x8018a5bc */
 }
 
-uint32_t prim_persp_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_cull_emit_58(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_cull_emit_entry(32, 88, 8);        /* 0x8018a5cc */
 }
 
-uint32_t prim_persp_cull_emit_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_cull_emit_68(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_cull_emit_entry(40, 104, 12);      /* 0x8018a5dc */
 }
 
@@ -11329,42 +11368,42 @@ static uint32_t prim_persp_rtps_cull_emit_core(void)
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
-static uint32_t prim_persp_rtps_cull_emit_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+static uint32_t prim_persp_rtps_cull_emit_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = t6;
-  cpu->gpr[15] = t7;
-  cpu->gpr[24] = t8;
+  cpu->gpr[14] = x6;
+  cpu->gpr[15] = x7;
+  cpu->gpr[24] = x8;
   return prim_persp_rtps_cull_emit_core();
 }
 
-uint32_t prim_persp_rtps_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_rtps_cull_emit_58(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_rtps_cull_emit_entry(28, 88, 4);   /* 0x8018a6d4 */
 }
 
-uint32_t prim_persp_rtps_cull_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_rtps_cull_emit_50(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_rtps_cull_emit_entry(24, 80, 4);   /* 0x8018a6e4 */
 }
 
-uint32_t prim_persp_rtps_cull_emit_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_rtps_cull_emit_68(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_rtps_cull_emit_entry(36, 104, 8);  /* 0x8018a6f4 */
 }
 
-uint32_t prim_persp_rtps_cull_emit_70(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_rtps_cull_emit_70(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_rtps_cull_emit_entry(40, 112, 8);  /* 0x8018a704 */
 }
 
-uint32_t prim_persp_rtps_cull_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_persp_rtps_cull_emit_88(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_persp_rtps_cull_emit_entry(52, 136, 12); /* 0x8018a714 */
 }
 
@@ -11493,36 +11532,36 @@ static uint32_t prim_depth_shade_emit_40_core(void)
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
-static uint32_t prim_depth_shade_emit_40_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+static uint32_t prim_depth_shade_emit_40_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = t6;
-  cpu->gpr[15] = t7;
-  cpu->gpr[24] = t8;
+  cpu->gpr[14] = x6;
+  cpu->gpr[15] = x7;
+  cpu->gpr[24] = x8;
   return prim_depth_shade_emit_40_core();
 }
 
-uint32_t prim_depth_shade_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_depth_shade_emit_40(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_depth_shade_emit_40_entry(20, 64, 4);   /* 0x8018a844 */
 }
 
-uint32_t prim_depth_shade_emit_a854(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_depth_shade_emit_a854(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_depth_shade_emit_40_entry(28, 80, 8);   /* 0x8018a854 */
 }
 
-uint32_t prim_depth_shade_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_depth_shade_emit_58(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_depth_shade_emit_40_entry(32, 88, 8);   /* 0x8018a864 */
 }
 
-uint32_t prim_depth_shade_emit_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_depth_shade_emit_68(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_depth_shade_emit_40_entry(40, 104, 12); /* 0x8018a874 */
 }
 
@@ -11664,30 +11703,30 @@ static uint32_t prim_depth_shade_emit_50_core(void)
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
-static uint32_t prim_depth_shade_emit_50_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+static uint32_t prim_depth_shade_emit_50_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = t6;
-  cpu->gpr[15] = t7;
-  cpu->gpr[24] = t8;
+  cpu->gpr[14] = x6;
+  cpu->gpr[15] = x7;
+  cpu->gpr[24] = x8;
   return prim_depth_shade_emit_50_core();
 }
 
-uint32_t prim_depth_shade_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_depth_shade_emit_50(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_depth_shade_emit_50_entry(24, 80, 4);   /* 0x8018a9c8 */
 }
 
-uint32_t prim_depth_shade_emit_a9d8(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_depth_shade_emit_a9d8(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_depth_shade_emit_50_entry(36, 104, 8);  /* 0x8018a9d8 */
 }
 
-uint32_t prim_depth_shade_emit_a9f8(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_depth_shade_emit_a9f8(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_depth_shade_emit_50_entry(52, 136, 12); /* 0x8018a9f8 */
 }
 
@@ -11715,10 +11754,10 @@ uint32_t prim_depth_shade_emit_a9f8(uint32_t a0, uint32_t a1, uint32_t a2, uint3
  * math to prim_depth_shade_emit); OT swl pair swl(a1+2, base<<8) /
  * swl(base+2, old<<8).
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018AD80. */
-uint32_t prim_depth_shade_emit_70(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_depth_shade_emit_70(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   cpu->gpr[8] = 256;                                    /* delay slot: t0 = 256 (unconditional) */
   if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
@@ -11835,10 +11874,10 @@ uint32_t prim_depth_shade_emit_70(uint32_t a0, uint32_t a1, uint32_t a2, uint32_
  * SXY0 at out+8, SXY1 at out+20, SXY2 at out+32, post-RTPS SXY2 at
  * out+44, depth attr at base+12, a0 += 136 per record.
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018AEE8. */
-uint32_t prim_depth_shade_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_depth_shade_emit_88(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   cpu->gpr[8] = 256;                                    /* delay slot: t0 = 256 (unconditional) */
   if ((int32_t)cpu->gpr[7] <= 0) {                     /* blez a3 */
@@ -12039,42 +12078,42 @@ static uint32_t prim_nclip_cull_emit_core(void)
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
-static uint32_t prim_nclip_cull_emit_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+static uint32_t prim_nclip_cull_emit_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = t6;
-  cpu->gpr[15] = t7;
-  cpu->gpr[24] = t8;
+  cpu->gpr[14] = x6;
+  cpu->gpr[15] = x7;
+  cpu->gpr[24] = x8;
   return prim_nclip_cull_emit_core();
 }
 
-uint32_t prim_nclip_cull_emit_48(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_cull_emit_48(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_nclip_cull_emit_entry(24, 72, 4);        /* 0x8018b380 */
 }
 
-uint32_t prim_nclip_cull_emit_40(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_cull_emit_40(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_nclip_cull_emit_entry(20, 64, 4);        /* 0x8018b390 */
 }
 
-uint32_t prim_nclip_cull_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_cull_emit_50(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_nclip_cull_emit_entry(28, 80, 8);        /* 0x8018b3a0 */
 }
 
-uint32_t prim_nclip_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_cull_emit_58(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_nclip_cull_emit_entry(32, 88, 8);        /* 0x8018b3b0 */
 }
 
-uint32_t prim_nclip_cull_emit_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_nclip_cull_emit_68(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_nclip_cull_emit_entry(40, 104, 12);      /* 0x8018b3c0 */
 }
 
@@ -12183,42 +12222,42 @@ static uint32_t prim_rtps_cull_emit_core(void)
 }
 
 /* Shared entry: stub sets t6/t7/t8 then j's into the body. */
-static uint32_t prim_rtps_cull_emit_entry(uint32_t t6, uint32_t t7, uint32_t t8)
+static uint32_t prim_rtps_cull_emit_entry(uint32_t x6, uint32_t x7, uint32_t x8)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = t6;
-  cpu->gpr[15] = t7;
-  cpu->gpr[24] = t8;
+  cpu->gpr[14] = x6;
+  cpu->gpr[15] = x7;
+  cpu->gpr[24] = x8;
   return prim_rtps_cull_emit_core();
 }
 
-uint32_t prim_rtps_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_rtps_cull_emit_58(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_rtps_cull_emit_entry(28, 88, 4);         /* 0x8018b4b8 */
 }
 
-uint32_t prim_rtps_cull_emit_50(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_rtps_cull_emit_50(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_rtps_cull_emit_entry(24, 80, 4);         /* 0x8018b4c8 */
 }
 
-uint32_t prim_rtps_cull_emit_68(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_rtps_cull_emit_68(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_rtps_cull_emit_entry(36, 104, 8);        /* 0x8018b4d8 */
 }
 
-uint32_t prim_rtps_cull_emit_70(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_rtps_cull_emit_70(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_rtps_cull_emit_entry(40, 112, 8);        /* 0x8018b4e8 */
 }
 
-uint32_t prim_rtps_cull_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_rtps_cull_emit_88(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
   return prim_rtps_cull_emit_entry(52, 136, 12);       /* 0x8018b4f8 */
 }
 
@@ -12240,10 +12279,10 @@ uint32_t prim_rtps_cull_emit_88(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t 
  * B76C emit body with the live t4/t7/t8); OTZ >= 2048 -> inline OT swl
  * pair then loop. Returns final cursor.
  * Disasm generated/SLES_017.22_full_41.c br2eu_func_8018B628. */
-uint32_t prim_avsz3_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+uint32_t prim_avsz3_cull_emit_58(uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3)
 {
   CPUState *cpu = clean_cpu_state();
-  (void)a0; (void)a1; (void)a2; (void)a3;
+  (void)h0; (void)h1; (void)h2; (void)h3;
 
   /* entry 0x8018b628: t6=32, t7=88, t8=8 */
   cpu->gpr[14] = 32;
@@ -12341,10 +12380,11 @@ uint32_t prim_avsz3_cull_emit_58(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t
  * target already in $t0, exactly like the guest). */
 static uint32_t px_jal(CPUState *cpu, uint32_t fn, uint32_t link)
 {
-    uint32_t ra, pc, sp;
+    /* saved_* locals: names avoid the CPS region's MIPS-GPR #defines */
+    uint32_t saved_ra, saved_pc, saved_sp;
     if (!cpu || fn == 0) return 0;
     if (br2_bail_pending()) return cpu->gpr[2];
-    ra = cpu->gpr[31]; pc = cpu->pc; sp = cpu->gpr[29];
+    saved_ra = cpu->gpr[31]; saved_pc = cpu->pc; saved_sp = cpu->gpr[29];
     uint32_t cs[10];
     br2_cs_save(cpu, cs);
     cpu->gpr[31] = link;
@@ -12353,16 +12393,16 @@ static uint32_t px_jal(CPUState *cpu, uint32_t fn, uint32_t link)
         br2_clean_call_drive(cpu, link);
         if (br2_bail_pending()) return cpu->gpr[2];
         uint32_t r = cpu->gpr[2];
-        cpu->gpr[31] = ra; cpu->pc = pc;
+        cpu->gpr[31] = saved_ra; cpu->pc = saved_pc;
         br2_cs_restore(cpu, cs);
         return r;
     }
     psx_dispatch_call(cpu, fn, link);
     if (br2_bail_pending()) return cpu->gpr[2];
-    cpu->gpr[29] = sp;
+    cpu->gpr[29] = saved_sp;
     {
         uint32_t r = cpu->gpr[2];
-        cpu->gpr[31] = ra; cpu->pc = pc;
+        cpu->gpr[31] = saved_ra; cpu->pc = saved_pc;
         br2_cs_restore(cpu, cs);
         return r;
     }
@@ -12390,10 +12430,10 @@ static uint32_t px_jal(CPUState *cpu, uint32_t fn, uint32_t link)
  * them. Disasm generated/SLES_017.22_full_41.c br2eu_func_8018B100. */
 uint32_t prim_xform3_task_run(void)
 {
-  CPUState *c = clean_cpu_state();
+  CPUState *cpu = clean_cpu_state();
   uint32_t pc;
-  if (!c) return 0;
-  pc = c->pc;
+  if (!cpu) return 0;
+  pc = cpu->pc;
   if (pc != 0u && pc != 0x8018b100u) {
     switch (pc) {
     case 0x8018b108u: goto b108;
@@ -12412,142 +12452,176 @@ uint32_t prim_xform3_task_run(void)
   }
 
   /* block_8018B100 — entry: blez a3 -> shared epilogue; delay t0 = SPAD */
-  c->gpr[8] = 0x1f800000u;                        /* delay: t0 = 0x1f800000 (unconditional) */
-  if ((int32_t)c->gpr[7] <= 0) {                   /* blez a3 */
-    psx_check_interrupts_at(c, 0x8018b200u);
+  cpu->gpr[8] = 0x1f800000u;                        /* delay: t0 = 0x1f800000 (unconditional) */
+  if ((int32_t)cpu->gpr[7] <= 0) {                   /* blez a3 */
+    psx_check_interrupts_at(cpu, 0x8018b200u);
     goto b200;
   } else {
-    psx_check_interrupts_at(c, 0x8018b108u);
+    psx_check_interrupts_at(cpu, 0x8018b108u);
     goto b108;
   }
 
 b108:
   /* save caller s0-s6 + ra into scratchpad 0x1f8003e0..0x3fc */
-  br2_st32(c->gpr[8] + 1020, c->gpr[31]);            /* ra  -> 0x1f8003fc */
-  br2_st32(c->gpr[8] + 1016, c->gpr[16]);            /* s0  -> 0x1f8003f8 */
-  br2_st32(c->gpr[8] + 1012, c->gpr[17]);            /* s1  -> 0x1f8003f4 */
-  br2_st32(c->gpr[8] + 1008, c->gpr[18]);            /* s2  -> 0x1f8003f0 */
-  br2_st32(c->gpr[8] + 1004, c->gpr[19]);            /* s3  -> 0x1f8003ec */
-  br2_st32(c->gpr[8] + 1000, c->gpr[20]);            /* s4  -> 0x1f8003e8 */
-  br2_st32(c->gpr[8] +  996, c->gpr[21]);            /* s5  -> 0x1f8003e4 */
-  br2_st32(c->gpr[8] +  992, c->gpr[22]);            /* s6  -> 0x1f8003e0 */
-  c->gpr[16] = c->gpr[4];                            /* s0 = a0 */
-  c->gpr[17] = c->gpr[5];                            /* s1 = a1 */
-  c->gpr[19] = c->gpr[7];                            /* s3 = a3 */
-  c->gpr[20] = br2_ld32(c->gpr[29] + 16);            /* s4 = lw sp+16 (a4) */
-  c->gpr[21] = br2_ld32(c->gpr[29] + 20);            /* s5 = lw sp+20 (a5) */
+  br2_st32(cpu->gpr[8] + 1020, cpu->gpr[31]);            /* ra  -> 0x1f8003fc */
+  br2_st32(cpu->gpr[8] + 1016, cpu->gpr[16]);            /* s0  -> 0x1f8003f8 */
+  br2_st32(cpu->gpr[8] + 1012, cpu->gpr[17]);            /* s1  -> 0x1f8003f4 */
+  br2_st32(cpu->gpr[8] + 1008, cpu->gpr[18]);            /* s2  -> 0x1f8003f0 */
+  br2_st32(cpu->gpr[8] + 1004, cpu->gpr[19]);            /* s3  -> 0x1f8003ec */
+  br2_st32(cpu->gpr[8] + 1000, cpu->gpr[20]);            /* s4  -> 0x1f8003e8 */
+  br2_st32(cpu->gpr[8] +  996, cpu->gpr[21]);            /* s5  -> 0x1f8003e4 */
+  br2_st32(cpu->gpr[8] +  992, cpu->gpr[22]);            /* s6  -> 0x1f8003e0 */
+  cpu->gpr[16] = cpu->gpr[4];                            /* s0 = a0 */
+  cpu->gpr[17] = cpu->gpr[5];                            /* s1 = a1 */
+  cpu->gpr[19] = cpu->gpr[7];                            /* s3 = a3 */
+  cpu->gpr[20] = br2_ld32(cpu->gpr[29] + 16);            /* s4 = lw sp+16 (a4) */
+  cpu->gpr[21] = br2_ld32(cpu->gpr[29] + 20);            /* s5 = lw sp+20 (a5) */
   /* fallthrough */
 
 b13C:                                               /* record loop head */
-  c->gpr[8] = (uint32_t)(int32_t)(int16_t)br2_ld16(c->gpr[16] + 12); /* lh sx16 */
-  c->gpr[5] = br2_ld32(c->gpr[16]);                  /* delay: a1 = lw(s0) prim */
-  c->gpr[4] = c->gpr[21];                          /* delay: a0 = s5 (unconditional) */
-  if (c->gpr[8] != c->gpr[0]) {                     /* bne t0, zero -> skip */
-    psx_check_interrupts_at(c, 0x8018b1ccu);
+  cpu->gpr[8] = (uint32_t)(int32_t)(int16_t)br2_ld16(cpu->gpr[16] + 12); /* lh sx16 */
+  cpu->gpr[5] = br2_ld32(cpu->gpr[16]);                  /* delay: a1 = lw(s0) prim */
+  cpu->gpr[4] = cpu->gpr[21];                          /* delay: a0 = s5 (unconditional) */
+  if (cpu->gpr[8] != cpu->gpr[0]) {                     /* bne t0, zero -> skip */
+    psx_check_interrupts_at(cpu, 0x8018b1ccu);
     goto b1CC;
   } else {
-    psx_check_interrupts_at(c, 0x8018b14cu);
+    psx_check_interrupts_at(cpu, 0x8018b14cu);
     goto b14C;
   }
 
 b14C:
-  if (c->gpr[5] == c->gpr[0]) {                    /* beq a1, zero -> skip (nop delay) */
-    psx_check_interrupts_at(c, 0x8018b1ccu);
+  if (cpu->gpr[5] == cpu->gpr[0]) {                    /* beq a1, zero -> skip (nop delay) */
+    psx_check_interrupts_at(cpu, 0x8018b1ccu);
     goto b1CC;
   } else {
-    psx_check_interrupts_at(c, 0x8018b154u);
+    psx_check_interrupts_at(cpu, 0x8018b154u);
     goto b154;
   }
 
 b154:
-  c->gpr[5]  = c->gpr[5] + 32;                       /* delay: a1 = prim+0x20 */
-  c->gpr[2]  = px_jal(c, 0x80186f5cu, 0x8018b15cu);  /* jal gte_xform3_t_ip */
-  psx_check_interrupts_at(c, 0x8018b15cu);           /* return-addr boundary */
+  cpu->gpr[5]  = cpu->gpr[5] + 32;                       /* delay: a1 = prim+0x20 */
+  cpu->gpr[2]  = px_jal(cpu, 0x80186f5cu, 0x8018b15cu);  /* jal gte_xform3_t_ip */
+  psx_check_interrupts_at(cpu, 0x8018b15cu);           /* return-addr boundary */
   goto b15C;
 
 b15C:
-  c->gte_data[0] = psx_cyc_lwc2_read(c, c->gpr[16] + 4);    /* lwc2 gte[0] */
-  gte_write_data(c, 1, psx_cyc_lwc2_read(c, c->gpr[16] + 8)); /* lwc2 gte[1] */
-  c->gpr[11] = 0x1f800000u;                          /* t3 = 0x1f800000 */
-  gte_execute(c, 0x0480012);                        /* GTE cmd 0x12 */
-  br2_st32(c->gpr[11] + 960, c->gpr[14]);             /* sw t6 -> 0x1f8003c0 */
-  br2_st32(c->gpr[11] + 964, c->gpr[12]);             /* sw t4 -> 0x1f8003c4 */
-  br2_st32(c->gpr[11] + 968, c->gpr[15]);             /* sw t7 -> 0x1f8003c8 */
-  br2_st32(c->gpr[11] + 972, c->gpr[24]);             /* sw t8 -> 0x1f8003cc */
-  br2_st32(c->gpr[11] + 976, c->gpr[13]);             /* sw t5 -> 0x1f8003d0 */
-  c->gpr[5]  = c->gpr[11] + 960;                      /* a1 = 0x1f8003c0 */
-  br2_st32(c->gpr[11] + 980, c->gte_data[25]);        /* swc2 gte[25] -> 3D4 */
-  gte_precision_store_word(c->gpr[11] + 980, 25);
-  br2_st32(c->gpr[11] + 984, c->gte_data[26]);        /* swc2 gte[26] -> 3D8 */
-  gte_precision_store_word(c->gpr[11] + 984, 26);
-  br2_st32(c->gpr[11] + 988, c->gte_data[27]);        /* swc2 gte[27] -> 3DC */
-  gte_precision_store_word(c->gpr[11] + 988, 27);
-  c->gpr[4]  = c->gpr[20];                            /* delay: a0 = s4 */
-  c->gpr[2]  = px_jal(c, 0x80186f5cu, 0x8018b198u);  /* jal gte_xform3_t_ip */
-  psx_check_interrupts_at(c, 0x8018b198u);           /* return-addr boundary */
+  cpu->gte_data[0] = psx_cyc_lwc2_read(cpu, cpu->gpr[16] + 4);    /* lwc2 gte[0] */
+  gte_write_data(cpu, 1, psx_cyc_lwc2_read(cpu, cpu->gpr[16] + 8)); /* lwc2 gte[1] */
+  cpu->gpr[11] = 0x1f800000u;                          /* t3 = 0x1f800000 */
+  gte_execute(cpu, 0x0480012);                        /* GTE cmd 0x12 */
+  br2_st32(cpu->gpr[11] + 960, cpu->gpr[14]);             /* sw t6 -> 0x1f8003c0 */
+  br2_st32(cpu->gpr[11] + 964, cpu->gpr[12]);             /* sw t4 -> 0x1f8003c4 */
+  br2_st32(cpu->gpr[11] + 968, cpu->gpr[15]);             /* sw t7 -> 0x1f8003c8 */
+  br2_st32(cpu->gpr[11] + 972, cpu->gpr[24]);             /* sw t8 -> 0x1f8003cc */
+  br2_st32(cpu->gpr[11] + 976, cpu->gpr[13]);             /* sw t5 -> 0x1f8003d0 */
+  cpu->gpr[5]  = cpu->gpr[11] + 960;                      /* a1 = 0x1f8003c0 */
+  br2_st32(cpu->gpr[11] + 980, cpu->gte_data[25]);        /* swc2 gte[25] -> 3D4 */
+  gte_precision_store_word(cpu->gpr[11] + 980, 25);
+  br2_st32(cpu->gpr[11] + 984, cpu->gte_data[26]);        /* swc2 gte[26] -> 3D8 */
+  gte_precision_store_word(cpu->gpr[11] + 984, 26);
+  br2_st32(cpu->gpr[11] + 988, cpu->gte_data[27]);        /* swc2 gte[27] -> 3DC */
+  gte_precision_store_word(cpu->gpr[11] + 988, 27);
+  cpu->gpr[4]  = cpu->gpr[20];                            /* delay: a0 = s4 */
+  cpu->gpr[2]  = px_jal(cpu, 0x80186f5cu, 0x8018b198u);  /* jal gte_xform3_t_ip */
+  psx_check_interrupts_at(cpu, 0x8018b198u);           /* return-addr boundary */
   goto b198;
 
 b198:
-  c->gpr[18] = br2_ld32(c->gpr[16] + 28);             /* s2 = lw(s0+0x1c) tasks */
-  c->gpr[5]  = c->gpr[17];                            /* a1 = s1 */
-  c->gpr[22] = br2_ld32(c->gpr[18]);                  /* s6 = lw(s2) count */
+  cpu->gpr[18] = br2_ld32(cpu->gpr[16] + 28);             /* s2 = lw(s0+0x1c) tasks */
+  cpu->gpr[5]  = cpu->gpr[17];                            /* a1 = s1 */
+  cpu->gpr[22] = br2_ld32(cpu->gpr[18]);                  /* s6 = lw(s2) count */
   /* nop delay slot */
-  c->gpr[18] = c->gpr[18] + 4;                      /* delay: s2 += 4 (entries, unconditional) */
-  if (c->gpr[22] == c->gpr[0]) {                     /* beq s6, zero -> next rec */
-    psx_check_interrupts_at(c, 0x8018b1ccu);
+  cpu->gpr[18] = cpu->gpr[18] + 4;                      /* delay: s2 += 4 (entries, unconditional) */
+  if (cpu->gpr[22] == cpu->gpr[0]) {                     /* beq s6, zero -> next rec */
+    psx_check_interrupts_at(cpu, 0x8018b1ccu);
     goto b1CC;
   } else {
-    psx_check_interrupts_at(c, 0x8018b1b0u);
+    psx_check_interrupts_at(cpu, 0x8018b1b0u);
     goto b1B0;
   }
 
 b1B0:                                               /* task-entry loop */
-  c->gpr[7] = br2_ld32(c->gpr[18] + 4);               /* a3 = ent[1] */
-  c->gpr[8] = br2_ld32(c->gpr[18] + 12);              /* t0 = ent[3] fn */
-  c->gpr[4] = br2_ld32(c->gpr[18] + 8);               /* a0 = ent[2] */
-  c->gpr[22] = c->gpr[22] + 0xffffffffu;              /* delay: s6-- */
-  c->gpr[2] = px_jal(c, c->gpr[8], 0x8018b1c4u);      /* jalr $ra,$t0 */
-  psx_check_interrupts_at(c, 0x8018b1c4u);           /* return-addr boundary */
+  cpu->gpr[7] = br2_ld32(cpu->gpr[18] + 4);               /* a3 = ent[1] */
+  cpu->gpr[8] = br2_ld32(cpu->gpr[18] + 12);              /* t0 = ent[3] fn */
+  cpu->gpr[4] = br2_ld32(cpu->gpr[18] + 8);               /* a0 = ent[2] */
+  cpu->gpr[22] = cpu->gpr[22] + 0xffffffffu;              /* delay: s6-- */
+  cpu->gpr[2] = px_jal(cpu, cpu->gpr[8], 0x8018b1c4u);      /* jalr $ra,$t0 */
+  psx_check_interrupts_at(cpu, 0x8018b1c4u);           /* return-addr boundary */
   goto b1C4;
 
 b1C4:
-  c->gpr[18] = c->gpr[18] + 16;                     /* delay: s2 += 16 (unconditional) */
-  if ((int32_t)c->gpr[22] > 0) {                     /* bgtz s6 -> next entry */
-    psx_check_interrupts_at(c, 0x8018b1b0u);
+  cpu->gpr[18] = cpu->gpr[18] + 16;                     /* delay: s2 += 16 (unconditional) */
+  if ((int32_t)cpu->gpr[22] > 0) {                     /* bgtz s6 -> next entry */
+    psx_check_interrupts_at(cpu, 0x8018b1b0u);
     goto b1B0;
   } else {
-    psx_check_interrupts_at(c, 0x8018b1ccu);
+    psx_check_interrupts_at(cpu, 0x8018b1ccu);
     goto b1CC;
   }
 
 b1CC:                                               /* record loop tail */
-  c->gpr[19] = c->gpr[19] + 0xffffffffu;              /* s3-- */
-  c->gpr[16] = c->gpr[16] + 40;                     /* delay: s0 += 0x28 (unconditional) */
-  if ((int32_t)c->gpr[19] > 0) {                     /* bgtz s3 -> next record */
-    psx_check_interrupts_at(c, 0x8018b13cu);
+  cpu->gpr[19] = cpu->gpr[19] + 0xffffffffu;              /* s3-- */
+  cpu->gpr[16] = cpu->gpr[16] + 40;                     /* delay: s0 += 0x28 (unconditional) */
+  if ((int32_t)cpu->gpr[19] > 0) {                     /* bgtz s3 -> next record */
+    psx_check_interrupts_at(cpu, 0x8018b13cu);
     goto b13C;
   } else {
-    psx_check_interrupts_at(c, 0x8018b1d8u);
+    psx_check_interrupts_at(cpu, 0x8018b1d8u);
     goto b1D8;
   }
 
 b1D8:                                               /* epilogue: restore SPAD */
-  c->gpr[4]  = c->gpr[16];                            /* a0 = final record ptr */
-  c->gpr[8]  = 0x1f800000u;                           /* t0 = 0x1f800000 */
-  c->gpr[31] = br2_ld32(c->gpr[8] + 1020);            /* ra  <- 0x1f8003fc */
-  c->gpr[16] = br2_ld32(c->gpr[8] + 1016);            /* s0  <- 0x1f8003f8 */
-  c->gpr[17] = br2_ld32(c->gpr[8] + 1012);            /* s1  <- 0x1f8003f4 */
-  c->gpr[18] = br2_ld32(c->gpr[8] + 1008);            /* s2  <- 0x1f8003f0 */
-  c->gpr[19] = br2_ld32(c->gpr[8] + 1004);            /* s3  <- 0x1f8003ec */
-  c->gpr[20] = br2_ld32(c->gpr[8] + 1000);            /* s4  <- 0x1f8003e8 */
-  c->gpr[21] = br2_ld32(c->gpr[8] +  996);            /* s5  <- 0x1f8003e4 */
-  c->gpr[22] = br2_ld32(c->gpr[8] +  992);            /* s6  <- 0x1f8003e0 */
+  cpu->gpr[4]  = cpu->gpr[16];                            /* a0 = final record ptr */
+  cpu->gpr[8]  = 0x1f800000u;                           /* t0 = 0x1f800000 */
+  cpu->gpr[31] = br2_ld32(cpu->gpr[8] + 1020);            /* ra  <- 0x1f8003fc */
+  cpu->gpr[16] = br2_ld32(cpu->gpr[8] + 1016);            /* s0  <- 0x1f8003f8 */
+  cpu->gpr[17] = br2_ld32(cpu->gpr[8] + 1012);            /* s1  <- 0x1f8003f4 */
+  cpu->gpr[18] = br2_ld32(cpu->gpr[8] + 1008);            /* s2  <- 0x1f8003f0 */
+  cpu->gpr[19] = br2_ld32(cpu->gpr[8] + 1004);            /* s3  <- 0x1f8003ec */
+  cpu->gpr[20] = br2_ld32(cpu->gpr[8] + 1000);            /* s4  <- 0x1f8003e8 */
+  cpu->gpr[21] = br2_ld32(cpu->gpr[8] +  996);            /* s5  <- 0x1f8003e4 */
+  cpu->gpr[22] = br2_ld32(cpu->gpr[8] +  992);            /* s6  <- 0x1f8003e0 */
   /* fallthrough */
 
 b200:
-  { uint32_t _jt = c->gpr[31];                        /* jr $ra */
-    c->gpr[2] = c->gpr[4];                            /* delay: v0 = a0 */
-    psx_check_interrupts_at(c, _jt);
-    c->pc = _jt;
-    return c->gpr[2]; }
+  { uint32_t _jt = cpu->gpr[31];                        /* jr $ra */
+    cpu->gpr[2] = cpu->gpr[4];                            /* delay: v0 = a0 */
+    psx_check_interrupts_at(cpu, _jt);
+    cpu->pc = _jt;
+    return cpu->gpr[2]; }
 }
+
+/* ---- end CPS region GPR aliases ---- */
+#undef zero
+#undef at
+#undef v0
+#undef v1
+#undef a0
+#undef a1
+#undef a2
+#undef a3
+#undef t0
+#undef t1
+#undef t2
+#undef t3
+#undef t4
+#undef t5
+#undef t6
+#undef t7
+#undef s0
+#undef s1
+#undef s2
+#undef s3
+#undef s4
+#undef s5
+#undef s6
+#undef s7
+#undef t8
+#undef t9
+#undef k0
+#undef k1
+#undef gp
+#undef sp
+#undef fp
+#undef ra
