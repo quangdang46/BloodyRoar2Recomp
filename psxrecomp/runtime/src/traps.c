@@ -646,8 +646,19 @@ int      g_tcbsave_zero_inexc  = -1;
 int      g_tcbsave_zero_depth  = -1;
 int      g_tcbsave_zero_latched= 0;
 
+/* TCB context-materialization generation (BR2 wild-jalr wedge, round-trip
+ * hole): bumped on EVERY psx_save_context_to_tcb / psx_restore_context_from_tcb.
+ * The IRQ exit classifier snapshots it at exception entry; if it advanced
+ * during the handler window, the guest's own context machinery re-materialized
+ * cpu->gpr[] from a TCB — including PCB[0] round-trips (A->B->A) that leave
+ * entry_tcb == exit_tcb while the register file legitimately changed twice.
+ * In that case the entry-time saved_gpr snapshot is stale and restoring it
+ * installs foreign registers (the SwitchThread wild-jalr poison). */
+uint64_t g_tcb_ctx_gen = 0;
+
 static void psx_save_context_to_tcb(CPUState* cpu, uint32_t tcb, uint32_t resume_pc)
 {
+    g_tcb_ctx_gen++;
     psx_assert_no_sentinel_pc("save_context_to_tcb", tcb, resume_pc);
     if (resume_pc == 0u) {
         extern uint32_t g_debug_current_func_addr;
@@ -681,6 +692,7 @@ static void psx_save_context_to_tcb(CPUState* cpu, uint32_t tcb, uint32_t resume
 
 static uint32_t psx_restore_context_from_tcb(CPUState* cpu, uint32_t tcb)
 {
+    g_tcb_ctx_gen++;
     uint32_t save = tcb + 8u;
     for (int i = 1; i < 32; i++) {
         if (i == 26) continue;

@@ -2458,6 +2458,14 @@ irq_deliver_eval:
     extern uint32_t psx_read_word(uint32_t addr);   /* memory.c (plain RAM read) */
     uint32_t entry_pcb = psx_read_word(0x108u);
     uint32_t entry_tcb = entry_pcb ? psx_read_word(entry_pcb & 0x1FFFFFFFu) : 0u;
+    /* Context-materialization generation at entry: any TCB save/restore
+     * (host scheduler switch, fiber resume, guest RFE ctx reload) during the
+     * handler window bumps g_tcb_ctx_gen and means cpu->gpr[] was
+     * re-materialized from a TCB — saved_gpr is then stale. Catches the
+     * PCB[0] round-trip (A->B->A) that leaves entry_tcb == exit_tcb while the
+     * register file changed twice (BR2 :4669/:4670 wild-jalr residual). */
+    extern uint64_t g_tcb_ctx_gen;
+    uint64_t entry_ctx_gen = g_tcb_ctx_gen;
     /* irqctx TCB probe entry half: snapshot PCB[0] chain + the interrupted
      * thread's committed ctx image (EPC/SP slots in its TCB save area). */
     {
@@ -2788,6 +2796,20 @@ irq_deliver_eval:
      * PCB[0] naming the still-running thread, so it is unaffected. */
     if (s_str_mode == 1 && same_thread_resume &&
         entry_tcb != 0u && exit_tcb != 0u && entry_tcb != exit_tcb)
+        same_thread_resume = 0;
+    /* Round-trip veto (mode 1): entry_tcb == exit_tcb does NOT prove the
+     * register file is unchanged — a guest ChangeThread A->B->A inside the
+     * handler window (or any TCB ctx save/restore) leaves both endpoints on
+     * the same TCB while cpu->gpr[] was re-materialized from a DIFFERENT
+     * point in that thread's life. saved_gpr still holds the ENTRY snapshot;
+     * restoring it installs stale registers over the latest TCB-restored
+     * image — the foreign-a0 wild-jalr poison (:4669/:4670 specimens, where
+     * s0 kept a stale 0x8D98 proving mid-function entry skipped the
+     * prologue's s0=a0 write). g_tcb_ctx_gen advancing is the structural
+     * proof that context machinery ran; on hardware the architectural TCB
+     * restore owns the register file, so skip ours. */
+    if (s_str_mode == 1 && same_thread_resume &&
+        entry_ctx_gen != g_tcb_ctx_gen)
         same_thread_resume = 0;
     /* Same-thread completion of a SENTINEL (legacy) delivery via an explicit
      * guest RFE / ReturnFromException. The guest TCB never holds the host

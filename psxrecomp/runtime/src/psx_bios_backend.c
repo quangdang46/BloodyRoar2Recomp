@@ -18,6 +18,7 @@
 
 #include "bios_hle.h"
 #include "cpu_state.h"
+#include "debug_server.h"
 #include "psx_bios_backend.h"
 
 /* ── State published to the rest of the runtime ─────────────────────────── */
@@ -62,6 +63,13 @@ void psx_dispatch(CPUState *cpu, uint32_t addr)
           else
               psx_bail_discard_state();
       } }
+    /* changeThreadSubFunction entry probe (BR2 wild-jalr wedge): every
+     * dispatch to 0xBFC06634 passes here with the ctx-pointer a0 live.
+     * kind 99 logs {a0, s0, ra} into thread_trace — a wild a0 AT ENTRY means
+     * caller/resume-side poison; a0 valid here but wild at the jalr means an
+     * IRQ inside the function delivered the foreign register file. */
+    if (addr == 0xBFC06634u)
+        debug_server_log_thread_event(99u, cpu, cpu->gpr[4], cpu->gpr[16], cpu->gpr[31]);
     if (!psx_bios_active || !psx_bios_active->dispatch) return;
     psx_bios_active->dispatch(cpu, addr);
 }
