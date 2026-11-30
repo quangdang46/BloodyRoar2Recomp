@@ -6,6 +6,13 @@
 # On wedge detection, dump full diagnostic state to /tmp/wedge_<port>.json.
 import socket, json, struct, sys, time, os
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 5370
+# Faithful-latent-bug accommodation (proof/no_gen_equivalence.md): versus
+# rematch chains accumulate g[0xa4] with NO reset leg, so after ~16 matches
+# hud_state_machine writes picker_table[a4>=16] OOB into 0x98 and
+# per_side_setup wild-dispatches -> pc=0 park. Real HW has the same bug;
+# this is a soak-driver reset, NOT a game fix. VERSUS_A4_RESET=1 caps a4.
+A4_RESET = os.environ.get("VERSUS_A4_RESET") == "1"
+A4_CAP = int(os.environ.get("VERSUS_A4_CAP", "10"))
 
 def cmd(c, timeout=8):
     """Send a JSON command to the runtime debug server; return the parsed reply ({} on failure)."""
@@ -42,6 +49,23 @@ def rd(a, n):
 def press(btn, frames, slot):
     """Inject a pad button press (buttons&0xFFFF) for `frames` frames on `slot`."""
     return cmd({"cmd": "press", "slot": slot, "buttons": btn & 0xFFFF, "frames": frames})
+
+def wr(a, val):
+    """write_ram helper: poke one guest byte (hex strings)."""
+    return cmd({"cmd": "write_ram", "addr": hex(a), "val": hex(val & 0xff)})
+
+def a4_val():
+    """Read the versus tally counter g[0xa4] (s16 @0x1f8000a4); -999 on failure."""
+    b = rd(0x1f8000a4, 2)
+    if len(b) != 2:
+        return -999
+    v = int.from_bytes(b, "little")
+    return v - 0x10000 if v & 0x8000 else v
+
+def a4_reset():
+    """Cap g[0xa4] at 0 — the faithful mode-select reset, applied driver-side."""
+    wr(0x1f8000a4, 0); wr(0x1f8000a5, 0)
+    print("A4-CAP reset g[0xa4] t=%.0f" % (time.time() - t0), flush=True)
 
 def bioscount(idx):
     """Dump the BIOS-call counters table and print per-table counts."""
@@ -152,6 +176,10 @@ while time.time() - t0 < 1800:
         # wedge detector: ~1Hz samples
         if now - last_sample >= 1.0:
             last_sample = now
+            if A4_RESET:
+                a4 = a4_val()
+                if 0 <= A4_CAP < a4:
+                    a4_reset()
             b11 = bioscount(11)
             ls = last_sector_frame()
             if ls != last_ls_val:
