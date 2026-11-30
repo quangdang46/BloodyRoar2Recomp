@@ -147,6 +147,52 @@ uint64_t g_br2_bail_unwinds  = 0;
 uint32_t g_br2_bail_last_fn  = 0;
 uint32_t g_br2_bail_last_ra  = 0;
 
+/* gpr[]/hi/lo snapshot taken at first bail detection; the outermost
+ * trampoline restores it when the flatten resumes the wild pc — the resume
+ * must see the register state the wild flow actually had, not host-restored
+ * leftovers (f3117). Ported from agent/devin-fb-nogen: the regenerated
+ * OpenBIOS_dispatch.c calls this API but the runtime half never landed on
+ * master. */
+uint32_t g_bail_snap_gpr[32];
+uint32_t g_bail_snap_hi = 0, g_bail_snap_lo = 0;
+uint32_t g_bail_snap_pc = 0;    /* cpu->pc at snap (wild target for interp bail) */
+uint32_t g_bail_snap_ra = 0;    /* gpr[31] at snap (wild target for contract bail) */
+uint32_t g_bail_snap_wild = 0;  /* explicit wild resume pc for the snap pairing check */
+uint32_t g_bail_restore_pc = 0; /* cpu->pc at last restore (dispatch pairing check) */
+uint32_t g_bail_restore_site = 0;
+int      g_bail_snap_valid = 0;
+
+void psx_bail_snap_state(CPUState *cpu) {
+    int i;
+    for (i = 0; i < 32; i++) g_bail_snap_gpr[i] = cpu->gpr[i];
+    g_bail_snap_hi = cpu->hi;
+    g_bail_snap_lo = cpu->lo;
+    g_bail_snap_pc = cpu->pc;
+    g_bail_snap_ra = cpu->gpr[31];
+    /* Contract bail: the wild target is $ra (cpu->pc is set to it after the
+     * snap returns). Interp bail overrides this with the handoff target. */
+    g_bail_snap_wild = cpu->gpr[31];
+    g_bail_snap_valid = 1;
+}
+
+/* Invalidate the snapshot WITHOUT restoring — for bail episodes that ended
+ * without a flatten (contract resolve, scheduler escape, shadow-diff abort).
+ * Leaving it armed lets a later unrelated dispatch consume stale gpr[] and
+ * pair them with a foreign pc (the {pc,sp} desync behind the pc=0 deaths). */
+void psx_bail_discard_state(void) {
+    g_bail_snap_valid = 0;
+}
+
+void psx_bail_restore_state(CPUState *cpu) {
+    int i;
+    if (!g_bail_snap_valid) return;
+    g_bail_restore_pc = cpu->pc;   /* pc that will dispatch with restored gpr[] */
+    for (i = 0; i < 32; i++) cpu->gpr[i] = g_bail_snap_gpr[i];
+    cpu->hi = g_bail_snap_hi;
+    cpu->lo = g_bail_snap_lo;
+    g_bail_snap_valid = 0;
+}
+
 /* ---- Deduped bail-source ledger (Tomba 2 wild-return / splash-spin diag) ----
  * psx_call_contract (cpu_state.h) calls psx_bail_record() at each FIRST-detected
  * contract violation with the call site's expected return address (site_ra — the

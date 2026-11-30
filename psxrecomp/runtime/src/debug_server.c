@@ -2138,16 +2138,18 @@ void debug_server_log_call_entry_fn(uint32_t func_addr) {
 #endif
 }
 
-#ifdef PSX_NO_DEBUG_TOOLS
-/* Release: inlined in cpu_state.h for every generated TU. */
-#else
 /* f3117 wedge probe: dedicated always-on ring for func_1FC06634
  * (bounded-stack call service / thread-switch family) entries. Every
  * dispatch path (jal/jalr/j tail-jump/svc) funnels through
  * log_call_entry, so ra=gpr31 names the caller instruction — the only
  * way to identify who invokes it with a0=0x28. Bypasses fn_trace
  * filters entirely; 4K entries ≈ last ~2K frames of the ~2/frame
- * cadence, always retaining the wedge window. */
+ * cadence, always retaining the wedge window.
+ *
+ * Declared unconditionally: handle_tramp_ring compiles in release builds
+ * (PSX_NO_DEBUG_TOOLS) where the fill below is compiled out, so the ring
+ * stays empty and the handler emits an empty entries array — same
+ * convention as s_fn_entry (always defined, filled only in debug). */
 #define TRAMP_ENTRY_CAP 4096
 typedef struct {
     uint64_t seq;
@@ -2165,6 +2167,9 @@ static TrampEntry  s_tramp_ring[TRAMP_ENTRY_CAP];
 static uint64_t    s_tramp_seq = 0;
 static uint64_t    s_tramp_a028 = 0;   /* entries with a0==0x28 */
 
+#ifdef PSX_NO_DEBUG_TOOLS
+/* Release: inlined in cpu_state.h for every generated TU. */
+#else
 void debug_server_log_call_entry(uint32_t func_addr) {
     /* Whole-call native replay is diagnostic and must not double-consume or
      * overwrite live trace/stack-watch state. Architectural CPU state is

@@ -288,6 +288,13 @@ extern uint64_t g_psx_bail_anomaly;    /* bail flag seen where impossible   */
 #ifndef PSX_OVERLAY_DLL_BUILD
 extern void psx_bail_record(uint32_t site_ra, uint32_t site_sp,
                             uint32_t wild_pc, uint32_t guest_sp);
+/* gpr[]/hi/lo snapshot taken at first bail detection (traps.c); restored by
+ * the outermost trampoline when it flattens the wild return, so the resumed
+ * flow sees the register state it actually had (f3117). */
+extern void psx_bail_snap_state(CPUState *cpu);
+extern void psx_bail_restore_state(CPUState *cpu);
+extern void psx_bail_discard_state(void);
+extern uint32_t g_bail_snap_wild;
 #endif
 
 /* Validate a direct call site after the callee's C return.
