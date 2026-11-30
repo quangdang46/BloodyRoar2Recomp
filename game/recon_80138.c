@@ -233,8 +233,8 @@ uint32_t popup_field_update(void)
 
     /* block_8013AB40 — cond = (v0 == 0); delay: sh v1, 0x14(s0) */
     {
-        int cond = (cpu->gpr[2] == cpu->gpr[0]);
-        cpu->write_half(cpu->gpr[16] + 20u, (uint16_t)cpu->gpr[3]);
+        int cond = (v0 == zero);
+        cpu->write_half(s0 + 20u, (uint16_t)v1);
         if (cond) {
             psx_check_interrupts_at(cpu, 0x8013ab50u);
             goto b50;
@@ -245,16 +245,16 @@ uint32_t popup_field_update(void)
     }
 
 b48:
-    cpu->gpr[2] = 160u;
-    cpu->write_half(cpu->gpr[16] + 24u, (uint16_t)cpu->gpr[2]);
+    v0 = 160u;
+    cpu->write_half(s0 + 24u, (uint16_t)v0);
     /* fall through to block_8013AB50 */
 
 b50:
     /* h = lh 0x0C(s0); cond = !(h < 15); delay: v0 = 15 */
     {
-        int32_t h = (int32_t)(int16_t)cpu->read_half(cpu->gpr[16] + 12u);
+        int32_t h = (int32_t)(int16_t)cpu->read_half(s0 + 12u);
         int cond = !(h < 15);
-        cpu->gpr[2] = 15u;
+        v0 = 15u;
         if (cond) {
             psx_check_interrupts_at(cpu, 0x8013ab68u);
             goto b68;
@@ -265,28 +265,28 @@ b50:
     }
 
 b64:
-    cpu->write_half(cpu->gpr[16] + 12u, (uint16_t)cpu->gpr[2]);
+    cpu->write_half(s0 + 12u, (uint16_t)v0);
     /* cps_ edge: cpu->pc = 0x8013ab68; return — intra-function, goto */
 
 b68:
-    cpu->gpr[2] = cpu->read_half(cpu->gpr[16] + 6u);   /* lhu 0x06(s0) */
-    cpu->gpr[3] = cpu->read_half(cpu->gpr[16] + 8u);   /* lhu 0x08(s0) */
-    cpu->gpr[2] = cpu->gpr[2] + cpu->gpr[3];           /* v0 += v1 */
-    cpu->write_half(cpu->gpr[16] + 6u, (uint16_t)cpu->gpr[2]);
+    v0 = cpu->read_half(s0 + 6u);                   /* lhu 0x06(s0) */
+    v1 = cpu->read_half(s0 + 8u);                   /* lhu 0x08(s0) */
+    v0 = v0 + v1;                                   /* v0 += v1 */
+    cpu->write_half(s0 + 6u, (uint16_t)v0);
     /* cps_ edge: cpu->pc = 0x8013ab7c; return — intra-function, goto */
 
 b7c:
     /* epilogue: lw ra,0x1C(sp); lw s0,0x18(sp); delay: addiu sp,sp,0x20 */
-    cpu->gpr[31] = cpu->read_word(cpu->gpr[29] + 28u);
-    cpu->gpr[16] = cpu->read_word(cpu->gpr[29] + 24u);
+    ra = cpu->read_word(sp + 28u);
+    s0 = cpu->read_word(sp + 24u);
     {
-        uint32_t jt = cpu->gpr[31];
-        cpu->gpr[29] = cpu->gpr[29] + 32u;
+        uint32_t jt = ra;
+        sp = sp + 32u;
         psx_check_interrupts_at(cpu, jt);
         cpu->pc = jt;               /* jr ra — explicit so a stale
                                        continuation pc can't survive */
     }
-    return cpu->gpr[2];
+    return v0;
 }
 
 /* ======== anim_workblock_tick (guest 0x8013F828) ========

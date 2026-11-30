@@ -111,8 +111,8 @@ uint32_t options_menu_stepper_cb(intptr_t a0_, uint32_t a1_)
 {
     CPUState *cpu = clean_cpu_state();
     if (!cpu) return 0;
-    cpu->gpr[4] = br2_gaddr((const void *)a0_);
-    cpu->gpr[5] = a1_;
+    a0 = br2_gaddr((const void *)a0_);
+    a1 = a1_;
 
 block_8015EE40:
     sp -= 72;  /* 0x8015EE40: 0x27BDFFB8 */
@@ -1240,8 +1240,8 @@ uint32_t screen_menu_stepper_cb(intptr_t a0_, uint32_t a1_)
 {
     CPUState *cpu = clean_cpu_state();
     if (!cpu) return 0;
-    cpu->gpr[4] = br2_gaddr((const void *)a0_);
-    cpu->gpr[5] = a1_;
+    a0 = br2_gaddr((const void *)a0_);
+    a1 = a1_;
 
 block_80160A64:
     sp -= 192;  /* 0x80160A64: 0x27BDFF40 */
@@ -2816,8 +2816,8 @@ uint32_t save_menu_stepper_cb(intptr_t a0_, uint32_t a1_)
 {
     CPUState *cpu = clean_cpu_state();
     if (!cpu) return 0;
-    cpu->gpr[4] = br2_gaddr((const void *)a0_);
-    cpu->gpr[5] = a1_;
+    a0 = br2_gaddr((const void *)a0_);
+    a1 = a1_;
 
 
 
