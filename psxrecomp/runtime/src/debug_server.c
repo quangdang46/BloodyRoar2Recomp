@@ -11315,7 +11315,9 @@ typedef struct { uint64_t seq, cycle; uint32_t frame, istat, imask, sr, d44,
                  cdrom_active, is_vblank; int dma_depth;
                  uint32_t take_pc, real_epc, exit_pc, exit_reason, same_thread,
                  restored, v0_exit, v0_saved, v1_exit, v1_saved, ra_exit,
-                 ra_saved, redirects, entry_sp, pump_site; } DbgIrqCtxEntry;
+                 ra_saved, redirects, entry_sp, pump_site;
+                 uint32_t entry_pcb, entry_tcb, entry_tcb_epc, entry_tcb_sp;
+                 uint32_t exit_pcb,  exit_tcb,  exit_tcb_epc,  exit_tcb_sp; } DbgIrqCtxEntry;
 
 /* Handle the 'irqctx ring' debug command. */
 static void handle_irqctx_ring(int id, const char *json)
@@ -11334,7 +11336,7 @@ static void handle_irqctx_ring(int id, const char *json)
     uint64_t total = g_irqctx_seq;
     uint32_t avail = total < cap ? (uint32_t)total : cap;
     uint32_t n = (uint32_t)count < avail ? (uint32_t)count : avail;
-    size_t BUF_SZ = 512u + (size_t)n * 410u;
+    size_t BUF_SZ = 512u + (size_t)n * 620u;
     char *buf = (char *)malloc(BUF_SZ); if (!buf) { send_err(id, "oom"); return; }
     size_t pos = 0;
     pos += snprintf(buf + pos, BUF_SZ - pos,
@@ -11355,13 +11357,19 @@ static void handle_irqctx_ring(int id, const char *json)
             "\"v0_exit\":\"0x%08X\",\"v0_saved\":\"0x%08X\","
             "\"v1_exit\":\"0x%08X\",\"v1_saved\":\"0x%08X\","
             "\"ra_exit\":\"0x%08X\",\"ra_saved\":\"0x%08X\",\"redirects\":%u,"
-            "\"entry_sp\":\"0x%08X\",\"pump_site\":%u}",
+            "\"entry_sp\":\"0x%08X\",\"pump_site\":%u,"
+            "\"entry_pcb\":\"0x%08X\",\"entry_tcb\":\"0x%08X\","
+            "\"entry_tcb_epc\":\"0x%08X\",\"entry_tcb_sp\":\"0x%08X\","
+            "\"exit_pcb\":\"0x%08X\",\"exit_tcb\":\"0x%08X\","
+            "\"exit_tcb_epc\":\"0x%08X\",\"exit_tcb_sp\":\"0x%08X\"}",
             emitted ? "," : "", (unsigned long long)e->seq, (unsigned long long)e->cycle,
             e->frame, e->is_vblank, e->d44, e->cdrom_active, e->dma_depth,
             e->sr, e->istat, e->imask,
             e->take_pc, e->real_epc, e->exit_pc, e->exit_reason, e->same_thread,
             e->restored, e->v0_exit, e->v0_saved, e->v1_exit, e->v1_saved,
-            e->ra_exit, e->ra_saved, e->redirects, e->entry_sp, e->pump_site);
+            e->ra_exit, e->ra_saved, e->redirects, e->entry_sp, e->pump_site,
+            e->entry_pcb, e->entry_tcb, e->entry_tcb_epc, e->entry_tcb_sp,
+            e->exit_pcb, e->exit_tcb, e->exit_tcb_epc, e->exit_tcb_sp);
         emitted++;
     }
     pos += snprintf(buf + pos, BUF_SZ - pos, "],\"emitted\":%d}", emitted);

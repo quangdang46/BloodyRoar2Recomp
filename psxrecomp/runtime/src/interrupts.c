@@ -79,6 +79,16 @@ typedef struct {
      * corrupt snapshot (0x801384AC paired with 0x801EFE80). */
     uint32_t entry_sp;     /* cpu->gpr[29] at exception entry */
     uint32_t pump_site;    /* g_cosim_dirty_pump_site at entry (which delivery path) */
+    /* SwitchThread smear probe (BR2 wild-jalr specimens :4653/:4654/:4658):
+     * host exit classification was uniformly clean (same_thread=1/restored=1
+     * on ~7000 entries), so the poison must arrive via the GUEST-side TCB
+     * context — the handler saving the interrupted ctx into a TCB that is
+     * not the running thread's. entry/exit snapshot the PCB[0] chain, the
+     * TCB identity, and the TCB's committed ctx (EPC @ +0x88, SP @ +0x7C —
+     * save=tcb+8, gpr[i] @ save+i*4). A smear shows entry_tcb != exit_tcb
+     * OR the committed image moving under an RFE escape. */
+    uint32_t entry_pcb, entry_tcb, entry_tcb_epc, entry_tcb_sp;
+    uint32_t exit_pcb,  exit_tcb,  exit_tcb_epc,  exit_tcb_sp;
 } IrqCtxEntry;
 IrqCtxEntry g_irqctx_ring[IRQCTX_RING_CAP];
 uint64_t    g_irqctx_seq = 0;
@@ -2435,6 +2445,15 @@ irq_deliver_eval:
     extern uint32_t psx_read_word(uint32_t addr);   /* memory.c (plain RAM read) */
     uint32_t entry_pcb = psx_read_word(0x108u);
     uint32_t entry_tcb = entry_pcb ? psx_read_word(entry_pcb & 0x1FFFFFFFu) : 0u;
+    /* irqctx TCB probe entry half: snapshot PCB[0] chain + the interrupted
+     * thread's committed ctx image (EPC/SP slots in its TCB save area). */
+    {
+        IrqCtxEntry *e = &g_irqctx_ring[(g_irqctx_seq - 1u) & (IRQCTX_RING_CAP - 1u)];
+        e->entry_pcb     = entry_pcb;
+        e->entry_tcb     = entry_tcb;
+        e->entry_tcb_epc = entry_tcb ? psx_read_word((entry_tcb & 0x1FFFFFFFu) + 0x88u) : 0u;
+        e->entry_tcb_sp  = entry_tcb ? psx_read_word((entry_tcb & 0x1FFFFFFFu) + 0x7Cu) : 0u;
+    }
     /* Wedge ring op2: a delivery whose architectural EPC lands in the
      * OpenBIOS thread-switch window — gpr[] here is what the exception
      * handler will save into the TCB (and what saved_gpr snapshots). */
@@ -2810,6 +2829,12 @@ irq_deliver_eval:
         e->v1_saved    = saved_gpr[3];
         e->ra_exit     = cpu->gpr[31];
         e->ra_saved    = saved_gpr[31];
+        /* irqctx TCB probe exit half: PCB[0] chain + committed ctx image of
+         * whatever thread is current at the restore decision. */
+        e->exit_pcb     = exit_pcb;
+        e->exit_tcb     = exit_tcb;
+        e->exit_tcb_epc = exit_tcb ? psx_read_word((exit_tcb & 0x1FFFFFFFu) + 0x88u) : 0u;
+        e->exit_tcb_sp  = exit_tcb ? psx_read_word((exit_tcb & 0x1FFFFFFFu) + 0x7Cu) : 0u;
     }
     /* Latch the FIRST anomalous exit: handler returned pc==0 with no recognised
      * escape (the battle VBlank wedge signature). Records how psx_dispatch
