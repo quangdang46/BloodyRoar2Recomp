@@ -2286,3 +2286,38 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - Orchestration: herdr panes w80:p1 (devin-de→dg wedge analysis),
   w91:p1 (devin-df→dh fidelity review); peer w60:p17 owns runtime
   bisect lane. Roster/log: data/orchestrator/.
+
+### Session update 53 (devin-p21 — explicit-state sweep COMPLETE + LAB_ naming)
+
+- **Peer split**: w60:p17 owns master soak/verify (build-macos,
+  PSX_DEBUG_TOOLS=ON, port 4700, versus_fight_mash clean ~2.8M frames);
+  this lane (agent/devin-p21-sweep) took port/sweep. Probe branches stay
+  off master.
+- **Explicit-state conversion finished tree-wide**: the last 17
+  mechanical `cpu->pc` continuation-switch bodies outside
+  recon_8019/cd — gpu_callback_* (gfx_gpu_d02), draw_env_timing_*
+  (d03), gpu_image_transfer_dma + gpu_command_words_send (d06),
+  vec3_s32_h_normalize_store_tail (d07), cd_kobj_b56/b57_commit +
+  cd_kobj_param_copy (w5_e00), gpu_state_patch_submit_3w /
+  cd_hw_chan_release_all / cd_cmd_rec_arm_* (w5_e01) — converted via a
+  scripted devin-av-pattern transform (`/tmp/xform_explicit.py`,
+  session tooling; semantic lines verified byte-identical per body).
+  Plus 4 recon_8019 stragglers devin-av missed: cd_ext_init_once_mid,
+  cd_seek_step, cd_file_rec_lookup, cd_cmd_rx_state_default.
+  scriptop_wait_chk/bsr_ret/gfx_emit_p05 `cpu->pc` switches are ATOMIC
+  entry-selects (piece entries only) — correctly left alone.
+  cd_irq_probe.c cpst_ bodies were already generated in explicit-state
+  form. **No `_cont`-style CPS switches remain in game/*.c.**
+- **LAB_ naming sweep**: last 7 LAB_ task fns in battle.c renamed
+  (gte_copctrl_reload_task, chan_script_cursor_task/_b,
+  chan_cmd_interp_task, speech_print_task_update,
+  speech_effect_emit_task, hit_spark_seq_task_update) + 2
+  battle_state_tail names registered; fnmap/clean_table regenerated.
+  fnmap addrs without renames.map entries: now 0 (was 9).
+- **Verify**: build-macos clean; arcade_fight_mash :19940/:19941
+  sustained 40-45k+ frames fight→results cycles, gen_fallback_full=0.
+- **Commits**: 5cb515fe, d7d00cca, b6b77060 on agent/devin-p21-sweep.
+- **Frontier now**: all CPS bodies are explicit-state; remaining
+  readability work = semantic hand-ports (gpr[]/psx_cyc_* → named
+  locals/structured C) per-function with §4 IRQ-timing analysis, plus
+  FUN_<addr> reference naming (~78 sites, many bind.c trampolines).
