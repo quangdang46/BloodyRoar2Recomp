@@ -582,3 +582,27 @@ negative-index needs a4>=0x8000. Picker OOB is a real latent bug
 tables) but CANNOT produce :4615's 0x90/0xDA at realistic a4.
 Two-producer conclusion stands: a4-picker bug + unidentified
 computed-copy/file-load writer for the 0x90-class byte.
+
+### memcard_file_flow reached live (:4636, versus name-entry -> save dialog)
+
+First real memcard dialog exercised end-to-end on the nogen build:
+versus player_name_entry DAT1=0xf0 arm -> status_flag_cond_set ->
+0x801c15f0=1 -> memcard_poll_frame (gs=5) -> memcard_file_flow(1)
+-> stepper desc cb=0x80160598 on guest stack, sprintf'd
+"SAVE TO MEMORY CARD SLOT 1 ?" -> "NOW SAVING TO MEMORY CARD
+SLOT 1..." -> dlg_state 0x15 -> exited to gs=8 versus setup.
+
+Pad decode for dialog masks (_DAT_1f80007c u16): SQUARE=0x0010,
+CROSS=0x0040, TRI=0x0020, CIRCLE=0x0080 (0xe0 mask), START=0x0800
+(no-op in dialogs), D-pad 0x0001-0x0400 range.
+
+Result: NO dirent written — card1.mcd md5 unchanged, dir frames
+all 0xA0-free, mc_cmds frozen at 190 (186 reads, zero write-phase
+SIO cmds). mc_data_write's chan_job path returned early (op_rc
+nonzero or versus-record save is check-only); versus-record save
+did not produce a loadable file. continue-load remains blocked.
+
+fntrace caveat confirmed live: the entire clean-C save flow ran
+with fntrace total=0 — clean->clean fnmap calls never cross
+psx_dispatch. fntrace can only see GENERATED-code entries; a
+clean-ported restore path is invisible to it by construction.
