@@ -505,3 +505,26 @@ the generated body executes — fifth producer class invisible to
 the clean-C census, prime suspect for :4615's 0x90-class byte.
 It calls debug_server_log_call_entry(0x80129450), so the call-entry
 ring on armed lanes gives free attribution if it ever fires.
+
+### Producer narrowing (versus mode)
+
+match_loop (menu.c:619-623) calls battle_frame() ONLY when
+DAT_1f80009b==0 (arcade); versus (9b=2/4) routes battle_sides_commit
+(menu.c:792). Therefore battle_frame's exit-store menu.c:9052
+(ctx+0x18 -> 0x98) NEVER executes in versus — eliminated as the
+:4615 producer (which was a versus wedge, fn=0x06000000 via
+0x98=0x90/0xDA).
+
+Completeness sweep: generated/ sh/sw stores at +152 (0x98) — only 5
+functions, all physics/entity-struct writers (trig_vel_*,
+hitbox tests); none reference the 0x1F80 scratchpad base. No
+halfword/word writer overlaps byte 0x98.
+
+Remaining versus-reachable 0x98 producers: a4-indexed writers
+(hud_state_machine picker_table, select_phase_update tab_b — bounded
+to {80,40,20,c0,08,04,02,e0,01}+zeros past idx63), select_screen_tick
+(small values 01-08 observed), and br2eu_func_80129450 struct-restore
+(src+0x12 — arbitrary persisted byte, the ONLY unbounded producer).
+0x90/0xDA-class bytes are reachable ONLY via 0x80129450 => it is the
+definitive :4615 suspect; fntrace armed on 0x80129444/0x80129450
+across live lanes while options/versus-record flows are driven.
