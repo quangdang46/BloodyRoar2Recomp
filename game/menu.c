@@ -152,6 +152,7 @@ extern uint32_t g_bce_calls,g_bce_fz0,g_bce_fzN,g_bce_cls,g_bce_p3;
 extern int br2_bail_pending(void);
 extern void br2_irq_poll(void);
 extern void decomp_trace_record(uint8_t,uint32_t,uint32_t,uint8_t,uint32_t);
+extern void vrr_trace_record(uint8_t,uint32_t,uint32_t,uint8_t,uint32_t);
 extern void cd_seek_note(uint32_t,uint32_t,uint32_t);
 extern int cd_stamp_to_sector(const void *);
 
@@ -8100,7 +8101,7 @@ void vs_confirm_d(uint8_t *blk_a,uint8_t *blk_b,uint32_t battle,
   /* 0x80154458: cancel arm needs counter >= 0x14 and flag bit 0x800 */
   if (MBS16(battle + 0x8c) >= 0x14 && (flag & 0x800u) != 0) {
     /* 0x80154468: armed cancel */
-    decomp_trace_record(0x92,battle,flag,0,0);
+    vrr_trace_record(0x92,battle,flag,0,0);
     engine_tables_restore(battle);
     task_table_init(1);
     clear_f0300_records();
@@ -8123,7 +8124,7 @@ void vs_confirm_d(uint8_t *blk_a,uint8_t *blk_b,uint32_t battle,
     *(uint32_t *)(blk_b + 0x60) |= 0x80000000u;
   }
   if (subrecord_u16_rw(battle,-1) != 4) return;         /* v0 = 0 */
-  decomp_trace_record(0x93,battle,MBS16(battle + 0x8c),0,0);
+  vrr_trace_record(0x93,battle,MBS16(battle + 0x8c),0,0);
   engine_tables_restore(battle);
   task_table_init(1);
   clear_f0300_records();
@@ -9103,7 +9104,7 @@ void engine_tables_restore(uint32_t battle)
 {
   uint32_t tbl = MB32(battle + 0xcc);
   { extern uint32_t clean_caller_ra(void);
-    decomp_trace_record(0x91,battle,tbl,0,clean_caller_ra()); }
+    vrr_trace_record(0x91,battle,tbl,0,clean_caller_ra()); }
   MW16(tbl,0);
   memcpy(guest_at(0x801e1b3c),guest_at(tbl + 0x18),0x21c0);
   memcpy(guest_at(0x801e0f6c),guest_at(tbl + 0x21d8),0xbd0);
@@ -9600,7 +9601,7 @@ void vs_confirm_a(uint8_t *blk_a,uint8_t *blk_b,uint32_t battle,
   case 5:                                     /* 0x80153d90 */
     MW8(battle + 0xb0,0);
     MW16(MB32(battle + 0xbc) + 0x82,0xfffd);      /* jal delay slot */
-    decomp_trace_record(0x94,battle,0,0,0);
+    vrr_trace_record(0x94,battle,0,0,0);
     engine_tables_restore(battle);
     battle_subrecord_set2(battle);
     MW16(MB32(battle + 0xcc) + 0xa,0);
@@ -9908,7 +9909,7 @@ int32_t victory_record_restore(uint32_t battle,int32_t idx)
   uint32_t rec = 0x801c47c0u + (uint32_t)idx * 0x235cu;
   uint32_t bit, pa, pb, f;
   { extern uint32_t clean_caller_ra(void);
-    decomp_trace_record(0x90,battle,(uint32_t)idx,0,clean_caller_ra()); }
+    vrr_trace_record(0x90,battle,(uint32_t)idx,0,clean_caller_ra()); }
 
   blk_copy(0x1f8000e8, rec + 0x16cc, 0x210);
   blk_copy(0x801f5328, rec + 0x18dc, 0x230);
@@ -9984,7 +9985,7 @@ static int32_t dec_walk(int32_t idx)
  * s0+6; if the s16 result is negative store 0x257 instead. */
 static void dec_finish(uint32_t battle,uint32_t rec,int32_t idx)
 {
-  decomp_trace_record(0x95,battle,(uint32_t)idx,0,0);
+  vrr_trace_record(0x95,battle,(uint32_t)idx,0,0);
   int32_t ret = victory_record_restore(battle, idx) - 1;
   MW16(rec + 6, (uint16_t)ret);
   if ((int16_t)ret < 0) MW16(rec + 6, 0x257);
