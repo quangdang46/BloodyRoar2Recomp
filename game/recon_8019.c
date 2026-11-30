@@ -4633,6 +4633,11 @@ block_801AFD1C:
     cpu->pc = jt_801AFD30; return;  /* CPS: jr $ra */
 }
 
+/* ======== text_win_emit (guest 0x801906E8) ========
+ * Text-window draw/emit coroutine — renders the active text window's
+ * string buffer into the GPU primitive stream (glyph quad emit family).
+ * CPS body: per-block psx_slice_block / psx_cyc_* /
+ * psx_check_interrupts_at hooks are contractual (file header). */
 void text_win_emit(void)
 {
   CPUState *cpu = clean_cpu_state();
@@ -5379,6 +5384,12 @@ block_801909D4:
     cpu->pc = jt_801909FC; return;  /* CPS: jr $ra */
 }
 
+/* ======== text_format_run (guest 0x80190A14) ========
+ * Text-format interpreter — walks a format string, measures glyph runs
+ * (text_format_measure_string / width-check / copy-byte CPS pieces in
+ * gfx_gpu_d01.c resume into this body), wraps lines and emits positioned
+ * text primitives. 49 blocks / 944 bytes. CPS body: timing + IRQ hooks
+ * contractual (file header). */
 void text_format_run(void)
 {
   CPUState *cpu = clean_cpu_state();
@@ -11254,6 +11265,13 @@ static inline void rs_swr(CPUState *cpu, uint32_t addr, uint32_t rt_value) {
     cpu->write_word(aligned, word);
 }
 
+/* ======== cd_mc_state_machine_cps (guest 0x80199440) ========
+ * CD channel-command state machine — the deferred-coroutine heart of the
+ * CD path (cd_result_wait_b -> cd_copy_u32 / cd_chan_cmd_submit ->
+ * command issue via lwl/lwr into *0x801FEB18 -> cd_dir_clear ranges ->
+ * *0x801FEB14 completion-callback jalr). 65 blocks / 1640 bytes; every
+ * block boundary is a required IRQ resume point (VBlank/CD-IRQ delivery
+ * depends on it), so the CPS form is the faithful deliverable. */
 void cd_mc_state_machine_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
@@ -12832,6 +12850,10 @@ void cd_mc_state_machine_cps(void)
 }
 
 /* ======== gpu_prim_pkt_emit_cps (guest 0x80192714) ======== */
+/* ======== gpu_prim_pkt_emit_cps (guest 0x80192714) ========
+ * GPU ordered-primitive packet emitter — packs drawing primitives
+ * (poly FT4 family) into the GPU packet stream. CPS body: timing +
+ * IRQ hooks contractual (file header). */
 void gpu_prim_pkt_emit_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
@@ -13292,6 +13314,10 @@ block_80192928:
     cpu->pc = jt_8019293C; return;  /* CPS: jr $ra */
 }
 /* ======== gpu_texprim_pkt_emit_cps (guest 0x80191FC8) ======== */
+/* ======== gpu_texprim_pkt_emit_cps (guest 0x80191FC8) ========
+ * GPU textured-primitive packet emitter — packs textured primitives
+ * (poly FT4 + texpage/clut words) into the GPU packet stream. CPS
+ * body: timing + IRQ hooks contractual (file header). */
 void gpu_texprim_pkt_emit_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
