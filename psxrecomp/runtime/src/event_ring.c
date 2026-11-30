@@ -208,6 +208,8 @@ static const char *decomp_tag_name(uint8_t t) {
         case 0x93: return "vsc_tail_gate";
         case 0x94: return "sm_case5";
         case 0x95: return "dec_finish";
+        case 0x96: return "vsc_entry";
+        case 0x97: return "vsc_b_entry";
         default: return "?";
     }
 }
