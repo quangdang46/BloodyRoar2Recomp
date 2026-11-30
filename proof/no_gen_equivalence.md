@@ -431,3 +431,25 @@ plausible); if it is a pointer low-byte, 0x90/0xDA/0x50/0x6A are all
 reachable — :4615 needs no a4 involvement at all. The wedge family
 thus has (at least) two faithful producer bugs feeding the same
 faithful unchecked-s8-dispatch consumer bug.
+
+### Live writer attribution (:4629, gwatch 0x1F800098 len=1, armed from boot)
+
+First caught writes under the a4-capper (host RIP -> atos on
+build-nogen/BloodyRoar2_Recompiled, slide 0x102998000):
+
+| seq | frame | old->new @0x98 | rip (host) | symbol |
+|-----|-------|----------------|------------|--------|
+| 3260 | 137184 | 04 -> 06 | 0x102F60990 | **select_phase_update** (save.c:3302 `ctx[0x98]=vb`) |
+| 3261 | 137232 | 06 -> 06 | 0x102EC3EE4 | **select_screen_tick** (menu.c sel_cursor store) |
+
+Both ra chains root at battle_flow_state_machine (menu.c). Confirms
+the census live: under the capper the only observed writers are the
+two bounded producers; `store_pc=0xBFC205FC` is stale guest-pc
+attribution (pending-window merge), host RIP is authoritative.
+Adjacent 0x9D/0x9F churn attributed to post_battle_dispatch
+(`MW8(battle+0x9d)`) + fighter_tint_fade — unrelated battle-state
+bytes, previously misread as 0x98-adjacent noise.
+
+Watch remains armed; any write with new-byte >= 0x80 (or in the
+{90,DA,50,6A} wild set) is by elimination menu.c:9052
+battle_frame-exit `MW8(0x98, B36_8(0x30))` = ctx+0x18.
