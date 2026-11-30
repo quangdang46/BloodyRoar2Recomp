@@ -2623,7 +2623,7 @@ int FUN_80195370(uint32_t *in, uint32_t *out)
 #if defined(__GNUC__) || defined(__clang__)
 __attribute__((weak))
 #endif
-/* no renames.map entry — unnamed guest fn (eight-channel DI/EI B0:09 sweep). */
+/* guest 0x801A0DDC = cd_hw_chan_release_all (renames.map); FUN_ symbol kept as the host-call ABI wrapper (CPS piece lives in w5_e01.c). */
 void FUN_8019a0ddc(void)
 {
     /* guest 0x801A0DDC: DI ($v0 = old IEc saved to s0); for i=0..7
