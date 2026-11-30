@@ -1,7 +1,7 @@
 {
-  "done": 3184,
+  "done": 3178,
   "todo": 0,
-  "total": 3184,
+  "total": 3178,
   "percent": 100.0,
   "groups": [
     {
@@ -13,7 +13,7 @@
     {
       "name": "cd",
       "label": "cd",
-      "done": 479,
+      "done": 473,
       "todo": 0
     },
     {
