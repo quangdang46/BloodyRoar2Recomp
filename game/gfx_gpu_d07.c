@@ -65,72 +65,56 @@ block_8019457C:
 }
 
 
-/* vec3_s32_h_normalize_store_tail — timing-faithful clean CPS
- * transliteration of br2eu_func_8019466C (generated/SLES_017.22_full_44.c,
- * guest 0x8019466C). Per-insn psx_cyc_step / psx_icache_fetch /
- * psx_slice_block kept verbatim (gen_cps_clean.py --timing form). */
-enum VEC3_S32_H_NORMALIZE_STORE_TAIL_state {
-  VEC3_S32_H_NORMALIZE_STORE_TAIL_ENTRY = 0,   /* 0x8019466C — fresh dispatch entry / default */
-  VEC3_S32_H_NORMALIZE_STORE_TAIL_B8019466C,
-  VEC3_S32_H_NORMALIZE_STORE_TAIL_B80194678
-};
-
-static enum VEC3_S32_H_NORMALIZE_STORE_TAIL_state VEC3_S32_H_NORMALIZE_STORE_TAIL_state_of(uint32_t pc)
-{
-  switch (pc) {
-  case 0x80194678: return VEC3_S32_H_NORMALIZE_STORE_TAIL_B80194678;
-  default: return VEC3_S32_H_NORMALIZE_STORE_TAIL_ENTRY;
-  }
-}
-
+/* vec3_s32_h_normalize_store_tail @0x8019466C — save $ra in a3, jal
+ * gte_vec3_normalize (0x80194690, link 0x80194678), then store the three
+ * normalized s32 halves to a1+0/2/4, restore $ra, jr $ra.
+ *
+ * Hand port of the CPS body: the only cpu->pc resume value is the jal
+ * link 0x80194678 — gte_vec3_normalize returns through the dispatcher
+ * with t0/t1/t2 (its outputs) live in cpu->gpr. Every psx_* timing call
+ * is preserved verbatim. */
 void vec3_s32_h_normalize_store_tail(void)
 {
   CPUState *cpu = clean_cpu_state();
   if (!cpu) return;
 
-
-  enum VEC3_S32_H_NORMALIZE_STORE_TAIL_state st;
-  st = VEC3_S32_H_NORMALIZE_STORE_TAIL_state_of(cpu->pc);
+  if (cpu->pc == 0x80194678u) { cpu->pc = 0; goto normalize_done; }
   cpu->pc = 0;
-  for (;;) {
-    switch (st) {
-    /* Address: 0x8019466C, Size: 36 bytes, Blocks: 2 */
 
-    case VEC3_S32_H_NORMALIZE_STORE_TAIL_ENTRY:
-    case VEC3_S32_H_NORMALIZE_STORE_TAIL_B8019466C:
-    if (psx_slice_block(cpu, 0x8019466Cu, 3u, 0)) return;
-    psx_icache_fetch(cpu, 0x8019466Cu);
-    psx_cyc_step(cpu, 0x80000081u);
-    a3 = ra;  /* 0x8019466C: 0x03E03821 */
-    psx_icache_fetch(cpu, 0x80194670u);
-    psx_cyc_step(cpu, 0x80000000u);
-    ra = 0x80194678u;  /* jal link before delay slot */
-    /* delay slot (always executes) */
-    psx_cyc_step(cpu, 0x1u);
-    /* nop */  /* 0x80194674: 0x00000000 */
-    psx_check_interrupts_at(cpu, 0x80194690u);
-    cpu->pc = 0x80194690u; return;  /* CPS jal -> gte_vec3_normalize (0x80194690) */
+  /* entry 0x8019466C: move a3,ra; jal 0x80194690 (ra=0x80194678). */
+  if (psx_slice_block(cpu, 0x8019466Cu, 3u, 0)) return;
+  psx_icache_fetch(cpu, 0x8019466Cu);
+  psx_cyc_step(cpu, 0x80000081u);
+  a3 = ra;  /* 0x8019466C: 0x03E03821 */
+  psx_icache_fetch(cpu, 0x80194670u);
+  psx_cyc_step(cpu, 0x80000000u);
+  ra = 0x80194678u;  /* jal link before delay slot */
+  /* delay slot (always executes) */
+  psx_cyc_step(cpu, 0x1u);
+  /* nop */  /* 0x80194674: 0x00000000 */
+  psx_check_interrupts_at(cpu, 0x80194690u);
+  cpu->pc = 0x80194690u; return;  /* CPS jal -> gte_vec3_normalize (0x80194690) */
 
-    case VEC3_S32_H_NORMALIZE_STORE_TAIL_B80194678:
-    if (psx_slice_block(cpu, 0x80194678u, 6u, 0)) return;
-    psx_icache_fetch(cpu, 0x80194678u);
-    psx_cyc_step(cpu, 0x120u);
-    cpu->write_half(a1, (uint16_t)t0);  /* 0x80194678: 0xA4A80000 */
-    psx_cyc_step(cpu, 0x220u);
-    cpu->write_half(a1 + 2, (uint16_t)t1);  /* 0x8019467C: 0xA4A90002 */
-    psx_icache_fetch(cpu, 0x80194680u);
-    psx_cyc_step(cpu, 0x420u);
-    cpu->write_half(a1 + 4, (uint16_t)t2);  /* 0x80194680: 0xA4AA0004 */
-    psx_cyc_step(cpu, 0x80000081u);
-    ra = a3;  /* 0x80194684: 0x00E0F821 */
-    psx_cyc_step(cpu, 0x80000001u);
-    uint32_t jt_80194688 = ra;  /* latch indirect target before delay slot */
-    /* delay slot (always executes) */
-    psx_cyc_step(cpu, 0x1u);
-    /* nop */  /* 0x8019468C: 0x00000000 */
-    psx_check_interrupts_at(cpu, jt_80194688);
-    cpu->pc = jt_80194688; return;  /* CPS: jr $ra */
-    }
-  }
+normalize_done:
+  /* 0x80194678: sh t0,0(a1); sh t1,2(a1); sh t2,4(a1); restore ra=a3;
+   * jr ra. */
+  if (psx_slice_block(cpu, 0x80194678u, 6u, 0)) return;
+  psx_icache_fetch(cpu, 0x80194678u);
+  psx_cyc_step(cpu, 0x120u);
+  cpu->write_half(a1, (uint16_t)t0);  /* 0x80194678: 0xA4A80000 */
+  psx_cyc_step(cpu, 0x220u);
+  cpu->write_half(a1 + 2, (uint16_t)t1);  /* 0x8019467C: 0xA4A90002 */
+  psx_icache_fetch(cpu, 0x80194680u);
+  psx_cyc_step(cpu, 0x420u);
+  cpu->write_half(a1 + 4, (uint16_t)t2);  /* 0x80194680: 0xA4AA0004 */
+  psx_cyc_step(cpu, 0x80000081u);
+  ra = a3;  /* 0x80194684: 0x00E0F821 */
+  psx_cyc_step(cpu, 0x80000001u);
+  uint32_t jt_80194688 = ra;  /* latch indirect target before delay slot */
+  /* delay slot (always executes) */
+  psx_cyc_step(cpu, 0x1u);
+  /* nop */  /* 0x8019468C: 0x00000000 */
+  psx_check_interrupts_at(cpu, jt_80194688);
+  cpu->pc = jt_80194688; return;  /* CPS: jr $ra */
 }
 
