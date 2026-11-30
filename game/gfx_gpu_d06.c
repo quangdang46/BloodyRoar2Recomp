@@ -650,9 +650,9 @@ b_de0:
 uint32_t gpu_tag_cmd_byte_get(uint32_t index)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[2] = br2_ld8(0x801FAD68u + index);
-  psx_check_interrupts_at(cpu, cpu->gpr[31]);
-  return cpu->gpr[2];
+  v0 = br2_ld8(0x801FAD68u + index);
+  psx_check_interrupts_at(cpu, ra);
+  return v0;
 }
 
 /* Send a GP0 command header followed by count words from a guest buffer.
@@ -758,10 +758,10 @@ done:
 uint32_t gte_screen_init_hi_entry(void)
 {
   CPUState *cpu = clean_cpu_state();
-  cpu->gpr[14] = cpu->hi;
+  t6 = cpu->hi;
 #ifdef PSX_ENABLE_BLOCK_CYCLES
   psx_muldiv_stall(cpu);
 #endif
   cpu->pc = 0x80194478u;
-  return cpu->gpr[2];
+  return v0;
 }
