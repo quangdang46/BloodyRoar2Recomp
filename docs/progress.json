@@ -1,7 +1,7 @@
 {
-  "done": 3196,
+  "done": 3191,
   "todo": 0,
-  "total": 3196,
+  "total": 3191,
   "percent": 100.0,
   "groups": [
     {
@@ -71,14 +71,14 @@
       "todo": 0
     },
     {
-      "name": "gfx_gpu_d06",
-      "label": "gfx_gpu_d06",
-      "done": 36,
+      "name": "ev",
+      "label": "ev",
+      "done": 35,
       "todo": 0
     },
     {
-      "name": "ev",
-      "label": "ev",
+      "name": "gfx_gpu_d06",
+      "label": "gfx_gpu_d06",
       "done": 35,
       "todo": 0
     },
@@ -86,12 +86,6 @@
       "name": "recon_8015",
       "label": "recon_8015",
       "done": 35,
-      "todo": 0
-    },
-    {
-      "name": "gfx_gpu_d03",
-      "label": "gfx_gpu_d03",
-      "done": 33,
       "todo": 0
     },
     {
@@ -104,6 +98,12 @@
       "name": "w5_e01",
       "label": "w5_e01",
       "done": 30,
+      "todo": 0
+    },
+    {
+      "name": "gfx_gpu_d03",
+      "label": "gfx_gpu_d03",
+      "done": 29,
       "todo": 0
     },
     {
