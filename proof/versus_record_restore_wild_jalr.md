@@ -698,3 +698,26 @@ Specimen tally on buggy binary: :4706, :4707, :4711, :4712, :4713,
 (6 versus + 1 arcade :4724). Buggy binary no longer exists on disk;
 dead lanes were restarted on the fixed build. Peer's :19943 is the
 sole remaining buggy control.
+
+## Refinement 19 — flip call + soak tail + CONTINUE-load status
+
+Soak tail (post-fix, fixed binary): 12 versus lanes (:4711–:4722,
+versus_win / versus_full / versus_draw / versus_fight_mash_pb) +
+arcade lane :4724 — tens of millions of frames, multiple versus
+commits/intermissions per lane, ZERO wedge recurrence. Buggy-binary
+specimen rate was ~10 lanes in ~6h (~1.5/hour). Statistical closure
+called: peer's :19943 (sole remaining buggy control) flipped to the
+fixed binary for extra soak coverage.
+
+CONTINUE-load verification — BLOCKED, root reason documented: every
+lane reports mc_cmds=114 / mc_reads=111 — the boot-time card TOC
+scan only. Versus records are session-RAM rematch state (no card
+persist path exists for them), and neither versus_* nor
+arcade_fight_mash drivers reach any gameplay event that queues card
+work (_DAT_801c15f0 pending-work flag is only set by save-related
+scene transitions the drivers never hit). saves/card*.mcd remain
+valid-format but empty. Producing a real BR2 save requires either
+story-mode progression to a save point or memcard-manager menu
+navigation — neither driver exists yet. The card-write path itself
+was previously verified on :4651 via tools/card_load_probe.py with a
+fabricated BESLES-01722BR2 dirent.
