@@ -359,3 +359,26 @@ Standing discriminator: :4706 never received a populate after its
 commit; :4711 always did (~500f post-restore, ~222f before phase-8).
 Open question = what triggers save_load state-0 (stage reload) and why
 :4706's versus path skipped it — same-stage rematch vs stage change.
+
+## Refinement 7 — populate lives INSIDE phase-4 window; wedge = pipeline bypass
+
+Phase pipeline (menu.c ~8264+, B36 ctx SM, guest 0x8014dxxx) writes
+0x1f800001 through cases: 1->2->3->(4|5)->6->7->8->9/f0/f1.
+battle_flow_state_machine case-4 (menu.c:734-748) pumps
+menu_res_load_sm while phase==4; menu_res_load_sm's st20 calls
+save_load_state_machine -> state-0 img populate.
+
+Survivor timeline confirms: PH=04 write -> ~80f -> POPULATE (atomic)
+-> ~225f -> PH=06/07/08. Populate is INSIDE the phase-4 window —
+fully deterministic per bringup.
+
+=> Wedge requires the pipeline to reach 8 WITHOUT passing phase 4.
+Phase 7 is written only by L_st2 (menu.c:8732, conditional on
+T+0x24==2 && T+0x54==T+0x24 inside the record-walk loop); phase 8 only
+by case7. A versus path that enters the pipeline at 7/8 — or writes
+phase directly — skips the load window entirely => img stays blob
+=> trail_emit consumes record bytes => wild jalr. Candidates: versus
+rematch/cancel path posting a deferred_cmd or phase write that
+short-circuits case45. battle+0x8c=0 at :4706 freeze (not the
+'already-done' marker), so menu_res_load_sm would NOT have early-outed
+had phase-4 been reached — its phase machine likely never hit 4.
