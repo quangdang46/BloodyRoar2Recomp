@@ -251,3 +251,33 @@ decisive instrument (armed on :4711, full img +0x00..0x2f coverage).
 
 img+0x1e/+0x21/+0x22 are written by per_side_setup (menu.c:4926-4938)
 during versus bringup — a separate populate leg from state-0.
+
+## Refinement 3 — consumer gate = LIVE PAD BIT; populate is atomic
+
+Peer finding (verified): cmd_rec == pad_buf (game.c:606/729,
+pad_buf = guest_at(mn_frm+0x10) -> battle_flow_state_machine arg).
+menu.c:923 trail-emit gate `*(u16*)(cmd_rec+2)>>3&1` = LIVE PAD
+button bit. versus_win holds pad0-attack constantly => trail_emit
+armed EVERY frame => maximal blob exposure; pb lanes release input
+post-battle => gates closed => their commits survive. Wedge itself
+proves bit3 was set at freeze (wild jalr IS the trail-emit prim walk).
+
+save_load_state_machine state-0 structure (save.c:6804+): init label
+is ONE straight-line block; only early-outs are attr_records_scan(0,0x17)
+and cd_file_load_sm(a1v+0xa0) returning 0 -> whole init retries next
+pump. Once CD data is ready the ENTIRE img populate completes in a
+single ~5-8K-cycle burst (gwatched on :4711: full live header
++0x00=0x801c11b0/+0x08=0x801e3d08/+0x10=0x801c4588/+0x14=count/
++0x18=0x801c46c8/+0x1c=5 written atomically, same frame).
+
+=> Exposure window = task/pump gap between victory_record_restore's
+blk_copy(blob) and the next state-0 pump completing init. If our
+cd_file_load_sm stays pending longer than HW (CD latency) the gap
+stretches across frames and trail_emit eats blob every frame.
+idx0-vs-idx1 survival = whether needed CD sectors were cached.
+
+Instrument notes: gwatch store_pc is stale (0xBFC205FC) for clean-C
+writers — host rip->atos is the real attribution (populate chain
+showed op_guarded_call/op_field_store_idx/cd_file_pump callers).
+Per-frame spam fillers (img+0x1e counter, stg+0x14/+0x18) saturate
+the 32K ring in ~25s — watch img header ranges only.
