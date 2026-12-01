@@ -664,3 +664,16 @@ window is eliminated at the source; remaining transient rewrites
 complete before the next restore.
 
 Sampler: /tmp/phase_trace.py (log /tmp/phase_4720.log).
+
+## Erratum — 0x80128fb8 is a 28-byte record accessor, not a persist fn
+
+Correction to R16/R17 wording: generated/SLES_017.22_full_01.c shows
+br2eu_func_80128FB8 is only 7 instructions — a leaf helper that
+loads a0+0xcc, increments a2, reads lh(v0+2), and returns
+0x801C0000+0x47C0 = &record_table[0]. It is a record-slot accessor,
+not a record->card persist function. fntrace total=0 on all lanes is
+expected and non-probative: the clean-ported versus paths
+(dec_walk/dec_wrap/victory_record_restore in menu.c) implement the
+same walks inline in C and never dispatch to the guest helper.
+Versus records remain session-RAM rematch state; no card persist
+path exists for them.
