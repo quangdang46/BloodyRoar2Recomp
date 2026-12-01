@@ -547,3 +547,25 @@ FIXED in both trees: br2-recomp game/menu.c:5248-5249 and
 br2-wt-devin-fb game/menu.c:5246-5247 -> 0x801f04a8 / 0x801ffb0.
 Commit 876e8307 (master). build-macos rebuilt; verification lane :4720
 booted on fixed binary with versus_win driver.
+
+## Refinement 14 — FIX VERIFIED at runtime: records now carry live img
+
+Fixed-binary lane :4719 (pb-mash, the original wedge family): vrr_trace
+shows 6 vrr_entry restores + 3 versus_stage_commit + 3 etr_entry, frame
+advancing, NO wedge. Record inspection: rec+0x1bdc img section head =
+`b0111c80 01000000 083d1e80 ...` — byte-identical to live img
+0x801f04a8, img+0 = 0x801c11b0 (VALID, never 0). The blob-img exposure
+window is eliminated at the source: restore now writes real img state.
+
+Detection note: img0==0 window trigger no longer fires on fixed binary
+(records hold valid img+0) — expected; verification switched to direct
+record-vs-live byte comparison.
+
+Baseline for contrast (old binary :4711 window): img section 121/404
+nonzero, head zeroed — corrupt snapshot. stage_char_data_load
+@0x80129218 disasm-audited clean (K=idx*23140, all three bulk copies
+src/dst/len exact). Audit of the full record-family blk_copy set shows
+build/restore now perfectly symmetric.
+
+Extra fixed lanes :4721/:4722 booted on fixed binary + pb-mash
+watchdogs for soak coverage.
