@@ -417,3 +417,25 @@ there? Definitive test = Beetle-oracle replay of pb-style versus
 session; diff gate state (spec+0x9e/0x98, cmd_rec bit3, tp+0x3c)
 at equivalent frames. Consumer img-validity guard would violate
 RULE -1; faithful fix = whatever gate HW actually has.
+
+## Refinement 9 — gate dump: survivor window is deterministically safe
+
+Live gate poller on :4711 caught a full img0=0 window (phase 8,
+b92 0x0903->0x0d03 versus commit phases, ~14s):
+
+- battle+0x9e = 0x00  -> spec+0x9e==0, fighter_trail_emit outer gate OPEN
+- battle+0x98 = 0x03  -> spec+0x98 table index valid
+- cmd_rec u16 @+2 = 0x0914 -> bit3 = 0 -> trail_emit SKIPPED entire window
+- img0 stayed 0x00000000 the whole window; repopulated at next phase-4
+
+=> Survival is DETERMINISTIC, not luck: the render record's
+trail-active bit (cmd_rec+2 bit3, menu.c:922) is clear during versus
+intermission because fighters are idle/despawned. The wedge requires
+bit3=1 during the blob window — trail-active fighter state persisting
+into intermission. pb-mash (continuous attack input) is the candidate
+producer; versus_win releases attack -> bit3 stays 0 -> always survives.
+
+Faithful question narrows to: what sets/clears cmd_rec+2 bit3 (the
+trail-active render flag), and does retail clear it on round end where
+our fighter-record restore leaves it set? If ours diverges -> port bug;
+if retail also leaves it -> latent game bug needing Beetle proof.
