@@ -3915,22 +3915,17 @@ int mc_data_write(uint32_t p0,uint32_t p1,uint32_t p2,uint32_t p3,
                  uint32_t p8,uint32_t p9,uint32_t p10,uint32_t p11,
                  uint32_t p12)
 {
-  /* Guest 0x80167d7c keeps these buffers in its stack frame (in@sp+0xf4,
-   * buf18/bc0/b40 in the 0xf0-byte frame). They cross guest-visible
-   * boundaries — mc_issue stores guest_of(a2) as the DMA target,
-   * cd_strcat_guard/cd_arg_ptr resolve a1, and mc_op_seq_probe forwards
-   * guest addresses to memcard_block_verify — so they must be guest RAM,
-   * not host stack. br2_guest_frame reserves real guest stack below $sp
-   * (same pattern as mc_op_dispatch_b/mc_file_cmd/cd_chan_job_pump).
-   * Layout: in@+0x00 (0x20: 3 header words + NUL pad for the strcat use),
-   * buf18@+0x20 (0x28), bc0@+0x50 (0x30), b40@+0x80 (0x1080 — the
-   * memcard_block_verify compare reads a4*0x20 = 0x1000 bytes for the
-   * 0x80-count call, matching the guest over-read into stack). */
-  uint32_t fr = br2_guest_frame(0x1100);
-  uint32_t *in = (uint32_t *)guest_at(fr + 0x00);
-  uint8_t *buf18 = (uint8_t *)guest_at(fr + 0x20);
-  uint8_t *bc0 = (uint8_t *)guest_at(fr + 0x50);
-  uint8_t *b40 = (uint8_t *)guest_at(fr + 0x80);
+  /* Guest 0x80167d7c prologue is addiu sp,-0xF0 (240B) — br2_guest_frame must
+   * reserve the REAL frame or every nested BIOS frame lands ~4KB too deep,
+   * inside the 0x801FEBE0-0x801FEEA0 cell region (R31 wild-dispatch fatal).
+   * Real buffer map (generated full_27): in@fr+0xF4 (caller_sp+4 arg block,
+   * 12 words = p1..p12), buf18@fr+0x18 (0x28), b40@fr+0x40 (0x80),
+   * bc0@fr+0xC0. */
+  uint32_t fr = br2_guest_frame(0xF0);
+  uint32_t *in = (uint32_t *)guest_at(fr + 0xF4);
+  uint8_t *buf18 = (uint8_t *)guest_at(fr + 0x18);
+  uint8_t *b40 = (uint8_t *)guest_at(fr + 0x40);
+  uint8_t *bc0 = (uint8_t *)guest_at(fr + 0xC0);
   int32_t chan = (p0 != 0) ? 0x10 : 0;
   int32_t hdr_flag = 0;
   int32_t ret;
@@ -3943,7 +3938,8 @@ int mc_data_write(uint32_t p0,uint32_t p1,uint32_t p2,uint32_t p3,
   uint32_t sel;
 
   in[0] = p1; in[1] = p2; in[2] = p3;
-  in[3] = 0; in[4] = 0; in[5] = 0; in[6] = 0; in[7] = 0;
+  in[3] = p4; in[4] = p5; in[5] = p6; in[6] = p7;
+  in[7] = p8; in[8] = p9; in[9] = p10; in[10] = p11; in[11] = p12;
 
 poll:
   ret = mc_op_result_poll((uint32_t)chan);
@@ -3972,8 +3968,7 @@ probe:
     /* header already present: verify slot state then decompress */
     slot = 0x801b43e8 + ((p0 != 0) ? 4 : 0);
     if (*(uint32_t *)guest_at(slot) == 3) { br2_guest_frame_free(); return 0xf; }
-    ret = mc_job_a_result_poll((uint32_t)chan,in,b40,0x200,
-                       *(uint32_t *)guest_at(slot));
+    ret = mc_job_a_result_poll((uint32_t)chan,in,b40,0x200,0x80);
     if (ret) { br2_guest_frame_free(); return ret; }
     hdr_flag = (*(uint8_t *)b40 < 1);
     goto stage2;
@@ -4032,19 +4027,16 @@ int mc_data_read(uint32_t p0,uint32_t p1,uint32_t p2,uint32_t p3,
                  uint32_t p8,uint32_t p9,uint32_t p10,uint32_t p11,
                  uint32_t p12)
 {
-  /* guest frame: fp+0x44.. = {a1,a2,a3,p4..p12} = 12 words, indexed
-     by buf[0] up to 255 -> keep a wide zero-padded view.
-     Both buffers must be guest RAM: `in` is strcat'd through
-     cd_arg_ptr and `buf` becomes the card-DMA target via
-     mc_issue's s1[8]=guest_of(a2) store — a host malloc/stack buffer
-     would store guest addr 0. br2_guest_frame reserves real guest
-     stack below $sp (same pattern as mc_data_write/mc_file_cmd).
-     Layout: in@+0x00 (0x470 slot), buf@+0x488 so buf-8 lands at
-     +0x480 inside the frame (the guest sp+0x10 outgoing-arg slot). */
+  /* Guest 0x8016809c prologue is addiu sp,-0x40 then sp -= asz (dynamic):
+   * real reservation is 0x40+asz, NOT 0x488+asz+0x20 — the old size pushed
+   * nested BIOS frames ~1.1KB too deep into the cell region (R31).
+   * Real map (generated full_27): fp=caller_sp-0x40; in@fp+0x44 (=caller_sp+4
+   * arg block, 12 words p1..p12); buf@final_sp+0x18; buf-8=final_sp+0x10 is
+   * the outgoing arg5 slot. */
   uint32_t *in;
   uint8_t *buf;
   size_t asz;
-  uint32_t fr;
+  uint32_t fr, fn;
   int32_t port = (int32_t)p0;
   int32_t chan;
   int32_t ret;
@@ -4062,17 +4054,17 @@ int mc_data_read(uint32_t p0,uint32_t p1,uint32_t p2,uint32_t p3,
   if (ret == 3 || ret == 0) {
     /* ok */
   } else {
-    slot = 0x801b43e8 + (chan & 4);
+    slot = 0x801b43e8 + ((port != 0) ? 4 : 0);
     *(uint32_t *)guest_at(slot) = 3;
     return ret;
   }
 
   asz = ((uint32_t)(dlen + 0x7f)) & ~0x7fu;
-  fr = br2_guest_frame(0x488 + (uint32_t)asz + 0x20);
-  in = (uint32_t *)guest_at(fr + 0x00);
-  buf = (uint8_t *)guest_at(fr + 0x488);
+  fn = 0x40 + (uint32_t)asz;
+  fr = br2_guest_frame(fn);
+  buf = (uint8_t *)guest_at(fr + 0x18);
+  in = (uint32_t *)guest_at(fr + fn + 4);
 
-  memset(in,0,0x470);
   in[0]=p1; in[1]=p2; in[2]=p3; in[3]=p4; in[4]=p5; in[5]=p6; in[6]=p7;
   in[7]=p8; in[8]=p9; in[9]=p10; in[10]=p11; in[11]=p12;
 
