@@ -347,24 +347,15 @@ not a recomp defect. Open check: does versus SM ever reach phase-8 on
 blob img on real HW — needs HW test or Beetle oracle replay of a
 same-stage-rematch commit.
 
-## Refinement 6 — wedge correlates with vs_confirm_d CANCEL-ARM path
+## Refinement 6 — RETRACTED: tail_gate is part of every commit, not the discriminator
 
-:4706 complete vrr history (588 entries, first-cycle commit):
+Initial read claimed :4706's vsc_tail_gate+etr_entry+vrr src4 tail was
+the divergent wedge path. WRONG — :4711 survivor commits show the
+IDENTICAL tail on all 3 commits (vsc_entry -> dec_finish -> vrr srcN ->
+~200f -> vsc_tail_gate + etr_entry + vrr src4 = engine_tables_restore
+leg of the normal commit flow). :4711 survived all of them.
 
-  vsc_entry(stage=2) -> dec_finish src1 -> vrr_entry src1 (blob restore)
-  -> +~175 frames -> vsc_tail_gate(0xB2) -> etr_entry(engine_tables_restore)
-  -> vrr_entry src4 -> FROZEN (phase=08, img=blob, rec kind=0 cnt=0)
-
-Surviving commits on :4711 show ONLY vsc_entry -> dec_finish -> vrr_entry
-— no tail_gate/etr/src4 — then populate -> phase-8.
-
-vsc_tail_gate is emitted on the vs_confirm_d cancel arm
-(menu.c ~8104): `MBS16(battle+0x8c) >= 0x14 && (flag & 0x800)` ->
-engine_tables_restore + battle_field_set(3). That path returns to
-fight render WITHOUT a stage reload => save_load state-0 never runs
-=> img keeps record bytes => trail_emit consumes blob => wild jalr.
-
-=> The wedge is a faithful versus-SM path (quick-cancel/rematch),
-not a timing race. Whether HW crashes identically is now the only
-question — guest code is the same; if the cancel arm is reachable on
-HW with attack held, this is a latent GAME bug.
+Standing discriminator: :4706 never received a populate after its
+commit; :4711 always did (~500f post-restore, ~222f before phase-8).
+Open question = what triggers save_load state-0 (stage reload) and why
+:4706's versus path skipped it — same-stage rematch vs stage change.
