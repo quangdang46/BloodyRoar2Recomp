@@ -604,3 +604,33 @@ snapshot -> restore -> consume chain. Fixed binary makes img+0 =
 0x801c11b0 always, eliminating the exposure.
 
 Full dump: /tmp/wedge_4718_full.json (+ /tmp/wedge_4718_state.json).
+
+## Refinement 16 — specimens :4717/:4718 terminal morphology = FAIL-FAST unknown dispatch; :4717 is 4th specimen
+
+Correction to R15: :4718 did not spin — emu_4718.log shows
+`FATAL: FAIL-FAST unknown dispatch: addr=0x1422A780 ra=0xBFC06694`
+(emu halted, debug port stayed live; "frozen frame 98214" was the
+halt). :4717 (pb-mash, buggy binary, started 08:50 pre-rebuild)
+terminated identically at frame 165071:
+
+- `addr=0x15C48C44 phys=0x15C48C44 ra=0xBFC06694 a1=0x801E82D4`
+- $v0 = wild target (dispatch trampoline at ra=BFC06694)
+- record img sections still sparse-corrupt postmortem:
+  idx0-3 rec+0x1bdc nz = 140/141/134/132 of 0x194 — dead-buffer
+  pattern, live img head zeroed (nonzero=139)
+- rec+0x1d70 sections show the OTHER bad snapshot's signature
+  (small counters 0x0400/0x0204/0x023b vs live 0x801ffb0 zeros)
+- needle 0x15C48C44 absent from all of 0x80100000-0x80200000
+  postmortem — target was consumed/derived, not a stored literal
+
+Specimen count on buggy binary: :4706 (spin), :4707, :4718
+(fail-fast 0x1422A780), :4717 (fail-fast 0x15C48C44). Two distinct
+terminal morphologies (spin-wedge vs fail-fast wild dispatch),
+same versus pb-mash driver family, same corrupt-record postmortem.
+Fixed binary: :4719-:4722 + peer :19943, zero wedges.
+
+Lane bookkeeping: halted :4717/:4718 emus were restarted on the
+FIXED build-macos binary (buggy binary no longer exists on disk;
+peer's :19943 remains the buggy control). fn_filter armed
+0x80128b00-0x80129300 on all fixed lanes to test whether the
+unmapped persist fn 0x80128fb8 ever enters during versus cycles.
