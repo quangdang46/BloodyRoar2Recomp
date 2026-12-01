@@ -3328,7 +3328,9 @@ uint32_t cd_dir_read(uint32_t a0,uint32_t a1)
   /* cmd/resp are handed to cd_cmd_issue_sync as raw guest addresses and
    * read/written by generated code — they must live in guest-visible
    * memory, so reserve a guest frame instead of using host stack. */
-  uint32_t fr = br2_guest_frame(0x10);
+  /* Real 0x80195854 prologue: addiu sp,-0x40 (was 0x10 — frame-lie).
+   * s1p stale-read quirk: guest reads entry_sp-0x28 = fr+0x18 now. */
+  uint32_t fr = br2_guest_frame(0x40);
   uint8_t *cmd = (uint8_t *)guest_at(fr);
   uint8_t *resp = (uint8_t *)guest_at(fr + 8);
   uint8_t *out = (uint8_t *)guest_at(a1);
@@ -3338,7 +3340,7 @@ uint32_t cd_dir_read(uint32_t a0,uint32_t a1)
    * value there is the sp+24 arg pointer from the mc_session setup
    * (entry_sp-0x28 = fr-0x18 after the 0x10 reserve). */
   uint32_t s2 = clean_cpu_state()->gpr[18];
-  uint8_t *s1p = (uint8_t *)guest_at(fr - 0x18);
+  uint8_t *s1p = (uint8_t *)guest_at(fr + 0x18);
   (void)a0;
   cmd[0] = 1;
   s6 = mc_session(0);
@@ -3857,12 +3859,13 @@ retry:
 int32_t cd_chan_job_pump(uint32_t a0,const void *a1,const void *a2,const void *a3,
                      uint32_t a4,uint32_t a5)
 {
-  /* blk/rec mirror the guest frame (sp+0x10 / sp+0x30 of a 0x60 frame)
+  /* blk/rec mirror the guest frame (sp+0x10 / sp+0x30 of a 0x90 frame —
+   * real 0x8019F80C prologue addiu sp,-0x90; was 0x60, frame-lie)
    * but must live in guest RAM: they cross the BIOS-service boundary
    * (svc B0/0x42 tail call in cd_file_record_lookup) and host stack
    * buffers are invisible to guest code. br2_guest_frame reserves real
    * guest stack below $sp so nested BIOS frames can't collide. */
-  uint32_t fr = br2_guest_frame(0x60);
+  uint32_t fr = br2_guest_frame(0x90);
   uint32_t *blk = (uint32_t *)guest_at(fr + 0x10);   /* sp+0x10: 0x20 job blk */
   uint32_t *rec = (uint32_t *)guest_at(fr + 0x30);   /* sp+0x30: 0x28 record  */
   uint32_t err = 0;
@@ -6080,7 +6083,8 @@ int cd_file_load_sync(uint32_t a0,uint32_t a1,uint32_t a2)
   /* buf is written by cd_file_open through a host pointer, then handed
    * to cd_mode_flag_set -> generated code as a raw guest address — it
    * must live in guest-visible memory, not on the host stack. */
-  uint32_t fr = br2_guest_frame(0x10);
+  /* Real 0x8019842C prologue: addiu sp,-0x28 (was 0x10 — frame-lie). */
+  uint32_t fr = br2_guest_frame(0x28);
   uint8_t *buf = (uint8_t *)guest_at(fr);
   int r;
   cd_file_open((int32_t)a1,buf);
