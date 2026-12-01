@@ -186,7 +186,7 @@ in versus phases where no live prim specs exist. 4/4 observed commits
 wedged => ordering is deterministic on our build; suspect faithful-core
 divergence in task/phase gating rather than a game bug.
 
-## Refinement 2 — RACE CONFIRMED at byte level; commit gate = decisive win
+## Refinement 2 — specimen-5 byte diff (mid-write claim retracted below); commit gate = decisive win
 
 Specimen #5 (:4710, versus_win driver, committed `2c44689b`):
 versus_stage_commit idx1 wedged at frame 67636. Byte diff of
@@ -230,3 +230,24 @@ Open hypotheses for the race:
     preempts it.
 Measure: gwatch cycles for img+0x1c..0x27 writes vs vrr_entry cycle;
 rebuild span in frames for wedged vs surviving commits.
+
+## Correction — specimen-5 "mid-write" inference was wrong
+
+Full 0x40 re-read from frozen :4710 (img @0x801F04A8 vs rec1bdc
+@0x801C86F8): img+0x20=0x800d85ca / img+0x24=0x800d85f0 are RECORD
+CONTENT — rec+0x20/+0x24 hold identical values. The record's img
+section stores those pointer-valued fields verbatim; they are NOT
+post-restore writes. True diffs in the 0x40 window: only +0x1e-0x1f
+(img 0x7fe7 vs rec 0x801f) and +0x3c-0x3f (img 0x1c5 vs rec 0x1ef) —
+live-field drift, not rebuild activity.
+
+=> img at freeze = essentially pure blob (zeroed +0x00/+0x10 headers)
++ two drifting fields. The race is simply: victory_record_restore
+blk_copy -> blob img -> prim consumer walks it before
+save_load_state_machine state-0 rewrites the live header pointers.
+Whether state-0 is mid-write or not-yet-started is undecidable from
+these bytes; gwatch store_pc timeline on a live commit is the
+decisive instrument (armed on :4711, full img +0x00..0x2f coverage).
+
+img+0x1e/+0x21/+0x22 are written by per_side_setup (menu.c:4926-4938)
+during versus bringup — a separate populate leg from state-0.
