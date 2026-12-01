@@ -10670,7 +10670,8 @@ int32_t sprite_slot_commit(uint32_t w0,uint32_t w1,uint32_t w2,
    * and the fallback reads the host pointer bits as a guest address
    * (garbage). Back it with a guest frame so guest_of() resolves it like
    * the generated guest-stack buffer. */
-  gbuf = (uint32_t *)guest_at(br2_guest_frame(0x20) + 0x10);
+  /* Real 0x8012A504 prologue: addiu sp,-0x38 (was 0x20 — frame-lie). */
+  gbuf = (uint32_t *)guest_at(br2_guest_frame(0x38) + 0x10);
   gbuf[0] = (w0 & 0xffffu) | ((w1 & 0xffffu) << 16);
   gbuf[1] = (w2 & 0xffffu) | ((w3 & 0xffffu) << 16);
   MW16(0x1f8000d2u, slot);
@@ -15959,7 +15960,9 @@ uint32_t heap_record_emit(uint32_t heap,uint32_t dst,uint32_t src,
    * the do-loop once. */
   if (cnt == 0) cnt = (int32_t)(total - idx0);
   if (cnt <= 0) return srcw;
-  fr = br2_guest_frame(0x10);
+  /* Real 0x8016CC5C prologue: addiu sp,-0x50 (was 0x10 — frame-lie;
+   * only the 4-byte out-count cell at fr+0 is guest-visible). */
+  fr = br2_guest_frame(0x50);
   do {
     uint32_t slot = MB32(slotp);
     if (slot != 0) {
