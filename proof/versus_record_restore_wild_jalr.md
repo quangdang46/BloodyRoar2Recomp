@@ -569,3 +569,14 @@ build/restore now perfectly symmetric.
 
 Extra fixed lanes :4721/:4722 booted on fixed binary + pb-mash
 watchdogs for soak coverage.
+
+## Methodology note — live-code disasm fallback
+
+When the Ghidra MCP is unavailable, guest code bytes can be dumped via
+the runtime debug server (`read_ram` on any live lane at the function
+address) and disassembled locally with capstone
+(CS_ARCH_MIPS/CS_MODE_MIPS32|LITTLE_ENDIAN). This carried the
+results_record_build verification end-to-end: full copy map, loop
+bounds, tail-word handling, stride math, and flag packing were all
+checked against real guest bytes. Tools used: /tmp/rrb.bin,
+/tmp/vrr.bin, /tmp/scdl.bin dumps + one-off capstone scripts.
