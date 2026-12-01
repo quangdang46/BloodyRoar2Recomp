@@ -313,3 +313,36 @@ Open discriminator (peer): does DAT_1f800001 stage leave 8 during
 the blob window on survivors (deterministic safety) vs stay 8
 (wedge = re-entering fight render on stale img)? 0x1F800001 len1
 now armed on all 6 lanes alongside img header ranges.
+
+## Refinement 5 — survivor pattern is DETERMINISTIC; wedge = no-populate commit path
+
+Phase-byte watch (0x1F800001, the versus SM phase counter) across two
+full commit cycles on :4711 shows an IDENTICAL timeline both times:
+
+  restore img+0=0 (x2, ~200f apart) -> phase churn 01/00/f0/f1/ff/00/
+  02/03/04 -> POPULATE (img+0=0x801c11b0 header set, atomic) ->
+  ~222f later phase bytes 06/07/08 (fight render resumes).
+
+=> On survivors, populate lands ~222 frames BEFORE phase-8 re-entry,
+every cycle. img is live before fight render resumes — deterministic,
+not luck.
+
+Wedged specimens confirm the inverse: :4706 frozen with phase=08
+(fight render ACTIVE) + img=blob (zeros), vrr tail shows commit ->
+restore src1 -> vsc_tail_gate -> etr -> vrr src4 and NO populate ever
+after the commit. :4710 emu halted cleanly on wild fetch 0x04071800.
+
+=> Wedge = a commit path that reaches phase-8 fight render WITHOUT an
+intervening stage-load populate — i.e. versus rematch/same-stage
+progression where the stage object is not reloaded. versus_win's
+decisive side-A wins apparently always force stage change -> populate
+-> survive; pb-mash lanes (:4706/:4707, draw/rematch prone) wedge
+repeatedly, consistent.
+
+Faithful-bug sharpening: guest code is identical either way; the only
+divergence axis left is TIMING (populate is downstream of stage-load
+CD completion). If same-stage rematch never triggers save_load state-0
+on HW either, HW wedges too => latent GAME bug (versus rematch crash),
+not a recomp defect. Open check: does versus SM ever reach phase-8 on
+blob img on real HW — needs HW test or Beetle oracle replay of a
+same-stage-rematch commit.
