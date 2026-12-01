@@ -3481,7 +3481,8 @@ int menu_stepper_sm(uint8_t *pad)
   int32_t sm_state = 0;
   int32_t sm_ret = 0;
 
-  desc = (uint8_t *)guest_at(br2_guest_frame(0x40));
+  /* Real 0x8015ace4 frame is 0x70 (addiu sp,-112); desc lives at sp+0x10. */
+  desc = (uint8_t *)guest_at(br2_guest_frame(0x70) + 0x10);
   memset(desc,0,0x38);
   for (;;) {
     if (br2_bail_pending()) { br2_guest_frame_abandon(); return sm_ret; }
@@ -6699,7 +6700,8 @@ void hud_announce(uint32_t a0,uint32_t a1,uint32_t a2)
     int32_t v;
     /* sprintf'd string is handed to descblk_variant_e -> guest_of(param_3);
      * a host stack buffer yields 0. Back it with a guest frame. */
-    buf = (char *)guest_at(br2_guest_frame(0x20) + 0x10);
+    /* Real 0x8015143c frame is 0x40; sprintf buf at sp+0x20. */
+    buf = (char *)guest_at(br2_guest_frame(0x40) + 0x20);
     bp = buf;
     descblk_variant_e(desc_a, desc_b, (const void *)guest_at(0x801207a0),
                  (int16_t)(x2 - 0x4d), y3, 0xe);
@@ -6777,7 +6779,8 @@ void hud_announce(uint32_t a0,uint32_t a1,uint32_t a2)
     int32_t v;
     /* sprintf'd string is handed to descblk_variant_e -> guest_of(param_3);
      * a host stack buffer yields 0. Back it with a guest frame. */
-    buf = (char *)guest_at(br2_guest_frame(0x20) + 0x10);
+    /* Real 0x8015143c frame is 0x40; sprintf buf at sp+0x20. */
+    buf = (char *)guest_at(br2_guest_frame(0x40) + 0x20);
     sprintf_core(buf, (char *)guest_at(0x80120824), num);
     v = (*(int16_t *)(st + 0x22) * 3);
     if (v < 0) v += 3;
@@ -9915,7 +9918,8 @@ int mc_file_cmd(uint32_t a0,const void *a1,uint32_t a2)
   uint32_t *cblk = (uint32_t *)guest_at(0x801febe0);
   /* cmd blk crosses the BIOS boundary (bios_tramp_b032/b036 kernel
    * services) — must be guest RAM, so reserve a real guest frame. */
-  uint32_t fr = br2_guest_frame(0x40);
+  /* Real 0x8019fb9c frame is 0x50 (addiu sp,-80); cmd blk at sp+0x10. */
+  uint32_t fr = br2_guest_frame(0x50);
   uint32_t a2hi;
   int32_t tries = 0;
   uint32_t st;
