@@ -634,3 +634,33 @@ FIXED build-macos binary (buggy binary no longer exists on disk;
 peer's :19943 remains the buggy control). fn_filter armed
 0x80128b00-0x80129300 on all fixed lanes to test whether the
 unmapped persist fn 0x80128fb8 ever enters during versus cycles.
+
+## Refinement 17 — record-lifecycle phase trace on fixed binary: rec+0x1bdc = live img through every ph=8 window
+
+1 Hz phase sampler on :4720 (versus_win, fixed binary, ~7.5 min,
+~20 round transitions): gs=8 ph cycles {0,1,3,4,240,255}->8.
+rec idx0 +0x1bdc head vs live img 0x801f04a8 head:
+
+- ph=8 (fight + post-commit intermission — the wedge window):
+  rec0img = b0111c80 (=0x801c11b0, live img+0) in EVERY sample,
+  with only momentary 00000000 blips during rebuild (~1s)
+- ph=3/0/1/255/240: rec0img = b0111c80 (committed snapshot state)
+- ph=4 (~1s, once per transition): rec0img cycles through
+  e8684d88 / ff32fd01 / 24411420 / 0e2b1dcc / 00000000 —
+  deterministic per-transition values
+
+The ph=4 values are NOT corruption: the 0x235c record slot is
+dual-purpose — during fight/char-data phases +0x1bdc holds fight-
+record content (stage_char_data_load / per-round reload), and the
+img-section interpretation only applies after
+results_record_build snapshots live img at match end. Cross-lane
+check: identical ph=4 values appear on :4719/:4717 (pb-mash) —
+deterministic transition states, not lane-specific garbage.
+
+Conclusion: on the fixed binary the record table carries valid
+live img (img+0 = 0x801c11b0, never persistently 0) through every
+phase where victory_record_restore can consume it. The exposure
+window is eliminated at the source; remaining transient rewrites
+complete before the next restore.
+
+Sampler: /tmp/phase_trace.py (log /tmp/phase_4720.log).
