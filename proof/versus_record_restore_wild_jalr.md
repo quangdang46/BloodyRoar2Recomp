@@ -800,3 +800,18 @@ write commands issued.
 
 CONTINUE-load stays BLOCKED: needs either a populated save staging
 buffer (story save point) or the actual YES-confirm sequence.
+
+## Refinement 23 — modal dismissed (CIRCLE+RIGHT) — still no write
+
+The gs5ph0 modal on :4724 finally yielded: CIRCLE(0xdfff) toggle +
+RIGHT(0xffdf) dpad-confirm exited to gs5ph2 mode menu. mc_cmds stayed
+190 — zero write commands. Third independent drain (flag re-arms every
+arcade char-select exit) all resolve check-only: the auto-save flow
+never reaches mc_data_write because the card has no existing BR2 file
+and/or the save staging buffers carry no save-worthy delta at these
+transitions.
+
+CONTINUE-load final status: BLOCKED on real save production. All
+instrumentation mapped; watcher /tmp/save_watch_4724.py remains armed
+for any organic BESLES-01722BR2 write (would need story-mode save
+point or versus-record persistence — latter proven session-RAM).
