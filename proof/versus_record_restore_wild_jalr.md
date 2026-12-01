@@ -461,3 +461,16 @@ the record layout) or HW trail_emit state differs. Next checks:
 (a) compare live 0x801f5258/0x801f04a8 bytes vs the versus record
 source on a wedged specimen; (b) audit results_record_build's
 +0x1b0c/+0x1bdc section writers for port divergence vs disasm.
+
+## Refinement 11 — reproduction strategy: record-byte diversity
+
+versus_win lanes produce IDENTICAL record bytes every commit (same
+characters + same decisive-win history -> cmd_rec always 0x0914,
+bit3=0) -> can never wedge. The bit3=1 window needs diverse versus
+record slots/bytes, which come from varied match outcomes (draws,
+losses, different record-slot resolution in dec_walk).
+
+Deployed versus_draw.py on :4716 (sparse random taps both pads ->
+timeouts/draws -> diverse record history). pb-mash lanes remain the
+natural wedge family (blind input -> varied outcomes). Gate pollers
+on all lanes capture the first bit3=1 window with full gate state.
