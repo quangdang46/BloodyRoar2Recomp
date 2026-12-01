@@ -511,3 +511,39 @@ because no consumer runs them in that phase window. Discriminator for
 next wedge vs survivor: fighter-slot active flags + which consumer pc
 was live. Deep-window dumps armed (/tmp/deep_window.py on :4711/:4712/
 :4718) capturing img+tbl+ctrl+fstate at img0==0.
+
+## Refinement 13 — ROOT CAUSE FOUND: results_record_build snapshot sources wrong (port bug, disasm-verified)
+
+Ghidra was down; dumped live code bytes via read_ram on :4711 and
+disassembled with capstone. results_record_build @0x80127c60 HW copy map:
+
+  rec+0x16cc <- 0x1f8000e8  (0x210)
+  rec+0x18dc <- 0x801f5328  (0x230)
+  rec+0x1b0c <- 0x801f5258  (0x90)
+  rec+0x1b9c <- 0x801f52e8  (0x40)
+  rec+0x1bdc <- 0x801f04a8  (0x194)   <- PORT HAD 0x801f54a8 (dead buf)
+  rec+0x1d70 <- 0x801ffb0   (0x108)   <- PORT HAD 0x801f0fb0 (live slot tbl!)
+  rec+0x1e78 <- 0x801f0db0  (0x200)
+  rec+0x2078 <- 0x801f0ae0  (0x2d0)
+  rec+0x2348 <- 0x801f4d70  (8)
+  rec+0x2350 <- 0x801f4e2c  (8)
+
+victory_record_restore @0x80128268 verified correct in port (all ten
+targets + lengths match disasm, incl. 0x190-loop + tail words).
+
+Impact: every versus record build snapshotted img from DEAD 0x801f54a8
+(never written anywhere in the game -> zeros/stale) instead of live
+0x801f04a8, and snapshotted 0x801f0fb0 (live 0x84-stride slot table)
+instead of 0x801ffb0. Restore then wrote that sparse garbage into live
+img -> img's node-array ptrs/count fields = stale/zero -> any consumer
+reaching them during the intermission window = wild. Explains:
+- sparse img on :4706 (faithful copy of wrongly-sourced record bytes)
+- rarity (needs consumer gate 'active' on garbage fields)
+- why :4706's trail_emit was off yet it still wedged (other img
+  consumers: _DAT_801f04bc loop bound, _DAT_801f04b8 prim ptrs)
+- why versus_win 'survived': gates happened to read inactive
+
+FIXED in both trees: br2-recomp game/menu.c:5248-5249 and
+br2-wt-devin-fb game/menu.c:5246-5247 -> 0x801f04a8 / 0x801ffb0.
+Commit 876e8307 (master). build-macos rebuilt; verification lane :4720
+booted on fixed binary with versus_win driver.
