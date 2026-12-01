@@ -9882,8 +9882,8 @@ static int mc_issue(uint32_t a0,const void *a1,void *a2,
     printf_forward((const char *)guest_at(0x80125e5c));
     return 0;
   }
-  cd_file_header_copy(a0,sblk);
-  cd_strcat_guard(sblk,(uintptr_t)a1);
+  cd_file_header_copy(a0,(char *)sblk + 0x24);
+  cd_strcat_guard((char *)sblk + 0x24,(uintptr_t)a1);
   sblk[0] = (uint32_t)state;
   sblk[1] = 0;
   sblk[2] = 0;
@@ -9926,8 +9926,8 @@ int mc_file_cmd(uint32_t a0,const void *a1,uint32_t a2)
     br2_guest_frame_free();
     return -1;
   }
-  cd_file_header_copy(a0,cblk);
-  cd_strcat_guard(cblk,(uintptr_t)a1);
+  cd_file_header_copy(a0,(void *)guest_at(fr + 0x10));
+  cd_strcat_guard((void *)guest_at(fr + 0x10),(uintptr_t)a1);
   cblk[3] |= 1u << (cblk[4] & 31);
   fd = (int32_t)bios_tramp_b032(fr + 0x10,1,cblk[4],0);
   a2hi = a2 << 16;                    /* delay slot: always executes */
