@@ -439,3 +439,25 @@ Faithful question narrows to: what sets/clears cmd_rec+2 bit3 (the
 trail-active render flag), and does retail clear it on round end where
 our fighter-record restore leaves it set? If ours diverges -> port bug;
 if retail also leaves it -> latent game bug needing Beetle proof.
+
+## Refinement 10 — cmd_rec is ALSO record-restored; bit3 gate is record-luck
+
+cmd_rec = 0x801f5258 — itself a victory_record_restore blk_copy
+target (rec+0x1b0c, 0x90 bytes, menu.c:9908). During the intermission
+blob window BOTH the img block (0x801f04a8 <- rec+0x1bdc) and the
+render record (0x801f5258 <- rec+0x1b0c) hold versus-record bytes.
+
+The trail_emit gate (menu.c:922, u16 @cmd_rec+2 bit3) is therefore
+record-CONTENT dependent: the captured survivor window had
+u16=0x0914 (record byte 0x14, bit3=0) — safe by record luck, not by
+design. A versus record whose byte lands bit3=1 makes trail_emit run
+against blob img -> wild via _DAT_801f04b0/c0 in-img pointers or the
+spec+0x98 -> 0x801b1734 unchecked dispatch.
+
+Explains rarity (record/character-specific) and keeps faithful bug
+plausible: HW sees the same record bytes -> same bit3 -> same crash,
+UNLESS our results_record_build writes divergent bytes (port bug in
+the record layout) or HW trail_emit state differs. Next checks:
+(a) compare live 0x801f5258/0x801f04a8 bytes vs the versus record
+source on a wedged specimen; (b) audit results_record_build's
++0x1b0c/+0x1bdc section writers for port divergence vs disasm.
