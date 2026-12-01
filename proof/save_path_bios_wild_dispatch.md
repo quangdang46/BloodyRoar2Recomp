@@ -56,3 +56,15 @@ card traffic (mc_cmds=190) without fataling — not deterministic on this path.
   reproducibility of the wild dispatch.
 - If it reproduces: capture the exception/return path (EPC/SR/ra chain) at the
   moment ra picks up +2 — suspect the exception-resume or IntRP dispatch.
+
+## Lead: HLE DeliverEvent nested-call ra redirect (bios_hle.c:237-256)
+The HLE tier services `deliverEvent` (B0/0x07) itself. For EVMD_CALLBACK
+EvCBs it does a nested guest call: `cpu->gpr[31] =
+psx_bios_image.deliver_event_ret` (the kernel's real post-jalr site), then
+`psx_dispatch_call(cpu, func, deliver_event_ret)`, then restores saved_ra.
+If `deliver_event_ret` is miscomputed, or the nested callback's return
+interleaves badly with the surrounding LLE BIOS execution, ra can pick up a
+wrong value — a +2-class corruption matching 0xBFC00E66. The fatal fired in
+the LLE BU pump right after firstStageCardAction's undeliverEvent block —
+the same event-delivery neighborhood. Repro will confirm whether the wild
+ra originates in this HLE->LLE handoff.
