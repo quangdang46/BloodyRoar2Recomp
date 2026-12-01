@@ -677,3 +677,24 @@ expected and non-probative: the clean-ported versus paths
 same walks inline in C and never dispatch to the guest helper.
 Versus records remain session-RAM rematch state; no card persist
 path exists for them.
+
+## Refinement 18 — specimen wave: :4712/:4714/:4715 fail-fast + watchdog aborts :4711/:4713/:4716
+
+Buggy-binary control lanes kept dying through the soak (~6h in):
+
+- :4712 FAIL-FAST misaligned dispatch 0x90631801 (frame 1112530)
+- :4714 FAIL-FAST unknown dispatch 0x1E6CC400 ra=BFC06694 (frame 903050)
+- :4715 FAIL-FAST (frame 477337); postmortem live img HEAD ZEROED
+  (nz=7/32) — the wild-jalr exposure state itself
+- :4714 postmortem: all 4 rec imgsecs sparse ~135/404 zeroed heads
+  = dead-buffer corrupt pattern
+- :4711/:4713/:4716 starvation_watchdog aborts after ~7s heartbeat
+  loss; GW tails show BIOS event-loop PCs (BFC205FC/BFC06694) =
+  wedge-spin morphology starving the heartbeat
+
+Specimen tally on buggy binary: :4706, :4707, :4711, :4712, :4713,
+:4714, :4715, :4716, :4717, :4718 — ~10 lanes, two morphologies
+(spin-wedge, fail-fast wild dispatch), zero on 7 fixed lanes
+(6 versus + 1 arcade :4724). Buggy binary no longer exists on disk;
+dead lanes were restarted on the fixed build. Peer's :19943 is the
+sole remaining buggy control.
