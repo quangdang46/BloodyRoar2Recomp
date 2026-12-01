@@ -192,3 +192,36 @@ the untraced-writer class directly.
 guest addresses (audit generated body — 0x1080 b40 cannot be stack in a
 0xF0 frame; likely absolute BSS global). ~89 br2_guest_frame sites under
 sweep audit vs generated prologues (peer subagent).
+
+## RESOLUTION — commit 7dac66a8 (R31 fixed)
+
+Faithful fix applied per generated-code buffer maps:
+
+- `mc_data_write` @0x80167d7c (save.c): `br2_guest_frame(0x1100)` ->
+  `br2_guest_frame(0xF0)` (real `addiu sp,-0xF0`, generated full_27:19980).
+  Buffers remapped to real layout: `in`@fr+0xF4 (caller_sp+4, 12-word arg
+  block p1..p12 — was only writing 8 words), `buf18`@fr+0x18 (0x28),
+  `b40`@fr+0x40 (0x80), `bc0`@fr+0xC0 (8B). `mc_job_a_result_poll` arg5
+  corrected to constant 0x80 (was slot word — semantic bug).
+- `mc_data_read` @0x8016809c (save.c): `br2_guest_frame(0x488+asz+0x20)` ->
+  `br2_guest_frame(0x40+asz)` (real `addiu sp,-0x40` + dynamic `sp-=asz`).
+  `buf`@fr+0x18, `in`@fr+fn+4 = caller_sp+4, `buf-8` = real outgoing arg5
+  slot fr+0x10. Slot-index bug fixed: `0x801b43e8+(chan&4)` ->
+  `+((port!=0)?4:0)` (chan&4 was always 0). `memset(in,0,0x470)` dropped —
+  the guest reads the arg area as-is.
+
+Net effect: ~5.2KB of over-reservation removed; nested BIOS frames no
+longer reach the 0x801FEBE0-0x801FEEA0 cell region.
+
+### Verification (:4724, binary with fix)
+
+- Lane rebooted pid 88332 (`PSX_STARVATION_TIMEOUT_US=0` — host loadavg
+  ~115/10 cores was tripping the 4s starvation watchdog during boot;
+  guest was executing fine, just starved).
+- Save drain ran CLEAN: pin log `FLAG-CONSUMED drain started frame=8838`,
+  card1.mcd + card2.mcd both written 22:38, lane continued to frame ~31K
+  with zero fatal (previously R31 killed mid-drain).
+- gwatch re-armed on 0x801FEC34 len=4 vlo/vhi=BIOS range; running binary
+  includes peer's clean-store tap (cs:1) so any recurrence names writer.
+- Status: soak continuing — R31 was non-deterministic; recurring drains
+  via auto re-arm provide continued verification.
