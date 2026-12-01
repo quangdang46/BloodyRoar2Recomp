@@ -15562,8 +15562,9 @@ int32_t memcard_block_verify(uint32_t exp,uint32_t src,int32_t iters)
   /* job_wait_pump DMAs card data to a guest address, so the compare buffer
    * must live in guest RAM — a host .bss array makes guest_of() return 0
    * and the DMA lands at guest addr 0. br2_guest_frame mirrors the guest
-   * stack buffer. */
-  uint32_t fr = br2_guest_frame(0x80);
+   * stack buffer. Real prologue 0x8016827C: addiu sp,-0xA8 (168) — the
+   * earlier 0x80 under-reserved the frame by 0x28 (frame-lie class). */
+  uint32_t fr = br2_guest_frame(0xa8);
   uint32_t gbuf = fr;
   uint32_t ep = exp;
   uint32_t sp = src;
