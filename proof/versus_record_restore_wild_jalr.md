@@ -849,3 +849,32 @@ unblocks; if slots re-mark 3 before the op, the empty card itself is
 the blocker and a synthetic BESLES-01722BR2 card image is required
 (dirent format decoded; file payload = 0x200 hdr + 0x480 data + 0x80
 XOR-checksum frame per mc_data_write stage2).
+
+## Refinement 25 — BREAKTHROUGH: full auto-save drain driven to op completion
+
+Three stacked blockers found and cleared on :4724:
+
+1. Slot-state cells 0x801b43e8/ec = 3 ("needs recheck") -> cleared (R24).
+2. Channel-job block 0x801febe0 stuck st[0]=2 with NO cd/mc traffic —
+   a leaked job starving cd_chan_job_submit. Manual clear let
+   chan_job_pump complete it; st[0] returned to 0 and STAYED 0.
+3. _DAT_1f80007c (the pad word memcard_file_flow polls) is FROZEN at
+   0 during the blocking flow — pad_state_refresh lives in frame_tick
+   which the flow starves. Live pad is at 0x1f800084. Workaround:
+   write_ram 0x1f80007c directly — 0xaae0 (toggle+confirm in one word)
+   advanced the parked 0x11 YES/NO prompt.
+
+RESULT: drain ran mc_data_write path — mc_cmds 190->266 (+38 read
+scans, +5 non-read cmds), flow walked 0x11->op->0x20/0x21 exit.
+However NO BESLES dirent landed on card1/card2 (block0 all-free,
+12-byte diff vs card2 = backup-dir timestamp only). The op issued
+commands but the save file did not materialize — either the write
+stage failed silently (card busy/dirty at SIO level) or op_rc!=0
+after the read scans (e.g. mc_file_cmd_stable_poll ret 4 retry ->
+error). mc_read_done(254) < mc_reads(261): 7 reads never completed.
+
+NEXT: next organic drain on :4724 now runs with clean slots+channel;
+watch for dirent. If writes still absent, instrument which
+mc_data_write stage returns nonzero (mc_file_cmd_stable_poll /
+mc_job_b_result_poll / mc_op_seq_probe) — candidates: card dirty
+flag, free-block scan finding 0 blocks, or SIO write NAK.
