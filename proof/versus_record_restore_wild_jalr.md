@@ -346,3 +346,25 @@ on HW either, HW wedges too => latent GAME bug (versus rematch crash),
 not a recomp defect. Open check: does versus SM ever reach phase-8 on
 blob img on real HW — needs HW test or Beetle oracle replay of a
 same-stage-rematch commit.
+
+## Refinement 6 — wedge correlates with vs_confirm_d CANCEL-ARM path
+
+:4706 complete vrr history (588 entries, first-cycle commit):
+
+  vsc_entry(stage=2) -> dec_finish src1 -> vrr_entry src1 (blob restore)
+  -> +~175 frames -> vsc_tail_gate(0xB2) -> etr_entry(engine_tables_restore)
+  -> vrr_entry src4 -> FROZEN (phase=08, img=blob, rec kind=0 cnt=0)
+
+Surviving commits on :4711 show ONLY vsc_entry -> dec_finish -> vrr_entry
+— no tail_gate/etr/src4 — then populate -> phase-8.
+
+vsc_tail_gate is emitted on the vs_confirm_d cancel arm
+(menu.c ~8104): `MBS16(battle+0x8c) >= 0x14 && (flag & 0x800)` ->
+engine_tables_restore + battle_field_set(3). That path returns to
+fight render WITHOUT a stage reload => save_load state-0 never runs
+=> img keeps record bytes => trail_emit consumes blob => wild jalr.
+
+=> The wedge is a faithful versus-SM path (quick-cancel/rematch),
+not a timing race. Whether HW crashes identically is now the only
+question — guest code is the same; if the cancel arm is reachable on
+HW with attack held, this is a latent GAME bug.
