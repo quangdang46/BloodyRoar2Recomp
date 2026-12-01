@@ -915,3 +915,52 @@ pump run during flow? If not, the fix is pumping it inside the flow
 loop (faithful: guest would have the same structure — check whether
 guest flow calls the pump or whether IRQ-driven completion is what's
 missing in clean port).
+
+## Refinement 27 — save blocked INSIDE OpenBIOS BU layer: "Access Denied. : system busy"
+
+Full drain decode via hle_dump (records every A0/B0/C0 kernel call with
+args+ra) + card_txn_dump (full SIO byte streams) on :4724:
+
+Per-drain BIOS call sequence (seq ~37392-37724):
+1. B0/0x4F x35 — sector reads a1=0..0x23, buf 0x4D28 = buInit card scan
+   (header + 15 dirents + 20 broken-table sectors). All succeed.
+2. B0/0x42 a0=0x801FED60 a1=0x801FED80 a2=0x4E93 — cd_file_record_lookup.
+3. B0/0x32 a0=0x801FED80 a1=1 a2=0x32 — file open attempt #1.
+   0x801FED80 region contains the built name "BESLES-01722".
+4. A0/0x3F x4 + B0/0x32 a0=0x801FED80 a1=0x00010200 a2=0xBFC0973B —
+   open attempt #2 with mode 0x00010200 (high16=1 block = "1 BLOCK
+   REQUIRED" dialog text matches).
+5. A0/0x3F x4 more, then B0/0x35 printf spam: a1=0x801F68F0 =
+   "Access Denied. : system busy\r\n" — rep counts up to 95M (hot
+   retry loop inside the game/BIOS file layer).
+
+SIO side: 342 txns total, cmd histogram = 336x 0x52 (read) + 6x 0x57
+(write) — ALL writes are sector 0x003F only, end_reason=success.
+Sector 0x3F = OpenBIOS buInit header-backup slot (backupunit.c:222
+`syscall_mcWriteSector(deviceId, 0x3f, buffer)`); payloads evolve per
+drain (fe f9 00 02 0a...) = the card flag/info record cardInfo
+maintains. ZERO dirent (sectors 1-15) or data (>=0x40) writes ever.
+
+Root-cause localization: the file open is denied by the OpenBIOS BU
+layer because a backup-unit operation never completes —
+dev_bu_open's `if (g_buOperation[port] != 0) return 1` (device.c)
+fires forever. g_buOperation is set by cardInfo (=1) / buReadTOC (=4)
+and cleared only by buFinishAndTrigger inside buLowLevelOpCompleted —
+i.e. the async card op's completion path. Reads complete (sync wait
+loop works); the op that sticks is the cardInfo/flag or write op whose
+completion callback never runs. Suspect: SIO card-done IRQ -> BIOS
+card driver -> buLowLevelOpCompleted chain has a gap for the op type
+issued during the save flow (faithful-core IRQ/event-delivery area,
+NOT a game-port bug).
+
+Flow-level semantics confirmed (save.c): auto-save a0=1 skips the 0x11
+prompt (ow_flag=-1), runs mc_data_write -> op_rc=3 -> dlg_type=5
+"MEMORY CARD CHANGED" prompt -> ANY confirm -> dlg_state=0x20 -> a0=1
+-> EXIT. The save can never proceed past op_rc=3 in this state; on
+real HW op_rc=3 wouldn't occur because the BU layer wouldn't be stuck.
+
+NEXT: identify which async op leaves g_buOperation set (read the
+kernel global live during a drain) and trace its completion path —
+check whether the card-done IRQ for that op type fires
+(sio_irq_ring / event_ring) vs the op being issued on a channel the
+driver doesn't service.
