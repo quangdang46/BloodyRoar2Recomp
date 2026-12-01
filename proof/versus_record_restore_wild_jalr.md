@@ -779,3 +779,24 @@ CONTINUE-load remains BLOCKED on producing a genuine save: requires
 story-mode progression driver to a save point (arcade campaign
 milestones), not versus/arcade-mash coverage. Card WRITE path itself
 verified previously on :4651 via fabricated dirent.
+
+## Refinement 22 — pad-word decode + modal resists all probed inputs
+
+_DAT_1f80007c is the ACTIVE-HIGH pad word (1=pressed, same bit
+positions as the active-low injection masks): verified live —
+CROSS hold shows 0x4000. Menu bit semantics at dlg_state 0x11:
+&0xe0 = dpad RIGHT/DOWN/LEFT = confirm, &0x10 = dpad UP = cancel,
+&0xa000 = CIRCLE/SQ = YES/NO toggle.
+
+On :4724 the flag re-arms on every arcade char-select exit (watcher
+confirms repeated drains). Each drain produces ~38 card reads then a
+gs5ph0 modal (dlg byte3=0x11) that resisted CROSS/DPAD/R/D/L singles,
+SQ+CIRCLE toggles, shoulders, START, SELECT — only TRI dismisses to
+title and SQ+CROSS dismisses to attract, neither producing writes.
+Most likely the auto flow resolves as card-CHECK/notify (empty card
+-> "no BR2 data" path) rather than offering SAVE; or the YES/NO needs
+a button outside the probed set. mc_cmds static throughout = zero
+write commands issued.
+
+CONTINUE-load stays BLOCKED: needs either a populated save staging
+buffer (story save point) or the actual YES-confirm sequence.
