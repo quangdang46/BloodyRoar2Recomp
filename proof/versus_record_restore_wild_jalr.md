@@ -1054,3 +1054,39 @@ returns error/busy, g_buOperation (int[2], pcsx-redux backupunit.c)
 is the next cell to read — candidates @0x4bxx-0x4cxx all zero, so
 the BU layer looks idle; the failure may be in the path/unit parse
 or a missing device registration for the "bu10" form.
+
+## Refinement 30 — ROOT CAUSE: port wrote MC path into state block, not path buffer (fix 240c6c59)
+
+hle_dump ring + live RAM + guest disasm converged on the real bug —
+it was never a BIOS/BU-layer stall. "Access Denied. : system busy"
+(guest printf 0x80125e8c) fired because the port corrupted the mc
+state block itself:
+
+Guest mc_file_cmd @0x8019fb9c builds the path "bu%02x:<name>" into
+its STACK frame (sp+0x10) via cd_file_header_copy(0x801a01bc)+
+cd_strcat_guard(0x801a0530), then B0/0x32(sp+0x10, mode). The state
+block 0x801FEBE0 is separate and only holds job state.
+
+Port bugs (both trees, save.c):
+- mc_file_cmd: header_copy+strcat targeted cblk=0x801febe0 instead
+  of fr+0x10. Consequences: (a) "bu10:" + filename overwrote
+  cblk[0..1] -> cblk[0]=0x30317562 >0 -> every subsequent
+  `if (cblk[0])` busy-check printed "system busy" and returned -1
+  (the 95M-print hot loop); (b) BIOS B0/0x32 received UNINITIALIZED
+  fr+0x10 -> device parse failed -> lasterr 0x13 + "X is not known
+  device" + "Known devices are: tty cdrom bu" (observed live in the
+  hle ring at seq ~37658-37740).
+- mc_issue/mc_job_issue_a/b: guest writes path into sblk+0x24
+  (0x801FEC04, the embedded cmd blk, verified @0x8019f3ec/0x8019f644);
+  port wrote to sblk base -> same state corruption + empty cmd blk.
+
+Runtime evidence chain: ring showed B0/0x32 a0=0x801FED80 (=fr+0x10,
+uninitialized frame garbage containing stale "BESLES-01722") ->
+A0/0x3F "%s is not known device" -> device list dump -> repeat.
+BIOS cells 0x4ba4 (g_buOperation) all zero — BU layer was idle all
+along; DeliverEvent spec=4 x12 were normal card-scan events.
+
+Fix: header_copy/strcat now target the same buffer the BIOS call
+receives — fr+0x10 for mc_file_cmd, sblk+0x24 for mc_issue.
+Built build-macos (ninja clean), committed 240c6c59, pushed;
+:4724 restarted on fixed binary with all watchers/drivers re-armed.
