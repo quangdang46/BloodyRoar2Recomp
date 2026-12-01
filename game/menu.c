@@ -15566,7 +15566,9 @@ int32_t memcard_block_verify(uint32_t exp,uint32_t src,int32_t iters)
    * stack buffer. Real prologue 0x8016827C: addiu sp,-0xA8 (168) — the
    * earlier 0x80 under-reserved the frame by 0x28 (frame-lie class). */
   uint32_t fr = br2_guest_frame(0xa8);
-  uint32_t gbuf = fr;
+  /* guest DMA/compare buffer is sp+0x10 (s0 re-armed each iter,
+   * generated 0x8016827C @0x801682A4). */
+  uint32_t gbuf = fr + 0x10;
   uint32_t ep = exp;
   uint32_t sp = src;
   int32_t  n = iters;
@@ -15960,15 +15962,16 @@ uint32_t heap_record_emit(uint32_t heap,uint32_t dst,uint32_t src,
    * the do-loop once. */
   if (cnt == 0) cnt = (int32_t)(total - idx0);
   if (cnt <= 0) return srcw;
-  /* Real 0x8016CC5C prologue: addiu sp,-0x50 (was 0x10 — frame-lie;
-   * only the 4-byte out-count cell at fr+0 is guest-visible). */
+  /* Real 0x8016CC5C prologue: addiu sp,-0x50 (was 0x10 — frame-lie).
+   * Guest out-count cell is sp+0x20: heap_serialize's outgoing arg5
+   * (generated 0x8016CCE0/0x8016CD04). */
   fr = br2_guest_frame(0x50);
   do {
     uint32_t slot = MB32(slotp);
     if (slot != 0) {
       uint32_t old = srcw;
-      srcw = (uint32_t)heap_serialize(slot, srcw, dw, fp, fr, xoff, yoff);
-      outsz = MB32(fr);
+      srcw = (uint32_t)heap_serialize(slot, srcw, dw, fp, fr + 0x20, xoff, yoff);
+      outsz = MB32(fr + 0x20);
       if (outsz != 0) {
         uint32_t wcur = dw + 0x24u;
         /* generated 0x8016CD14: sw zero -> rec+0 (u32), then five u16

@@ -3331,38 +3331,41 @@ uint32_t cd_dir_read(uint32_t a0,uint32_t a1)
   /* Real 0x80195854 prologue: addiu sp,-0x40 (was 0x10 — frame-lie).
    * s1p stale-read quirk: guest reads entry_sp-0x28 = fr+0x18 now. */
   uint32_t fr = br2_guest_frame(0x40);
-  uint8_t *cmd = (uint8_t *)guest_at(fr);
-  uint8_t *resp = (uint8_t *)guest_at(fr + 8);
+  /* guest cmd byte at sp+0x10, resp record at sp+0x18 (= $s1, also the
+   * s1p stale-read cell) — generated 0x80195854 @0x8019590C/0x80195894. */
+  uint8_t *cmd = (uint8_t *)guest_at(fr + 0x10);
+  uint8_t *resp = (uint8_t *)guest_at(fr + 0x18);
   uint8_t *out = (uint8_t *)guest_at(a1);
   uint32_t s6, s0, s3, dbg, i;
-  /* s2 is guest $s2 (count, =1/++ in loop): on the s3<s0 early-out the
-   * guest reads the caller's incoming s2. s1p is guest $s1: its stale
-   * value there is the sp+24 arg pointer from the mc_session setup
-   * (entry_sp-0x28 = fr-0x18 after the 0x10 reserve). */
-  uint32_t s2 = clean_cpu_state()->gpr[18];
+  /* s2 is guest $s2 (entry value irrelevant — guest overwrites with 1
+   * in the delay slot at 0x80195948 before the s3<s0 branch). s1p is
+   * guest $s1: its stale value on the early-out is the sp+0x18 resp
+   * cell (= fr+0x18). */
+  uint32_t s2 = 1;
   uint8_t *s1p = (uint8_t *)guest_at(fr + 0x18);
   (void)a0;
   cmd[0] = 1;
   s6 = mc_session(0);
-  if (!cd_cmd_issue_sync(0x13,0,(uint32_t)(fr + 8))) goto fail;
+  if (!cd_cmd_issue_sync(0x13,0,(uint32_t)(fr + 0x18))) goto fail;
   s0 = ((uint32_t)(resp[1] >> 4)) * 10 + (resp[1] & 0xf);
   s3 = ((uint32_t)(resp[2] >> 4)) * 10 + (resp[2] & 0xf);
   dbg = DB32(0x801bc850);
   if (dbg >= 2)
     printf_forward((const char *)guest_at(0x801255f8),s0,s3);
   cmd[0] = 0;
-  if (!cd_cmd_issue_sync(0x14,(int)fr,(uint32_t)(fr + 8))) goto fail;
+  /* guest sets $s2=1 in the delay slot at 0x80195948, before the
+   * s3<s0 early-out branch — already reflected in s2's init above. */
+  if (!cd_cmd_issue_sync(0x14,(int)(fr + 0x10),(uint32_t)(fr + 0x18))) goto fail;
   out[0] = resp[1];
   out[2] = 0;
   out[1] = resp[2];
   if (s3 < s0) goto done;
-  s2 = 1;
   s1p = out + 4;
   for (;;) {
     /* BCD encode s0 via /10 magic */
     uint32_t q = s0 / 10;
     cmd[0] = (uint8_t)(q * 16 + (s0 - q * 10));
-    if (!cd_cmd_issue_sync(0x14,(int)fr,(uint32_t)(fr + 8))) goto fail;
+    if (!cd_cmd_issue_sync(0x14,(int)(fr + 0x10),(uint32_t)(fr + 0x18))) goto fail;
     s2++;
     s1p[0] = resp[1];
     s1p[2] = 0;
@@ -6085,10 +6088,12 @@ int cd_file_load_sync(uint32_t a0,uint32_t a1,uint32_t a2)
    * must live in guest-visible memory, not on the host stack. */
   /* Real 0x8019842C prologue: addiu sp,-0x28 (was 0x10 — frame-lie). */
   uint32_t fr = br2_guest_frame(0x28);
-  uint8_t *buf = (uint8_t *)guest_at(fr);
+  /* guest passes a1 = sp+0x10 as the out-buffer to cd_file_open and
+   * cd_mode_flag_set (generated 0x8019842C). */
+  uint8_t *buf = (uint8_t *)guest_at(fr + 0x10);
   int r;
   cd_file_open((int32_t)a1,buf);
-  cd_mode_flag_set(2,(int)fr,0);
+  cd_mode_flag_set(2,(int)(fr + 0x10),0);
   cd_read_setup(a0,a2,0x80);
   r = cd_read_poll(0,0) == 0;
   br2_guest_frame_free();
