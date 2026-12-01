@@ -332,6 +332,12 @@ static uint32_t svc_call(uint32_t table, uint32_t svc,
     ra = cpu->gpr[31];
     pc = cpu->pc;
     sp = cpu->gpr[29];
+    /* Clean-C retry loops that re-issue a BIOS svc forever (e.g. the
+     * cd_job_sm6 lseek-until-offset stall) never pass through
+     * br2_irq_poll or the dirty-interp instruction counter, so
+     * debug_server_poll starves and the port dies mid-wedge. Poll here:
+     * every svc call is a nested-dispatch safe point. */
+    { extern void debug_server_poll(void); debug_server_poll(); }
     cpu->gpr[4]  = a0;
     cpu->gpr[5]  = a1;
     cpu->gpr[6]  = a2;
@@ -376,6 +382,11 @@ void br2_irq_poll(void)
      * deadlines so no event is lost, only coarsened — exactly what a guest
      * spin loop does between its own dispatch boundaries. */
     psx_advance_cycles(256u);
+    /* Poll BEFORE the IRQ check too: if an IRQ handler wedges (nested
+     * dispatch that never returns — e.g. the mc_data_write -> cd_job_sm6
+     * lseek-retry stall), the post-check poll below is unreachable and the
+     * debug port dies with it, blinding post-mortem RAM inspection. */
+    { extern void debug_server_poll(void); debug_server_poll(); }
     if (cpu) psx_check_interrupts_at(cpu, cpu->gpr[31]);
     /* psx_check_interrupts_at only reaches debug_server_poll every 0x3FFF
      * checks — fine when generated code supplies thousands of checks per

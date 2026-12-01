@@ -69,7 +69,7 @@ for _ in range(120):
     if gs == 5 and ph == 1:
         press(START, 40); time.sleep(0.6)
     elif gs == 6:
-        press(CROSS, 30); time.sleep(0.8)
+        press(START, 40); time.sleep(0.8)
     elif gs == 5:
         press(START, 40); time.sleep(0.6)
     time.sleep(0.4)
