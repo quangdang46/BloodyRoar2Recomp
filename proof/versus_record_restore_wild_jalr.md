@@ -721,3 +721,39 @@ story-mode progression to a save point or memcard-manager menu
 navigation — neither driver exists yet. The card-write path itself
 was previously verified on :4651 via tools/card_load_probe.py with a
 fabricated BESLES-01722BR2 dirent.
+
+## Refinement 20 — save-path investigation (CONTINUE-load unblock attempt)
+
+PS1 MC format decoded (dirent: [0]=0x51/52/53/A0 state, [4:8]=size,
+[8:10]=next-block link, [10:30]=name; file = SC title frame + 3 icon
+frames + data, 8KB blocks chained via dir frames 1-15).
+
+memcard_file_flow (save.c) state machine mapped: dlg_state 0 = 4-item
+menu, 0x10 = dispatch, 0x11 = YES/NO (ow_flag: confirm&0xe0 proceeds
+when ow_flag==0, &0x10 cancels to 0x20, &0xa000 toggles), 0x12/13 =
+banner, 0x14 = op dispatch, 0x15 = result, 0x16 = post. dlg_type:
+0=LOAD(mc_data_read), 1=SAVE(mc_data_write), 2=FORMAT, 3=read_queue,
+4=CHECK(mc_op_dispatch_b), 5=card-changed. Strings verified live:
+"SAVE TO MEMORY CARD %s ?" YES/NO @0x8012181c/20.
+
+Interactive findings (:4730, tools/save_write_probe.py):
+- gs=11 sel7 -> card-manager row -> memcard_file_flow(0); cursor_idx
+  at desc+8, dlg_state at desc+3 (find_desc magic 0x80165698).
+- Item confirm: CROSS(0xbfff) at YES/NO proceeds to op; TRI(0xefff)
+  and CIRCLE(0xdfff) cancel. DPAD cluster does nothing at 0x11.
+- CHECK item ran ~150 card reads, found no BR2 data -> no save offer.
+- mc_data_write stalls in card-job poll if entered on dirty
+  card-manager state (post-CHECK abort) — needs clean flow entry.
+
+Auto-save path: _DAT_801c15f0 (pending-work flag) + gate byte
+config+0x22 (@0x801c1222) -> memcard_poll_frame -> flow(1) ->
+dlg_type=1 SAVE directly. Flag drains ONLY in gs5 loop (never during
+gs8 fights). Poking both on :4730 produced card reads + a modal
+prompt at gs5ph0 that only TRI dismisses — no file written (save
+buffers likely unpopulated at title; real trigger is gameplay
+progress events).
+
+KEY: :4724 arcade lane has flag=1 pending from REAL gameplay
+(config gate was 0). Gate poked -> watcher /tmp/save_watch_4724.py
+armed for drain window -> real save write would land BESLES-01722BR2
+on saves/card*.mcd.
