@@ -201,12 +201,20 @@ static void br2_trace_store(uint32_t addr, uint32_t old_val, uint32_t new_val,
 uint8_t  br2_ld8 (uint32_t a) { return br2_addr_direct(a) ? *(uint8_t  *)guest_at(a) : psx_read_byte(a); }
 uint16_t br2_ld16(uint32_t a) { return br2_addr_direct(a) ? *(uint16_t *)guest_at(a) : psx_read_half(a); }
 uint32_t br2_ld32(uint32_t a) { return br2_addr_direct(a) ? *(uint32_t *)guest_at(a) : psx_read_word(a); }
+/* gwatch clean-store tap: exact per-store attribution for the direct
+ * pointer path (raw guest_at() derefs can't be hooked — they remain
+ * covered only by the mprotect watch). One extern + early-out when the
+ * watch is disarmed; rip = this helper's caller = the game function. */
+extern void guest_watch_note_clean_store(uint32_t gaddr, uint32_t size, uint64_t rip);
+#define BR2_GW_ST(a, sz) guest_watch_note_clean_store((a), (sz), (uint64_t)__builtin_return_address(0))
+
 void br2_st8 (uint32_t a, uint8_t  v) {
     if (!br2_addr_direct(a)) { psx_write_byte(a, v); return; }
     uint8_t *p = (uint8_t *)guest_at(a);
     uint8_t old = *p;
     *p = v;
     br2_trace_store(a, old, v, 1);
+    BR2_GW_ST(a, 1);
 }
 void br2_st16(uint32_t a, uint16_t v) {
     if (!br2_addr_direct(a)) { psx_write_half(a, v); return; }
@@ -214,6 +222,7 @@ void br2_st16(uint32_t a, uint16_t v) {
     uint16_t old = *p;
     *p = v;
     br2_trace_store(a, old, v, 2);
+    BR2_GW_ST(a, 2);
 }
 void br2_st32(uint32_t a, uint32_t v) {
     if (!br2_addr_direct(a)) { psx_write_word(a, v); return; }
@@ -221,6 +230,7 @@ void br2_st32(uint32_t a, uint32_t v) {
     uint32_t old = *p;
     *p = v;
     br2_trace_store(a, old, v, 4);
+    BR2_GW_ST(a, 4);
 }
 
 uint8_t  br2_ld8p (uint32_t cell) { return br2_ld8 (*(uint32_t *)guest_at(cell)); }
