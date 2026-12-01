@@ -474,3 +474,40 @@ Deployed versus_draw.py on :4716 (sparse random taps both pads ->
 timeouts/draws -> diverse record history). pb-mash lanes remain the
 natural wedge family (blind input -> varied outcomes). Gate pollers
 on all lanes capture the first bit3=1 window with full gate state.
+
+## Refinement 12 — :4706 byte-verified: trail_emit was NOT the killer; full alias map
+
+Peer byte-verified frozen :4706: cmd_rec@0x801f5258 == rec+0x1b0c for all
+3 record slots, and cmd_rec+2 = 0x0914 -> bit3=0 -> trail_emit gated OFF
+for the entire post-restore window (copy order menu.c:9908 cmd_rec
+BEFORE img @9909, so bit3 is record-fixed once img is blob). The
+trail_emit/record-luck model (Refinements 9-11) explains A wedge family
+but NOT :4706.
+
+Deeper alias map from victory_record_restore (menu.c:9901): it restores
+TEN live structures, not just img+cmd_rec:
+  - 0x1f8000e8  <- rec+0x16cc, 0x210  (P1 fighter CTRL STRUCT itself)
+  - 0x801f5328  <- rec+0x18dc, 0x230  (ctrl_a+0x38 table)
+  - 0x801f5258  <- rec+0x1b0c, 0x90   (P1 control DESCRIPTOR table —
+                  players_ctrl_init game.c:2810 stores it at ctrl+0x28;
+                  also pad_buf/cmd_rec triple-alias)
+  - 0x801f52e8  <- rec+0x1b9c, 0x40   (action.c:327 indexes via ctrl+0x14)
+  - 0x801f04a8  <- rec+0x1bdc, 0x194  (img/particle table)
+  - 0x801ffb0/0x801f0db0/0x801f0ae0/0x801f4d70/0x801f4e2c
+  - 0x801e1b3c+bit*2160 / 0x801e2c1c+bit*2160 <- rec+4/+0x874, 0x870 each
+                  (full 2160-byte fighter state records, both players)
+  - 0x801e0f6c/+0x10e4, 0x801e1554/+0x13d8 (756/0x2f4 sub-blobs)
+
+:4706 post-freeze RAM (read_ram still live): img = sparse-ZERO (not
+dense record bytes — differs from survivor window expectation),
+ctrlA/ctrlB/tblA/tblB = record bytes, fstate blobs restored, phase=8,
+battle+0x92=0x030b. ent_bc=0x801f0270 same as survivor.
+
+Refined exposure model: wedge = ANY per-frame consumer iterating the
+restored fighter/control structures while versus SM hasn't yet
+re-driven bringup/despawn — fighter-active state is the second gate.
+On :4711 survivor the same record bytes sit in tblA/ctrlA benignly
+because no consumer runs them in that phase window. Discriminator for
+next wedge vs survivor: fighter-slot active flags + which consumer pc
+was live. Deep-window dumps armed (/tmp/deep_window.py on :4711/:4712/
+:4718) capturing img+tbl+ctrl+fstate at img0==0.
