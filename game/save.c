@@ -2713,10 +2713,12 @@ int mc_op_dispatch_b(uint32_t a0,uint32_t a1,uint32_t a2,uint32_t a3,uint32_t s4
     /* in/out1/out2 cross the BIOS boundary inside cd_chan_job_pump —
      * they must be guest RAM, so reserve a real guest stack frame
      * (mirrors the guest caller's sp+0x10/+0x20/+0x40 locals). */
-    uint32_t fr = br2_guest_frame(0x60);
-    uint32_t *in = (uint32_t *)guest_at(fr + 0x10);
-    uint32_t *out1 = (uint32_t *)guest_at(fr + 0x20);
-    uint32_t *out2 = (uint32_t *)guest_at(fr + 0x40);
+    /* Real 0x80167BD8 prologue: addiu sp,-0x58 (8 mod 16 -> reserved
+     * 0x60, fr sits 8 below guest sp; offsets carry the +8 skew). */
+    uint32_t fr = br2_guest_frame(0x58);
+    uint32_t *in = (uint32_t *)guest_at(fr + 0x18);
+    uint32_t *out1 = (uint32_t *)guest_at(fr + 0x28);
+    uint32_t *out2 = (uint32_t *)guest_at(fr + 0x48);
     uint32_t st1 = 0, st2 = 1;
     in[0] = a1; in[1] = a2; in[2] = a3;
     memset(out1, 0, 0x20);

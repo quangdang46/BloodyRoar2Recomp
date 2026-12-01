@@ -1181,8 +1181,10 @@ uint32_t system_config_menu_b(void)
    * guest_at's it), which is 0 for a host stack array. Reserve the real
    * 0x78-int8_t guest frame (prologue addiu sp,-0x78) and place the desc
    * at sp+0x10 -> frm+0x10. */
+  /* frame 0x78 is 8 mod 16 -> reserved 0x80, +8 skew: desc at guest
+   * sp+0x10 -> scb_frm+0x18. */
   uint32_t scb_frm = br2_guest_frame(0x78);
-  uint8_t *step_desc_b = (uint8_t *)guest_at(scb_frm + 0x10);
+  uint8_t *step_desc_b = (uint8_t *)guest_at(scb_frm + 0x18);
 #define desc_b_f00 (*(uint16_t *)&step_desc_b[0x00])
 #define desc_b_f02 (*(uint8_t  *)&step_desc_b[0x02])
 #define desc_b_f03 (*(uint8_t  *)&step_desc_b[0x03])
@@ -2456,8 +2458,10 @@ void cd_stream_mode_init(uint32_t cfg_g)
    * must live in guest RAM — cd_mode_flag_set forwards param_addr to
    * cd_cmd_issue as a guest address, so a host stack buffer was a wild
    * pointer. */
+  /* frame 0x28 is 8 mod 16 -> reserved 0x30, +8 skew: arg byte at
+   * guest sp+0x10 -> fr+0x18 (matches tile_stream_pump's +0x18). */
   uint32_t fr = br2_guest_frame(0x28);
-  uint32_t arg_g = fr + 16;
+  uint32_t arg_g = fr + 0x18;
   uint32_t cfg_w0 = *(uint32_t *)guest_at(cfg_g);
   g_cdfn_log[14]++;   /* CDFN_STREAM_MODE_INIT */
   cd_seek_note(4, cfg_w0, (uint32_t)cd_stamp_to_sector(guest_at(cfg_g)));
@@ -15568,9 +15572,10 @@ int32_t memcard_block_verify(uint32_t exp,uint32_t src,int32_t iters)
    * stack buffer. Real prologue 0x8016827C: addiu sp,-0xA8 (168) — the
    * earlier 0x80 under-reserved the frame by 0x28 (frame-lie class). */
   uint32_t fr = br2_guest_frame(0xa8);
-  /* guest DMA/compare buffer is sp+0x10 (s0 re-armed each iter,
-   * generated 0x8016827C @0x801682A4). */
-  uint32_t gbuf = fr + 0x10;
+  /* frame 0xA8 is 8 mod 16 -> reserved 0xB0, +8 skew: guest DMA/compare
+   * buffer is sp+0x10 (s0 re-armed each iter, generated 0x8016827C
+   * @0x801682A4) -> fr+0x18. */
+  uint32_t gbuf = fr + 0x18;
   uint32_t ep = exp;
   uint32_t sp = src;
   int32_t  n = iters;
@@ -15630,8 +15635,11 @@ int32_t save_flow_state_machine(void)
    * address and generated callees receive a0 = guest_of(blk), which is
    * 0 for a host stack array — back it with the real 0x68-int8_t guest
    * frame (prologue addiu sp,-0x68), blk at sp+0x10 -> frm+0x10. */
+  /* frame 0x68 is 8 mod 16 -> reserved 0x70, +8 skew: blk at guest
+   * sp+0x10 -> sff_frm+0x18 (options/screen_flow siblings are aligned
+   * and correctly use +0x10). */
   uint32_t sff_frm = br2_guest_frame(0x68);
-  uint8_t *blk = (uint8_t *)guest_at(sff_frm + 0x10);
+  uint8_t *blk = (uint8_t *)guest_at(sff_frm + 0x18);
   int32_t state = 0;
   MW16(0x1f80008cu, 0);
   memset(blk, 0, 0x28);

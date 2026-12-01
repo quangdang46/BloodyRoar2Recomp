@@ -2262,8 +2262,10 @@ void print_dispatch_selfdesc(void *self,const char *fmt,...)
      * re-reads through the 0x1f80038c block (sp+0x28 -> frm+0x28). */
     extern uint32_t br2_guest_frame(uint32_t);
     extern void br2_guest_frame_free(void);
+    /* frame 0x138 is 8 mod 16 -> reserved 0x140, fr sits 8 below guest
+     * sp; buf at guest sp+0x28 -> pds_frm+0x30. */
     uint32_t pds_frm = br2_guest_frame(0x138);
-    buf = (uint8_t *)guest_at(pds_frm + 0x28);
+    buf = (uint8_t *)guest_at(pds_frm + 0x30);
     text9_spr(guest_of(buf),fmt,v);
     b = (uint16_t *)guest_at(0x1f80038c);
     b[0] = 0;

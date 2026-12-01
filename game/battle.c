@@ -7952,8 +7952,10 @@ uint32_t * vec3_step_toward_spd(uint32_t *out,short *pos,short *dst,int spd)
    * the guest stack held. The t==0 path stores zero to 0x30/0x32/0x34
    * only; the else path stores all three components then applies the
    * three single-half fixups. */
+  /* frame 0x48 is 8 mod 16 -> reserved 0x50, +8 skew: res at guest
+   * sp+0x30 -> spd_frm+0x38. */
   uint32_t spd_frm = br2_guest_frame(0x48);
-  uint16_t *rs_h = (uint16_t *)guest_at(spd_frm + 0x30);
+  uint16_t *rs_h = (uint16_t *)guest_at(spd_frm + 0x38);
   delta[0] = (int)*dst - (int)*pos;
   delta[1] = (int)dst[1] - (int)pos[1];
   delta[2] = (int)dst[2] - (int)pos[2];

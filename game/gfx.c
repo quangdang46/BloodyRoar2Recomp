@@ -216,8 +216,11 @@ void gpu_pkt_unlink_n(uint32_t *head, int count)
 static void spr_rect_frame_emit(const void *rect, uint32_t src, uint32_t frame)
 {
   uint32_t frm = br2_guest_frame(frame);
-  memcpy(guest_at(frm + 0x10), rect, 8);
-  gpu_load_image_cmd(frm + 0x10, src);
+  /* frame sizes 8 mod 16 round the reservation up 8, leaving frm 8
+   * below guest sp — carry the skew so rect lands at guest sp+0x10. */
+  uint32_t roff = 0x10 + ((0x10 - (frame & 0xf)) & 0xf);
+  memcpy(guest_at(frm + roff), rect, 8);
+  gpu_load_image_cmd(frm + roff, src);
   br2_guest_frame_free();
 }
 
@@ -4685,7 +4688,9 @@ void scene_emit_xform(void)
 #define XF_LDH(a)   ((uint32_t)br2_ld16((uint32_t)(a)))
 #define XF_SH(a, v)  br2_st16((uint32_t)(a), (uint16_t)(v))
 
-  sp = br2_guest_frame(24);                       /* addiu sp, sp, -24 */
+  /* frame 24 is 8 mod 16 -> reserved 32, frm sits 8 below guest sp;
+   * +8 makes sp the true guest sp so every sp+X below is exact. */
+  sp = br2_guest_frame(24) + 8;                   /* addiu sp, sp, -24 */
   XF_SH(sp + 0, XF_G(3));                         /* sh v1, 0(sp)      */
   XF_G(3) = XF_LD16S(XF_G(2) + 6);                /* lh v1, 6(v0)      */
   XF_SH(sp + 2, XF_G(3));                         /* sh v1, 2(sp)      */
