@@ -95,3 +95,48 @@ comment), overlay/loader RAM installs, or host-side helpers.
 host RIP + guest store_pc/ra) on guest 0x801FEC34 + rwatchpc rt=31 +
 wtrace range + fatal_watch v3 (now dumps gwatch). Lane restarted; drain
 driven by /tmp/repro_4724.py (cfg+0x22 gate + slot cells + flag).
+
+## R31 repro #2 captured + instrumentation root-caused (frame 43143, :4724 run 3)
+
+Second fatal, identical signature. Postmortem
+`/tmp/fatal_postmortem_4724.json` (223KB). New evidence:
+
+- wtrace ring (256 newest) shows the LAST traced write to 0x1FEC34 was still
+  the legit `sw ra`=0xBFC00E64 by pc=0xBFC07610 (seq 572, func 0x1FC07604,
+  sp=0x801FEC18) — the pump frame setup. The +2 store is again absent from
+  every cpu->write_word path → writer is clean-C `guest_at()`, DMA memcpy,
+  or another host-side RAM path.
+- gwatch was armed=1 but **total=0, oor=242,816,182**: armed by
+  /tmp/gs5_strike_4724.py at the SAME frame the fatal hit (gs==5 detected at
+  frame 43143 = drain already in progress). ~90 frames too late — the
+  corrupting window had passed before mprotect went up. lldb attach attempt
+  for a host watchpoint hung on arm64 (killed, 0 CPU after 3min).
+
+## New gate discovered: system_config+0x22
+
+`memcard_poll_frame` (game.c:1534) early-outs unless
+`*(char*)(_g_system_config_ptr+0x22) != 0`. On :4724 run 3 the byte at
+0x801C1222 read **0x00** — flag=1 pending forever, drain cannot fire even at
+gs5. Poking it to 0x01 reopens the gate (verified). auto_poke/flag pokes never
+touched it — explains post-restart drains that "didn't fire". Versus lanes
+never reach this path so the byte's provenance (config load? card-state
+writeback?) is open.
+
+## Instrumentation now armed for decisive capture (:4724, pre-next-gs5)
+
+- `gwatch` {addr:0x801FEC00,len:256} — mprotect watch on the whole pump-frame
+  page region; catches EVERY host writer (compiled sw, clean-C guest_at,
+  DMA memcpy, memset) with host RIP + full guest reg context + ra_chain
+  unwind. This is the only observability that sees clean-C stores.
+- `rwatchpc_arm` lo=0x1FEC00 hi=0x1FEC80 rt=31 — reload-side watch.
+- `wtrace_arm` lo=0x1FEC00 hi=0x1FEC80 — traced-path writes in frame region.
+- `pin_4724.py` holds cfg+0x22=1 and flag=1 continuously; `fatal_watch`
+  re-armed (freeze → full postmortem incl. gwatch ring via crash_trace).
+- :4730 co-armed as secondary (gs5+flag1+gate open but drain not firing —
+  its gs5 context may differ; deprioritized).
+
+Expected outcomes: (a) gwatch entry names host RIP of the +2 writer →
+`atos`/`nm` attribution → port bug vs runtime path; (b) zero in-range hits
+while rwatchpc still sees the bad load → value arrives via non-store path
+(context-restore struct copy, stale shadow buffer) → narrows to
+psx_restore_state_escape / jmpbuf machinery.
