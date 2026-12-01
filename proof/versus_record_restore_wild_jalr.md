@@ -580,3 +580,27 @@ results_record_build verification end-to-end: full copy map, loop
 bounds, tail-word handling, stride math, and flag packing were all
 checked against real guest bytes. Tools used: /tmp/rrb.bin,
 /tmp/vrr.bin, /tmp/scdl.bin dumps + one-off capstone scripts.
+
+## Refinement 15 — WEDGE SPECIMEN :4718 (buggy binary) — mechanism proven end-to-end
+
+:4718 (pb-mash, old binary) froze at frame 98214 during versus
+intermission. Postmortem RAM:
+
+- img (0x801f04a8) = sparse garbage, img+0 = 0 — NOT live img
+- img bytes == record idx1's rec+0x1bdc section with only 3 field
+  diffs (offsets 68/69/76 = post-restore live updates) => restore
+  faithfully wrote the CORRUPT record section
+- rec img sections nz=113-124/404, matching dead-buffer 0x801f54a8
+  nz=123 — records were built from the dead snapshot source exactly
+  as R13 diagnosed
+- tblA/tblB = record bytes 130f14090d... + heap ptrs (same family
+  as :4706)
+- pcctx rings show BIOS/kernel spin morphology identical to :4706
+  (op=1 IRQ dispatch noise at 0xBFC07xxx)
+
+This is the third wedge specimen (:4706 spin, :4707, :4718) and the
+first with full record-vs-img byte lineage proving the corrupt
+snapshot -> restore -> consume chain. Fixed binary makes img+0 =
+0x801c11b0 always, eliminating the exposure.
+
+Full dump: /tmp/wedge_4718_full.json (+ /tmp/wedge_4718_state.json).
