@@ -10317,7 +10317,7 @@ void cd_cb7_run(void)
 
 /* ======== 0x8019eda8 ======== */
 
-/* cd_file_open_wait — open-file job loop: bios_tramp_b032 alloc slot, job_slot_alloc(0x8019E700), pump until job_result st==0 (retry st==2 x5, st==3 continue). */
+/* cd_file_open_wait — open-file job loop: bios_tramp_b032 alloc slot, job_slot_alloc(0x8019EB00=cd_job_exec), pump until job_result st==0 (retry st==2 x5, st==3 continue). */
 int cd_file_open_wait(uint32_t a0,uint32_t a1,uint32_t a2)
 {
   uint32_t *q = (uint32_t *)guest_at(0x801febf4);
@@ -10347,11 +10347,15 @@ int cd_file_open_wait(uint32_t a0,uint32_t a1,uint32_t a2)
     if ((int32_t)s4[0] > 0) {
       printf_forward((const char *)guest_at(0x80125ce8),0);
     } else {
-      cd_job_slot_alloc(0x8019e700,0);
+      /* generated 0x8019EE68: cb=0x8019EB00 (cd_job_exec), NOT 0x8019E700
+       * (never armed anywhere). State stores precede the jal: EE70
+       * sw s1,-36(s0) -> s4[0]=2, EE74/78 sw zero,4/8(s4), EE84 delay
+       * slot sw s3,-5136(at) -> 0x801FEBF0=a0. */
       s4[0] = 2;
       s4[1] = 0;
       s4[2] = 0;
       DB32(0x801febf0) = a0;
+      cd_job_slot_alloc(0x8019eb00,0);
     }
     cd_job_result(0,0,&st);
     cd_xchg_fec24(DB32(0x801fec38));
