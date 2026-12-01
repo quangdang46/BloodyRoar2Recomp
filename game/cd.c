@@ -6930,7 +6930,11 @@ int cd_job_submit6(uint32_t a0)
   switch (*s1) {
   case 0:
     DB32(0x801be758) = 0;
-    cd_job_slot_alloc(0x8019f220,0);
+    /* generated 0x8019F70C: lui a0,0x801A; addiu a0,-6248 -> cb is
+     * 0x8019E798 (cd_job_poll), same pre-open poll cb submit5 uses —
+     * NOT 0x8019F220. Arming sm6 here runs its lseek/write block before
+     * case 0xa's psxopen fills 0x801FEBF4 -> lseek(-1) retry wedge. */
+    cd_job_slot_alloc(0x8019e798,0);
     *s1 = 0xa;
     return 0;
   case 0xa: {
