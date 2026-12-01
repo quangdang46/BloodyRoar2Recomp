@@ -138,3 +138,95 @@ Open discrimination for next specimen (:4707 armed):
   gwatch on img+0x10/+0x14 + vrr ring ordering will discriminate:
   live-ptr write after commit cycle but pre-freeze => (b); never
   written => (a).
+
+## Refinement (session cont.) — crash window is POST-confirm, PRE-stage-advance
+
+Fourth specimen (:4708, pb lane) died mid-wedge; GW stdout stream showed the
+save-flow rebuild (save_load_state_machine state-0 via menu_res_load_sm,
+match-loop case 4, menu.c:739-740) ran ONCE at bringup and NEVER again —
+zero post-restore writes to 0x801F04A8. Variant (a) confirmed: the versus
+SM never advanced DAT_1f800001 off 8, so the rebuild leg never fired.
+
+Post-mortem battle fields (read_ram on frozen specimens):
+
+- :4706 `battle+0x92=0x0b` TERMINAL, `+0x8c=0`, `+0xb0=1` — versus confirm
+  COMPLETED (vs_confirm_d exit arm wrote 0xb at menu.c:8106/8128). The
+  wild-jalr lands AFTER confirm completion, BEFORE match-loop stage
+  advance — i.e. within the same stage-8 frame or the next.
+- :4707 `+0x92=0x0a`, `+0x8c=1` — froze 1 tick post-commit mid-confirm.
+
+Frame order inside match-loop stage 8 (menu.c L_dat1_8, ~795-941):
+post_battle_dispatch -> record_state_stepper -> fighter updates ->
+battle_hud_draw/camera -> fighter_trail_emit (gate: cmd_rec+2 bit3,
+menu.c:922) -> frame_tick. fighter_trail_emit (battle.c:11329) walks
+DAT_801f04a8 per-spec and calls prim_task_run on _DAT_801f04b0/+0xc0
+table pointers — blob format post-restore => wild record walk. All
+specimens have battle+0x9f=1 => the +0x9f!=0 branch
+(prim_task_run(_DAT_801f04c0+t3*0x28) / +0xa0) is the consumer.
+
+wild_tcb_ring: crash inside a TASK context (epc 0x8019A648, kernel
+dispatch ra 0xBFC06694, cause 0x400) — the prim walk runs under a
+resumed TCB, not synchronously in match_loop. vs_confirm_d's teardown
+(task_table_init(1) game.c:2060 + clear_f0300_records game.c:2944)
+re-registers aux tables / clears 0x801f0300 records but does NOT
+itself deschedule TCBs — open question whether the walker task should
+have been removed from the ready queue before it consumed blob img.
+
+Reachability: commits ARE hardware-reachable — pb driver
+(tools/versus_fight_mash_pb.py, PB_PATIENCE input suppression after
+LEFT FIGHT) produced a commit on its FIRST versus cycle (:4706,
+~90s post-boot). Baseline mash lanes: 300+ versus transitions, zero
+commits. versus_full.py linger driver (:4709, ~110k frames): zero
+commits so far — commits may need full match completion (winner
+decided), not just versus-mode presence.
+
+Open: on HW the same same-frame blob window exists unless (i) trail	emit is not armed that frame (cmd_rec+2 bit3 — frame-command
+dependent), or (ii) the versus confirm completion is only reachable
+in versus phases where no live prim specs exist. 4/4 observed commits
+wedged => ordering is deterministic on our build; suspect faithful-core
+divergence in task/phase gating rather than a game bug.
+
+## Refinement 2 — RACE CONFIRMED at byte level; commit gate = decisive win
+
+Specimen #5 (:4710, versus_win driver, committed `2c44689b`):
+versus_stage_commit idx1 wedged at frame 67636. Byte diff of
+/tmp/wedge_4710_idx1.json vs the record blob:
+
+- img+0x00..0x1b == rec1bdc blob EXACTLY (header +0x00/+0x10 still zero).
+- img+0x1c..0x27 OVERWRITTEN post-restore with live heap ptrs
+  (0x800d85ca@+0x1e, 0x800d85f0@+0x22 == stg+0x24 value).
+
+=> The blob->live REBUILD was IN PROGRESS, writing tail fields before
+header fields, when the prim consumer walked the img. Rebuild loses a
+race to prim consumers; idx0 commit on the same lane survived = timing
+luck, not content.
+
+Control case (:4710 idx0 + :4711): img returned to LIVE format while
+DAT_1f800001 stage byte stayed 08 => the versus flow re-brings-up the
+fight WITHIN stage 8 (rematch/next-round). Rebuild is downstream of
+versus_stage_commit in the versus SM itself, NOT gated on match-loop
+stage advance or menu_res_load_sm case-4 pump. save_load_state_machine
+state-0 (the blob->live rebuilder) identity TBD via gwatch store_pc on
+img+0x1c..0x27.
+
+Suppression arms eliminated:
+- battle+0x9e arm (vs_confirm_d:8118): DEAD — blk_a[2]=0 -> class 0 ->
+  attr_fl=0 -> +0x9e=0 on all specimens.
+- +0x9f!=0 branch IS the consumer path (prim_task_run +0xc0/+0xa0
+  tables) — confirmed live on specimens.
+
+Commit gate discovered: versus_stage_commit only fires on DECISIVE win
+(fight cls 9/a). Baseline/pb mash lanes produce draws/losses -> zero
+commits in 300+ transitions. versus_win.py (pad0 attacks only -> side-A
+decisive) commits every match: :4710 idx0 survive, idx1 wedge; :4711
+survived first commits (frame 48k+, healthy).
+
+Open hypotheses for the race:
+(a) rebuild spans multiple task slices (yields on cd_file_load_sm
+    pending -> Sleep -> consumer scheduled inside window; CD-latency
+    divergence stretches window across frames);
+(b) HW gates consumers via a flag set by commit that our port misses;
+(c) rebuild is one unsliced task quantum on HW but our scheduler
+    preempts it.
+Measure: gwatch cycles for img+0x1c..0x27 writes vs vrr_entry cycle;
+rebuild span in frames for wedged vs surviving commits.
