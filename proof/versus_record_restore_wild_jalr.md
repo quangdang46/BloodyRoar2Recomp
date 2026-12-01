@@ -815,3 +815,37 @@ CONTINUE-load final status: BLOCKED on real save production. All
 instrumentation mapped; watcher /tmp/save_watch_4724.py remains armed
 for any organic BESLES-01722BR2 write (would need story-mode save
 point or versus-record persistence — latter proven session-RAM).
+
+## Refinement 24 — auto-save instant-abort root cause: slot-state cells = 3
+
+Live observation on :4724 caught the full auto-save drain:
+dlg_state walked 0x14 (op dispatch) -> 0x20 (exit) with mc_cmds FROZEN
+at 190 — the op issued ZERO card commands. mc_data_write aborts before
+probe stage when its entry gates fail.
+
+Root cause found: guest slot-state cells 0x801b43e8/0x801b43ec (per
+memcard slot) both read 3 = "card needs recheck" — written by
+mc_op_result_poll on ret 3/4 and consumed by mc_data_write/read as a
+hard error (slot==3 -> return 0xf / op_rc!=0 -> flow exits to 0x20).
+Boot-time card CHECK on the empty saves/card*.mcd almost certainly
+marks both slots 3 ("card changed / no BR2 data"), so EVERY auto-save
+drain dies instantly at the op — explaining all prior check-only
+outcomes (the ~38 reads in R21 were the flow-entry TOC scan, not the
+op itself).
+
+memcard_poll_frame (game.c:1530) drains _DAT_801c15f0 -> flow(1) once
+per gs5 outer-loop frame (state5_match_frame, between match_loop
+returns) — flag clears BEFORE flow runs, so a failed op does not
+re-arm; re-arms come only from gameplay progress events (arcade
+char-select exit on :4724, never on versus/title lanes).
+
+INTERVENTION: slot cells cleared to 0 on :4724 and :4730 via write_ram;
+flag re-armed on :4730 (won't drain — title screen never returns to
+state5_match_frame; needs a match cycle like :4724's). New watcher
+/tmp/slot_watch_4724.py logs slot cells + flag + mc_cmds every 3s.
+Next organic drain on :4724 is the decisive test: if slots stay 0 and
+mc_cmds grows with WRITE commands + BESLES dirent lands, CONTINUE-load
+unblocks; if slots re-mark 3 before the op, the empty card itself is
+the blocker and a synthetic BESLES-01722BR2 card image is required
+(dirent format decoded; file payload = 0x200 hdr + 0x480 data + 0x80
+XOR-checksum frame per mc_data_write stage2).
