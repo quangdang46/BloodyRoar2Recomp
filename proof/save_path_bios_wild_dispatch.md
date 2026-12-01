@@ -140,3 +140,55 @@ Expected outcomes: (a) gwatch entry names host RIP of the +2 writer →
 while rwatchpc still sees the bad load → value arrives via non-store path
 (context-restore struct copy, stale shadow buffer) → narrows to
 psx_restore_state_escape / jmpbuf machinery.
+
+## R31 ROOT CAUSE (repro#3 + frame-1217 deterministic repro, commits pending)
+
+**Deterministic fast repro**: fresh boot fatal at frame 1217 (~90s) — no drain
+needed; boot-time card init reaches buWriteTOCInternal -> mcWaitForStatus.
+Signature identical: misaligned target 0xBFC00E66, $ra=0xBFC00E66,
+COP0_EPC=0xBFC0766C.
+
+**Frame math proven** (peer subagent + generated code):
+- mcWaitForStatus = OpenBIOS_func_1FC07604, frame 32B, `sw ra,28(sp)`;
+  post-prologue sp=0x801FEC18 -> ra slot = phys 0x1FEC34 EXACTLY.
+- Caller buWriteTOCInternal = OpenBIOS_func_1FC00D60; jal site 0xBFC00E5C
+  -> ra 0xBFC00E64 (only site producing that value).
+- 0xBFC00E66 & 3 = 2 -> provably NOT a valid ra (all jal/jalr links are
+  pc+8 on 4-aligned pc) -> corruption confirmed, not legit spill.
+
+**gwatch repro#3 (armed frame ~6842, 232 entries)**:
+- Only legit stores to 0x1FEC34: seq225/226 = sw ra 0xBFC00E54->0xBFC00E64
+  via cpu->write_word (host rip -> psx_write_word_raw+0x6b4, slide 0xFE40000).
+- NO recognized store ever wrote 0xBFC00E66 -> writer is untraced class:
+  guest_at()/br2_st32/DB32 store, DMA memcpy, or pending-window-merged insn.
+- Entries to 0x1FEC30 every frame resolve (slide 0xFE40000) to
+  _br2eu_func_8015768C+0x1130 = GENERATED body region of guest 0x8015768C
+  (frame 0x430) — clean port datetime_confirm_b EXONERATED (writes only to
+  0x801bef60 dialog block). Generated prologue spills are faithful; +0x1130
+  may be off-by-one-function (mc_confirm_dispatch/memcard_tick neighbors).
+
+**CONFIRMED ROOT-CAUSE DEFECT — br2_guest_frame over-reservation:**
+- mc_data_write (game/save.c:3929, guest 0x80167D7C): reserves
+  br2_guest_frame(0x1100)=4352B; REAL prologue addiu sp,-240 (0xF0)
+  (generated/SLES_017.22_full_27.c:19980). Over by ~0x1010.
+- mc_data_read (game/save.c:4048, guest 0x8016809C): reserves
+  0x488+asz+0x20 (~0x700+); REAL prologue addiu sp,-64 (0x40)
+  (generated/SLES_017.22_full_27.c:22460+51). Over by ~0x6C0+.
+- Effect: every call pushes guest $sp ~4KB deeper than HW -> nested BIOS
+  frames (incl. mcWaitForStatus ra slot) land inside fixed cell region
+  0x801FEBE0-0x801FEEA0 written every frame by untraced guest_at stores
+  -> ra slot overwritten -> wild jr. Explains: no cpu->write_* trace,
+  game-side writer, incrementing low-byte values (per-frame counter cell
+  RMW aliasing the dword: 0xBFC00E64->65->66).
+
+**gwatch blind spot documented**: kernel stack page 0x1FE000 is ultra-hot
+(oor=12.3M faults/run); unrecognized insns (stp/rep-movs/SIMD) open
+pending windows that merge in-range writes under first-writer rip;
+global vfilter then rejects on first-word value. total=0 despite armed.
+Peer implementing guest_at()-level write hook (clean_bridge.c) to catch
+the untraced-writer class directly.
+
+**Fix direction (Rule -1 faithful)**: real frame sizes + buffers at true
+guest addresses (audit generated body — 0x1080 b40 cannot be stack in a
+0xF0 frame; likely absolute BSS global). ~89 br2_guest_frame sites under
+sweep audit vs generated prologues (peer subagent).
