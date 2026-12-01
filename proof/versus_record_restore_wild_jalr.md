@@ -878,3 +878,40 @@ watch for dirent. If writes still absent, instrument which
 mc_data_write stage returns nonzero (mc_file_cmd_stable_poll /
 mc_job_b_result_poll / mc_op_seq_probe) — candidates: card dirty
 flag, free-block scan finding 0 blocks, or SIO write NAK.
+
+## Refinement 26 — drain pattern fully characterized; write-path wall localized
+
+Every auto-save drain on :4724 now reproduces identically (3 observed):
+flag arm -> gs5 match boundary -> flow(1) -> ~38 card READS (TOC/dir
+scan) -> a card op returns result 3/4 -> slot cell 0x801b43e8 re-marks
+3 -> flow re-prompts dlg_state 0x11 as dlg_type=5 ("MEMORY CARD
+CHANGED" save offer) -> auto_poker confirms (0x1f80007c=0xaae0 poke)
+-> dlg_type=1 SAVE -> mc_data_write -> SAME result 3/4 -> slot=3 ->
+exit 0x20/0x21. mc_cmds +38/drain, mc_reads track cmds (~5 non-read
+= sector probes), ZERO file writes, no dirent.
+
+The 3/4 is the BIOS card-op job result (cd_job_result sp14 <-
+0x801febd4 <- chan_job_pump completion <- card-op callback return).
+Reads succeed; the op that would create/write the file returns
+retryable-error. Slot=3 marker is written for BOTH ret==3 and ret==4
+branches so the exact code is ambiguous, but both are "card busy/
+changed, recheck" class — NOT "no card" (reads prove presence) and
+NOT checksum-bad (would be a different path).
+
+Channel-job block 0x801febe0 re-wedges to st[0]=1/2 during each drain
+(leaked job again) — cleared manually twice; the drain's own op
+probably submits then the completion never lands, which may BE the
+3/4 cause: the card op times out waiting for a completion that the
+starved chan_job_pump can't deliver. CHICKEN-AND-EGG candidate: if
+chan_job_pump isn't running during the modal flow (same starvation
+class as the frozen pad word), EVERY card op result reads stale/3/4.
+
+NEXT HYPOTHESIS (highest value): chan_job_pump (0x801a0110, registered
+via cd_chan_block_init(7,...)) is a per-frame channel callback — if
+the gs5 memcard_file_flow blocking loop starves the CD/channel pump
+that invokes it, card ops can't complete -> result 3/4 -> save
+impossible by construction in this state. Verify: does the channel
+pump run during flow? If not, the fix is pumping it inside the flow
+loop (faithful: guest would have the same structure — check whether
+guest flow calls the pump or whether IRQ-driven completion is what's
+missing in clean port).
