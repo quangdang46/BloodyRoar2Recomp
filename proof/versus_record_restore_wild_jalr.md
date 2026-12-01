@@ -382,3 +382,38 @@ rematch/cancel path posting a deferred_cmd or phase write that
 short-circuits case45. battle+0x8c=0 at :4706 freeze (not the
 'already-done' marker), so menu_res_load_sm would NOT have early-outed
 had phase-4 been reached — its phase machine likely never hit 4.
+
+## Refinement 8 — img0 lifecycle measured: blob window IS normal intermission
+
+Full 461-entry gwatch ring on :4711 (commit seq 11024, frames
+~110K-296K) gives the complete per-cycle img+0 (0x801F04A8) timeline:
+
+- phase-4 window: img+0 -> 0x801C11B0 (populated pointer) — every cycle
+- MATCH-END commit (~phase 8): img+0 -> 0x00000000 TWICE ~170f apart
+  (two writers: commit + engine_tables_restore leg), phase stays 8
+- ~700f later, next bringup's phase-4 window repopulates img+0
+
+=> The blob/zero window is NORMAL every-cycle versus intermission
+state, ~700f long, entirely inside phase 8. :4711 survives it every
+time; :4706 froze inside it (phase=8, img0=0, no populate pending).
+
+REVISED WEDGE MODEL: not "phase pinned at 8 forever" but "trail_emit
+consumes img0=0/blob DURING the normal phase-8 intermission window".
+The only variable = consumer gates during that window:
+
+- menu.c:922 — fighter_trail_emit gated on cmd_rec+2 bit3 (render rec)
+- battle.c:11367 — entire particle block gated on spec+0x9e==0
+  (battle+0x9e; vs_confirm_d:8115 writes it from attr_fl&0xe8==0xe0)
+- battle.c:11534-11539 — spec+0x98 byte indexes table 0x801b1734
+  UNCHECKED -> _tf guest ptr -> br2_call_clean (wild-jalr candidate)
+- battle.c:11491/11512 — _DAT_801f04b0/_DAT_801f04c0 are POINTERS
+  inside the img block; blob img => wild t4 -> prim_task_run wild
+
+versus_win survives because it releases attack during intermission
+(bit3 duty ~0). pb-mash keeps bit3 pulsing => wedge. Faithful
+question: does retail trail_emit run during versus intermission at
+all (fighter-despawn state), or does retail pad never produce bit3
+there? Definitive test = Beetle-oracle replay of pb-style versus
+session; diff gate state (spec+0x9e/0x98, cmd_rec bit3, tp+0x3c)
+at equivalent frames. Consumer img-validity guard would violate
+RULE -1; faithful fix = whatever gate HW actually has.
