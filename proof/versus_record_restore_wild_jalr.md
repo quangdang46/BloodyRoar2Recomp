@@ -281,3 +281,35 @@ writers — host rip->atos is the real attribution (populate chain
 showed op_guarded_call/op_field_store_idx/cd_file_pump callers).
 Per-frame spam fillers (img+0x1e counter, stg+0x14/+0x18) saturate
 the 32K ring in ~25s — watch img header ranges only.
+
+## Refinement 4 — MEASURED commit->populate gap: ~560-730 frames (~10s)
+
+Clean gwatch capture on :4711 (narrow header-only ranges; the earlier
+0x801F04C4+4 arm self-inflicted 0x801F04C6 slot-churn flood — C6 sits
+inside C4-C7 — dropped it):
+
+- vrr_entry seq5108 @cyc 93096502388, frame 136741 — img+0 written 0
+  (record content) SAME cycle; second img+0=0 @f136904 (idx1 restore).
+- POPULATE @cyc 93590782442, frame 137467: img+0=0x801c11b0,
+  +8=0x801e3d08, +0x10=0x801c4588, +0x14, +0x18=0x801c46c8 — atomic,
+  same cycle, store_pc 0xBFC205FC (BIOS CopyMem / blk_copy leg).
+- GAP = ~726 frames / ~494M cycles (~12s) after restore#1,
+  ~563 frames after #2. Populate cadence otherwise ~7K frames
+  (every versus stage bringup).
+
+=> img holds RECORD BYTES for ~10s post-commit, NOT a same-frame
+race. Exposure = any trail_emit consumer pass (pad bit3 gate,
++0x9f gate, tp+0x3c>0 always true on records) during that window.
+versus_win attack-mash keeps bit3 frequent => per-commit survival
+is luck-of-the-draw across ~600 frames, matching observed
+idx0-survive/idx1-wedge splits.
+
+Commit frequency revised UP: vrr ctx on fresh :4711 shows
+vsc_entry(stage=2, vs_confirm_d family) -> dec_finish -> vrr_entry
+triples every ~2-5K frames on versus_win lanes. Commits are common;
+wedge needs the unlucky frame-8 pass inside the blob window.
+
+Open discriminator (peer): does DAT_1f800001 stage leave 8 during
+the blob window on survivors (deterministic safety) vs stay 8
+(wedge = re-entering fight render on stale img)? 0x1F800001 len1
+now armed on all 6 lanes alongside img header ranges.
