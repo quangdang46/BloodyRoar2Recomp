@@ -2349,3 +2349,46 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - **Frontier now**: semantic hand-ports only (gpr[]/psx_cyc_* → named
   locals/structured C, per-function §4 IRQ-timing analysis) +
   FUN_<addr> reference naming (~65 sites, mostly bind.c trampolines).
+
+### Session update 55 (devin — wedge/frame-fidelity audit wave: R31–R38 all closed)
+
+- **Poll-wedge root cause (R32 `0f69a826`)**: `cd_job_submit6` case 0 armed
+  cb `0x8019F220` (cd_job_sm6) but generated `0x8019F70C` arms
+  `0x8019E798` = **cd_job_poll**. sm6's IRQ-side `psxlseek` ran before
+  case `0xa`'s `psxopen` filled fd `0x801FEBF4` → `lseek(-1)` retry
+  forever. Intermittent: stale prior fd masked it. Case `0xa`/`0xb`
+  correctly keep `0x8019f220`.
+- **Phantom cb (R33 `8fa7ec57`)**: `cd_file_open_wait` armed
+  `0x8019E700` — no generated code ever uses it. Correct: `0x8019EB00`
+  (cd_job_exec) + store ordering per generated `0x8019EE68`. Full audit:
+  **16/16 `cd_job_slot_alloc` cb args byte-exact** vs generated
+  (`proof/job_slot_cb_arg_wedge.md`).
+- **Frame-size lies (R34–R36 `8843369f`/`c338bfb2`/`d9947986`)**:
+  `br2_guest_frame` reservations vs real `addiu sp,-N` prologues —
+  memcard_block_verify 0x80→0xA8, sprite_slot_commit 0x20→0x38,
+  heap_record_emit 0x10→0x50, cd_dir_read 0x10→0x40 (+s1p quirk),
+  cd_chan_job_pump 0x60→0x90, cd_file_load_sync 0x10→0x28.
+- **Frame-offset lies (R37 `c9eeabb0`)**: right size, wrong fr+X —
+  cd_file_load_sync buf→fr+0x10, memcard_block_verify gbuf→fr+0x10,
+  heap_record_emit count cell→fr+0x20, cd_dir_read cmd→fr+0x10/
+  resp→fr+0x18 (= $s1 cell) + `$s2=1` unconditional (guest delay-slot
+  @0x80195948).
+- **8-mod-16 skew class (R38 `1bac6244`)**: guest frame N≡8 (mod 16)
+  rounds the reservation up 8 → fr sits 8 below guest sp → every fr+X
+  needs +8. 9 sites fixed; only real-exposure = `mc_op_dispatch_b`
+  (wrong size 0x60 vs real 0x58 AND BIOS-boundary buffers).
+  `spr_rect_frame_emit` generalized: `roff = 0x10 + skew(frame)`.
+- **arg5+ staging audit**: all 8 explicit staging sites MATCH; staging
+  keys off live `gpr[29]` so skew doesn't break arg slots. Residual =
+  dynamic jalr/vtable arity (runtime-only; sentinel idea parked).
+- **Debug survival `198acf8e`**: `debug_server_poll` before IRQ check +
+  at svc entry — wedges stay inspectable. Proof:
+  `proof/guest_frame_fidelity_audit.md` (`189bc9c3`).
+- **Soak**: :4740 >1.6M frames clean, :4741 50+ boot-drain cycles on
+  R38, :4742 versus restarted on R38 with LEFT FIGHT record-restores
+  cycling. NOTE: an orphaned emu holding :4741 made cycle "alive"
+  checks query a stale process — killed; per-cycle frames now real.
+- **Frontier**: static fidelity surface exhausted (cb-args, frame
+  sizes, offsets, arg5+, guest_sp sites). Remaining: soak tail, peer
+  sweep-table diff (03dee2d7), SHELLWIN_INTERP/oracle (peer),
+  crash-driven .grestore remainder.
