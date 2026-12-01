@@ -68,3 +68,30 @@ wrong value — a +2-class corruption matching 0xBFC00E66. The fatal fired in
 the LLE BU pump right after firstStageCardAction's undeliverEvent block —
 the same event-delivery neighborhood. Repro will confirm whether the wild
 ra originates in this HLE->LLE handoff.
+
+## R31 REPRODUCED + narrowed (frame 194697, :4724 run 2)
+
+Identical signature: `$ra=0xBFC00E66`, `pc=0`, `t9=0xB0`, `a0=0xF4000001`,
+`sp=0x801FEC38`, `COP0_EPC=0xBFC0766C`, `SR=0x40000401`. Crash report
+`build-macos/psx_last_run_report.json` (copied `/tmp/r31_repro_report.json`).
+
+**Fatal site decoded (openbios.bin disasm):**
+- `0xBFC07604` = BU event-service fn: `addiu sp,-0x20; sw ra,0x1c(sp)` @0x610
+  → writes ra=0xBFC00E64 to phys 0x1FEC34 (wtrace seq1586, frame 194695 ✓).
+  `jal 0xBFC07578` @0x624; epilogue `lw ra,0x1c(sp)` @0x630 → `jr ra` @0x638.
+- `0xBFC07578` region: `jalr $s0` @0xBFC075B8 with `s0=0xB0`, `a0=0xF4000001`
+  (matches fatal regs t9=0xB0, a0=0xF4000001) — the A0/B0/C0 kernel-gate call.
+  `last_store_pc=0xBFC075A8`, `last_func_addr=0x1FC0762C`.
+- rwpc: `lw ra` @func 0x1FC0762C read phys 0x1FEC34 = **0xBFC00E66** (frame 194697).
+
+**Writer exclusion (key narrowing):** armed-range wtrace ring (cap 262144,
+only 1590 range-matching entries total) shows the LAST write to 0x1FEC34 was
+the legit prologue `sw ra` = 0xBFC00E64. **No cpu->write_word/half/byte store
+ever wrote 0xBFC00E66.** The +2 appeared via an UNTRACED path:
+clean-C `guest_at()` port stores (bypass cpu->write_word — see crash_trace.c
+comment), overlay/loader RAM installs, or host-side helpers.
+
+**Repro #2 armed:** gwatch (mprotect page watch — sees clean-C writes with
+host RIP + guest store_pc/ra) on guest 0x801FEC34 + rwatchpc rt=31 +
+wtrace range + fatal_watch v3 (now dumps gwatch). Lane restarted; drain
+driven by /tmp/repro_4724.py (cfg+0x22 gate + slot cells + flag).
