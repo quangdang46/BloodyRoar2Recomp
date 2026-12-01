@@ -3901,9 +3901,16 @@ int mc_read_queue(uint32_t p0,uint32_t p1,uint32_t p2,uint32_t p3,
                  uint32_t p8,uint32_t p9,uint32_t p10,uint32_t p11,
                  uint32_t p12)
 {
+  /* Real 0x80167ce4 prologue is addiu sp,-0x40 — keep the frame live across
+   * the mc_data_write call so its caller_sp+4 arg block lands in our dead
+   * arg scratch, matching hardware stack depth. */
   uint32_t slot = 0x801b43e8 + ((p0 != 0) ? 4 : 0);
+  int32_t ret;
   *(uint32_t *)guest_at(slot) = 0;
-  return mc_data_write(p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12);
+  br2_guest_frame(0x40);
+  ret = mc_data_write(p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12);
+  br2_guest_frame_free();
+  return ret;
 }
 
 /* ---- mc_data_write @0x80167d7c (199 insns, 13-arg ABI) ----

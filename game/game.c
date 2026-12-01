@@ -2767,17 +2767,26 @@ extern int mc_data_read(uint32_t,uint32_t,uint32_t,uint32_t,uint32_t,
                         uint32_t,uint32_t,uint32_t);
 int32_t memcard_info_query(void)
 {
+  /* Real 0x8015f590 prologue is addiu sp,-0x40 — reserve it so mc_data_read's
+   * caller_sp+4 arg block lands in OUR frame (dead arg scratch), not in
+   * guest_main's pad_buf region. */
+  extern uint32_t br2_guest_frame(uint32_t);
+  extern void br2_guest_frame_free(void);
   uint32_t *tbl = (uint32_t *)guest_at(0x801b45f4);
   int32_t ret;
-  if (tbl == NULL) return -1;
+  uint32_t fr = br2_guest_frame(0x40);
+  (void)fr;
+  if (tbl == NULL) { br2_guest_frame_free(); return -1; }
   ret = mc_data_read(0,tbl[0],tbl[1],tbl[2],tbl[3],tbl[4],tbl[5],tbl[6],tbl[7],tbl[8],tbl[9],
                    0x801c11e0,0x414);
   /* Generated 0x8015F590-0x8015F63C: every ret!=0 path returns v0=0
    * (li v0,0 in the 0x8015F610 delay slot); only ret==0 clears
    * 0x801c15f0 and returns the config uint8_t. */
-  if (ret != 0) return 0;
+  if (ret != 0) { br2_guest_frame_free(); return 0; }
   *(uint32_t *)guest_at(0x801c15f0) = 0;
-  return *(uint8_t *)guest_at(*(uint32_t *)guest_at(0x1f8000c0) + 0x22);
+  ret = *(uint8_t *)guest_at(*(uint32_t *)guest_at(0x1f8000c0) + 0x22);
+  br2_guest_frame_free();
+  return ret;
 }
 
 /* debug_stat_print — debug stat print: scroll_offset_set(0,0xdc) then
