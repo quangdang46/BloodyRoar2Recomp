@@ -59,6 +59,10 @@
 #include <stdint.h>
 #include <string.h>
 #include <stdio.h>
+#if (defined(__APPLE__) || defined(__linux__)) && \
+    (defined(__aarch64__) || defined(__arm64__))
+#include <execinfo.h>
+#endif
 
 /* Fixed-4-byte-instruction ISAs only: the PC+4 post-store BRK patch assumes
  * uniform 4-byte instructions (A64). x86_64 would need real decoding — keep
@@ -255,6 +259,8 @@ static void gw_protect_pages(int prot)
         mprotect((void *)s_pages[i], s_page_size, prot);
 }
 
+static void gw_mirror_entry(const GwEntry *e);
+
 /* gw push entry: if (s_total >= GW_RING_CAP) { s_dropped++; return;  */
 static void gw_push_entry(void)
 {
@@ -322,36 +328,154 @@ static void gw_push_entry(void)
         memcpy(e->newv, h, n);
         if (n < GW_WINDOW) memset(e->newv + n, 0, GW_WINDOW - n);
     }
-    /* Crash-surviving trace: the debug-server ring dies with the process on a
-     * FAIL-FAST, so mirror each watched write to stderr (write(2) is
-     * async-signal-safe; the fault handler runs in signal context). */
-    {
-        char lb[192]; int o = 0;
-        static const char *H = "0123456789ABCDEF";
-        uint32_t vals[8];
-        vals[0]=e->guest_addr; vals[1]=*(const uint32_t*)e->newv;
-        vals[2]=e->store_pc; vals[3]=e->func_addr; vals[4]=e->ra;
-        vals[5]=e->a0; vals[6]=e->a1; vals[7]=e->v0;
-        const char *tags[8] = {"GA","NV","PC","FN","RA","A0","A1","V0"};
-        memcpy(lb,"GW ",3); o=3;
-        for (int i=0;i<8;i++){
-            memcpy(lb+o,tags[i],2); o+=2; lb[o++]='=';
-            for (int s=28;s>=0;s-=4) lb[o++]=H[(vals[i]>>s)&0xF];
-            lb[o++]=' ';
-        }
-        /* Host RIP is the authoritative writer attribution (atos/nm); the
-         * ring dies with the process on FAIL-FAST, so it must be in the
-         * crash-surviving stderr mirror too. SL= is the image ASLR slide so
-         * RP can be resolved offline (rip - slide = preferred vmaddr). */
-        memcpy(lb+o,"RP=",3); o+=3;
-        for (int s=60;s>=0;s-=4) lb[o++]=H[(uint32_t)((e->rip>>s)&0xFULL)];
-        memcpy(lb+o," SL=",4); o+=4;
-        { uint64_t sl = guest_watch_slide();
-          for (int s=60;s>=0;s-=4) lb[o++]=H[(uint32_t)((sl>>s)&0xFULL)]; }
-        lb[o++]='\n';
-        (void)!write(2,lb,(size_t)o);
-    }
+    gw_mirror_entry(e);
     s_total++;
+}
+
+/* Crash-surviving stderr mirror for one ring entry (see gw_push_entry). */
+static void gw_mirror_entry(const GwEntry *e)
+{
+    char lb[224]; int o = 0;
+    static const char *H = "0123456789ABCDEF";
+    uint32_t vals[8];
+    vals[0]=e->guest_addr; vals[1]=*(const uint32_t*)e->newv;
+    vals[2]=e->store_pc; vals[3]=e->func_addr; vals[4]=e->ra;
+    vals[5]=e->a0; vals[6]=e->a1; vals[7]=e->v0;
+    const char *tags[8] = {"GA","NV","PC","FN","RA","A0","A1","V0"};
+    memcpy(lb,"GW ",3); o=3;
+    for (int i=0;i<8;i++){
+        memcpy(lb+o,tags[i],2); o+=2; lb[o++]='=';
+        for (int s=28;s>=0;s-=4) lb[o++]=H[(vals[i]>>s)&0xF];
+        lb[o++]=' ';
+    }
+    /* Host RIP is the authoritative writer attribution (atos/nm); the
+     * ring dies with the process on FAIL-FAST, so it must be in the
+     * crash-surviving stderr mirror too. SL= is the image ASLR slide so
+     * RP can be resolved offline (rip - slide = preferred vmaddr). */
+    memcpy(lb+o,"RP=",3); o+=3;
+    for (int s=60;s>=0;s-=4) lb[o++]=H[(uint32_t)((e->rip>>s)&0xFULL)];
+    memcpy(lb+o," SL=",4); o+=4;
+    { uint64_t sl = guest_watch_slide();
+      for (int s=60;s>=0;s-=4) lb[o++]=H[(uint32_t)((sl>>s)&0xFULL)]; }
+    lb[o++]='\n';
+    (void)!write(2,lb,(size_t)o);
+}
+
+/* Push a ring entry for a CLEAN-C store tap (guest_at()/br2_stN/memcpy
+ * helper paths). The store has already executed, so newv is read from the
+ * host window exactly like the fault path; oldv is unavailable (zeroed).
+ * rip is the caller-supplied host return address — the authoritative
+ * writer attribution. pad[0]=1 marks the entry as a clean-store tap in
+ * dumps ("cs":1). */
+static void gw_push_clean(uint32_t phys, uint64_t rip)
+{
+    if (s_total >= GW_RING_CAP) { s_dropped++; return; }
+    GwEntry *e = &s_ring[s_head];
+    s_head = (s_head + 1) % GW_RING_CAP;
+    memset(e, 0, sizeof(*e));
+    e->seq        = s_seq++;
+    e->phys       = phys;
+    e->guest_addr = gw_is_scratch(phys) ? phys : (0x80000000u | phys);
+    e->rip        = rip;
+    e->store_pc   = g_debug_last_store_pc;
+    e->func_addr  = g_debug_current_func_addr;
+    e->frame      = (uint32_t)s_frame_count;
+    e->dma_depth  = g_dma_exec_depth;
+    e->dma_ch     = g_dma_cur_ch;
+    e->dma_madr   = g_dma_cur_madr;
+    e->dma_bcr    = g_dma_cur_bcr;
+    e->dma_init_pc= g_dma_initiator_pc;
+    e->cycle      = psx_get_cycle_count();
+    e->in_range   = 1;
+    e->pad[0]     = 1; /* clean-store tap marker */
+    if (debug_cpu_ptr) {
+        uint32_t *gpr = (uint32_t *)debug_cpu_ptr;
+        e->a0 = gpr[GW_GPR_A0]; e->a1 = gpr[GW_GPR_A1];
+        e->sp = gpr[GW_GPR_SP]; e->ra = gpr[GW_GPR_RA];
+        e->s0 = gpr[16]; e->s1 = gpr[17]; e->s2 = gpr[18];
+        e->s3 = gpr[19]; e->s4 = gpr[20]; e->s5 = gpr[21];
+        e->v0 = gpr[2];  e->v1 = gpr[3];
+        e->a2 = gpr[6];  e->a3 = gpr[7];
+        e->s6 = gpr[22]; e->s7 = gpr[23];
+    }
+    /* Host return-address chain for clean-C context (backtrace is only
+     * paid on watched hits, which are rare when ranges are narrow). */
+    {
+        void *bt[12];
+        int n = backtrace(bt, 12);
+        e->ra_count = (uint32_t)(n > 10 ? 10 : n);
+        for (uint32_t i = 0; i < e->ra_count; i++)
+            e->ra_chain[i] = (uint64_t)(uintptr_t)bt[i];
+    }
+    /* newv from the post-store host window (same read as the fault path). */
+    {
+        uint8_t *h = (uint8_t *)gw_host(phys);
+        size_t avail = gw_host_avail((uintptr_t)h);
+        size_t n = avail < GW_WINDOW ? avail : GW_WINDOW;
+        memcpy(e->newv, h, n);
+        if (n < GW_WINDOW) memset(e->newv + n, 0, GW_WINDOW - n);
+    }
+    gw_mirror_entry(e);
+    s_total++;
+}
+
+/* guest_watch_note_clean_store — tap for single clean-C stores
+ * (br2_st8/16/32 and friends). gaddr may be KSEG0/KSEG1/scratch/phys;
+ * folded exactly like guest_watch_add. size is the store width in bytes.
+ * rip should be __builtin_return_address(0) captured in the store helper
+ * so it names the game function, not this tap. */
+void guest_watch_note_clean_store(uint32_t gaddr, uint32_t size, uint64_t rip)
+{
+    if (!s_armed || s_range_count == 0) return;
+    uint32_t phys = gaddr & 0x1FFFFFFFu;
+    if (phys < 0x00800000u) phys &= (GW_RAM_SIZE - 1u);
+    if (!gw_phys_ok(phys) || size == 0) return;
+    /* Overlap test: the store covers [phys, phys+size). */
+    uint32_t end = phys + size - 1;
+    int hit = 0;
+    for (int i = 0; i < s_range_count; i++)
+        if (phys <= s_ranges[i].hi - 1 && end >= s_ranges[i].lo) { hit = 1; break; }
+    if (!hit) return;
+    /* Same value filter as the fault path: first new guest word must fall
+     * in [s_vlo, s_vhi) when armed. */
+    if (s_vhi) {
+        uint8_t *h = (uint8_t *)gw_host(phys);
+        if (gw_host_avail((uintptr_t)h) >= 4) {
+            uint32_t nv;
+            memcpy(&nv, h, 4);
+            nv = __builtin_bswap32(nv);
+            if (nv < s_vlo || nv >= s_vhi) { s_filtered++; return; }
+        }
+    }
+    gw_push_clean(phys, rip);
+}
+
+/* guest_watch_note_clean_range — tap for bulk clean-C writes
+ * (blk_copy/memcpy/memset into guest RAM). Pushes one entry per armed
+ * range overlapped by [gaddr, gaddr+len), anchored at the overlap start
+ * so newv reflects post-copy bytes. */
+void guest_watch_note_clean_range(uint32_t gaddr, uint32_t len, uint64_t rip)
+{
+    if (!s_armed || s_range_count == 0 || len == 0) return;
+    uint32_t phys = gaddr & 0x1FFFFFFFu;
+    if (phys < 0x00800000u) phys &= (GW_RAM_SIZE - 1u);
+    if (!gw_phys_ok(phys)) return;
+    uint32_t end = phys + len - 1;
+    for (int i = 0; i < s_range_count; i++) {
+        uint32_t lo = phys > s_ranges[i].lo ? phys : s_ranges[i].lo;
+        uint32_t hi = end < s_ranges[i].hi - 1 ? end : s_ranges[i].hi - 1;
+        if (lo > hi) continue;
+        if (s_vhi) {
+            uint8_t *h = (uint8_t *)gw_host(lo);
+            if (gw_host_avail((uintptr_t)h) >= 4) {
+                uint32_t nv;
+                memcpy(&nv, h, 4);
+                nv = __builtin_bswap32(nv);
+                if (nv < s_vlo || nv >= s_vhi) { s_filtered++; continue; }
+            }
+        }
+        gw_push_clean(lo, rip);
+    }
 }
 
 /* Complete a pending watch fault: read new[], push entry if in range, restore
@@ -738,7 +862,7 @@ static void gw_entry_json(char *buf, size_t cap, const GwEntry *e)
         "\"hfp\":\"0x%016llX\",\"hlr\":\"0x%016llX\",\"hsp\":\"0x%016llX\","
         "\"ra\":%s,"
         "\"dma\":{\"depth\":%d,\"ch\":%d,\"madr\":\"0x%08X\",\"bcr\":\"0x%08X\","
-        "\"init_pc\":\"0x%08X\"},\"in_range\":%u,"
+        "\"init_pc\":\"0x%08X\"},\"in_range\":%u,\"cs\":%u,"
         "\"old\":\"%s\",\"new\":\"%s\"}",
         (unsigned long long)e->seq, e->guest_addr, e->phys,
         (unsigned long long)e->rip, e->store_pc, e->func_addr,
@@ -749,7 +873,7 @@ static void gw_entry_json(char *buf, size_t cap, const GwEntry *e)
         (unsigned long long)e->host_fp, (unsigned long long)e->host_lr,
         (unsigned long long)e->host_sp, rah,
         e->dma_depth, e->dma_ch, e->dma_madr, e->dma_bcr, e->dma_init_pc,
-        (unsigned)e->in_range, oldh, newh);
+        (unsigned)e->in_range, (unsigned)e->pad[0], oldh, newh);
 }
 
 /* guest watch total: return s_total; */
@@ -842,5 +966,11 @@ void guest_watch_diag(uint64_t *a, uint64_t *b, uint64_t *c, uint64_t *d) {
 void guest_watch_set_vfilter(uint32_t lo, uint32_t hi) { (void)lo; (void)hi; }
 uint64_t guest_watch_filtered(void) { return 0; }
 uint64_t guest_watch_slide(void) { return 0; }
+void guest_watch_note_clean_store(uint32_t a, uint32_t s, uint64_t r) {
+    (void)a; (void)s; (void)r;
+}
+void guest_watch_note_clean_range(uint32_t a, uint32_t l, uint64_t r) {
+    (void)a; (void)l; (void)r;
+}
 
 #endif /* GW_POSIX */

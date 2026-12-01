@@ -5219,6 +5219,8 @@ op128:                                           /* 0x8017D16C fill loop */
 static void blk_copy(uint32_t dst, uint32_t src, uint32_t len)
 {
   memcpy(guest_at(dst), guest_at(src), len);
+  { extern void guest_watch_note_clean_range(uint32_t,uint32_t,uint64_t);
+    guest_watch_note_clean_range(dst, len, (uint64_t)__builtin_return_address(0)); }
 }
 
 /* results_record_build — victory/results record builder @0x801c47c0 + idx*0x235c.
