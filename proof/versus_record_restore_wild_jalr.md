@@ -757,3 +757,25 @@ KEY: :4724 arcade lane has flag=1 pending from REAL gameplay
 (config gate was 0). Gate poked -> watcher /tmp/save_watch_4724.py
 armed for drain window -> real save write would land BESLES-01722BR2
 on saves/card*.mcd.
+
+## Refinement 21 — :4724 auto-save drain: CHECK outcome, no write
+
+:4724 arcade lane carried flag=1 (pending work) from real gameplay;
+gate poked -> drained at first gs5ph0 window after fight end.
+mc_cmds 114->152 = ~38 card READS (TOC/file scan), ZERO write cmds,
+no BESLES dirent on either card. gs5ph0 modal prompt appeared;
+SQ+CROSS dismissed it -> attract. No save file produced.
+
+Interpretation: _DAT_801c15f0 pending work resolved as card CHECK /
+notify ("no BR2 data on card" path), not a save write — the flag
+alone does not carry save intent; the flow's dlg_type is chosen by
+card-content scan outcome. Real BR2 saves are written at story-mode
+save points where the save-data staging buffers
+(DAT_801b45f4..DAT_801b4618 + DAT_801c11e0) are populated by
+gameplay progress — versus records are session-RAM (proven R17/R19),
+arcade_fight_mash never reaches a campaign save point.
+
+CONTINUE-load remains BLOCKED on producing a genuine save: requires
+story-mode progression driver to a save point (arcade campaign
+milestones), not versus/arcade-mash coverage. Card WRITE path itself
+verified previously on :4651 via fabricated dirent.
