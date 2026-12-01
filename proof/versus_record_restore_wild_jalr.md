@@ -1010,3 +1010,47 @@ are synchronous BIOS calls that don't need this path. The async file
 op (B0/0x32 opens seen in hle_dump, mode 0x00010200) is the one whose
 completion event is missing — points at HLE-BIOS event delivery for
 the file/device service, faithful-core territory.
+
+## Refinement 29 — full causal chain: orphan job -> queue-A wait -> B0/0x32 open fails err 0x13
+
+Live pokes on :4724: write_ram is SINGLE-BYTE (val&0xff) — counter
+@0x801be768 needed 4 byte-writes. After ctr=0 the stale fn[0]
+(0x8019eb00 = cd_job_exec) re-dispatches each chan_job_pump tick;
+type-0x1f coroutine correctly waits on queue-A marks (returns 0,
+ctr stays 0) — i.e. the channel machine is now in its faithful
+"waiting for event" state. sblk[0]=1 remains until the event arrives.
+
+Kernel/BIOS layer fully mapped this session:
+- B0 dispatch: vector stub @0xB0 -> B0Handler @0x2aa0 -> B0table
+  @0x000049cc (96 entries, mixed RAM/ROM targets).
+- B0/0x32 @0xBFC046C0 = file-open dispatcher: path parser
+  @0xBFC043D0 (splits "name:rest", strips trailing digits as unit
+  number), device lookup @0xBFC041D0 walks device table
+  @0x5f18..0x6238 stride 0x50 calling A0/0x17 strcmp per entry.
+- Registered devices (live dump): "tty", "cdrom", "bu" — memcard =
+  "bu" (backup unit). Unknown-device path prints "%s is not known
+  device"/"Known devices are:" (the A0/0x3F calls in hle_dump).
+- lasterr cell @0x4bf0 = 0x13 -> open failed at the parse/device
+  stage (err 0x13 stored when parser returns -1).
+- Path construction (game): template "bu00:" @0x80125f6c, bytes 2/3
+  overwritten with hi/lo nibble digits of chan; chan = p0?0x10:0
+  (save.c mc_data_write) -> slot1 path = "bu10:BESLES-01722...".
+- EVENT_BU class = 0xF4000001 (confirmed: kernel undeliver fn
+  @0xBFC07570 calls B0/0x20 x4 specs {4,0x8000,0x2000,0x100} —
+  exactly the game's queue-A EvCB specs; queue-B class 0xF0000011
+  delivered from card driver @0x3a44).
+- buFinishAndTrigger-equivalent @~0xBFC00E80: clears per-port cells
+  (@0x4ba4/0x4c80/0x4c78 + port*4 — all read 0 = BU layer idle, NOT
+  busy) then tail-calls deliverEvent(EVENT_BU, spec=a1) via B0/0x07.
+- DeliverEvent deliveries observed in hle ring: (0xF4000001,4) x12,
+  (0xF0000009,0x20) x1235, (0xF0000003,0x40) x514 — NO BU file-op
+  spec ever delivered => the BU file operation never completes
+  (or never starts) => game's queue-A never marks => job waits
+  forever => "system busy".
+
+Open question narrowed to: does B0/0x32 reach dev_bu_open, and does
+the "bu10" unit parse produce a valid port? If dev_bu_open runs and
+returns error/busy, g_buOperation (int[2], pcsx-redux backupunit.c)
+is the next cell to read — candidates @0x4bxx-0x4cxx all zero, so
+the BU layer looks idle; the failure may be in the path/unit parse
+or a missing device registration for the "bu10" form.
