@@ -15145,6 +15145,7 @@ extern void     guest_watch_diag(uint64_t *segv_pc, uint64_t *segv_addr,
                                  uint64_t *trap_pc, uint64_t *patch_fail);
 extern void     guest_watch_set_vfilter(uint32_t lo, uint32_t hi);
 extern uint64_t guest_watch_filtered(void);
+extern uint64_t guest_watch_slide(void);
 
 /* Handle the 'gwatch' debug command. */
 static void handle_gwatch(int id, const char *json)
@@ -15200,6 +15201,7 @@ static void handle_gwatch_dump(int id, const char *json)
     int hn = snprintf(head, sizeof(head),
         "{\"id\":%d,\"ok\":true,\"total\":%llu,\"oor\":%llu,"
         "\"dropped\":%llu,\"filtered\":%llu,\"armed\":%d,\"pending\":%d,"
+        "\"slide\":\"0x%llX\","
         "\"segv_pc\":\"0x%llX\",\"segv_addr\":\"0x%llX\","
         "\"trap_pc\":\"0x%llX\",\"patch_fail\":%llu,\"entries\":",
         id, (unsigned long long)guest_watch_total(),
@@ -15207,6 +15209,7 @@ static void handle_gwatch_dump(int id, const char *json)
         (unsigned long long)guest_watch_dropped(),
         (unsigned long long)guest_watch_filtered(),
         guest_watch_armed(), guest_watch_pending(),
+        (unsigned long long)guest_watch_slide(),
         (unsigned long long)d_segv_pc, (unsigned long long)d_segv_addr,
         (unsigned long long)d_trap_pc, (unsigned long long)d_patch_fail);
     char *out = (char *)malloc((size_t)hn + (size_t)n + 2);

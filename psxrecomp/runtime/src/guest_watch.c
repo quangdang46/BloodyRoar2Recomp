@@ -100,6 +100,20 @@ extern void   *debug_cpu_ptr; /* CPUState* — gpr[] layout per cpu_state.h */
 #define GW_SCRATCH_HSIZE 0x4000u  /* page-aligned SCRATCHPAD_ALLOC in memory.c */
 
 #ifdef GW_POSIX
+#include <mach-o/loader.h>
+extern const struct mach_header_64 *_mh_execute_header;
+
+/* Host ASLR slide of the main executable image, so recorded RIPs can be
+ * resolved offline: runtime_addr - slide = preferred vmaddr (nm/atos -l).
+ * 0 on non-Darwin or if the header symbol is unavailable. */
+uint64_t guest_watch_slide(void)
+{
+#if defined(__APPLE__)
+    return (uint64_t)(uintptr_t)_mh_execute_header - 0x100000000ULL;
+#else
+    return 0;
+#endif
+}
 
 /* CPUState gpr offsets we read for provenance (MIPS ABI: 4=a0 5=a1 29=sp
  * 31=ra). Only valid when debug_cpu_ptr is bound; stale during clean-C
@@ -327,9 +341,13 @@ static void gw_push_entry(void)
         }
         /* Host RIP is the authoritative writer attribution (atos/nm); the
          * ring dies with the process on FAIL-FAST, so it must be in the
-         * crash-surviving stderr mirror too. */
+         * crash-surviving stderr mirror too. SL= is the image ASLR slide so
+         * RP can be resolved offline (rip - slide = preferred vmaddr). */
         memcpy(lb+o,"RP=",3); o+=3;
         for (int s=60;s>=0;s-=4) lb[o++]=H[(uint32_t)((e->rip>>s)&0xFULL)];
+        memcpy(lb+o," SL=",4); o+=4;
+        { uint64_t sl = guest_watch_slide();
+          for (int s=60;s>=0;s-=4) lb[o++]=H[(uint32_t)((sl>>s)&0xFULL)]; }
         lb[o++]='\n';
         (void)!write(2,lb,(size_t)o);
     }
@@ -823,5 +841,6 @@ void guest_watch_diag(uint64_t *a, uint64_t *b, uint64_t *c, uint64_t *d) {
 }
 void guest_watch_set_vfilter(uint32_t lo, uint32_t hi) { (void)lo; (void)hi; }
 uint64_t guest_watch_filtered(void) { return 0; }
+uint64_t guest_watch_slide(void) { return 0; }
 
 #endif /* GW_POSIX */
