@@ -964,3 +964,49 @@ kernel global live during a drain) and trace its completion path —
 check whether the card-done IRQ for that op type fires
 (sio_irq_ring / event_ring) vs the op being issued on a channel the
 driver doesn't service.
+
+## Refinement 28 — "system busy" = orphaned channel-job state (counter=-1, sblk=1)
+
+Correction to R27: "Access Denied. : system busy" is a GAME string
+(libmcrd error table @0x80125ce8+, found live at 0x80125e8c), printed by
+the game's own channel-job guards — NOT an OpenBIOS message.
+
+Mechanism (all disasm-verified ports in game/cd.c, game/save.c):
+- Shared job state block @0x801febe0: [0]=state (>0 = busy).
+  Guards in mc_issue / mc_file_cmd / cd_mc_op_wait / cd_chan_job_pump /
+  cd_job_start_e / cd_submit_check all print "system busy" /
+  "event multiple open" and bail when [0]>0.
+- Job slots: fn ptrs @0x801fef60+idx*4, 16B entries @0x801fef20+idx*0x10,
+  allocator counter @0x801be768 (cd_job_slot_alloc: idx=ctr+1, ctr<4).
+- chan_job_pump (0x801a0110, registered via cd_chan_block_init(7,...),
+  runs every frame — +0x50/+0x54 counters verified advancing):
+  only when sign(ctr)==0 does it op_chan_fn_invoke() the LIFO slot fn
+  (0x8019eb00 cd_job_exec coroutine or 0x8019e798); on ctr->-1 it
+  completes: clears sblk[0], moves results to 0x801febd0/d4, calls
+  blk+0x44 fn.
+- op_chan_fn_invoke decrements ctr only when the coroutine returns
+  nonzero (done). Coroutines yield 0 while waiting.
+
+Live state on :4724 (frozen): ctr=0xffffffff (-1), sblk[0]=1,
+fn[0]=0x8019eb00 fn[1]=0x8019e798, entries {type 0x1f, type 0xb}.
+Both slots consumed (ctr=-1) but sblk[0] never cleared — the
+sign-transition completion was never observed inside chan_job_pump
+(last decrement must have run outside its sign==0 window, or the
+completing coroutine re-armed sblk via a path that skipped alloc).
+chan_job_pump now skips forever (sign!=0) -> permanent "system busy".
+
+Poked ctr=0 live: coroutine type-0x1f re-dispatches to b_qaread ->
+cd_queue_a_read() = packed marks @0x801fef90-a c — ALL ZERO and
+cd_pending_args_pump clears them every call. Marks are set by
+cd_queue_a/b_mark (0x801a0b10/0x801a0b60) = the 8 hw-chan object
+callbacks allocated in cd_hw_chan_init via bios_tramp_b008
+(objects 0xf1000000-7, pending args @0x801fef70-8c = those handles).
+The object callbacks fire on BIOS event delivery for channel ops.
+
+=> The card FILE op's completion event never reaches the game's
+channel object -> queue never marks -> coroutine waits -> job orphan.
+Reads (336x cmd 0x52 + 6x 0x57 sector-0x3F writes, all SIO-success)
+are synchronous BIOS calls that don't need this path. The async file
+op (B0/0x32 opens seen in hle_dump, mode 0x00010200) is the one whose
+completion event is missing — points at HLE-BIOS event delivery for
+the file/device service, faithful-core territory.
