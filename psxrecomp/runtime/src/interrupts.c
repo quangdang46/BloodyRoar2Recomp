@@ -3129,6 +3129,20 @@ irq_deliver_eval:
             /* fall through: return normally — the outgoing thread resumes. */
         }
     }
+    /* Exception-escape latch cleanup (mirror of the sched landing,
+     * traps.c:1235-1247): RFE/sentinel/syscall-3/RestoreState escapes
+     * longjmp to the exception_jmpbuf setjmp above and land here, skipping
+     * the restore epilogues of every psx_check_interrupts_at /
+     * dirty_ram_pump_boundary frame inside the abandoned handler window.
+     * The resume latches then describe dead contexts — a later check can
+     * pair live GPRs with a foreign resume_pc via psx_sched_save_context.
+     * The delivery is complete; nothing below re-owns them. Gated on the
+     * outermost delivery so nested handlers keep their live latches. */
+    if (prev_in_exception == 0) {
+        g_dirty_safe_resume_pc = 0;
+        g_cosim_dirty_pump_site = 0;
+        psx_irq_clear_resume_latches();
+    }
 #ifdef PSX_COSIM
 #undef COSIM_IRQ_NOTE
 #undef COSIM_IRQ_TAKE_PC
