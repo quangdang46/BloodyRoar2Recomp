@@ -5058,6 +5058,8 @@ typedef struct {
     uint32_t depth;
     uint32_t gpr2;
     uint32_t consumed;
+    uint32_t gpr3;
+    uint32_t cval;
 } T2TripRingEntry;
 #define T2TRIP_RING_CAP_DS 256u
 extern T2TripRingEntry g_t2trip_ring[T2TRIP_RING_CAP_DS];
@@ -5113,13 +5115,14 @@ static void handle_t2trip_ring(int id, const char *json)
                         "\"sp\":\"0x%08X\",\"ra\":\"0x%08X\","
                         "\"tcb\":\"0x%08X\",\"tag\":%u,\"ctx_gen\":%u,"
                         "\"suspicious\":%u,\"in_exc\":%u,\"depth\":%u,"
-                        "\"v0\":\"0x%08X\",\"consumed\":%u}",
+                        "\"v0\":\"0x%08X\",\"consumed\":%u,"
+                        "\"v1\":\"0x%08X\",\"cval\":\"0x%08X\"}",
                         emitted == 0 ? "" : ",",
                         (unsigned long long)e->seq, (unsigned long long)e->cycle,
                         e->frame, e->site, e->pc, e->gpr10, e->gpr4,
                         e->gpr16, e->gpr29, e->gpr31, e->tcb, e->tag,
                         e->ctx_gen, e->suspicious, e->in_exc, e->depth,
-                        e->gpr2, e->consumed);
+                        e->gpr2, e->consumed, e->gpr3, e->cval);
         emitted++;
     }
     if (g_t2trip_susp_count != 0u) {
@@ -5131,12 +5134,13 @@ static void handle_t2trip_ring(int id, const char *json)
                         "\"sp\":\"0x%08X\",\"ra\":\"0x%08X\","
                         "\"tcb\":\"0x%08X\",\"tag\":%u,\"ctx_gen\":%u,"
                         "\"in_exc\":%u,\"depth\":%u,"
-                        "\"v0\":\"0x%08X\",\"consumed\":%u}}\n",
+                        "\"v0\":\"0x%08X\",\"consumed\":%u,"
+                        "\"v1\":\"0x%08X\",\"cval\":\"0x%08X\"}}\n",
                         (unsigned long long)e->seq, (unsigned long long)e->cycle,
                         e->frame, e->site, e->pc, e->gpr10, e->gpr4,
                         e->gpr16, e->gpr29, e->gpr31, e->tcb, e->tag,
                         e->ctx_gen, e->in_exc, e->depth,
-                        e->gpr2, e->consumed);
+                        e->gpr2, e->consumed, e->gpr3, e->cval);
     } else {
         pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
     }

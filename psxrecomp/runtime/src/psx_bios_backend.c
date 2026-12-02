@@ -77,7 +77,9 @@ void psx_dispatch(CPUState *cpu, uint32_t addr)
      * register file (TCB restore / guest RFE / bail unwind). */
     { uint32_t _t2p = addr & 0x1FFFFFFFu;
       if (_t2p == 0x1FC06674u || _t2p == 0x1FC06684u ||
-          _t2p == 0x000026C8u || _t2p == 0x1FC206C8u)
+          _t2p == 0x000026C8u || _t2p == 0x1FC206C8u ||
+          _t2p == 0x00002934u || _t2p == 0x0000294Cu ||
+          _t2p == 0x1FC20908u || _t2p == 0x1FC20920u)
           psx_t2trip_probe(cpu, addr, 2u); }
     if (!psx_bios_active || !psx_bios_active->dispatch) return;
     psx_bios_active->dispatch(cpu, addr);
@@ -99,7 +101,9 @@ void psx_dispatch_call(CPUState *cpu, uint32_t addr, uint32_t return_addr)
       } }
     { uint32_t _t2p = addr & 0x1FFFFFFFu;
       if (_t2p == 0x1FC06674u || _t2p == 0x1FC06684u ||
-          _t2p == 0x000026C8u || _t2p == 0x1FC206C8u)
+          _t2p == 0x000026C8u || _t2p == 0x1FC206C8u ||
+          _t2p == 0x00002934u || _t2p == 0x0000294Cu ||
+          _t2p == 0x1FC20908u || _t2p == 0x1FC20920u)
           psx_t2trip_probe(cpu, addr, 2u); }
     if (!psx_bios_active || !psx_bios_active->dispatch_call) return;
     psx_bios_active->dispatch_call(cpu, addr, return_addr);

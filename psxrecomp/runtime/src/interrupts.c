@@ -762,6 +762,8 @@ typedef struct T2TripEntry {
     uint32_t depth;
     uint32_t gpr2;      /* v0 — deliverEvent's jalr-consumed reg */
     uint32_t consumed;  /* gpr index the site's jalr consumes: 10=t2 exec, 2=v0 deliverEvent */
+    uint32_t gpr3;      /* v1 — game-side jalr-consumed reg (cd_read_step_cb, cd_mc_state_machine) */
+    uint32_t cval;      /* cpu->gpr[consumed] — the exact value the site's jalr will consume */
 } T2TripEntry;
 T2TripEntry g_t2trip_ring[T2TRIP_RING_CAP];
 uint64_t    g_t2trip_seq = 0;
@@ -772,13 +774,49 @@ uint32_t    g_t2trip_susp_count = 0;
  * tripwire site. Sites:
  *   0xBFC06674/0xBFC06684 — exec leaders feeding `jalr ra,t2` (consumes gpr[10])
  *   0x000026C8 / 0xBFC206C8 — deliverEvent resume landing AFTER
- *     `lw v0,16(s0)`@0xBFC2068C, feeding `jalr ra,v0`@0xBFC206A0 (gpr[2]) */
+ *     `lw v0,16(s0)`@0xBFC2068C, feeding `jalr ra,v0`@0xBFC206A0 (gpr[2])
+ * Game-side (KSEG0 0x8019xxxx -> phys 0x0019xxxx) load->leader->jalr sites,
+ * verified against generated/SLES_017.22_full_4{5,6}.c + game/recon_8019.c +
+ * game/cd.c CPS ports. Each pc below is the BLOCK-LEADER resume argument to
+ * psx_check_interrupts_at (or the CPS continuation re-entry through
+ * psx_check_interrupts_dispatch_entry); the jalr sits inside that block:
+ *   0x0019A9C0 cd_intc_dispatch   jalr ra,v0  (gpr[2])
+ *   0x0019AEA8 cd_cb8_dispatch    jalr ra,v0  (gpr[2])
+ *   0x0019B01C cd_cb7_run         jalr ra,v0  (gpr[2])
+ *   0x00196A64 cd_result_wait_a   jalr *0x801BC84C via v0  (gpr[2]; jalr@0x80196A6C)
+ *   0x00196A94 cd_result_wait_a   jalr *0x801BC848 via v0  (gpr[2]; jalr@0x80196A9C)
+ *   0x00196CE4 cd_result_wait_b   jalr *0x801BC84C via v0  (gpr[2]; jalr@0x80196CEC)
+ *   0x00196D14 cd_result_wait_b   jalr *0x801BC848 via v0  (gpr[2]; jalr@0x80196D1C)
+ *   0x0019881C cd_read_step_cb    jalr ra,v1  (gpr[3])
+ *   0x001988EC fn_80198838        jalr ra,v1  (gpr[3]; jalr@0x801988F0 mid-block,
+ *                                 the leader is the real resume point)
+ *   0x0019915C cd_dir_entry_fin.  jalr ra,a0  (gpr[4])
+ *   0x0019996C cd_mc_state_machine jalr ra,v1 (gpr[3])
+ *   0x00199A10 cd_mc_state_machine jalr ra,v1 (gpr[3])
+ *   0x00002934 / 0x1FC20908 func_00002810 callgate resume -> `jalr ra,s1`
+ *     @0xBFC20908 (gpr[17]; s1 = per-iteration lw @0xBFC208F8)
+ *   0x0000294C / 0x1FC20920 func_00002810 callgate resume -> `jalr ra,s0`
+ *     @0xBFC20920 (gpr[16]; s0 = per-iteration lw @0xBFC208FC) */
 static int t2trip_consumed_reg(uint32_t pc)
 {
     uint32_t p = pc & 0x1FFFFFFFu;
     if (p == 0x1FC06674u || p == 0x1FC06684u) return 10;
     if (p == 0x000026C8u || p == 0x1FC206C8u) return 2;
-    return -1;
+    if (p == 0x00002934u || p == 0x1FC20908u) return 17; /* jalr ra,s1 */
+    if (p == 0x0000294Cu || p == 0x1FC20920u) return 16; /* jalr ra,s0 */
+    switch (p) {
+        case 0x0019A9C0u: case 0x0019AEA8u: case 0x0019B01Cu:
+        case 0x00196A64u: case 0x00196A94u:
+        case 0x00196CE4u: case 0x00196D14u:
+            return 2;   /* v0 */
+        case 0x0019881Cu: case 0x001988ECu:
+        case 0x0019996Cu: case 0x00199A10u:
+            return 3;   /* v1 */
+        case 0x0019915Cu:
+            return 4;   /* a0 */
+        default:
+            return -1;
+    }
 }
 static int t2trip_pc_match(uint32_t pc)
 {
@@ -828,6 +866,8 @@ void psx_t2trip_probe(CPUState* cpu, uint32_t pc, uint32_t site)
     e->depth      = (uint32_t)g_psx_dispatch_depth;
     e->gpr2       = cpu->gpr[2];
     e->consumed   = (uint32_t)(consumed >= 0 ? consumed : 10);
+    e->gpr3       = cpu->gpr[3];
+    e->cval       = consumed_val;
     g_t2trip_seq++;
     if (susp) {
         g_t2trip_susp_count++;
