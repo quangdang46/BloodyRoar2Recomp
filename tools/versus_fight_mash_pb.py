@@ -108,6 +108,9 @@ def dump_wedge(tag):
         ("pcctx_wild", {"cmd":"pcctx_wild","count":64}),
         ("wild_tcb_ring", {"cmd":"wild_tcb_ring","count":32}),
         ("irqctx_ring", {"cmd":"irqctx_ring","count":64}),
+        ("t2trip_ring", {"cmd":"t2trip_ring","count":64}),
+        ("gwatch_dump", {"cmd":"gwatch_dump","count":32,"newest":1}),
+        ("syscall_default", {"cmd":"syscall_default"}),
     ]:
         out[name] = cmd(c, 20)
     cells = [0x801bcb24,0x801bcb0c,0x801bc848,0x801bc84c,0x801bc854,0x801bc858,
@@ -118,6 +121,11 @@ def dump_wedge(tag):
     out["cd_blk"] = cmd({"cmd":"read_ram","addr":"0x801bcd00","len":256},10).get("hex")
     out["tcbh_ptr"] = cmd({"cmd":"read_ram","addr":"0x80000100","len":8},10).get("hex")
     out["tcb_pool"] = cmd({"cmd":"read_ram","addr":"0x80008e00","len":1024},10).get("hex")
+    # versus sub-phase at wedge time (audit b701bac7): gs/ph/sub/sig bytes
+    _st = rd(0x1f800000, 0x9d)
+    if _st:
+        out["versus_state"] = {"gs": _st[0], "ph": _st[1], "sub": _st[0x9C],
+                               "sig": [_st[0x9B], _st[0x9C]]}
     path = "/tmp/wedge_%d.json" % PORT
     with open(path, "w") as f:
         json.dump(out, f, indent=1)
