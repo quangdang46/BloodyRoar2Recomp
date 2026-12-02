@@ -1292,6 +1292,21 @@ uint64_t psx_exception_jmpbuf_tag(void)  { return s_exc_jmpbuf_tag; }
  * the synchronous host window, dirty_ram_dispatch can resume at this guest PC
  * instead of treating the sentinel as pc=0 termination. */
 static uint32_t s_compiled_interrupt_resume_pc = 0;
+/* Hole B provenance flag: 1 only while a psx_check_interrupts_run()
+ * activation entered via psx_check_interrupts_at() (an explicit guest
+ * resume-PC argument) is in progress; 0 for a plain psx_check_interrupts()
+ * call (compiled dispatch return-boundary with stop_addr==0, overlay pump,
+ * or any site that did not commit a resume PC for THIS check).
+ * psx_check_interrupts_at() sets it before its inner check;
+ * psx_check_interrupts_run() snapshots and clears it at entry so each
+ * nested activation sees only its own provenance — an enclosing _at
+ * frame's flag must NOT leak into plain checks made inside the handler
+ * window it dispatched. */
+static int s_check_carries_resume_pc = 0;
+/* Nested-delivery veto counter: in_exception check with NO valid resume
+ * context (plain check, no dirty committed PC) — delivery deferred to the
+ * next real block-leader check. */
+uint64_t g_nestgate_noctx = 0;
 static uint32_t s_last_interrupt_check_pc = 0;
 static uint64_t s_last_interrupt_check_cycle = UINT64_MAX;
 /* Poll-throttle counter for fast IRQ paths — host-only; must not survive
@@ -1482,6 +1497,52 @@ uint32_t g_rfe_noexc_sp      = 0;
 uint32_t g_rfe_noexc_tcb     = 0;
 static int  g_rfe_noexc_latched = 0;
 
+/* ===== Hash-gated g_tcb_ctx_gen (audit d1c62bd4) =====
+ * g_tcb_ctx_gen historically bumped only in the host
+ * psx_save_context_to_tcb / psx_restore_context_from_tcb helpers, so the
+ * IRQ-exit round-trip veto (entry_ctx_gen != g_tcb_ctx_gen) was dead on
+ * titles whose switching is entirely guest-kernel: recompiled RFE
+ * (psx_rfe_mark_escape), the syscall-3 manual TCB restore (traps.c),
+ * module Restore, setjmp/longjmp, and psx_bail_restore_state all
+ * re-materialize cpu->gpr[] without touching it.
+ *
+ * The discriminator is the register IMAGE, not the mechanism: snapshot a
+ * hash of gpr[0..31]+hi+lo at exception entry, and at each guest-side
+ * materialization point bump g_tcb_ctx_gen only when the current image
+ * differs from that snapshot. An identical image means cpu->gpr[] was not
+ * re-materialized and the entry-time saved_gpr restore is still valid
+ * (restoring it writes the same values — harmless); a different image
+ * means guest machinery owns the register file and the veto must fire so
+ * the guest-installed registers are kept — the faithful behaviour, since
+ * on hardware there is no host-side saved_gpr at all. */
+
+/* FNV-1a-style fold over the 34-word register image (32 GPRs + HI + LO).
+ * Deterministic and cheap: called once per IRQ exception entry and once
+ * per guest RFE (thousands/frame). Collisions are negligible for this
+ * use — a collision only means a missed bump (stale saved_gpr restore),
+ * the same failure mode as before this fix. */
+uint32_t psx_gpr_image_hash(const CPUState *cpu)
+{
+    uint32_t h = 2166136261u;
+    for (int i = 0; i < 32; i++) {
+        h ^= cpu->gpr[i];
+        h *= 16777619u;
+    }
+    h ^= cpu->hi; h *= 16777619u;
+    h ^= cpu->lo; h *= 16777619u;
+    return h;
+}
+
+/* Register-image hash captured at IRQ exception entry (next to the
+ * saved_gpr snapshot). Read by psx_rfe_mark_escape here and by the
+ * syscall-3 manual-RFE path in traps.c via psx_irq_entry_gpr_hash(). */
+static uint32_t s_entry_gpr_hash = 0;
+
+uint32_t psx_irq_entry_gpr_hash(void)
+{
+    return s_entry_gpr_hash;
+}
+
 /* Diagnostic: count/latch ReturnFromException escapes outside an
  * exception context. */
 void psx_rfe_mark_escape(void) {
@@ -1506,6 +1567,23 @@ void psx_rfe_mark_escape(void) {
         }
     }
     if (!in_exception) return;
+    /* Hash-gated ctx-gen bump: this fires on EVERY handler-window RFE,
+     * including same-thread IRQ completions. Bump g_tcb_ctx_gen ONLY when
+     * the live register image differs from the exception-entry snapshot —
+     * identical image ⇒ cpu->gpr[] was not re-materialized, saved_gpr is
+     * still valid; different image ⇒ guest-side machinery (kernel TCB
+     * restore, module Restore, setjmp/longjmp) owns the register file, so
+     * the round-trip veto at the IRQ exit classifier must keep the
+     * guest-installed registers. Covers BOTH backends: every compiled rfe
+     * emits this call (code_generator.cpp) and dirty_ram_interp.c calls it
+     * too. */
+    {
+        extern CPUState *debug_cpu_ptr;
+        extern uint64_t g_tcb_ctx_gen;
+        CPUState *hc = debug_cpu_ptr;
+        if (hc && psx_gpr_image_hash(hc) != s_entry_gpr_hash)
+            g_tcb_ctx_gen++;
+    }
     /* Arm on EVERY handler-window RFE, including LEGACY_SENTINEL deliveries.
      * The old blanket decline assumed a sentinel delivery always resumes AT
      * the sentinel — but a handler that switches threads (the guest's own
@@ -1948,6 +2026,15 @@ int psx_interrupt_delivery_needed(const CPUState* cpu) {
 
 /* Inner interrupt-check body (delivery + dispatch). */
 void psx_check_interrupts_run(CPUState* cpu) {
+    /* Snapshot + consume this activation's resume-PC provenance BEFORE any
+     * gate runs. psx_check_interrupts_at() arms s_check_carries_resume_pc
+     * for exactly one inner check; clearing it here means a plain
+     * psx_check_interrupts() made later inside the handler window this
+     * check may dispatch sees 0 — its own provenance, not the enclosing
+     * _at frame's. Local copy lives for the whole activation (the
+     * irq_deliver_eval gate below reads it). */
+    int check_has_resume_pc = s_check_carries_resume_pc;
+    s_check_carries_resume_pc = 0;
     psx_cyc_batch_flush();
     extern int g_ls_suppress_record;
     extern int psx_netplay_active(void);
@@ -2220,6 +2307,12 @@ void psx_check_interrupts_run(CPUState* cpu) {
                 /* Not a real suspend boundary: dirty interpreter pump sites expose
                  * committed PCs for IRQ timing, but the matching CPUState may not
                  * be materialized yet. */
+            } else if ((cpu->cop0[COP0_SR] & 0x01u) == 0) {
+                /* Guest sits inside a masked critical section (IEc=0 — kernel
+                 * SaveContext / EnterCriticalSection). Honoring a preemptive
+                 * switch here abandons guest kernel state mid-write (the
+                 * two-phase TCB save tear). Keep pending for the next
+                 * unmasked boundary — HW defers IRQs under the same mask. */
             } else if (resume_pc != 0u && (resume_pc & 0x3u) == 0u &&
                        psx_is_dispatchable(resume_pc)) {
                 /* Materialized clean boundary: re-save the deferred thread cleanly
@@ -2555,6 +2648,12 @@ irq_deliver_eval:
     for (int i = 0; i < 32; i++) saved_gpr[i] = cpu->gpr[i];
     saved_hi = cpu->hi;
     saved_lo = cpu->lo;
+    /* Register-image hash at exception entry: guest-side materialization
+     * points (psx_rfe_mark_escape, traps.c syscall-3 manual RFE) compare
+     * the live image against this snapshot to decide whether
+     * g_tcb_ctx_gen must advance — see the hash-gated block above
+     * psx_rfe_mark_escape. */
+    s_entry_gpr_hash = psx_gpr_image_hash(cpu);
 
     /* Same-thread discriminator input (mmx6_card_load_regression_state): the
      * kernel's CURRENT-TCB pointer at exception ENTRY. PCB ptr lives at kernel
@@ -3030,7 +3129,7 @@ irq_deliver_eval:
 
     if (!(cpu->cop0[COP0_SR] & 0x01)) {
         uint32_t sr2 = cpu->cop0[COP0_SR];
-        cpu->cop0[COP0_SR] = (sr2 & 0xFFFFFFC0u) | ((sr2 >> 2) & 0x0Fu);
+        cpu->cop0[COP0_SR] = (sr2 & 0xFFFFFFF0u) | ((sr2 >> 2) & 0x0Fu);
     }
 
     /* Nested delivery: a level-2 exit must leave level-1 flagged, and must

@@ -201,11 +201,17 @@ void psx_bail_discard_state(void) {
 
 void psx_bail_restore_state(CPUState *cpu) {
     int i;
+    extern uint64_t g_tcb_ctx_gen; /* defined below with the TCB ctx helpers */
     if (!g_bail_snap_valid) return;
     g_bail_restore_pc = cpu->pc;   /* pc that will dispatch with restored gpr[] */
     for (i = 0; i < 32; i++) cpu->gpr[i] = g_bail_snap_gpr[i];
     cpu->hi = g_bail_snap_hi;
     cpu->lo = g_bail_snap_lo;
+    /* Unconditional ctx-gen bump (audit d1c62bd4): this rewrites all 32
+     * GPRs + HI/LO — a guest-visible register materialization the host
+     * save/restore helpers never see, so the IRQ round-trip veto must
+     * treat cpu->gpr[] as re-owned. */
+    g_tcb_ctx_gen++;
     g_ctx_restore_tag = 5u;
     g_bail_snap_valid = 0;
 }
@@ -713,7 +719,7 @@ static uint32_t psx_restore_context_from_tcb(CPUState* cpu, uint32_t tcb)
     cpu->lo = cpu->read_word(save + 136u);
     {
         uint32_t saved_sr = cpu->read_word(save + 140u);
-        cpu->cop0[12] = (saved_sr & 0xFFFFFFC0u) | ((saved_sr >> 2) & 0x0Fu);
+        cpu->cop0[12] = (saved_sr & 0xFFFFFFF0u) | ((saved_sr >> 2) & 0x0Fu);
     }
     /* Restore the saved CAUSE, then re-derive IP2. On hardware the IP field is
      * live interrupt-line state and is never storage, so it cannot meaningfully
@@ -1539,6 +1545,19 @@ int psx_syscall(CPUState* cpu, uint32_t code) {
                     cpu->gpr[26] = saved_epc;
                     cpu->hi = cpu->read_word(save_area + 132);
                     cpu->lo = cpu->read_word(save_area + 136);
+                    /* Hash-gated ctx-gen bump (audit d1c62bd4): this manual
+                     * TCB restore rewrote every GPR — guest-side register
+                     * materialization the host helpers never bump for.
+                     * Compare the restored image against the IRQ exception
+                     * -entry snapshot (interrupts.c s_entry_gpr_hash):
+                     * identical ⇒ saved_gpr still valid; different ⇒ the
+                     * round-trip veto must keep the guest-installed regs. */
+                    {
+                        extern uint32_t psx_gpr_image_hash(const CPUState *cpu);
+                        extern uint32_t psx_irq_entry_gpr_hash(void);
+                        if (psx_gpr_image_hash(cpu) != psx_irq_entry_gpr_hash())
+                            g_tcb_ctx_gen++;
+                    }
                     /* Wedge ring: gpr[10] is now the TCB-restored t2 that a
                      * resumed SwitchThread would jalr through; cpu->pc is
                      * still the syscall site (saved_epc not yet committed). */
@@ -1546,7 +1565,7 @@ int psx_syscall(CPUState* cpu, uint32_t code) {
                     wedge_ctx_ring_log(cpu, 3u, ctx_base, saved_epc);
                     g_wedge_ctx_site = 0u;
                     /* RFE pop on saved SR (clears bits [5:0], shifts [5:2]→[3:0]). */
-                    cpu->cop0[12] = (saved_sr & 0xFFFFFFC0u) | ((saved_sr >> 2) & 0x0Fu);
+                    cpu->cop0[12] = (saved_sr & 0xFFFFFFF0u) | ((saved_sr >> 2) & 0x0Fu);
                     g_ctx_restore_tag = 4u;
                     cpu->pc = saved_epc;
                     if (psx_get_in_exception()) {
