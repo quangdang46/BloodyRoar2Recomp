@@ -1561,7 +1561,9 @@ void interrupts_init(void) {
     s_fast_maintenance = 0;
     {
         extern uint32_t g_dirty_safe_resume_pc;
+        extern int g_cosim_dirty_pump_site;
         g_dirty_safe_resume_pc = 0;
+        g_cosim_dirty_pump_site = 0;
     }
 }
 
@@ -1612,7 +1614,9 @@ void interrupts_resync_after_restore(void) {
     total_checks = 0;
     {
         extern uint32_t g_dirty_safe_resume_pc;
+        extern int g_cosim_dirty_pump_site;
         g_dirty_safe_resume_pc = 0;
+        g_cosim_dirty_pump_site = 0;
     }
     /* Load longjmp from mid-path abandons PSX_CHECK_INTERRUPTS_RETURN's
      * g_ls_suppress_record-- — clamp so suppress cannot accumulate. */
@@ -3292,7 +3296,12 @@ void psx_check_interrupts_at(CPUState* cpu, uint32_t resume_pc) {
     swctx_sp_watch(cpu, resume_pc);
     swctx_gp_watch(cpu, resume_pc);
     psx_check_interrupts(cpu); /* flushes load-charge batch on entry */
-    s_compiled_interrupt_resume_pc = prev;
+    /* If this check completed an outermost exception delivery, the epilogue
+     * cleared the resume latches (they described the abandoned handler
+     * window). Restoring prev here would resurrect that dead context's PC
+     * as the global latch — skip the restore and leave them cleared. */
+    if (!(resume_pc != 0u && s_compiled_interrupt_resume_pc == 0u))
+        s_compiled_interrupt_resume_pc = prev;
 }
 
 /* True if an interrupt check already ran this cycle for resume_pc. */

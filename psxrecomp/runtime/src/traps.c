@@ -1411,9 +1411,12 @@ int psx_syscall(CPUState* cpu, uint32_t code) {
     uint32_t sr = cpu->cop0[12];
 
     switch (func) {
-        case 1: /* EnterCriticalSection: disable interrupts */
-            cpu->cop0[12] = sr & ~1u; /* clear IEc (bit 0) */
-            cpu->gpr[2] = sr & 1u; /* return old IEc */
+        case 1: /* EnterCriticalSection: disable interrupts.
+         * HW/OpenBIOS syscallVerifier clears BOTH IEc and IM[2] (SR mask
+         * 0x404 in exception-SR terms = IEc+IM2 here) and returns 1 iff
+         * both were set — callers nest DI/EI on that value. */
+            cpu->cop0[12] = sr & ~0x401u; /* clear IEc (bit 0) + IM[2] (bit 10) */
+            cpu->gpr[2] = (sr & 0x401u) == 0x401u; /* return old IEc && IM2 */
             g_pc0_reason = PSX_PC0_CRIT_SECTION;
             cpu->pc = 0;
             /* Directly handled "void" syscall. Return 0: under CPS the caller
