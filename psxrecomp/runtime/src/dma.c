@@ -59,6 +59,8 @@ typedef struct {
     uint32_t remaining_words;
     uint32_t cycles_accum;
     uint32_t start_addr;   /* madr at transfer start (CD overlay capture) */
+    uint32_t cur_addr;     /* internal drain cursor: sync-mode latches MADR at kick */
+    int32_t  addr_step;    /* CHCR step direction latched at kick */
 } DMAAsyncChannel;
 
 static DMAAsyncChannel mdec_async[2];
@@ -462,7 +464,7 @@ static void cancel_async_transfer(int ch) {
         mdec_async[ch].cycles_accum = 0;
     }
     if (ch == 3) {
-        finish_cdrom_dma_capture(channels[3].madr & 0x1FFFFCu, 0);
+        finish_cdrom_dma_capture(cdrom_async.cur_addr, 0);
         cdrom_async.active = 0;
         cdrom_async.debug_started = 0;
         cdrom_async.total_words = 0;
@@ -533,6 +535,8 @@ static void start_async_mdec_transfer(int ch) {
     a->total_words = transfer_word_count(ch);
     a->remaining_words = a->total_words;
     a->cycles_accum = 0;
+    a->cur_addr = channels[ch].madr & 0x1FFFFCu;
+    a->addr_step = ((channels[ch].chcr >> 1) & 1u) ? -4 : 4;
 
     if (ch == 0) {
         mdec_debug_dma_in_start(channels[0].madr & 0x1FFFFCu, a->remaining_words);
@@ -564,6 +568,8 @@ static void start_async_cdrom_transfer(void) {
     a->remaining_words = a->total_words;
     a->cycles_accum = 0;
     a->start_addr = channels[3].madr & 0x1FFFFCu;
+    a->cur_addr = a->start_addr;
+    a->addr_step = ((channels[3].chcr >> 1) & 1u) ? -4 : 4;
     start_cdrom_dma_capture(a->total_words);
 
     if (a->total_words == 0) {
@@ -600,7 +606,8 @@ static void finish_async_cdrom_transfer(uint32_t final_addr) {
         overlay_capture_on_dma(load_start, size, ram + load_start);
     }
 
-    channels[3].madr = final_addr;
+    /* Sync-mode DMA latches MADR at kick and advances an internal counter;
+     * the guest-visible MADR keeps the kick value for the whole transfer. */
     cancel_async_transfer(3);
     complete_transfer(3);
 }
@@ -1297,8 +1304,7 @@ void dma_advance(uint32_t cycles) {
     if (dma_cdrom_transfer_active()) {
         uint32_t chcr = channels[3].chcr;
         uint32_t direction = chcr & 1u;
-        uint32_t step = (chcr >> 1) & 1u;
-        int32_t addr_step = step ? -4 : 4;
+        int32_t addr_step = a->addr_step;
 
         if (direction != 0) {
             cancel_async_transfer(3);
@@ -1311,7 +1317,7 @@ void dma_advance(uint32_t cycles) {
             }
 
             uint32_t words_budget = a->cycles_accum / DMA_CDROM_CYCLES_PER_WORD;
-            uint32_t addr = channels[3].madr & 0x1FFFFCu;
+            uint32_t addr = a->cur_addr;
             uint32_t moved = 0;
             g_dma_cur_ch = 3; g_dma_cur_bcr = channels[3].bcr;
             g_dma_initiator_pc = s_dma_ch_initiator_pc[3];  /* deferred: restore kick PC */
@@ -1339,7 +1345,7 @@ void dma_advance(uint32_t cycles) {
 
             if (moved > 0) {
                 a->cycles_accum -= moved * DMA_CDROM_CYCLES_PER_WORD;
-                channels[3].madr = addr;
+                a->cur_addr = addr;
                 if (a->remaining_words == 0) {
                     finish_async_cdrom_transfer(addr);
                 }
@@ -1560,7 +1566,7 @@ void dma_debug_get_state(DMADebugState* out) {
 #include "pst_wire.h"
 
 /* DMAChannel = 3×u32 (no pad). Async/delayed structs have host padding — field LE. */
-#define DMA_ASYNC_WIRE (1u + 1u + 4u + 4u + 4u + 4u) /* 18 */
+#define DMA_ASYNC_WIRE (1u + 1u + 4u + 4u + 4u + 4u + 4u + 4u) /* 26 */
 #define DMA_DELAY_WIRE (1u + 4u + 4u)                 /* 9 */
 #define DMA_GPU_LL_WIRE (4u + (10u * 4u))             /* 44 */
 #define DMA_SNAP_WIRE_BYTES ( \
@@ -1571,13 +1577,17 @@ void dma_debug_get_state(DMADebugState* out) {
 static int dma_w_async(PstW *w, const DMAAsyncChannel *a) {
     return pst_w_u8(w, a->active) && pst_w_u8(w, a->debug_started) &&
            pst_w_u32(w, a->total_words) && pst_w_u32(w, a->remaining_words) &&
-           pst_w_u32(w, a->cycles_accum) && pst_w_u32(w, a->start_addr);
+           pst_w_u32(w, a->cycles_accum) && pst_w_u32(w, a->start_addr) &&
+           pst_w_u32(w, (uint32_t)a->cur_addr) && pst_w_u32(w, (uint32_t)a->addr_step);
 }
 /* Deserialize an async-channel record. */
 static int dma_r_async(PstR *r, DMAAsyncChannel *a) {
+    uint32_t step;
     return pst_r_u8(r, &a->active) && pst_r_u8(r, &a->debug_started) &&
            pst_r_u32(r, &a->total_words) && pst_r_u32(r, &a->remaining_words) &&
-           pst_r_u32(r, &a->cycles_accum) && pst_r_u32(r, &a->start_addr);
+           pst_r_u32(r, &a->cycles_accum) && pst_r_u32(r, &a->start_addr) &&
+           pst_r_u32(r, &a->cur_addr) && pst_r_u32(r, &step) &&
+           (a->addr_step = (int32_t)step, 1);
 }
 /* Serialize GPU-LL state. */
 static int dma_w_gpu_ll(PstW *w, const DMAGPULinkedList *s) {
