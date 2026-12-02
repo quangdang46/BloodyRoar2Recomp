@@ -5274,6 +5274,66 @@ static void handle_gpr10pos_ring(int id, const char *json)
     free(buf);
 }
 
+/* plainlatch_ring — IRQ deliveries whose EPC came from the persistent
+ * s_compiled_interrupt_resume_pc latch on a check carrying no fresh resume
+ * PC (consumption-order / stale-arm pairing detector). Mirrors
+ * interrupts.c PlainLatchEntry. */
+typedef struct PlainLatchEntryDS {
+    uint64_t seq;
+    uint64_t cycle;
+    uint32_t frame;
+    uint32_t take_pc;
+    uint32_t cpu_pc;
+    uint32_t gpr10;
+    uint32_t in_exc;
+    uint32_t pump_site;
+    uint32_t tag;
+} PlainLatchEntryDS;
+#define PLAINLATCH_RING_CAP_DS 64u
+extern PlainLatchEntryDS g_plainlatch_ring[PLAINLATCH_RING_CAP_DS];
+extern uint64_t           g_plainlatch_seq;
+extern uint32_t           g_plainlatch_count;
+
+static void handle_plainlatch_ring(int id, const char *json)
+{
+    int count = json_get_int(json, "count", 32);
+    if (count < 0) count = 0;
+    if (count > (int)PLAINLATCH_RING_CAP_DS) count = (int)PLAINLATCH_RING_CAP_DS;
+
+    uint64_t total = g_plainlatch_seq;
+    uint64_t avail = (total < PLAINLATCH_RING_CAP_DS) ? total : PLAINLATCH_RING_CAP_DS;
+    if ((uint64_t)count > avail) count = (int)avail;
+    uint64_t start = total - (uint64_t)count;
+
+    const size_t BUF_SZ = 512u + (size_t)count * 220u;
+    char *buf = (char *)malloc(BUF_SZ);
+    if (!buf) { send_err(id, "oom"); return; }
+    size_t pos = 0;
+    pos += snprintf(buf + pos, BUF_SZ - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"available\":%llu,"
+                    "\"count\":%u,\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)avail,
+                    g_plainlatch_count);
+    int emitted = 0;
+    for (uint64_t s = start; s < total && emitted < count; s++) {
+        const PlainLatchEntryDS *e = &g_plainlatch_ring[s & (PLAINLATCH_RING_CAP_DS - 1u)];
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+                        "%s{\"seq\":%llu,\"frame\":%u,\"cyc\":%llu,"
+                        "\"take_pc\":\"0x%08X\",\"cpu_pc\":\"0x%08X\","
+                        "\"gpr10\":\"0x%08X\",\"in_exc\":%u,"
+                        "\"pump_site\":%u,\"tag\":%u}",
+                        emitted == 0 ? "" : ",",
+                        (unsigned long long)e->seq, e->frame,
+                        (unsigned long long)e->cycle,
+                        e->take_pc, e->cpu_pc, e->gpr10,
+                        e->in_exc, e->pump_site, e->tag);
+        emitted++;
+    }
+    pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
+    debug_server_send_line(buf);
+    free(buf);
+}
+
 /* Handle the 'thread trace' debug command. */
 static void handle_thread_trace(int id, const char *json)
 {
@@ -16105,6 +16165,7 @@ static const CmdEntry s_commands[] = {
     { "t2trip_ring",       handle_t2trip_ring },
     { "emit_t2_ring",      handle_emit_t2_ring },
     { "gpr10pos_ring",     handle_gpr10pos_ring },
+    { "plainlatch_ring",   handle_plainlatch_ring },
     { "syscall_default",     handle_syscall_default },
     { "kctx_escape_ring",  handle_kctx_escape_ring },
     { "badctx_ring",       handle_badctx_ring },

@@ -793,6 +793,9 @@ uint32_t    g_t2trip_susp_count = 0;
  *   0x0019915C cd_dir_entry_fin.  jalr ra,a0  (gpr[4])
  *   0x0019996C cd_mc_state_machine jalr ra,v1 (gpr[3])
  *   0x00199A10 cd_mc_state_machine jalr ra,v1 (gpr[3])
+ *   0x001A3E68 cd_cmd_state_commit  jalr via v0 (gpr[2]; full_50)
+ *   0x001A40C0 cd_cmd_state_rx      jalr via v0 (gpr[2]; full_50)
+ *   0x001A1880 op_flag_fn_check     jalr via v0 (gpr[2]; full_49)
  *   0x00002934 / 0x1FC20908 func_00002810 callgate resume -> `jalr ra,s1`
  *     @0xBFC20908 (gpr[17]; s1 = per-iteration lw @0xBFC208F8)
  *   0x0000294C / 0x1FC20920 func_00002810 callgate resume -> `jalr ra,s0`
@@ -805,6 +808,7 @@ static int t2trip_consumed_reg(uint32_t pc)
     if (p == 0x00002934u || p == 0x1FC20908u) return 17; /* jalr ra,s1 */
     if (p == 0x0000294Cu || p == 0x1FC20920u) return 16; /* jalr ra,s0 */
     switch (p) {
+        case 0x001A3E68u: case 0x001A40C0u: case 0x001A1880u:
         case 0x0019A9C0u: case 0x0019AEA8u: case 0x0019B01Cu:
         case 0x00196A64u: case 0x00196A94u:
         case 0x00196CE4u: case 0x00196D14u:
@@ -914,6 +918,53 @@ static void gpr10pos_note(CPUState *cpu, uint32_t pc, uint32_t site)
     e->site  = site;
     g_gpr10pos_seq++;
     g_gpr10pos_count++;
+}
+
+/* Plain-latch delivery detector (writer-A consumption-order probe).
+ * psx_irq_arm_compiled_resume_pc latches s_compiled_interrupt_resume_pc
+ * permanently; every psx_check_interrupts_at restores it to that armed
+ * value on return. A plain psx_check_interrupts() — dispatch
+ * return-boundary, overlay pump, call_guest return — that reaches delivery
+ * therefore pairs the ARMED entry PC (or whatever prev the last _at
+ * restored) with the CURRENT gpr[] image, which may have advanced many
+ * blocks since the arm. Faithful HW would take the IRQ at the current PC
+ * with current regs. This ring records every delivery where take_pc came
+ * from s_compiled_interrupt_resume_pc with NO fresh resume PC carried by
+ * this check (check_has_resume_pc==0) and no dirty safe PC — the exact
+ * consumption-order signature. Query via debug cmd "plainlatch_ring". */
+#define PLAINLATCH_RING_CAP 64u
+typedef struct PlainLatchEntry {
+    uint64_t seq;
+    uint64_t cycle;
+    uint32_t frame;
+    uint32_t take_pc;      /* s_compiled_interrupt_resume_pc used as EPC */
+    uint32_t cpu_pc;       /* cpu->pc at delivery (often 0 host artifact) */
+    uint32_t gpr10;
+    uint32_t in_exc;
+    uint32_t pump_site;    /* g_cosim_dirty_pump_site */
+    uint32_t tag;          /* g_ctx_restore_tag */
+} PlainLatchEntry;
+PlainLatchEntry g_plainlatch_ring[PLAINLATCH_RING_CAP];
+uint64_t        g_plainlatch_seq = 0;
+uint32_t        g_plainlatch_count = 0;
+
+static void plainlatch_note(CPUState *cpu, uint32_t take_pc)
+{
+    extern uint64_t s_frame_count;
+    extern int      g_cosim_dirty_pump_site;
+    extern uint32_t g_ctx_restore_tag;
+    PlainLatchEntry *e = &g_plainlatch_ring[g_plainlatch_seq & (PLAINLATCH_RING_CAP - 1u)];
+    e->seq      = g_plainlatch_seq;
+    e->cycle    = psx_get_cycle_count();
+    e->frame    = (uint32_t)s_frame_count;
+    e->take_pc  = take_pc;
+    e->cpu_pc   = cpu->pc;
+    e->gpr10    = cpu->gpr[10];
+    e->in_exc   = (uint32_t)in_exception;
+    e->pump_site= (uint32_t)g_cosim_dirty_pump_site;
+    e->tag      = g_ctx_restore_tag;
+    g_plainlatch_seq++;
+    g_plainlatch_count++;
 }
 
 /* Guest-cycle deadline: IRQ delivery is blocked while psx_get_cycle_count() is
@@ -2795,6 +2846,15 @@ irq_deliver_eval:
             g_exception_real_epc = sentinel;
             g_exc_escape_reason  = PSX_EXC_ESCAPE_LEGACY_SENTINEL;
         }
+        /* Plain-latch detector: this delivery's EPC came from the persistent
+         * s_compiled_interrupt_resume_pc latch on a check that carried NO
+         * fresh resume PC (plain psx_check_interrupts) and no dirty safe PC.
+         * The latch value is the armed dispatch-entry PC (or an _at-restored
+         * prev), not necessarily the guest's current position — the
+         * consumption-order pairing writer A needs. */
+        if (!check_has_resume_pc && g_dirty_safe_resume_pc == 0u &&
+            real_pc != 0u && real_pc == s_compiled_interrupt_resume_pc)
+            plainlatch_note(cpu, real_pc);
 #ifdef PSX_COSIM
         cosim_irq_note(cpu, 1u, real_pc, g_dirty_safe_resume_pc,
                        s_compiled_interrupt_resume_pc, sr);
