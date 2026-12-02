@@ -1416,6 +1416,16 @@ void psx_scheduler_run(CPUState* cpu)
 
 /* BIOS syscall dispatch (EnterCriticalSection/Exit/ReturnFromException
  * and unknown numbers via the installed exception handler). */
+/* Syscall-default reachability telemetry (audit c6953b46): the a0-not-in-{1,2,3}
+ * path dispatches the guest exception handler with in_exception untouched —
+ * architecturally a real exception but modeled as a bare dispatch. BR2 should
+ * never hit it (OpenBIOS only emits a0 in {0..3}, PsyQ only 1/2); the counter
+ * proves reachability empirically before any semantic fix. */
+uint64_t g_psx_syscall_default_count = 0;
+uint32_t g_psx_syscall_default_last_pc = 0;
+uint32_t g_psx_syscall_default_last_a0 = 0;
+uint32_t g_psx_syscall_default_last_in_exc = 0;
+
 int psx_syscall(CPUState* cpu, uint32_t code) {
     /*
      * PS1 BIOS SYSCALL convention:
@@ -1592,6 +1602,10 @@ int psx_syscall(CPUState* cpu, uint32_t code) {
     }
 
     /* Unknown syscalls: route through the real BIOS exception handler. */
+    g_psx_syscall_default_count++;
+    g_psx_syscall_default_last_pc = cpu->pc;
+    g_psx_syscall_default_last_a0 = func;
+    g_psx_syscall_default_last_in_exc = (uint32_t)psx_get_in_exception();
     uint32_t handler_word = cpu->read_word(0x80000080u);
     if (handler_word != 0) {
         /* Route through the real BIOS exception handler. */

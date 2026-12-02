@@ -5063,6 +5063,24 @@ extern uint64_t         g_t2trip_seq;
 extern T2TripRingEntry  g_t2trip_susp_last;
 extern uint32_t         g_t2trip_susp_count;
 
+static void handle_syscall_default(int id, const char *json)
+{
+    (void)json;
+    extern uint64_t g_psx_syscall_default_count;
+    extern uint32_t g_psx_syscall_default_last_pc;
+    extern uint32_t g_psx_syscall_default_last_a0;
+    extern uint32_t g_psx_syscall_default_last_in_exc;
+    char buf[256];
+    int pos = snprintf(buf, sizeof(buf),
+        "{\"id\":%d,\"ok\":true,\"count\":%llu,"
+        "\"last_pc\":\"0x%08X\",\"last_a0\":%u,\"last_in_exc\":%u}\n",
+        id, (unsigned long long)g_psx_syscall_default_count,
+        g_psx_syscall_default_last_pc, g_psx_syscall_default_last_a0,
+        g_psx_syscall_default_last_in_exc);
+    (void)pos;
+    debug_server_send_line(buf);
+}
+
 static void handle_t2trip_ring(int id, const char *json)
 {
     int count = json_get_int(json, "count", 64);
@@ -15953,6 +15971,7 @@ static const CmdEntry s_commands[] = {
     { "swctx_ring",        handle_swctx_ring },
     { "wild_tcb_ring",     handle_wild_tcb_ring },
     { "t2trip_ring",       handle_t2trip_ring },
+    { "syscall_default",     handle_syscall_default },
     { "kctx_escape_ring",  handle_kctx_escape_ring },
     { "badctx_ring",       handle_badctx_ring },
     { "wildfn_ring",       handle_wildfn_ring },
