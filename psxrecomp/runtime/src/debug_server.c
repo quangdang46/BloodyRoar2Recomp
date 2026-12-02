@@ -5030,6 +5030,94 @@ static void handle_wild_tcb_ring(int id, const char *json)
     free(buf);
 }
 
+/* T2 tripwire ring mirror (layout must match interrupts.c T2TripEntry
+ * field-for-field): every resume/entry into func_1FC06634 leaders
+ * 0xBFC06674/0xBFC06684 feeding `jalr ra,t2` @0xBFC0668C.
+ * site: 1=block-leader check (post-IRQ-restore gpr[]), 2=dispatch resume.
+ * tag: g_ctx_restore_tag — 1 IRQ saved_gpr, 2 IRQ deferred, 3 TCB restore,
+ * 4 guest-RFE mirror, 5 bail restore, 6 RESUME_CURRENT guest RFE.
+ * "susp" carries the count + most recent suspicious (non-jump-target) t2. */
+typedef struct {
+    uint64_t seq;
+    uint64_t cycle;
+    uint32_t frame;
+    uint32_t site;
+    uint32_t pc;
+    uint32_t gpr10;
+    uint32_t gpr4;
+    uint32_t gpr16;
+    uint32_t gpr29;
+    uint32_t gpr31;
+    uint32_t tcb;
+    uint32_t tag;
+    uint32_t ctx_gen;
+    uint32_t suspicious;
+    uint32_t in_exc;
+    uint32_t depth;
+} T2TripRingEntry;
+#define T2TRIP_RING_CAP_DS 256u
+extern T2TripRingEntry g_t2trip_ring[T2TRIP_RING_CAP_DS];
+extern uint64_t         g_t2trip_seq;
+extern T2TripRingEntry  g_t2trip_susp_last;
+extern uint32_t         g_t2trip_susp_count;
+
+static void handle_t2trip_ring(int id, const char *json)
+{
+    int count = json_get_int(json, "count", 64);
+    if (count < 0) count = 0;
+    if (count > (int)T2TRIP_RING_CAP_DS) count = (int)T2TRIP_RING_CAP_DS;
+
+    uint64_t total = g_t2trip_seq;
+    uint64_t avail = (total < T2TRIP_RING_CAP_DS) ? total : T2TRIP_RING_CAP_DS;
+    if ((uint64_t)count > avail) count = (int)avail;
+    uint64_t start = total - (uint64_t)count;
+
+    const size_t BUF_SZ = 512u + (size_t)count * 400u;
+    char *buf = (char *)malloc(BUF_SZ);
+    if (!buf) { send_err(id, "oom"); return; }
+    size_t pos = 0;
+    pos += snprintf(buf + pos, BUF_SZ - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"available\":%llu,"
+                    "\"susp_count\":%u,\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)avail,
+                    g_t2trip_susp_count);
+    int emitted = 0;
+    for (uint64_t s = start; s < total && emitted < count; s++) {
+        const T2TripRingEntry *e = &g_t2trip_ring[s & (T2TRIP_RING_CAP_DS - 1u)];
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+                        "%s{\"seq\":%llu,\"cycle\":%llu,\"frame\":%u,"
+                        "\"site\":%u,\"pc\":\"0x%08X\",\"t2\":\"0x%08X\","
+                        "\"a0\":\"0x%08X\",\"s0\":\"0x%08X\","
+                        "\"sp\":\"0x%08X\",\"ra\":\"0x%08X\","
+                        "\"tcb\":\"0x%08X\",\"tag\":%u,\"ctx_gen\":%u,"
+                        "\"suspicious\":%u,\"in_exc\":%u,\"depth\":%u}",
+                        emitted == 0 ? "" : ",",
+                        (unsigned long long)e->seq, (unsigned long long)e->cycle,
+                        e->frame, e->site, e->pc, e->gpr10, e->gpr4,
+                        e->gpr16, e->gpr29, e->gpr31, e->tcb, e->tag,
+                        e->ctx_gen, e->suspicious, e->in_exc, e->depth);
+        emitted++;
+    }
+    if (g_t2trip_susp_count != 0u) {
+        const T2TripRingEntry *e = &g_t2trip_susp_last;
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+                        "],\"susp_last\":{\"seq\":%llu,\"cycle\":%llu,"
+                        "\"frame\":%u,\"site\":%u,\"pc\":\"0x%08X\","
+                        "\"t2\":\"0x%08X\",\"a0\":\"0x%08X\",\"s0\":\"0x%08X\","
+                        "\"sp\":\"0x%08X\",\"ra\":\"0x%08X\","
+                        "\"tcb\":\"0x%08X\",\"tag\":%u,\"ctx_gen\":%u,"
+                        "\"in_exc\":%u,\"depth\":%u}}\n",
+                        (unsigned long long)e->seq, (unsigned long long)e->cycle,
+                        e->frame, e->site, e->pc, e->gpr10, e->gpr4,
+                        e->gpr16, e->gpr29, e->gpr31, e->tcb, e->tag,
+                        e->ctx_gen, e->in_exc, e->depth);
+    } else {
+        pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
+    }
+    debug_server_send_line(buf);
+    free(buf);
+}
+
 /* Handle the 'thread trace' debug command. */
 static void handle_thread_trace(int id, const char *json)
 {
@@ -15855,6 +15943,7 @@ static const CmdEntry s_commands[] = {
     { "pcctx_wild",        handle_pcctx_wild },
     { "swctx_ring",        handle_swctx_ring },
     { "wild_tcb_ring",     handle_wild_tcb_ring },
+    { "t2trip_ring",       handle_t2trip_ring },
     { "kctx_escape_ring",  handle_kctx_escape_ring },
     { "badctx_ring",       handle_badctx_ring },
     { "wildfn_ring",       handle_wildfn_ring },
