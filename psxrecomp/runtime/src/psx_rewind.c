@@ -331,8 +331,13 @@ static uint32_t rewind_resolve_resume_pc(const CPUState *cpu, uint32_t hint)
         cands[n++] = psx_irq_resume_context_snapshot_pc();
     cands[n++] = hint;
     cands[n++] = cpu ? cpu->pc : 0u;
-    cands[n++] = psx_compiled_irq_resume_pc();
-    cands[n++] = psx_last_irq_check_pc();
+    /* Nested-exception window: the compiled/last-check latches legitimately
+     * hold the INNER handler's resume PC (owned by the live _at frame) —
+     * never serialize it as a rewind snap resume hint. */
+    if (!psx_get_in_exception()) {
+        cands[n++] = psx_compiled_irq_resume_pc();
+        cands[n++] = psx_last_irq_check_pc();
+    }
     cands[n++] = psx_netplay_rb_sticky_bb_pc();
     cands[n++] = cpu ? cpu->gpr[31] : 0u;
 

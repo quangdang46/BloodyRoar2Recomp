@@ -893,8 +893,12 @@ static void post_load_probe_on_vblank(int turbo_active, int present_reached) {
     const int boost_left = cdrom_savestate_boost_vblanks_remaining();
     const int xa = cdrom_xa_stream_active();
 
-    const uint32_t irq_pc = psx_last_irq_check_pc();
-    const uint32_t resume_pc = psx_compiled_irq_resume_pc();
+    /* Nested-exception window: the IRQ latches legitimately hold the INNER
+     * handler's resume PC (owned by the live _at frame) — don't report it as
+     * the irq/resume PC here. */
+    const int probe_in_exc = psx_get_in_exception();
+    const uint32_t irq_pc = probe_in_exc ? 0u : psx_last_irq_check_pc();
+    const uint32_t resume_pc = probe_in_exc ? 0u : psx_compiled_irq_resume_pc();
     extern uint32_t g_debug_current_func_addr;
     extern uint32_t g_debug_last_store_pc;
     extern int g_psx_dispatch_depth;

@@ -5117,9 +5117,13 @@ void psx_netplay_finish_frame(void)
          * deferred BB-edge saves never ran and the ring stayed empty. Prefer
          * IRQ BB-edge PCs — cpu->pc is often 0 during present/finish_frame. */
         if (g_np.cpu) {
-            resume_hint = psx_compiled_irq_resume_pc();
+            /* Nested-exception window: the IRQ latches legitimately hold the
+             * INNER handler's resume PC (owned by the live _at frame) — never
+             * use it as a snap resume hint here. */
+            const int in_exc = psx_get_in_exception();
+            resume_hint = in_exc ? 0u : psx_compiled_irq_resume_pc();
             if (!psx_is_dispatchable(resume_hint))
-                resume_hint = psx_last_irq_check_pc();
+                resume_hint = in_exc ? 0u : psx_last_irq_check_pc();
             if (!psx_is_dispatchable(resume_hint))
                 resume_hint = g_np.cpu->pc;
             psx_netplay_rb_poll(g_np.cpu, resume_hint);

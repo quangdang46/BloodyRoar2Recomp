@@ -1704,10 +1704,14 @@ static int rb_boot_snap_tick(void)
  * flush_resume re-dispatch published pc=0 (cps exit: final_ra=0x8006CCA0). */
 static uint32_t pick_snap_resume_pc(const CPUState *c, uint32_t hint)
 {
+    /* Nested-exception window: the IRQ latches legitimately hold the INNER
+     * handler's resume PC (owned by the live _at frame) — never serialize it
+     * as a snap resume PC. */
+    const int in_exc = psx_get_in_exception();
     const uint32_t cands[6] = {
-        psx_last_irq_check_pc(),
+        in_exc ? 0u : psx_last_irq_check_pc(),
         g_last_good_bb_pc,
-        psx_compiled_irq_resume_pc(),
+        in_exc ? 0u : psx_compiled_irq_resume_pc(),
         c ? c->gpr[31] : 0u,
         hint,
         c ? c->pc : 0u,
@@ -2458,11 +2462,14 @@ int psx_netplay_rb_recover_null_pc(struct CPUState *cpu_in, uint32_t *out_pc)
     if (!psx_scheduler_top_level_resume_active() || !cpu_in || !out_pc)
         return 0;
     {
+        /* Nested-exception window: the IRQ latches legitimately hold the
+         * INNER handler's resume PC — never recover onto it. */
+        const int in_exc = psx_get_in_exception();
         const uint32_t cands[4] = {
             cpu_in->gpr[31],
             g_last_good_bb_pc,
-            psx_last_irq_check_pc(),
-            psx_compiled_irq_resume_pc(),
+            in_exc ? 0u : psx_last_irq_check_pc(),
+            in_exc ? 0u : psx_compiled_irq_resume_pc(),
         };
         for (i = 0; i < 4; ++i) {
             cand = cands[i];
