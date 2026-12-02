@@ -2392,3 +2392,45 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   sizes, offsets, arg5+, guest_sp sites). Remaining: soak tail, peer
   sweep-table diff (03dee2d7), SHELLWIN_INTERP/oracle (peer),
   crash-driven .grestore remainder.
+
+### Session update 56 (devin — :4742 wild-resume wedge specimen + wrong-object track)
+
+- **New wedge class on R38+cs:1** (`:4742` @frame 1831625, ~1.83M frames
+  / ~7h soak): kernel SwitchThread path consumed wild dispatch target
+  `0x040C1C5C` (ra=0xBFC06694 SwitchContext) → unknown_dispatch
+  fail-fast → pc=0 park; debug port stayed alive (survival patch paid
+  off — full forensics captured post-mortem).
+- **Specimen committed**: `proof/versus_swctx_wild_resume_4742.md` +
+  `wedge_versus_swctx_4742_f1831625.json` + `vrr_4742_tail.json`
+  (`515d797d`, erratum `0092a0b1`).
+- **Ruled out**: a4/picker (cap held), record-restore (vrr silent ~160
+  frames prior — only rrb_entry builds), IRQ-loss (int1_pending=0).
+- **ERRATUM/reframe (peer 027f61f7)**: wild value was NEVER in
+  TCB+0x88 — slot_resume was sane at consume time. This is the **f3117
+  wrong-object family**: func_1FC06634 SwitchThread does `jalr t2` on
+  `ctx[0]` where ctx=a0 — wild value came from a NON-TCB ctx object
+  (trampoline ctx pool 0x8548/0x8D88-class phys). Host ctx-save
+  exonerated. Sibling specimen :4710 wild=0x04071800 — both share 0x04xx
+  high-u16 = structured versus data; versus supplies data, kernel
+  machinery supplies wrong pointer.
+- **Latch audit (mine)**: all 7 `g_dirty_safe_resume_pc` set-sites in
+  dirty_ram_interp.c share skip-on-longjmp shape (pump_boundary:907
+  worst — loses prev AND both restores); escapes not via g_sched_escape
+  landing bypass cleanup. Downgraded to latent after wrong-object reframe.
+- **`g_async_rfe_resume_pc` = DEAD LATCH**: declared+consumed by two
+  sentinel gates, NO setter anywhere in tree (even vendor commit
+  edf01bb3). Async-RFE resume path (Tomba2 frame-1997 fix) is INERT —
+  latent loaded-gun for other titles; BR2 never fired it (set=0/fire=0
+  over 1.8M frames). `g_pczero_*` confirmed diagnostic-only.
+- **Next-specimen instrumentation armed on restarted :4742**:
+  `wtrace_trans` phys 0x8000-0x9120 (ctx pool + PCB + TCB + resume
+  slot; value-change ring w/ writer pc) + `tramp_ring` (a0=ctx at
+  SwitchThread entry, func 0x1FC06634/6B0/6EC) + `swctx_ring`
+  op1/op2/op4-5 + wild_tcb/unknown_dispatch/freeze_check. thread_trace
+  event-99 stays 0 by design (internal BIOS->BIOS calls bypass
+  psx_dispatch).
+- **Static surface**: triple-verified (78-site frame sweep + R34-R38 +
+  arg5+ audits); peer killed sweep subagent 03dee2d7 — frame-size
+  family CLOSED.
+- **Lanes**: :4740 @4.09M frames clean, :4741 cycle 185 zero-DIED,
+  :4742 rebooted post-wedge, versus flow resumed ~172k frames.
