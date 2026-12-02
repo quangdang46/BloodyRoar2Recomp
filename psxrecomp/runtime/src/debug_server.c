@@ -5144,6 +5144,67 @@ static void handle_t2trip_ring(int id, const char *json)
     free(buf);
 }
 
+/* emit_t2_ring — last call_guest4 record-fn dispatches with the post-call
+ * gpr[10] (t2) each left live. Mirrors src/clean_bridge.c EmitT2Entry.
+ * pos_class flags entries whose t2 matches the observed wild shape:
+ * hi16 in [0x0300,0x0600] && lo16 in [0x0800,0x2000] (versus pos-pair). */
+typedef struct EmitT2EntryDS {
+    uint64_t seq;
+    uint64_t cycle;
+    uint32_t frame;
+    uint32_t fn;
+    uint32_t a0;
+    uint32_t pc;
+    uint32_t ra;
+    uint32_t gpr10;
+    uint32_t gpr2;
+} EmitT2EntryDS;
+#define EMIT_T2_RING_CAP_DS 256u
+extern EmitT2EntryDS g_emit_t2_ring[EMIT_T2_RING_CAP_DS];
+extern uint64_t      g_emit_t2_seq;
+
+static void handle_emit_t2_ring(int id, const char *json)
+{
+    int count = json_get_int(json, "count", 64);
+    if (count < 0) count = 0;
+    if (count > (int)EMIT_T2_RING_CAP_DS) count = (int)EMIT_T2_RING_CAP_DS;
+
+    uint64_t total = g_emit_t2_seq;
+    uint64_t avail = (total < EMIT_T2_RING_CAP_DS) ? total : EMIT_T2_RING_CAP_DS;
+    if ((uint64_t)count > avail) count = (int)avail;
+    uint64_t start = total - (uint64_t)count;
+
+    const size_t BUF_SZ = 512u + (size_t)count * 360u;
+    char *buf = (char *)malloc(BUF_SZ);
+    if (!buf) { send_err(id, "oom"); return; }
+    size_t pos = 0;
+    pos += snprintf(buf + pos, BUF_SZ - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"available\":%llu,"
+                    "\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)avail);
+    int emitted = 0;
+    for (uint64_t s = start; s < total && emitted < count; s++) {
+        const EmitT2EntryDS *e = &g_emit_t2_ring[s & (EMIT_T2_RING_CAP_DS - 1u)];
+        uint32_t hi = e->gpr10 >> 16, lo = e->gpr10 & 0xFFFFu;
+        int pos_class = (hi >= 0x0300u && hi <= 0x0600u &&
+                         lo >= 0x0800u && lo <= 0x2000u) ? 1 : 0;
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+                        "%s{\"seq\":%llu,\"cycle\":%llu,\"frame\":%u,"
+                        "\"fn\":\"0x%08X\",\"a0\":\"0x%08X\","
+                        "\"pc\":\"0x%08X\",\"ra\":\"0x%08X\","
+                        "\"t2\":\"0x%08X\",\"v0\":\"0x%08X\","
+                        "\"pos_class\":%u}",
+                        emitted == 0 ? "" : ",",
+                        (unsigned long long)e->seq, (unsigned long long)e->cycle,
+                        e->frame, e->fn, e->a0, e->pc, e->ra,
+                        e->gpr10, e->gpr2, pos_class);
+        emitted++;
+    }
+    pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
+    debug_server_send_line(buf);
+    free(buf);
+}
+
 /* Handle the 'thread trace' debug command. */
 static void handle_thread_trace(int id, const char *json)
 {
@@ -15973,6 +16034,7 @@ static const CmdEntry s_commands[] = {
     { "swctx_ring",        handle_swctx_ring },
     { "wild_tcb_ring",     handle_wild_tcb_ring },
     { "t2trip_ring",       handle_t2trip_ring },
+    { "emit_t2_ring",      handle_emit_t2_ring },
     { "syscall_default",     handle_syscall_default },
     { "kctx_escape_ring",  handle_kctx_escape_ring },
     { "badctx_ring",       handle_badctx_ring },

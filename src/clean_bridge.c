@@ -641,6 +641,16 @@ extern uint64_t g_br2_bail_unwinds;
 extern uint32_t g_br2_bail_last_fn;
 extern uint32_t g_br2_bail_last_ra;
 
+/* emit_t2 ring — last-writer-before-VBlank probe (audit 4474cfaf). call_guest4
+ * is the record-runner dispatch for prim_task_run/prim_list_gte_invoke emit
+ * callbacks and deliberately leaves $t2 (gpr[10]) callee-clobbered, so the
+ * last emit fn to run owns gpr[10] into the next IRQ poll. Each successful
+ * call_guest4 records {fn, a0, caller pc/ra, post-call gpr[10], gpr[2]} via
+ * emit_t2_note() (defined in psxrecomp/runtime/src/emit_t2.c so the
+ * psx-runtime-us target links too); query via debug cmd "emit_t2_ring". */
+void emit_t2_note(CPUState *cpu, uint32_t fn, uint32_t a0,
+                  uint32_t pc, uint32_t ra);
+
 /* call_guest4 — four-argument variant of call_guest for guest `jalr`
  * sites that pass a0-a3. prim_task_run's record runner is the canonical
  * case: the generated body sets a1 = param_2 + lh(task+0xE), keeps
@@ -703,6 +713,7 @@ uint32_t call_guest4(uint32_t fn, uint32_t a0, uint32_t a1,
     }
     {
         uint32_t r = cpu->gpr[2];
+        emit_t2_note(cpu, fn, a0, pc, ra);
         cpu->gpr[4] = r0; cpu->gpr[5] = r1;
         cpu->gpr[6] = r2; cpu->gpr[7] = r3;
         cpu->gpr[8] = r8;
