@@ -120,6 +120,9 @@ uint32_t psx_irq_resume_context_snapshot_pc(void);
 /* Soft-return / netplay BYE: drop sticky resume latches so rematch dig0 snaps
  * cannot inherit a prior-match game PC (see pick_snap_resume_pc). */
 void psx_irq_clear_resume_latches(void);
+/* Scheduler-escape landing: drop a pending deferred thread switch whose
+ * from/to TCB context was abandoned by the unwind. */
+void psx_irq_clear_defer_switch(void);
 /* Arm compiled IRQ resume before top-level flush_resume / savestate dispatch
  * so a latched I_STAT cannot take LEGACY_SENTINEL with take_pc=0. */
 void psx_irq_arm_compiled_resume_pc(uint32_t pc);

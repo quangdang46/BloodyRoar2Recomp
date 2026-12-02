@@ -168,6 +168,16 @@ uint32_t g_bail_restore_pc = 0; /* cpu->pc at last restore (dispatch pairing che
 uint32_t g_bail_restore_site = 0;
 int      g_bail_snap_valid = 0;
 
+/* Last context-restore mechanism that committed cpu->gpr[] (t2-tripwire
+ * tag, read by the T2TRIP ring in interrupts.c). 0 = none observed yet.
+ *   1 = IRQ saved_gpr restore (interrupts.c do_restore)
+ *   2 = IRQ deferred-switch saved_gpr restore (interrupts.c)
+ *   3 = psx_restore_context_from_tcb (scheduler/CPS/manual-RFE resumes)
+ *   4 = guest-RFE mirror (psx_syscall case 3, in-exception TCB restore)
+ *   5 = bail-snapshot restore (psx_bail_restore_state)
+ *   6 = PSX_RUN_RESUME_CURRENT (GPRs committed by the guest RFE itself) */
+uint32_t g_ctx_restore_tag = 0;
+
 void psx_bail_snap_state(CPUState *cpu) {
     int i;
     for (i = 0; i < 32; i++) g_bail_snap_gpr[i] = cpu->gpr[i];
@@ -196,6 +206,7 @@ void psx_bail_restore_state(CPUState *cpu) {
     for (i = 0; i < 32; i++) cpu->gpr[i] = g_bail_snap_gpr[i];
     cpu->hi = g_bail_snap_hi;
     cpu->lo = g_bail_snap_lo;
+    g_ctx_restore_tag = 5u;
     g_bail_snap_valid = 0;
 }
 
@@ -714,6 +725,7 @@ static uint32_t psx_restore_context_from_tcb(CPUState* cpu, uint32_t tcb)
     psx_irq_refresh_cause_ip2();
     cpu->gpr[26] = cpu->read_word(save + 128u);
     psx_assert_no_sentinel_pc("restore_context_from_tcb", tcb, cpu->gpr[26]);
+    g_ctx_restore_tag = 3u;
     thread_ctx_ring_log(cpu, tcb, cpu->gpr[26], 1);
     wedge_ctx_ring_log(cpu, 2u, tcb, cpu->gpr[26]);
     debug_server_log_thread_event(2, cpu, psx_current_tcb_ptr(cpu), tcb, cpu->gpr[26]);
@@ -1245,6 +1257,11 @@ void psx_scheduler_run(CPUState* cpu)
              * dispatch), so take_pc/defer-honor can pair live GPRs with a
              * foreign resume PC (same wedge family as the dirty latch). */
             psx_irq_clear_resume_latches();
+            /* Same unwind class for the deferred-switch triple: an escape
+             * while s_defer_switch_pending leaves from/to TCB naming
+             * abandoned contexts; the next honor would pair live GPRs with
+             * a stale target. */
+            psx_irq_clear_defer_switch();
             /* Same unwind class for the clean-bridge guest-frame stack: every
              * live br2_guest_frame was abandoned by this longjmp without
              * _free/_abandon, so g_frm_depth records and the guest_sp mirror
@@ -1304,6 +1321,7 @@ void psx_scheduler_run(CPUState* cpu)
         if (g_sched_escape.reason == PSX_RUN_RESUME_CURRENT &&
             g_sched_escape.resume_pc != 0u) {
             /* Same-thread RFE: GPRs already committed by the RFE; just re-dispatch. */
+            g_ctx_restore_tag = 6u;
             run_pc = g_sched_escape.resume_pc;
             from_top_resume = 1;
             run_tcb = psx_current_tcb_ptr(cpu);
@@ -1529,6 +1547,7 @@ int psx_syscall(CPUState* cpu, uint32_t code) {
                     g_wedge_ctx_site = 0u;
                     /* RFE pop on saved SR (clears bits [5:0], shifts [5:2]→[3:0]). */
                     cpu->cop0[12] = (saved_sr & 0xFFFFFFC0u) | ((saved_sr >> 2) & 0x0Fu);
+                    g_ctx_restore_tag = 4u;
                     cpu->pc = saved_epc;
                     if (psx_get_in_exception()) {
                         /* Fix B: saved_epc is the REAL guest EPC restored from the TCB

@@ -717,6 +717,99 @@ static void swctx_gp_watch(CPUState* cpu, uint32_t resume_pc)
     }
     s_prev_pc = resume_pc;
 }
+
+/* T2 tripwire (BR2 :4742 register-poison): records EVERY resume/entry into
+ * the two func_1FC06634 block leaders that feed `jalr ra,t2` @0xBFC0668C —
+ *   0xBFC06674 = fall-through leader after `lw t2,0(a0)`@0xBFC06670
+ *   0xBFC06684 = beq-taken merge that SKIPS the lw — t2 must arrive inside
+ *                the restored register file (the poison delivery point).
+ * site 1 = block-leader interrupt check, logged AFTER psx_check_interrupts
+ *          returns so gpr[] is the post-IRQ-restore file the block will run
+ *          with (a same-thread do_restore or deferred-switch restore inside
+ *          the check is exactly what lands here).
+ * site 2 = dispatch resume (scheduler TCB restore / guest RFE / bail unwind
+ *          delivering cpu->pc=0xBFC06674|84 through psx_dispatch).
+ * tag    = g_ctx_restore_tag — which restore path last committed gpr[].
+ * suspicious flags t2 values that cannot be a jalr target; ALL hits are
+ * recorded regardless, and the most recent suspicious hit is latched into
+ * g_t2trip_susp_last so ring eviction cannot lose the poison specimen. */
+#define T2TRIP_RING_CAP 256u
+typedef struct T2TripEntry {
+    uint64_t seq;
+    uint64_t cycle;
+    uint32_t frame;
+    uint32_t site;      /* 1=block-leader check resume, 2=dispatch resume */
+    uint32_t pc;        /* resume pc as passed (0xBFC06674 / 0xBFC06684) */
+    uint32_t gpr10;     /* t2 — the value jalr ra,t2 @0xBFC0668C consumes */
+    uint32_t gpr4;      /* a0 — ctx pointer */
+    uint32_t gpr16;     /* s0 */
+    uint32_t gpr29;     /* sp */
+    uint32_t gpr31;     /* ra */
+    uint32_t tcb;       /* PCB[0] current TCB, 0 if unknown */
+    uint32_t tag;       /* g_ctx_restore_tag: last restore mechanism */
+    uint32_t ctx_gen;   /* g_tcb_ctx_gen low32 — materialization counter */
+    uint32_t suspicious;/* t2 cannot be a plausible jump target */
+    uint32_t in_exc;
+    uint32_t depth;
+} T2TripEntry;
+T2TripEntry g_t2trip_ring[T2TRIP_RING_CAP];
+uint64_t    g_t2trip_seq = 0;
+T2TripEntry g_t2trip_susp_last;
+uint32_t    g_t2trip_susp_count = 0;
+
+static int t2trip_pc_match(uint32_t pc)
+{
+    uint32_t p = pc & 0x1FFFFFFFu;
+    return p == 0x1FC06674u || p == 0x1FC06684u;
+}
+
+static int t2trip_suspicious_t2(uint32_t t2)
+{
+    /* Plausible jalr target: kseg0/kseg1 code+ROM (0x80000000-0xBFFFFFFF).
+     * Everything below is phys/scratchpad/counter-class poison; the
+     * 0x801FE000-0x80200000 kernel stack/record window is data even though
+     * it sits inside kseg0. Conservative: only unambiguous non-targets. */
+    if (t2 < 0x80000000u) return 1;
+    if (t2 >= 0x801FE000u && t2 < 0x80200000u) return 1;
+    return 0;
+}
+
+void psx_t2trip_probe(CPUState* cpu, uint32_t pc, uint32_t site)
+{
+    extern uint64_t s_frame_count;
+    extern int      g_psx_dispatch_depth;
+    extern uint32_t g_ctx_restore_tag;
+    extern uint64_t g_tcb_ctx_gen;
+    T2TripEntry* e = &g_t2trip_ring[g_t2trip_seq & (T2TRIP_RING_CAP - 1u)];
+    uint32_t t2 = cpu->gpr[10];
+    int susp = t2trip_suspicious_t2(t2);
+    /* PCB[0] current-TCB walk — same as the wild-TCB snapshot in traps.c. */
+    uint32_t pcb = cpu->read_word(0x108u);
+    uint32_t tcb = pcb ? cpu->read_word(pcb & 0x1FFFFFFFu) : 0u;
+    e->seq        = g_t2trip_seq;
+    e->cycle      = psx_get_cycle_count();
+    e->frame      = (uint32_t)s_frame_count;
+    e->site       = site;
+    e->pc         = pc;
+    e->gpr10      = t2;
+    e->gpr4       = cpu->gpr[4];
+    e->gpr16      = cpu->gpr[16];
+    e->gpr29      = cpu->gpr[29];
+    e->gpr31      = cpu->gpr[31];
+    e->tcb        = tcb;
+    e->tag        = g_ctx_restore_tag;
+    e->ctx_gen    = (uint32_t)g_tcb_ctx_gen;
+    e->suspicious = (uint32_t)susp;
+    e->in_exc     = (uint32_t)in_exception;
+    e->depth      = (uint32_t)g_psx_dispatch_depth;
+    g_t2trip_seq++;
+    if (susp) {
+        g_t2trip_susp_count++;
+        g_t2trip_susp_last = *e;
+        g_t2trip_susp_last.seq = (uint64_t)g_t2trip_susp_count;
+    }
+}
+
 /* Guest-cycle deadline: IRQ delivery is blocked while psx_get_cycle_count() is
  * below this. 0 = no cooldown active. Counted in guest cycles (not calls) so both
  * backends make the identical delivery decision — see the cooldown constants. */
@@ -1297,6 +1390,18 @@ void psx_irq_arm_compiled_resume_pc(uint32_t pc)
 static int      s_defer_switch_pending = 0;
 static uint32_t s_defer_switch_target  = 0;  /* TCB PCB[0] should name after the switch */
 static uint32_t s_defer_switch_from    = 0;  /* the interrupted thread to re-save cleanly */
+
+/* Drop a pending deferred cooperative switch whose context was abandoned by
+ * a scheduler escape (traps.c landing). The from/to TCB pair may name
+ * since-freed contexts; honoring it later pairs live GPRs with a stale
+ * target. Only called on unwind landings — never on the honor path itself
+ * (which clears s_defer_switch_pending before longjmp). */
+void psx_irq_clear_defer_switch(void)
+{
+    s_defer_switch_pending = 0;
+    s_defer_switch_target  = 0;
+    s_defer_switch_from    = 0;
+}
 
 /* A/B toggle: PSX_DEFER_SWITCH=0 forces the legacy immediate-switch behavior
  * (longjmp the instant a mid-exception ChangeThread is detected, regardless of
@@ -2901,16 +3006,21 @@ irq_deliver_eval:
             g_irqanom_cause    = cpu->cop0[COP0_CAUSE];
         }
     }
+    uint32_t pre_restore_gpr10 = cpu->gpr[10];
     if (do_restore) {
         for (int i = 0; i < 32; i++) cpu->gpr[i] = saved_gpr[i];
         cpu->hi = saved_hi;
         cpu->lo = saved_lo;
+        { extern uint32_t g_ctx_restore_tag; g_ctx_restore_tag = 1u; }
     }
-    /* Wedge ring op3: exit decision for a window EPC — cpu->gpr[10] is the
-     * post-restore (or guest-RFE) t2 the resumed code will use; gpr10b is
-     * the entry snapshot. A mismatch names the poison side. */
+    /* Wedge ring op3: exit decision for a window EPC. gpr10 carries the
+     * PRE-restore live t2 — the value guest code (e.g. a TCB RFE) had
+     * installed before do_restore clobbered it; when do_restore fired,
+     * post-restore t2 == saved_gpr[10] == gpr10b anyway, so nothing is
+     * lost. gpr10b is the IRQ-entry snapshot. A gpr10 != gpr10b mismatch
+     * names guest-side register materialization the host restore overwrote. */
     if (pcctx_window(g_exception_real_epc))
-        pcctx_log(cpu, 3u, g_exception_real_epc, cpu->gpr[10], saved_gpr[10],
+        pcctx_log(cpu, 3u, g_exception_real_epc, pre_restore_gpr10, saved_gpr[10],
                   (uint32_t)g_exc_escape_reason |
                   ((uint32_t)do_restore << 8) |
                   ((uint32_t)same_thread_resume << 16),
@@ -3118,6 +3228,7 @@ irq_deliver_eval:
             for (int i = 0; i < 32; i++) cpu->gpr[i] = saved_gpr[i];
             cpu->hi = saved_hi;
             cpu->lo = saved_lo;
+            { extern uint32_t g_ctx_restore_tag; g_ctx_restore_tag = 2u; }
             cpu->cop0[COP0_SR] = sr;   /* pre-exception SR (IEc was set — gate above) */
             cpu->pc = g_exception_real_epc; /* resume the OUTGOING thread at ITS own PC,
                                              * not the target PC the in-exception RFE
@@ -3296,6 +3407,11 @@ void psx_check_interrupts_at(CPUState* cpu, uint32_t resume_pc) {
     swctx_sp_watch(cpu, resume_pc);
     swctx_gp_watch(cpu, resume_pc);
     psx_check_interrupts(cpu); /* flushes load-charge batch on entry */
+    /* T2 tripwire site 1: resume into a func_1FC06634 leader feeding
+     * jalr ra,t2. Logged AFTER the check so gpr[] reflects any IRQ
+     * saved_gpr/deferred restore that just ran inside it. */
+    if (t2trip_pc_match(resume_pc))
+        psx_t2trip_probe(cpu, resume_pc, 1u);
     /* If this check completed an outermost exception delivery, the epilogue
      * cleared the resume latches (they described the abandoned handler
      * window). Restoring prev here would resurrect that dead context's PC

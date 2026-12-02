@@ -100,6 +100,14 @@ def dump_wedge(tag):
         ("dispatch_tail", {"cmd":"dispatch_tail","count":64}),
         ("current_tcb", {"cmd":"current_tcb"}),
         ("bios_svc_tail", {"cmd":"bios_svc_trace","count":256}),
+        ("wedge_ctx_ring", {"cmd":"wedge_ctx_ring","count":64}),
+        ("thread_ctx_ring", {"cmd":"thread_ctx_ring","count":64}),
+        ("kctx_escape_ring", {"cmd":"kctx_escape_ring","count":32}),
+        ("swctx_ring", {"cmd":"swctx_ring","count":64}),
+        ("pcctx_ring", {"cmd":"pcctx_ring","count":64}),
+        ("pcctx_wild", {"cmd":"pcctx_wild","count":64}),
+        ("wild_tcb_ring", {"cmd":"wild_tcb_ring","count":32}),
+        ("irqctx_ring", {"cmd":"irqctx_ring","count":64}),
     ]:
         out[name] = cmd(c, 20)
     cells = [0x801bcb24,0x801bcb0c,0x801bc848,0x801bc84c,0x801bc854,0x801bc858,
@@ -108,6 +116,8 @@ def dump_wedge(tag):
              0x801fc6c8,0x801fc6cc,0x801fc6d0]
     out["cells"] = {hex(a): cmd({"cmd":"read_ram","addr":hex(a),"len":8},10).get("hex") for a in cells}
     out["cd_blk"] = cmd({"cmd":"read_ram","addr":"0x801bcd00","len":256},10).get("hex")
+    out["tcbh_ptr"] = cmd({"cmd":"read_ram","addr":"0x80000100","len":8},10).get("hex")
+    out["tcb_pool"] = cmd({"cmd":"read_ram","addr":"0x80008e00","len":1024},10).get("hex")
     path = "/tmp/wedge_%d.json" % PORT
     with open(path, "w") as f:
         json.dump(out, f, indent=1)
