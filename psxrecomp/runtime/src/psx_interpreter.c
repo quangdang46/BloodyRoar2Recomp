@@ -23,6 +23,8 @@
 
 /* I_STAT and I_MASK are owned by memory.c */
 extern uint32_t i_stat;
+extern int  psx_wildtgt_is_data(uint32_t pc);
+extern void psx_wildtgt_note(struct CPUState *cpu, uint32_t resume_pc, uint32_t cpu_pc);
 /* Central IRQ-raise choke point (interrupts.c) — also records the device ring. */
 extern void psx_irq_raise(uint32_t bit, uint32_t detail);
 extern void psx_irq_refresh_cause_ip2(void);  /* interrupts.c — CAUSE.IP2 mirror */
@@ -234,6 +236,8 @@ static void exec_one(CPUState* cpu) {
         case 0x08: { /* JR */
             uint32_t target = rs_val;
             exec_one(cpu); /* delay slot */
+            if (psx_wildtgt_is_data(target))
+                psx_wildtgt_note(cpu, target, pc);
             cpu->pc = target;
             return;
         }
@@ -241,6 +245,8 @@ static void exec_one(CPUState* cpu) {
             uint32_t target = rs_val;
             set_reg(cpu, rd, pc + 8);
             exec_one(cpu); /* delay slot */
+            if (psx_wildtgt_is_data(target))
+                psx_wildtgt_note(cpu, target, pc);
             cpu->pc = target;
             return;
         }
@@ -323,6 +329,8 @@ static void exec_one(CPUState* cpu) {
     case 0x02: { /* J */
         uint32_t target = JTARGET(insn, pc);
         exec_one(cpu); /* delay slot */
+        if (psx_wildtgt_is_data(target))
+            psx_wildtgt_note(cpu, target, pc);
         cpu->pc = target;
         return;
     }
@@ -330,6 +338,8 @@ static void exec_one(CPUState* cpu) {
         uint32_t target = JTARGET(insn, pc);
         set_reg(cpu, 31, pc + 8);
         exec_one(cpu); /* delay slot */
+        if (psx_wildtgt_is_data(target))
+            psx_wildtgt_note(cpu, target, pc);
         cpu->pc = target;
         return;
     }

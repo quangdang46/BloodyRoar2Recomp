@@ -5148,6 +5148,89 @@ static void handle_t2trip_ring(int id, const char *json)
     free(buf);
 }
 
+/* wildtgt_ring — psx_check_interrupts_at calls whose resume_pc (CPS indirect
+ * jump target) landed in the SLES_017.22 string-pool data region
+ * (phys 0x0011E800-0x00126170). resume_pc==jump target, so each entry names
+ * a wild indirect jump BEFORE dispatch; cpu_pc is the containing block
+ * leader = the consume site. Mirrors interrupts.c WildTgtEntry. */
+typedef struct WildTgtEntryDS {
+    uint64_t seq;
+    uint64_t cycle;
+    uint32_t frame;
+    uint32_t resume_pc;
+    uint32_t cpu_pc;
+    uint32_t gpr8;
+    uint32_t gpr2;
+    uint32_t gpr10;
+    uint32_t gpr16;
+    uint32_t gpr31;
+    uint32_t sp;
+    uint32_t in_exc;
+    uint32_t depth;
+} WildTgtEntryDS;
+#define WILDTGT_RING_CAP_DS 64u
+extern WildTgtEntryDS g_wildtgt_ring[WILDTGT_RING_CAP_DS];
+extern uint64_t        g_wildtgt_seq;
+extern WildTgtEntryDS g_wildtgt_last;
+extern uint32_t        g_wildtgt_count;
+
+static void handle_wildtgt_ring(int id, const char *json)
+{
+    int count = json_get_int(json, "count", 32);
+    if (count < 0) count = 0;
+    if (count > (int)WILDTGT_RING_CAP_DS) count = (int)WILDTGT_RING_CAP_DS;
+
+    uint64_t total = g_wildtgt_seq;
+    uint64_t avail = (total < WILDTGT_RING_CAP_DS) ? total : WILDTGT_RING_CAP_DS;
+    if ((uint64_t)count > avail) count = (int)avail;
+    uint64_t start = total - (uint64_t)count;
+
+    const size_t BUF_SZ = 512u + (size_t)count * 320u;
+    char *buf = (char *)malloc(BUF_SZ);
+    if (!buf) { send_err(id, "oom"); return; }
+    size_t pos = 0;
+    pos += snprintf(buf + pos, BUF_SZ - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"available\":%llu,"
+                    "\"count\":%u,\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)avail,
+                    g_wildtgt_count);
+    int emitted = 0;
+    for (uint64_t s = start; s < total && emitted < count; s++) {
+        const WildTgtEntryDS *e = &g_wildtgt_ring[s & (WILDTGT_RING_CAP_DS - 1u)];
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+                        "%s{\"seq\":%llu,\"cycle\":%llu,\"frame\":%u,"
+                        "\"resume_pc\":\"0x%08X\",\"cpu_pc\":\"0x%08X\","
+                        "\"t0\":\"0x%08X\",\"v0\":\"0x%08X\","
+                        "\"t2\":\"0x%08X\",\"s0\":\"0x%08X\","
+                        "\"ra\":\"0x%08X\",\"sp\":\"0x%08X\","
+                        "\"in_exc\":%u,\"depth\":%u}",
+                        emitted == 0 ? "" : ",",
+                        (unsigned long long)e->seq, (unsigned long long)e->cycle,
+                        e->frame, e->resume_pc, e->cpu_pc,
+                        e->gpr8, e->gpr2, e->gpr10, e->gpr16, e->gpr31,
+                        e->sp, e->in_exc, e->depth);
+        emitted++;
+    }
+    if (g_wildtgt_count != 0u) {
+        const WildTgtEntryDS *e = &g_wildtgt_last;
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+                        "],\"last\":{\"seq\":%llu,\"cycle\":%llu,"
+                        "\"frame\":%u,\"resume_pc\":\"0x%08X\","
+                        "\"cpu_pc\":\"0x%08X\",\"t0\":\"0x%08X\","
+                        "\"v0\":\"0x%08X\",\"t2\":\"0x%08X\","
+                        "\"s0\":\"0x%08X\",\"ra\":\"0x%08X\","
+                        "\"sp\":\"0x%08X\",\"in_exc\":%u,\"depth\":%u}}\n",
+                        (unsigned long long)e->seq, (unsigned long long)e->cycle,
+                        e->frame, e->resume_pc, e->cpu_pc,
+                        e->gpr8, e->gpr2, e->gpr10, e->gpr16, e->gpr31,
+                        e->sp, e->in_exc, e->depth);
+    } else {
+        pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
+    }
+    debug_server_send_line(buf);
+    free(buf);
+}
+
 /* emit_t2_ring — last call_guest4 record-fn dispatches with the post-call
  * gpr[10] (t2) each left live. Mirrors src/clean_bridge.c EmitT2Entry.
  * pos_class flags entries whose t2 matches the observed wild shape:
@@ -16163,6 +16246,7 @@ static const CmdEntry s_commands[] = {
     { "swctx_ring",        handle_swctx_ring },
     { "wild_tcb_ring",     handle_wild_tcb_ring },
     { "t2trip_ring",       handle_t2trip_ring },
+    { "wildtgt_ring",      handle_wildtgt_ring },
     { "emit_t2_ring",      handle_emit_t2_ring },
     { "gpr10pos_ring",     handle_gpr10pos_ring },
     { "plainlatch_ring",   handle_plainlatch_ring },

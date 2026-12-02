@@ -462,6 +462,10 @@ int psx_datashard_enter(CPUState* cpu, uint32_t key) {
         if (ds_verify(s)) {
             s->hits++; s_st.replays++;
             ds_apply(cpu, s);
+            { extern int psx_wildtgt_is_data(uint32_t);
+              extern void psx_wildtgt_note(CPUState*, uint32_t, uint32_t);
+              if (psx_wildtgt_is_data(cpu->gpr[31]))
+                  psx_wildtgt_note(cpu, cpu->gpr[31], cpu->pc); }
             cpu->pc = cpu->gpr[31];   /* CPS: publish $ra, caller resumes */
             return 1;
         }

@@ -16,6 +16,8 @@
 #include "psx_fiber.h"   /* cross-platform fibers (Win32 fibers / POSIX ucontext) */
 #include "psx_scheduler.h" /* deterministic TCB scheduler carve-out (scaffolding) */
 #include "parity_trace.h"  /* general two-process control-flow parity ring */
+extern int  psx_wildtgt_is_data(uint32_t pc);
+extern void psx_wildtgt_note(CPUState* cpu, uint32_t resume_pc, uint32_t cpu_pc);
 
 /* RAM reader adapter for the parity trace (cpu->read_word takes only addr). */
 static uint32_t traps_parity_rw(void* ctx, uint32_t addr) {
@@ -740,6 +742,8 @@ static uint32_t psx_restore_context_from_tcb(CPUState* cpu, uint32_t tcb)
     thread_ctx_ring_log(cpu, tcb, cpu->gpr[26], 1);
     wedge_ctx_ring_log(cpu, 2u, tcb, cpu->gpr[26]);
     debug_server_log_thread_event(2, cpu, psx_current_tcb_ptr(cpu), tcb, cpu->gpr[26]);
+    if (psx_wildtgt_is_data(cpu->gpr[26]))
+        psx_wildtgt_note(cpu, cpu->gpr[26], tcb);
     return cpu->gpr[26];
 }
 
@@ -1400,6 +1404,8 @@ void psx_scheduler_run(CPUState* cpu)
             g_badctx_seq++;
         }
 
+        if (psx_wildtgt_is_data(run_pc))
+            psx_wildtgt_note(cpu, run_pc, cpu->pc);
         cpu->pc = run_pc;
         g_sched_escape.reason = PSX_RUN_CONTINUE;
         /* Re-arm on the dispatch that consumes RESUME_CURRENT (covers
@@ -1605,6 +1611,7 @@ int psx_syscall(CPUState* cpu, uint32_t code) {
                     /* RFE pop on saved SR (clears bits [5:0], shifts [5:2]→[3:0]). */
                     cpu->cop0[12] = (saved_sr & 0xFFFFFFF0u) | ((saved_sr >> 2) & 0x0Fu);
                     g_ctx_restore_tag = 4u;
+                    if (psx_wildtgt_is_data(saved_epc)) psx_wildtgt_note(cpu, saved_epc, cpu->pc);
                     cpu->pc = saved_epc;
                     if (psx_get_in_exception()) {
                         /* Fix B: saved_epc is the REAL guest EPC restored from the TCB
@@ -1621,6 +1628,7 @@ int psx_syscall(CPUState* cpu, uint32_t code) {
             }
             /* Fallback: simple RFE on current SR. */
             cpu->cop0[12] = (sr & ~0x0Fu) | ((sr >> 2) & 0x0Fu);
+            if (psx_wildtgt_is_data(cpu->cop0[14])) psx_wildtgt_note(cpu, cpu->cop0[14], cpu->pc);
             cpu->pc = cpu->cop0[14];
             return 1;
         }
@@ -1669,6 +1677,7 @@ int psx_syscall(CPUState* cpu, uint32_t code) {
     /* Early boot fallback for syscall 3. */
     if (func == 3) {
         cpu->cop0[12] = (sr & ~0x0Fu) | ((sr >> 2) & 0x0Fu);
+        if (psx_wildtgt_is_data(cpu->cop0[14])) psx_wildtgt_note(cpu, cpu->cop0[14], cpu->pc);
         cpu->pc = cpu->cop0[14];
         return 1;
     }
@@ -1771,6 +1780,7 @@ void psx_unknown_dispatch(CPUState* cpu, uint32_t addr, uint32_t phys) {
         if (g_async_rfe_resume_pc != 0u) {
             g_sent_async_resume++;
             g_async_rfe_fire_count++;
+            if (psx_wildtgt_is_data(g_async_rfe_resume_pc)) psx_wildtgt_note(cpu, g_async_rfe_resume_pc, cpu->pc);
             cpu->pc = g_async_rfe_resume_pc;
             return;
         }
@@ -1901,6 +1911,7 @@ void psx_unknown_dispatch(CPUState* cpu, uint32_t addr, uint32_t phys) {
         /* Pattern 1: J target */
         if (op0 == 2) {
             uint32_t target = (addr & 0xF0000000u) | ((w0 & 0x03FFFFFFu) << 2);
+            if (psx_wildtgt_is_data(target)) psx_wildtgt_note(cpu, target, addr);
             cpu->pc = target;
             return;
         }
@@ -1908,6 +1919,7 @@ void psx_unknown_dispatch(CPUState* cpu, uint32_t addr, uint32_t phys) {
         /* Pattern 2: JR rs (single instruction) */
         if (op0 == 0 && (w0 & 0x3F) == 0x08) {
             uint32_t rs = (w0 >> 21) & 0x1F;
+            if (psx_wildtgt_is_data(cpu->gpr[rs])) psx_wildtgt_note(cpu, cpu->gpr[rs], addr);
             cpu->pc = cpu->gpr[rs];
             return;
         }
@@ -1933,6 +1945,7 @@ void psx_unknown_dispatch(CPUState* cpu, uint32_t addr, uint32_t phys) {
                                 cpu->gpr[ds_rt] = (uint32_t)(int32_t)ds_imm;
                             }
                         }
+                        if (psx_wildtgt_is_data(target)) psx_wildtgt_note(cpu, target, addr);
                         cpu->pc = target;
                         return;
                     }
@@ -1971,6 +1984,7 @@ void psx_unknown_dispatch(CPUState* cpu, uint32_t addr, uint32_t phys) {
             if (have_target && (w2 & 0xFC1FFFFF) == 0x00000008) {
                 uint32_t jr_rs = (w2 >> 21) & 0x1F;
                 if (jr_rs == rt0) {
+                    if (psx_wildtgt_is_data(computed)) psx_wildtgt_note(cpu, computed, addr);
                     cpu->pc = computed;
                     return;
                 }
@@ -2012,6 +2026,7 @@ void psx_unknown_dispatch(CPUState* cpu, uint32_t addr, uint32_t phys) {
                                     uint32_t index_val = cpu->gpr[idx_rt];
                                     uint32_t table_addr = computed + (index_val << 2);
                                     uint32_t func_ptr = cpu->read_word(table_addr);
+                                    if (psx_wildtgt_is_data(func_ptr)) psx_wildtgt_note(cpu, func_ptr, addr);
                                     cpu->pc = func_ptr;
                                     return;
                                 }

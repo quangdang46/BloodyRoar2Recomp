@@ -109,6 +109,9 @@ def dump_wedge(tag):
         ("wild_tcb_ring", {"cmd":"wild_tcb_ring","count":32}),
         ("irqctx_ring", {"cmd":"irqctx_ring","count":64}),
         ("t2trip_ring", {"cmd":"t2trip_ring","count":64}),
+        ("emit_t2_ring", {"cmd":"emit_t2_ring","count":64}),
+        ("gpr10pos_ring", {"cmd":"gpr10pos_ring","count":64}),
+        ("plainlatch_ring", {"cmd":"plainlatch_ring","count":32}),
         ("gwatch_dump", {"cmd":"gwatch_dump","count":32,"newest":1}),
         ("syscall_default", {"cmd":"syscall_default"}),
     ]:

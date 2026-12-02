@@ -770,6 +770,69 @@ uint64_t    g_t2trip_seq = 0;
 T2TripEntry g_t2trip_susp_last;
 uint32_t    g_t2trip_susp_count = 0;
 
+/* wildtarget ring — every psx_check_interrupts_at whose resume_pc (the CPS
+ * indirect-jump target) lands in a KNOWN-DATA region. resume_pc==jump target
+ * for `cpu->pc = _jt; return` sites, so a data-region resume_pc is definition-
+ * ally a wild indirect jump caught BEFORE dispatch (specimen :4762 f3174:
+ * t0=0x80122DE8 "COUNTER" string ptr -> phys 0x00122DE8). cpu->pc at probe
+ * time is the containing block-leader — identifies the consume site.
+ * Region: SLES_017.22 EXE string pool phys 0x0011E800-0x00126170 (zero
+ * generated coverage, verified). */
+#define WILDTGT_RING_CAP 64u
+typedef struct WildTgtEntry {
+    uint64_t seq;
+    uint64_t cycle;
+    uint32_t frame;
+    uint32_t resume_pc;   /* the wild target as passed */
+    uint32_t cpu_pc;      /* containing block leader at check time */
+    uint32_t gpr8;        /* t0 — specimen consume reg */
+    uint32_t gpr2;        /* v0 */
+    uint32_t gpr10;       /* t2 */
+    uint32_t gpr16;       /* s0 */
+    uint32_t gpr31;       /* ra */
+    uint32_t sp;
+    uint32_t in_exc;
+    uint32_t depth;
+} WildTgtEntry;
+WildTgtEntry g_wildtgt_ring[WILDTGT_RING_CAP];
+uint64_t     g_wildtgt_seq = 0;
+WildTgtEntry g_wildtgt_last;
+uint32_t     g_wildtgt_count = 0;
+
+int psx_wildtgt_is_data(uint32_t pc)
+{
+    /* BIOS window (0xBFC00000-0xBFFFFFFF) is always valid code. */
+    if (pc >= 0xBFC00000u && pc < 0xC0000000u) return 0;
+    uint32_t p = pc & 0x1FFFFFFFu;
+    /* Past the 2MB RAM top — can never be a valid jump target. */
+    if (p >= 0x00200000u) return 1;
+    /* SLES_017.22 string pool (phys) — verified zero generated coverage. */
+    return (p >= 0x0011E800u && p < 0x00126170u) ? 1 : 0;
+}
+
+void psx_wildtgt_note(CPUState* cpu, uint32_t resume_pc, uint32_t cpu_pc)
+{
+    extern uint64_t s_frame_count;
+    extern int      g_psx_dispatch_depth;
+    WildTgtEntry* e = &g_wildtgt_ring[g_wildtgt_seq & (WILDTGT_RING_CAP - 1u)];
+    e->seq        = g_wildtgt_seq;
+    e->cycle      = psx_get_cycle_count();
+    e->frame      = (uint32_t)s_frame_count;
+    e->resume_pc  = resume_pc;
+    e->cpu_pc     = cpu_pc;
+    e->gpr8       = cpu->gpr[8];
+    e->gpr2       = cpu->gpr[2];
+    e->gpr10      = cpu->gpr[10];
+    e->gpr16      = cpu->gpr[16];
+    e->gpr31      = cpu->gpr[31];
+    e->sp         = cpu->gpr[29];
+    e->in_exc     = (uint32_t)in_exception;
+    e->depth      = (uint32_t)g_psx_dispatch_depth;
+    g_wildtgt_seq++;
+    g_wildtgt_count++;
+    g_wildtgt_last = *e;
+}
+
 /* Returns the gpr index consumed by the site's jalr, or -1 if pc is not a
  * tripwire site. Sites:
  *   0xBFC06674/0xBFC06684 — exec leaders feeding `jalr ra,t2` (consumes gpr[10])
@@ -799,7 +862,11 @@ uint32_t    g_t2trip_susp_count = 0;
  *   0x00002934 / 0x1FC20908 func_00002810 callgate resume -> `jalr ra,s1`
  *     @0xBFC20908 (gpr[17]; s1 = per-iteration lw @0xBFC208F8)
  *   0x0000294C / 0x1FC20920 func_00002810 callgate resume -> `jalr ra,s0`
- *     @0xBFC20920 (gpr[16]; s0 = per-iteration lw @0xBFC208FC) */
+ *     @0xBFC20920 (gpr[16]; s0 = per-iteration lw @0xBFC208FC)
+ *   0x0018B098 / 0x0018B0F8 / 0x0018D43C / 0x0018D530 `jr t0` tail calls
+ *     (gpr[8]; full_41/full_42 GTE region — specimen :4762 f3174 consumed
+ *     t0=0x80122DE8 flag-name string ptr via one of these or a kernel
+ *     interp site) */
 static int t2trip_consumed_reg(uint32_t pc)
 {
     uint32_t p = pc & 0x1FFFFFFFu;
@@ -818,6 +885,9 @@ static int t2trip_consumed_reg(uint32_t pc)
             return 3;   /* v1 */
         case 0x0019915Cu:
             return 4;   /* a0 */
+        case 0x0018B098u: case 0x0018B0F8u:
+        case 0x0018D43Cu: case 0x0018D530u:
+            return 8;   /* t0 — jr t0 tail calls (specimen :4762 f3174) */
         default:
             return -1;
     }
@@ -835,6 +905,10 @@ static int t2trip_suspicious_t2(uint32_t t2)
      * it sits inside kseg0. Conservative: only unambiguous non-targets. */
     if (t2 < 0x80000000u) return 1;
     if (t2 >= 0x801FE000u && t2 < 0x80200000u) return 1;
+    /* SLES_017.22 EXE string pool: 0x8011E800-0x80126170 is pure data
+     * (zero generated dispatch entries); a jump target landing here is
+     * always wild (specimen :4762 f3174: t0=0x80122DE8 "COUNTER"). */
+    if (t2 >= 0x8011E800u && t2 < 0x80126170u) return 1;
     return 0;
 }
 
@@ -3296,8 +3370,11 @@ irq_deliver_eval:
                 uint32_t resume = s_compiled_interrupt_resume_pc;
                 if (resume == 0u)
                     resume = s_last_interrupt_check_pc;
-                if (resume != 0u)
+                if (resume != 0u) {
+                    if (psx_wildtgt_is_data(resume))
+                        psx_wildtgt_note(cpu, resume, cpu->pc);
                     cpu->pc = resume;
+                }
                 /* else keep post-RFE cpu->pc — never publish 0 */
             } else {
                 cpu->pc = 0;   /* continue the interrupted live chain */
@@ -3580,6 +3657,8 @@ irq_deliver_eval:
             cpu->lo = saved_lo;
             { extern uint32_t g_ctx_restore_tag; g_ctx_restore_tag = 2u; }
             cpu->cop0[COP0_SR] = sr;   /* pre-exception SR (IEc was set — gate above) */
+            if (psx_wildtgt_is_data(g_exception_real_epc))
+                psx_wildtgt_note(cpu, g_exception_real_epc, cpu->pc);
             cpu->pc = g_exception_real_epc; /* resume the OUTGOING thread at ITS own PC,
                                              * not the target PC the in-exception RFE
                                              * left in cpu->pc — else it runs the target's
@@ -3755,6 +3834,11 @@ void psx_check_interrupts_at(CPUState* cpu, uint32_t resume_pc) {
     s_check_carries_resume_pc = (resume_pc != 0u);
     /* gpr10-pos watch: the value the just-retired block left in t2. */
     gpr10pos_note(cpu, resume_pc, 1u);
+    /* Wild indirect-jump tripwire: resume_pc in a known-data region means a
+     * CPS `cpu->pc = _jt` site is about to jump into data — record the
+     * containing block (cpu->pc) + consume-class regs before fail-fast. */
+    if (resume_pc != 0u && psx_wildtgt_is_data(resume_pc))
+        psx_wildtgt_note(cpu, resume_pc, cpu->pc);
     /* Wedge ring op1: every compiled block-leader check inside the
      * OpenBIOS thread-switch window, with the LIVE gpr[10] — catches a
      * resume_pc=0xBFC06684 check whose t2 is already foreign. */

@@ -519,6 +519,8 @@ extern int psx_game_text_native_ok(uint32_t addr);
 extern int psx_game_text_native_ok_full(uint32_t addr);
 #endif
 extern void psx_dispatch_call(CPUState* cpu, uint32_t addr, uint32_t return_addr);
+extern int  psx_wildtgt_is_data(uint32_t pc);
+extern void psx_wildtgt_note(CPUState* cpu, uint32_t resume_pc, uint32_t cpu_pc);
 
 /* Forward decls from memory.c — used to read instruction bytes. */
 extern uint8_t *memory_get_ram_ptr(void);
@@ -1704,6 +1706,8 @@ static int exec_one_fetched_inner(CPUState *cpu, uint32_t pc, uint32_t insn,
             /* crossing (if target is compiled) is counted at the block-loop
              * tail-transfer site (interp_enter_compiled, §18) — not here, to
              * avoid double-counting J/JR-to-compiled. */
+            if (psx_wildtgt_is_data(target))
+                psx_wildtgt_note(cpu, target, pc);
             cpu->pc = target;
             return 1;
         }
@@ -1715,6 +1719,8 @@ static int exec_one_fetched_inner(CPUState *cpu, uint32_t pc, uint32_t insn,
             cpu->gpr[0] = 0;
             exec_delay_slot(cpu, pc + 4);
             cosim_exec_one_transfer_hook(pc + 4);
+            if (psx_wildtgt_is_data(target))
+                psx_wildtgt_note(cpu, target, pc);
             uint32_t site_sp = cpu->gpr[29];  /* call contract: sp at the call */
 #ifndef PSX_NO_DEBUG_TOOLS
             xprobe_event(pc, XOP_JALR, XSITE_INTERP, target,
@@ -1923,6 +1929,8 @@ static int exec_one_fetched_inner(CPUState *cpu, uint32_t pc, uint32_t insn,
         exec_delay_slot(cpu, pc + 4);
         cosim_exec_one_transfer_hook(pc + 4);
         /* crossing counted at the block-loop tail-transfer site (§18). */
+        if (psx_wildtgt_is_data(target))
+            psx_wildtgt_note(cpu, target, pc);
         cpu->pc = target;
         return 1;
     }
@@ -1932,6 +1940,8 @@ static int exec_one_fetched_inner(CPUState *cpu, uint32_t pc, uint32_t insn,
         cpu->gpr[31] = return_pc;
         exec_delay_slot(cpu, pc + 4);
         cosim_exec_one_transfer_hook(pc + 4);
+        if (psx_wildtgt_is_data(target))
+            psx_wildtgt_note(cpu, target, pc);
         uint32_t site_sp = cpu->gpr[29];  /* call contract: sp at the call */
 #ifndef PSX_NO_DEBUG_TOOLS
         int xw = g_xprobe_watch(target);  /* record RESOLUTION path for watched targets */
@@ -2959,6 +2969,8 @@ static int dirty_ram_dispatch_inner(CPUState* cpu, uint32_t addr, uint32_t stop_
          * instead of returning pc=0 (which the top dispatch reads as a clean exit). */
         if (g_async_rfe_resume_pc != 0u) {
             g_async_rfe_fire_count++;
+            if (psx_wildtgt_is_data(g_async_rfe_resume_pc))
+                psx_wildtgt_note(cpu, g_async_rfe_resume_pc, cpu->pc);
             cpu->pc = g_async_rfe_resume_pc;
             return 1;
         }
