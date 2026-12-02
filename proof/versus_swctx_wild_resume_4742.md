@@ -122,3 +122,26 @@ the data, kernel machinery supplies the wrong pointer.
   all live.
 - Record-blob scan on fresh boot: 0x040C1C5C/0x04071800 absent from
   0x801C4000+40KB (expected — poison is transient at wedge time).
+
+## ADDENDUM 2 (post-restart, live-lane state)
+
+- **Guest-side provenance grep**: `0x040C1C5C` exists NOWHERE in
+  `psxrecomp/generated/` or `game/` sources — only in this doc, the
+  crash dump, and AGENTS.md notes. The wild value is runtime data,
+  never an immediate in code. Consistent with the structured-data-pair
+  hypothesis (sibling `0x04071800`; hi u16 ~0x040x, lo u16 varying).
+- **wtrace_trans confirmed live** on restarted `:4742`: 3 ranges armed,
+  3.1M value-change transitions already captured (ring cap 1M). Early
+  entries show BIOS code at `pc=0xBFC205Fx` writing ctx-pool words in
+  phys 0x852x-0x85xx — the same region tramp_ring reports as ctx a0.
+- **`g_async_rfe_resume_pc` is a DEAD LATCH** (audit, reported to peer):
+  latched at dirty-safe exception entries but NO setter exists in the
+  current tree; `async_rfe_set=0/fire=0` empirically over 1.8M frames.
+  The async-RFE resume path (sentinel `0x80000048`, `in_exc==0`) is
+  therefore INERT — a real async RFE would fall through both gates to
+  pc=0 park. Latent-only for BR2 (never fires); loaded gun for other
+  titles on this runtime. Also NOT in the sched_escape landing cleanup
+  list — moot while dead, must be wired if the setter is ever restored.
+- Latch family (`g_dirty_safe_resume_pc` skip-on-longjmp at 7 sites)
+  downgraded to latent: stale-but-SANE guest PCs, cannot produce
+  0x040C1C5C — unless desync corrupts ctx selection (unproven).
