@@ -99,3 +99,21 @@ NOT `t0`. The 4 generated `jr t0` sites + kernel-module `jr/jalr t0` are
 uncovered — a `t0`-class tripwire (or generic "any indirect jump whose
 target is in the data region 0x8011E800–0x80126170" check at dispatch)
 would catch the next specimen with its consume PC named.
+
+## Follow-up (:4766-:4770, commit 3b84c2ee)
+
+- wildtgt_ring armed at EVERY cpu->pc producer: compiled `_at`, both
+  interpreters' JR/JALR/J/JAL, traps resolvers, syscall-return
+  saved_epc/EPC, async-RFE latch, scheduler run_pc, exception_real_epc,
+  data_shards publish-ra, and `psx_restore_context_from_tcb` (TCB k0 slot).
+- 5 identical reproductions (ports 4766-4770): `wildtgt total=0` every
+  time — the wild cpu->pc write bypasses all instrumented producers.
+- Crash-state refinement: `gpr[8]=t0=0x80122DE8` is the consumed wild
+  value (not t2); last dispatched func = `0x000029CC` = kernel
+  RestoreContext (`jr $k0; rfe` at BFC20A4C/50, k0=ctx+128). The poison
+  t0 was restored FROM the TCB save area — i.e. the saved context
+  itself carried the string pointer in the t0 slot.
+- Remaining uninstrumented producers: 383 generated `publish $ra`
+  sites (`cpu->pc = cpu->gpr[31]`, no `_at` by design — ra would have
+  to equal the wild target, inconsistent with ra=0xBFC06694) and any
+  cpu->pc write via aliased struct/pointer not matching `cpu->pc =`.
