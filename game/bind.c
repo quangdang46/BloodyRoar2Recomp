@@ -2628,7 +2628,7 @@ void FUN_8019a0ddc(void)
 {
     /* guest 0x801A0DDC: DI ($v0 = old IEc saved to s0); for i=0..7
      * jal 0x801A11C0 — a B0 svc 0x09 trampoline — with a0 =
-     * *(0x8020EF70+4i) (the eight channel objects); EI only when the
+     * *(0x801FEF70+4i) (the eight channel objects); EI only when the
      * saved IEc == 1. Faithful DI/EI pairing preserved. */
     CPUState *c = clean_cpu_state();
     uint32_t saved;
@@ -2637,7 +2637,7 @@ void FUN_8019a0ddc(void)
     FUN_8018e300();
     saved = c->gpr[2];
     for (i = 0; i < 8; i++) {
-        uint32_t obj = br2_ld32(0x8020ef70u + (uint32_t)i * 4u);
+        uint32_t obj = br2_ld32(0x801fef70u + (uint32_t)i * 4u);
         uint32_t ra  = c->gpr[31];
         /* jal return addresses inside the unrolled guest loop. */
         c->gpr[31] = 0x801a0dfcu + (uint32_t)i * 0x10u;
