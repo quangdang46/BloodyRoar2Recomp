@@ -93,3 +93,32 @@ back 5 frames; whether the storm is elevated vs baseline is unknown.
 - `:4742` emu killed and restarted on the same R38+cs:1 binary;
   driver loop re-spawned. Soak continues.
 - `:4740` (arcade+drain) and `:4741` (boot cycles) unaffected — still clean.
+
+## ERRATUM (peer 027f61f7 machinery audit, post-capture)
+
+The "TCB resume slot held wild value" framing above is likely WRONG.
+`wild_tcb_ring` snapshots the CURRENT TCB (0x8FE0) synchronously at the
+miss — its slot_resume=0x8019A648 was SANE. The wild 0x040C1C5C was
+never in TCB0+0x88. Reframe: **f3117 wrong-object family** —
+func_1FC06634 (OpenBIOS SwitchThread) does `jalr t2` on `ctx[0]` where
+ctx=a0; the wild value was consumed from a NON-TCB ctx object
+(trampoline ctx pool 0x8548/0x8D88-class phys, module ctx, or
+misidentified struct). Host ctx-save exonerated (resume_pc+ra written
+atomically; slot_resume==slot_ra invariant held). Corruption is
+UPSTREAM: the ctx pointer a0 or the ctx object's entry field.
+Sibling specimen :4710 wedged on 0x04071800 — both share 0x04xx
+high-u16 pattern = structured versus/fight data pair; versus supplies
+the data, kernel machinery supplies the wrong pointer.
+
+## Next-specimen instrumentation (armed on restarted :4742)
+
+- `swctx_ring` (always-on, f3117 probes): op1 logs a0=ctx at every
+  SwitchThread restore (phys 0x1FC06634); op2 suspicious-s0 epilogue;
+  op4/op5 wild-sp transition brackets the corrupting block.
+- `wtrace_trans` armed phys **0x8000-0x9120** (slots 1+2) — covers the
+  whole low kernel page: ctx pool 0x8548/0x8D88, PCB 0x8FD0, TCB 0x8FE0,
+  resume slot 0x9068. Value-change-only, 1M cap, records writer pc/ra/sp.
+- `wild_tcb_ring`, `unknown_dispatch_log`, `freeze_check`, vrr_trace —
+  all live.
+- Record-blob scan on fresh boot: 0x040C1C5C/0x04071800 absent from
+  0x801C4000+40KB (expected — poison is transient at wedge time).
