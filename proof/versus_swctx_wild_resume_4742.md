@@ -145,3 +145,106 @@ the data, kernel machinery supplies the wrong pointer.
 - Latch family (`g_dirty_safe_resume_pc` skip-on-longjmp at 7 sites)
   downgraded to latent: stale-but-SANE guest PCs, cannot produce
   0x040C1C5C — unless desync corrupts ctx selection (unproven).
+
+## Investigation synthesis (round 2)
+
+~20 subagent reports converge. The func_1FC06634 = OpenBIOS `exec` /
+`SwitchThread` path is now byte-exact mapped; the poison model is a
+TCB pairing corruption, not a stale slot.
+
+### 1. Identity
+
+- `func_1FC06634` = OpenBIOS `exec` (scheduler thread-resume /
+  switch). Byte-exact verified against `psxrecomp/generated/
+  OpenBIOS_full.c:92931-93341`.
+- Consume site = `jalr t2` at **0xBFC0668C**.
+- Scheduler re-entry path `func_1FC06C7C` runs ~3-4x/frame during
+  versus (matches the swctx_ring storm). **exec-proper is NOT called
+  during gameplay** — the wild resume goes through the save/restore
+  inside the 0xBFC06674/0xBFC06684 path, not a fresh exec call.
+
+### 2. Byte-exact resume map
+
+| addr | action |
+|---|---|
+| 0xBFC06634/6658/665C/666C | reload ctx regs from the TCB |
+| 0xBFC06674 | resume point 1 — consumes restored gpr[10] |
+| 0xBFC06684 | resume point 2 — **sticky-hot epc** in the specimen; consumes restored gpr[10] |
+| jalr t2 @ 0xBFC0668C | t2 loaded in beq delay slot — executes once |
+
+Both post-load resume points read the TCB-restored gpr10; whichever
+epc lands, the restored gpr10 (0x040C1C5C-class) is what `jalr t2`
+walks into.
+
+### 3. Value provenance
+
+- `0x040C1C5C` / `0x04071800` = versus **fighter position u16 pairs**
+  — `0x040C1C5C` = `fighter MotionState + 0xd4` (u16 pair); same
+  high-u16 `0x04xx` pattern on both specimens.
+- The poison value is structured versus gameplay data, delivered via
+  a wrong-object ctx/TCB, not an immediate and not record-blob data
+  (grep clean: no `0x040C1C5C`/`0x04071800` literal in generated or
+  game sources).
+
+### 4. TCB layout (verified symmetric for both TCBs)
+
+| field | offset |
+|---|---|
+| gpr[10] (t2) | TCB + 0x30 |
+| ra (gpr31) | TCB + 0x7C |
+| EPC | TCB + 0x88 |
+| SR | TCB + 0x94 |
+| Cause | TCB + 0x98 |
+
+Layout symmetry holds — the save and restore walk the same slots, so
+a mid-write escape corrupts a *coherent-looking* pairing rather than
+scrambled fields.
+
+### 5. Poison-pairing model
+
+- `TCB[0] = 0x8FE0` = main thread. Specimen pairing: `{epc=0xBFC06684
+  sticky-hot, gpr10=live game value}` — epc sane-sticky while gpr10 is
+  foreign data.
+- Writer candidates:
+  - **(A) host defer-save** at `interrupts.c:2127` — live-gpr +
+    latched-PC snapshot path; saves current gpr10 (versus position
+    data) alongside a latched PC, **no ctx_gen guard**.
+  - **(B) guest two-phase SaveContext** — a SaveContext that escapes
+    mid-write (IRQ inside exec — IRQ delivery inside exec is
+    FAITHFUL, not itself a bug) leaves a half-paired TCB.
+- Either way the result is the same: TCB[0].gpr10 holds versus
+  position data while epc stays on the sticky resume path.
+
+### 6. Discriminator table
+
+| probe | A (host defer-save) | B (guest two-phase) |
+|---|---|---|
+| `wedge_ctx_ring` site=1 | nonzero — host wrote it | zero |
+| `kctx_escape_ring` | zero | nonzero — guest escape observed |
+| TCB[0]+0x30 / +0x88 dump | gpr10=game value, epc=0xBFC06684 | same pairing, but mid-write evidence |
+| `g_pcctx_ring` op3 | gpr10 vs gpr10b mismatch shows host-vs-guest divergence | coherent guest write sequence |
+
+### 7. Fixes landed / hypotheses exonerated
+
+Landed: `662e9566` (CD ch3 cursor latch), `7f91369e` (exception-exit
+latch clear), `7ddf17a3` (bind.c handle cell), `e3ceca39` (residual
+latch holes + SYS1).
+
+Exonerated for THIS specimen:
+
+- memory splatter at this consumer (the wild value is paired, not
+  scattered), recompiler `jalr` site semantics,
+  `kern_malloc`, IntRP this specimen, device drivers,
+  torn TCB writes, and epilogue-`jr ra` paths — all ruled out by
+  the byte-exact resume map + symmetric TCB layout.
+
+### 8. Open items
+
+- Hole B handler-window plain checks (mid-SaveContext IRQ escape
+  window) — instrumentation in flight.
+- `func_1FC06C7C` next-Thread selection — subagent still in flight;
+  determines whether TCB[0] is genuinely next or a mis-selection.
+- Guest SaveContext IRQ masking semantics — whether the documented
+  PSX kernel masks IRQs across the two-phase save.
+- Check-granularity fidelity — whether the host defer-save fires at
+  a granularity that can't produce a coherent pairing.
