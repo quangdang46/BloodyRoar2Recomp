@@ -5224,6 +5224,56 @@ static void handle_emit_t2_ring(int id, const char *json)
     free(buf);
 }
 
+/* gpr10pos_ring — block-boundary gpr[10] versus-pos-class sampler.
+ * Mirrors interrupts.c Gpr10PosEntry. */
+typedef struct Gpr10PosEntryDS {
+    uint64_t seq;
+    uint32_t frame;
+    uint32_t pc;
+    uint32_t gpr10;
+    uint32_t site;
+} Gpr10PosEntryDS;
+#define GPR10POS_RING_CAP_DS 256u
+extern Gpr10PosEntryDS g_gpr10pos_ring[GPR10POS_RING_CAP_DS];
+extern uint64_t        g_gpr10pos_seq;
+extern uint32_t        g_gpr10pos_count;
+
+static void handle_gpr10pos_ring(int id, const char *json)
+{
+    int count = json_get_int(json, "count", 64);
+    if (count < 0) count = 0;
+    if (count > (int)GPR10POS_RING_CAP_DS) count = (int)GPR10POS_RING_CAP_DS;
+
+    uint64_t total = g_gpr10pos_seq;
+    uint64_t avail = (total < GPR10POS_RING_CAP_DS) ? total : GPR10POS_RING_CAP_DS;
+    if ((uint64_t)count > avail) count = (int)avail;
+    uint64_t start = total - (uint64_t)count;
+
+    const size_t BUF_SZ = 512u + (size_t)count * 200u;
+    char *buf = (char *)malloc(BUF_SZ);
+    if (!buf) { send_err(id, "oom"); return; }
+    size_t pos = 0;
+    pos += snprintf(buf + pos, BUF_SZ - pos,
+                    "{\"id\":%d,\"ok\":true,\"total\":%llu,\"available\":%llu,"
+                    "\"count\":%u,\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)avail,
+                    g_gpr10pos_count);
+    int emitted = 0;
+    for (uint64_t s = start; s < total && emitted < count; s++) {
+        const Gpr10PosEntryDS *e = &g_gpr10pos_ring[s & (GPR10POS_RING_CAP_DS - 1u)];
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+                        "%s{\"seq\":%llu,\"frame\":%u,"
+                        "\"pc\":\"0x%08X\",\"t2\":\"0x%08X\",\"site\":%u}",
+                        emitted == 0 ? "" : ",",
+                        (unsigned long long)e->seq, e->frame,
+                        e->pc, e->gpr10, e->site);
+        emitted++;
+    }
+    pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
+    debug_server_send_line(buf);
+    free(buf);
+}
+
 /* Handle the 'thread trace' debug command. */
 static void handle_thread_trace(int id, const char *json)
 {
@@ -16054,6 +16104,7 @@ static const CmdEntry s_commands[] = {
     { "wild_tcb_ring",     handle_wild_tcb_ring },
     { "t2trip_ring",       handle_t2trip_ring },
     { "emit_t2_ring",      handle_emit_t2_ring },
+    { "gpr10pos_ring",     handle_gpr10pos_ring },
     { "syscall_default",     handle_syscall_default },
     { "kctx_escape_ring",  handle_kctx_escape_ring },
     { "badctx_ring",       handle_badctx_ring },

@@ -876,6 +876,46 @@ void psx_t2trip_probe(CPUState* cpu, uint32_t pc, uint32_t site)
     }
 }
 
+/* gpr10-pos watch — block-boundary sampler for the versus-pos-class t2
+ * (hi16 0x0300-0x0600, lo16 0x0800-0x2000, the observed wild shape).
+ * emit_t2_ring exonerated call_guest4 (pos_count=0 over 3.2M dispatches);
+ * this samples cpu->gpr[10] at EVERY psx_check_interrupts_at entry — the
+ * value the just-retired block left live — so a versus soak names the
+ * guest PC neighborhoods whose code produces pos-pair t2 values. Query
+ * via debug cmd "gpr10pos_ring". */
+#define GPR10POS_RING_CAP 256u
+typedef struct Gpr10PosEntry {
+    uint64_t seq;
+    uint32_t frame;
+    uint32_t pc;       /* resume_pc arg = next block leader */
+    uint32_t gpr10;
+    uint32_t site;     /* 1=_at, 2=dispatch_entry */
+} Gpr10PosEntry;
+Gpr10PosEntry g_gpr10pos_ring[GPR10POS_RING_CAP];
+uint64_t      g_gpr10pos_seq = 0;
+uint32_t      g_gpr10pos_count = 0;
+
+static int gpr10pos_match(uint32_t v)
+{
+    uint32_t hi = v >> 16, lo = v & 0xFFFFu;
+    return (hi >= 0x0300u && hi <= 0x0600u && lo >= 0x0800u && lo <= 0x2000u);
+}
+
+static void gpr10pos_note(CPUState *cpu, uint32_t pc, uint32_t site)
+{
+    extern uint64_t s_frame_count;
+    uint32_t v = cpu->gpr[10];
+    if (!gpr10pos_match(v)) return;
+    Gpr10PosEntry *e = &g_gpr10pos_ring[g_gpr10pos_seq & (GPR10POS_RING_CAP - 1u)];
+    e->seq   = g_gpr10pos_seq;
+    e->frame = (uint32_t)s_frame_count;
+    e->pc    = pc;
+    e->gpr10 = v;
+    e->site  = site;
+    g_gpr10pos_seq++;
+    g_gpr10pos_count++;
+}
+
 /* Guest-cycle deadline: IRQ delivery is blocked while psx_get_cycle_count() is
  * below this. 0 = no cooldown active. Counted in guest cycles (not calls) so both
  * backends make the identical delivery decision — see the cooldown constants. */
@@ -3653,6 +3693,8 @@ void psx_check_interrupts_at(CPUState* cpu, uint32_t resume_pc) {
      * (snapshots + clears) it at entry, so the enclosing _at frame does
      * not leak provenance into later plain checks. */
     s_check_carries_resume_pc = (resume_pc != 0u);
+    /* gpr10-pos watch: the value the just-retired block left in t2. */
+    gpr10pos_note(cpu, resume_pc, 1u);
     /* Wedge ring op1: every compiled block-leader check inside the
      * OpenBIOS thread-switch window, with the LIVE gpr[10] — catches a
      * resume_pc=0xBFC06684 check whose t2 is already foreign. */
