@@ -26,6 +26,12 @@ typedef struct EmitT2Entry {
 } EmitT2Entry;
 EmitT2Entry g_emit_t2_ring[EMIT_T2_RING_CAP];
 uint64_t    g_emit_t2_seq = 0;
+/* Latch for the most recent versus-pos-class t2 (hi16 0x0300-0x0600,
+ * lo16 0x0800-0x2000 — the observed wild shape). The 256-deep ring evicts
+ * ~1.5M dispatches per few thousand frames, so a rare poison producer
+ * would be lost without this. */
+EmitT2Entry g_emit_t2_pos_last;
+uint32_t    g_emit_t2_pos_count = 0;
 
 extern uint64_t s_frame_count;
 extern uint64_t psx_get_cycle_count(void);
@@ -43,5 +49,12 @@ void emit_t2_note(CPUState *cpu, uint32_t fn, uint32_t a0,
     e->ra    = ra;
     e->gpr10 = cpu->gpr[10];
     e->gpr2  = cpu->gpr[2];
+    {
+        uint32_t hi = e->gpr10 >> 16, lo = e->gpr10 & 0xFFFFu;
+        if (hi >= 0x0300u && hi <= 0x0600u && lo >= 0x0800u && lo <= 0x2000u) {
+            g_emit_t2_pos_last = *e;
+            g_emit_t2_pos_count++;
+        }
+    }
     g_emit_t2_seq++;
 }

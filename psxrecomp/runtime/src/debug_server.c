@@ -5166,6 +5166,8 @@ typedef struct EmitT2EntryDS {
 #define EMIT_T2_RING_CAP_DS 256u
 extern EmitT2EntryDS g_emit_t2_ring[EMIT_T2_RING_CAP_DS];
 extern uint64_t      g_emit_t2_seq;
+extern EmitT2EntryDS g_emit_t2_pos_last;
+extern uint32_t      g_emit_t2_pos_count;
 
 static void handle_emit_t2_ring(int id, const char *json)
 {
@@ -5178,14 +5180,15 @@ static void handle_emit_t2_ring(int id, const char *json)
     if ((uint64_t)count > avail) count = (int)avail;
     uint64_t start = total - (uint64_t)count;
 
-    const size_t BUF_SZ = 512u + (size_t)count * 360u;
+    const size_t BUF_SZ = 1024u + (size_t)count * 360u;
     char *buf = (char *)malloc(BUF_SZ);
     if (!buf) { send_err(id, "oom"); return; }
     size_t pos = 0;
     pos += snprintf(buf + pos, BUF_SZ - pos,
                     "{\"id\":%d,\"ok\":true,\"total\":%llu,\"available\":%llu,"
-                    "\"entries\":[",
-                    id, (unsigned long long)total, (unsigned long long)avail);
+                    "\"pos_count\":%u,\"entries\":[",
+                    id, (unsigned long long)total, (unsigned long long)avail,
+                    g_emit_t2_pos_count);
     int emitted = 0;
     for (uint64_t s = start; s < total && emitted < count; s++) {
         const EmitT2EntryDS *e = &g_emit_t2_ring[s & (EMIT_T2_RING_CAP_DS - 1u)];
@@ -5204,7 +5207,19 @@ static void handle_emit_t2_ring(int id, const char *json)
                         e->gpr10, e->gpr2, pos_class);
         emitted++;
     }
-    pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
+    if (g_emit_t2_pos_count != 0u) {
+        const EmitT2EntryDS *e = &g_emit_t2_pos_last;
+        pos += snprintf(buf + pos, BUF_SZ - pos,
+                        "],\"pos_last\":{\"seq\":%llu,\"cycle\":%llu,"
+                        "\"frame\":%u,\"fn\":\"0x%08X\",\"a0\":\"0x%08X\","
+                        "\"pc\":\"0x%08X\",\"ra\":\"0x%08X\","
+                        "\"t2\":\"0x%08X\",\"v0\":\"0x%08X\"}}\n",
+                        (unsigned long long)e->seq, (unsigned long long)e->cycle,
+                        e->frame, e->fn, e->a0, e->pc, e->ra,
+                        e->gpr10, e->gpr2);
+    } else {
+        pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
+    }
     debug_server_send_line(buf);
     free(buf);
 }
