@@ -5054,6 +5054,8 @@ typedef struct {
     uint32_t suspicious;
     uint32_t in_exc;
     uint32_t depth;
+    uint32_t gpr2;
+    uint32_t consumed;
 } T2TripRingEntry;
 #define T2TRIP_RING_CAP_DS 256u
 extern T2TripRingEntry g_t2trip_ring[T2TRIP_RING_CAP_DS];
@@ -5090,12 +5092,14 @@ static void handle_t2trip_ring(int id, const char *json)
                         "\"a0\":\"0x%08X\",\"s0\":\"0x%08X\","
                         "\"sp\":\"0x%08X\",\"ra\":\"0x%08X\","
                         "\"tcb\":\"0x%08X\",\"tag\":%u,\"ctx_gen\":%u,"
-                        "\"suspicious\":%u,\"in_exc\":%u,\"depth\":%u}",
+                        "\"suspicious\":%u,\"in_exc\":%u,\"depth\":%u,"
+                        "\"v0\":\"0x%08X\",\"consumed\":%u}",
                         emitted == 0 ? "" : ",",
                         (unsigned long long)e->seq, (unsigned long long)e->cycle,
                         e->frame, e->site, e->pc, e->gpr10, e->gpr4,
                         e->gpr16, e->gpr29, e->gpr31, e->tcb, e->tag,
-                        e->ctx_gen, e->suspicious, e->in_exc, e->depth);
+                        e->ctx_gen, e->suspicious, e->in_exc, e->depth,
+                        e->gpr2, e->consumed);
         emitted++;
     }
     if (g_t2trip_susp_count != 0u) {
@@ -5106,11 +5110,13 @@ static void handle_t2trip_ring(int id, const char *json)
                         "\"t2\":\"0x%08X\",\"a0\":\"0x%08X\",\"s0\":\"0x%08X\","
                         "\"sp\":\"0x%08X\",\"ra\":\"0x%08X\","
                         "\"tcb\":\"0x%08X\",\"tag\":%u,\"ctx_gen\":%u,"
-                        "\"in_exc\":%u,\"depth\":%u}}\n",
+                        "\"in_exc\":%u,\"depth\":%u,"
+                        "\"v0\":\"0x%08X\",\"consumed\":%u}}\n",
                         (unsigned long long)e->seq, (unsigned long long)e->cycle,
                         e->frame, e->site, e->pc, e->gpr10, e->gpr4,
                         e->gpr16, e->gpr29, e->gpr31, e->tcb, e->tag,
-                        e->ctx_gen, e->in_exc, e->depth);
+                        e->ctx_gen, e->in_exc, e->depth,
+                        e->gpr2, e->consumed);
     } else {
         pos += snprintf(buf + pos, BUF_SZ - pos, "]}\n");
     }
@@ -11614,7 +11620,8 @@ static void handle_freeze_check(int id, const char *json)
     extern uint64_t g_sentinel_reach_traps;
     extern uint32_t g_sentinel_reach_async;
     extern uint64_t g_nestgate_depth, g_nestgate_rfepend,
-                    g_nestgate_escreason, g_nestgate_iec;
+                    g_nestgate_escreason, g_nestgate_iec,
+                    g_nestgate_noctx;
     extern uint64_t g_sent_reach_total, g_sent_sync_longjmp,
                     g_sent_async_resume, g_sent_fallthrough;
     extern int      g_sent_ft_latched;
@@ -11803,6 +11810,7 @@ static void handle_freeze_check(int id, const char *json)
                     "\"nestgate_rfepend\":%llu,"
                     "\"nestgate_escreason\":%llu,"
                     "\"nestgate_iec\":%llu,"
+                    "\"nestgate_noctx\":%llu,"
                     "\"sent_reach\":%llu,"
                     "\"sent_sync\":%llu,"
                     "\"sent_async\":%llu,"
@@ -12001,6 +12009,7 @@ static void handle_freeze_check(int id, const char *json)
                     (unsigned long long)g_nestgate_rfepend,
                     (unsigned long long)g_nestgate_escreason,
                     (unsigned long long)g_nestgate_iec,
+                    (unsigned long long)g_nestgate_noctx,
                     (unsigned long long)g_sent_reach_total,
                     (unsigned long long)g_sent_sync_longjmp,
                     (unsigned long long)g_sent_async_resume,

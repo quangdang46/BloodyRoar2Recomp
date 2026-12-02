@@ -106,6 +106,14 @@ uint32_t cycles_to_next_event(void);
 /* Query whether we are currently inside an exception handler dispatch. */
 int psx_get_in_exception(void);
 
+/* Hash-gated g_tcb_ctx_gen support (audit d1c62bd4): FNV-1a-style fold over
+ * the 34-word register image (gpr[0..31]+hi+lo), and the snapshot captured at
+ * IRQ exception entry. Guest-side materialization points (psx_rfe_mark_escape,
+ * the traps.c syscall-3 manual RFE) bump g_tcb_ctx_gen only when the live
+ * image differs from the entry snapshot. */
+uint32_t psx_gpr_image_hash(const struct CPUState *cpu);
+uint32_t psx_irq_entry_gpr_hash(void);
+
 /* Most recent block-leader IRQ-check guest PC / compiled resume latch.
  * Used by the post-savestate freeze probe (vblank-time "where was the game"). */
 uint32_t psx_last_irq_check_pc(void);

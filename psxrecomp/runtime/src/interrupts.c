@@ -748,19 +748,32 @@ typedef struct T2TripEntry {
     uint32_t tcb;       /* PCB[0] current TCB, 0 if unknown */
     uint32_t tag;       /* g_ctx_restore_tag: last restore mechanism */
     uint32_t ctx_gen;   /* g_tcb_ctx_gen low32 — materialization counter */
-    uint32_t suspicious;/* t2 cannot be a plausible jump target */
+    uint32_t suspicious;/* consumed-reg value cannot be a plausible jump target */
     uint32_t in_exc;
     uint32_t depth;
+    uint32_t gpr2;      /* v0 — deliverEvent's jalr-consumed reg */
+    uint32_t consumed;  /* gpr index the site's jalr consumes: 10=t2 exec, 2=v0 deliverEvent */
 } T2TripEntry;
 T2TripEntry g_t2trip_ring[T2TRIP_RING_CAP];
 uint64_t    g_t2trip_seq = 0;
 T2TripEntry g_t2trip_susp_last;
 uint32_t    g_t2trip_susp_count = 0;
 
-static int t2trip_pc_match(uint32_t pc)
+/* Returns the gpr index consumed by the site's jalr, or -1 if pc is not a
+ * tripwire site. Sites:
+ *   0xBFC06674/0xBFC06684 — exec leaders feeding `jalr ra,t2` (consumes gpr[10])
+ *   0x000026C8 / 0xBFC206C8 — deliverEvent resume landing AFTER
+ *     `lw v0,16(s0)`@0xBFC2068C, feeding `jalr ra,v0`@0xBFC206A0 (gpr[2]) */
+static int t2trip_consumed_reg(uint32_t pc)
 {
     uint32_t p = pc & 0x1FFFFFFFu;
-    return p == 0x1FC06674u || p == 0x1FC06684u;
+    if (p == 0x1FC06674u || p == 0x1FC06684u) return 10;
+    if (p == 0x000026C8u || p == 0x1FC206C8u) return 2;
+    return -1;
+}
+static int t2trip_pc_match(uint32_t pc)
+{
+    return t2trip_consumed_reg(pc) >= 0;
 }
 
 static int t2trip_suspicious_t2(uint32_t t2)
@@ -781,8 +794,10 @@ void psx_t2trip_probe(CPUState* cpu, uint32_t pc, uint32_t site)
     extern uint32_t g_ctx_restore_tag;
     extern uint64_t g_tcb_ctx_gen;
     T2TripEntry* e = &g_t2trip_ring[g_t2trip_seq & (T2TRIP_RING_CAP - 1u)];
+    int consumed = t2trip_consumed_reg(pc);
     uint32_t t2 = cpu->gpr[10];
-    int susp = t2trip_suspicious_t2(t2);
+    uint32_t consumed_val = cpu->gpr[consumed >= 0 ? (uint32_t)consumed : 10u];
+    int susp = t2trip_suspicious_t2(consumed_val);
     /* PCB[0] current-TCB walk — same as the wild-TCB snapshot in traps.c. */
     uint32_t pcb = cpu->read_word(0x108u);
     uint32_t tcb = pcb ? cpu->read_word(pcb & 0x1FFFFFFFu) : 0u;
@@ -802,6 +817,8 @@ void psx_t2trip_probe(CPUState* cpu, uint32_t pc, uint32_t site)
     e->suspicious = (uint32_t)susp;
     e->in_exc     = (uint32_t)in_exception;
     e->depth      = (uint32_t)g_psx_dispatch_depth;
+    e->gpr2       = cpu->gpr[2];
+    e->consumed   = (uint32_t)(consumed >= 0 ? consumed : 10);
     g_t2trip_seq++;
     if (susp) {
         g_t2trip_susp_count++;
@@ -2393,6 +2410,37 @@ irq_deliver_eval:
      * stack; real hardware would wedge the guest instead — we stop nesting
      * there (counted) so the rings expose it. */
     if (in_exception) {
+        /* Hole B — stale resume-context veto. A nested IRQ IS legal on
+         * hardware inside a handler (IEc permitting, depth < 2), but ONLY
+         * when this check can name the CURRENT guest PC. Two resume
+         * sources exist: g_dirty_safe_resume_pc (committed by the dirty
+         * pump for THIS check — fresh by construction) and
+         * s_compiled_interrupt_resume_pc. The compiled latch is only fresh
+         * for a psx_check_interrupts_at() block-leader check
+         * (check_has_resume_pc); psx_check_interrupts_at restores the
+         * previous value on return, so BETWEEN handler block leaders it
+         * still holds the OUTER interrupted frame's PC. A plain
+         * psx_check_interrupts() — e.g. the generated dispatch
+         * return-boundary with stop_addr==0 after a handler function
+         * C-returns (cpu->pc==0 is a HOST artifact; the guest continuation
+         * lives in ra/dispatch machinery, not cpu->pc) — would latch that
+         * foreign PC as EPC while saved_gpr[] snapshots handler-live
+         * registers: the foreign-PC + handler-regs poison class.
+         * Hardware would record the CURRENT PC (inside the handler);
+         * we have no faithful guest PC to use at this boundary, so the
+         * faithful action is to DEFER delivery to the next real
+         * block-leader check, which runs _at(handler_pc) with the correct
+         * latch. I_STAT stays pending — nothing is lost, only delayed to
+         * a context that can name its resume PC. */
+        if (!check_has_resume_pc && g_dirty_safe_resume_pc == 0u) {
+            g_nestgate_noctx++;
+            exception_reentry_blocks++;
+            irq_record_outcome(EV_IRQ_GATE, GATE_BAD_RESUME, 0);
+#ifdef PSX_COSIM
+            COSIM_IRQ_NOTE(2u);
+#endif
+            PSX_CHECK_INTERRUPTS_RETURN();
+        }
         /* Refinements over plain SR gating (first attempt wedged BOOT at
          * f436): (1) never nest while an RFE/escape unwind is in flight —
          * the guest's RFE pops SR (IEc back to 1) BEFORE the host escape
@@ -2511,6 +2559,11 @@ irq_deliver_eval:
     uint32_t prev_real_epc       = g_exception_real_epc;
     int      prev_escape_reason  = g_exc_escape_reason;
     int      prev_rfe_pending    = g_rfe_escape_pending;
+    /* s_entry_gpr_hash is the same single-slot class: a nested delivery
+     * overwrites it below (saved_gpr block), so the outer frame's exit-time
+     * RFE hash-compares would read the INNER frame's entry image and
+     * spuriously bump g_tcb_ctx_gen. Snapshot/restore it with the rest. */
+    uint32_t prev_entry_gpr_hash = s_entry_gpr_hash;
     in_exception = 1;
     exception_nest_depth++;
     exception_entries_total++;
@@ -3142,6 +3195,7 @@ irq_deliver_eval:
     g_exception_real_epc = prev_real_epc;
     g_exc_escape_reason  = prev_escape_reason;
     g_rfe_escape_pending = prev_rfe_pending;
+    s_entry_gpr_hash     = prev_entry_gpr_hash;
 
     /* Adaptive cooldown: if the handler acknowledged the interrupt (cleared
      * some I_STAT bits), the interrupt won't immediately re-fire and we need
@@ -3495,6 +3549,13 @@ void psx_check_interrupts(CPUState* cpu) {
 void psx_check_interrupts_at(CPUState* cpu, uint32_t resume_pc) {
     uint32_t prev = s_compiled_interrupt_resume_pc;
     s_compiled_interrupt_resume_pc = resume_pc;
+    /* Arm resume-PC provenance for THIS check only (Hole B gate in
+     * psx_check_interrupts_run). resume_pc==0 carries no usable context —
+     * leave the flag clear so an in_exception delivery defers rather than
+     * latching a null/foreign PC. psx_check_interrupts_run() consumes
+     * (snapshots + clears) it at entry, so the enclosing _at frame does
+     * not leak provenance into later plain checks. */
+    s_check_carries_resume_pc = (resume_pc != 0u);
     /* Wedge ring op1: every compiled block-leader check inside the
      * OpenBIOS thread-switch window, with the LIVE gpr[10] — catches a
      * resume_pc=0xBFC06684 check whose t2 is already foreign. */
