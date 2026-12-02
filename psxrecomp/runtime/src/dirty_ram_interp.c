@@ -2219,10 +2219,21 @@ static int exec_one_fetched_inner(CPUState *cpu, uint32_t pc, uint32_t insn,
             if ((rd == 12 /* Status */ || rd == 13 /* Cause */) &&
                 (cpu->cop0[13] & cpu->cop0[12] & 0x0300u) &&
                 (cpu->cop0[12] & 0x1u)) {
+                /* Window A fires mid-instruction-stream (possibly inside a
+                 * branch delay slot via exec_delay_slot): the committed PC is
+                 * pc+4 but the branch target/stack state is not final, and a
+                 * pending load writeback may still be armed. Flush the load
+                 * delay (parity with :3336/:3537) and mark the pump site so
+                 * the defer-switch honor skips this non-materialized boundary
+                 * (audit f9a56d61 edges a/b). */
+                int prev_site = g_cosim_dirty_pump_site;
+                dirty_ram_ld_delay_flush(cpu);
+                g_cosim_dirty_pump_site = 8;
                 g_dirty_safe_resume_pc = pc + 4;
                 cpu->pc = pc + 4;
                 psx_check_interrupts(cpu);
                 g_dirty_safe_resume_pc = 0;
+                g_cosim_dirty_pump_site = prev_site;
                 return (cpu->pc != pc + 4);  /* transferred if exception taken */
             }
             return 0;
@@ -2237,10 +2248,14 @@ static int exec_one_fetched_inner(CPUState *cpu, uint32_t pc, uint32_t insn,
             if ((rd == 12 || rd == 13) &&
                 (cpu->cop0[13] & cpu->cop0[12] & 0x0300u) &&
                 (cpu->cop0[12] & 0x1u)) {
+                int prev_site = g_cosim_dirty_pump_site;
+                dirty_ram_ld_delay_flush(cpu);
+                g_cosim_dirty_pump_site = 8;
                 g_dirty_safe_resume_pc = pc + 4;
                 cpu->pc = pc + 4;
                 psx_check_interrupts(cpu);
                 g_dirty_safe_resume_pc = 0;
+                g_cosim_dirty_pump_site = prev_site;
                 return (cpu->pc != pc + 4);
             }
             return 0;
