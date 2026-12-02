@@ -30,6 +30,7 @@ int psx_exc_window_active(void);
 void psx_exc_window_reset(void);
 void psx_exception_longjmp(void);
 void psx_irq_refresh_cause_ip2(void);
+void psx_kctx_escape_probe(CPUState *cpu, uint32_t site); /* interrupts.c */
 
 /* Game-side clean-bridge guest-frame stack reset (src/clean_bridge.c strong
  * def overrides this stub when the game bridge is linked). Called on every
@@ -99,7 +100,7 @@ uint64_t g_sched_escape_seq = 0;
 
 /* Kernel ctx-window escape probe ring (see psx_scheduler_run fixup): every
  * structured escape whose guest pc/EPC sat inside the interpreted kernel
- * SaveContext/RFE window [0x80002700,0x80002A00). */
+ * SaveContext/RFE window [0x80002700,0x800029CC). */
 uint64_t g_kctx_escape_count = 0;
 uint32_t g_kctx_escape_ring[16][8];
 
@@ -1024,6 +1025,7 @@ static int psx_change_thread_fiber(CPUState* cpu, uint32_t target_tcb)
         extern uint64_t g_exc_setjmp_epoch;
         extern void overlay_loader_shadow_escape_fixup(uint64_t target_epoch);
         overlay_loader_shadow_escape_fixup(g_exc_setjmp_epoch);
+        psx_kctx_escape_probe(cpu, 0xFDu); /* deferred pending-longjmp honor */
         longjmp(exception_jmpbuf, code);
         }
     }
@@ -1100,6 +1102,7 @@ static int psx_request_thread_switch(CPUState* cpu, uint32_t target_tcb)
     if (parity_trace_is_armed())
         parity_trace_record(PARITY_KIND_YIELD, cpu->pc, cpu->gpr[31],
                             cpu->gpr[29], target_tcb, traps_parity_rw, cpu);
+    psx_kctx_escape_probe(cpu, (uint32_t)g_sched_escape.reason);
     longjmp(g_scheduler_jmpbuf, 1); /* unwind to psx_scheduler_run; never returns */
     return 1;                        /* unreachable */
 }
@@ -1144,6 +1147,11 @@ void psx_scheduler_resume_at(uint32_t resume_pc)
     {
         extern void psx_irq_arm_compiled_resume_pc(uint32_t pc);
         psx_irq_arm_compiled_resume_pc(resume_pc);
+    }
+    {
+        extern CPUState *debug_cpu_ptr;
+        if (debug_cpu_ptr)
+            psx_kctx_escape_probe(debug_cpu_ptr, (uint32_t)g_sched_escape.reason);
     }
     longjmp(g_scheduler_jmpbuf, 1); /* unwind to psx_scheduler_run; never returns */
 }
@@ -1212,6 +1220,11 @@ void psx_request_return_to_lobby(void)
     g_sched_escape.target_tcb = 0;
     g_sched_escape.resume_pc = 0;
     g_sched_escape.reason = PSX_RUN_RETURN_TO_LOBBY;
+    {
+        extern CPUState *debug_cpu_ptr;
+        if (debug_cpu_ptr)
+            psx_kctx_escape_probe(debug_cpu_ptr, (uint32_t)g_sched_escape.reason);
+    }
     longjmp(g_scheduler_jmpbuf, 1);
 }
 
@@ -1292,17 +1305,19 @@ void psx_scheduler_run(CPUState* cpu)
              * guest kernel SaveContext (~phys 0x27BC, guest 0x800027xx) writes
              * the TCB image in two phases — gpr[] stores first, epc/hi/lo/sr/
              * cause second. A host escape landing while the guest PC sits in
-             * the interpreted kernel window [0x80002700,0x80002900) abandons
+             * the interpreted kernel window [0x80002700,0x800029CC) abandons
              * the routine mid-write → TCB keeps NEW gpr[] + STALE epc — the
              * exact {epc=0x8019A648 steady-vsync, ra=0xBFC06694} mix behind
-             * the f3117 ADEL. RFE (~0x29CC) excluded: its escape is the
-             * normal handler exit. site=reason, 0xFF marks exception escapes
-             * (interrupts.c kctx_escape_probe). */
+             * the f3117 ADEL. The window covers SaveContext AND the
+             * RestoreContext band [0x296C,0x29CC); returnFromException
+             * @0x29CC is excluded: its escape is the normal handler exit.
+             * site=reason; escape-site records (interrupts.c
+             * psx_kctx_escape_probe) use 0xFF/0xFE/0xFD tags instead. */
             {
                 uint32_t esc_pc = cpu->pc & 0x1FFFFFFFu;
                 uint32_t esc_epc = cpu->cop0[14] & 0x1FFFFFFFu;
-                if ((esc_pc >= 0x00002700u && esc_pc < 0x00002900u) ||
-                    (esc_epc >= 0x00002700u && esc_epc < 0x00002900u)) {
+                if ((esc_pc >= 0x00002700u && esc_pc < 0x000029CCu) ||
+                    (esc_epc >= 0x00002700u && esc_epc < 0x000029CCu)) {
                     extern uint64_t g_kctx_escape_count;
                     extern uint32_t g_kctx_escape_ring[][8];
                     g_kctx_escape_count++;

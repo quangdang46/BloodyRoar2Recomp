@@ -1528,6 +1528,7 @@ int      g_rfe_escape_pending = 0;
 int      g_exc_escape_reason  = PSX_EXC_ESCAPE_NONE;
 uint32_t g_exception_real_epc = 0;
 extern void psx_exception_longjmp(void);
+void psx_kctx_escape_probe(CPUState *cpu, uint32_t site);
 
 /* Called by the recompiled `rfe` opcode (after it pops the COP0 SR stack). When we
  * are inside the SYNCHRONOUS exception-handler window (in_exception) AND the handler
@@ -1715,6 +1716,7 @@ void psx_rfe_escape_check(CPUState* cpu) {
         /* Same shadow-frame hardening as deferred_exception_longjmp. */
         extern void overlay_loader_shadow_escape_fixup(uint64_t target_epoch);
         overlay_loader_shadow_escape_fixup(g_exc_setjmp_epoch);
+        psx_kctx_escape_probe(cpu, 0xFEu); /* RFE-return exception escape */
         longjmp(exception_jmpbuf, 1); /* same fiber: safe; lands in psx_check_interrupts */
     }
 }
@@ -1914,7 +1916,7 @@ void interrupts_log_last_vblank_irqctx(const char *tag)
  * record the requested code, switch back to the owner, and the post-switch
  * check in traps.c psx_change_thread_fiber executes the longjmp on the
  * correct stack. */
-static void kctx_escape_probe(CPUState *cpu, uint32_t site);
+void psx_kctx_escape_probe(CPUState *cpu, uint32_t site);
 
 /* longjmp on the fiber owning the exception setjmp (deferred if needed). */
 static void deferred_exception_longjmp(int code) {
@@ -1938,7 +1940,7 @@ static void deferred_exception_longjmp(int code) {
      * no shadow is live or the target frame was armed inside the shadow. */
     extern void overlay_loader_shadow_escape_fixup(uint64_t target_epoch);
     overlay_loader_shadow_escape_fixup(g_exc_setjmp_epoch);
-    if (debug_cpu_ptr) kctx_escape_probe(debug_cpu_ptr, 0xFFu);
+    if (debug_cpu_ptr) psx_kctx_escape_probe(debug_cpu_ptr, 0xFFu);
     if (!g_exception_owner_fiber || psx_fiber_current() == g_exception_owner_fiber) {
         longjmp(exception_jmpbuf, code);
     }
@@ -1952,16 +1954,24 @@ static void deferred_exception_longjmp(int code) {
 
 /* Kernel ctx-window escape probe (shared with traps.c scheduler fixup):
  * an exception longjmp while the guest PC/EPC sits inside the interpreted
- * kernel SaveContext window [0x80002700,0x80002900) abandons the routine
- * mid-write → TCB keeps NEW gpr[] + STALE epc (f3117 poison mix). The RFE
- * routine (~0x29CC) is excluded — its escape is the normal handler exit.
- * site tag 0xFF distinguishes exception escapes from scheduler ones. */
-static void kctx_escape_probe(CPUState *cpu, uint32_t site)
+ * kernel SaveContext/RestoreContext window [0x80002700,0x800029CC) abandons
+ * the routine mid-write → TCB keeps NEW gpr[] + STALE epc (f3117 poison
+ * mix). returnFromException @0x29CC is excluded — its escape is the normal
+ * handler exit. site tags: 0xFF deferred exception escape, 0xFE RFE-return
+ * escape (psx_rfe_escape_check), 0xFD deferred pending-longjmp honor
+ * (traps.c); scheduler escapes pass the psx_run_reason_t. Non-static so
+ * traps.c can probe its own escape sites (audit c6953b46). */
+void psx_kctx_escape_probe(CPUState *cpu, uint32_t site)
 {
     uint32_t esc_pc  = cpu->pc & 0x1FFFFFFFu;
     uint32_t esc_epc = cpu->cop0[14] & 0x1FFFFFFFu;
-    if ((esc_pc  >= 0x00002700u && esc_pc  < 0x00002900u) ||
-        (esc_epc >= 0x00002700u && esc_epc < 0x00002900u)) {
+    /* cpu->pc may already have advanced past the window while the dirty-RAM
+     * resume latch still names an in-window PC — check it too (audit
+     * c6953b46). 0 = latch unset; it fails the >= 0x2700 test anyway. */
+    uint32_t esc_res = g_dirty_safe_resume_pc & 0x1FFFFFFFu;
+    if ((esc_pc  >= 0x00002700u && esc_pc  < 0x000029CCu) ||
+        (esc_epc >= 0x00002700u && esc_epc < 0x000029CCu) ||
+        (esc_res >= 0x00002700u && esc_res < 0x000029CCu)) {
         extern uint64_t g_kctx_escape_count;
         extern uint32_t g_kctx_escape_ring[][8];
         g_kctx_escape_count++;
@@ -2398,6 +2408,7 @@ void psx_check_interrupts_run(CPUState* cpu) {
                 g_sched_escape.target_tcb = to_tcb;
                 g_sched_escape.resume_pc  = 0;
                 g_sched_escape.reason     = PSX_RUN_YIELD_TO_TCB;
+                psx_kctx_escape_probe(cpu, (uint32_t)g_sched_escape.reason);
                 longjmp(g_scheduler_jmpbuf, 1); /* unwind to psx_scheduler_run */
             }
             /* else: KEEP pending - this outermost boundary has no materialized
@@ -3409,6 +3420,7 @@ irq_deliver_eval:
                 g_sched_escape.target_tcb = exit_tcb;
                 g_sched_escape.resume_pc  = 0;
                 g_sched_escape.reason     = PSX_RUN_YIELD_TO_TCB;
+                psx_kctx_escape_probe(cpu, (uint32_t)g_sched_escape.reason);
                 longjmp(g_scheduler_jmpbuf, 1); /* unwind to psx_scheduler_run; never returns */
             }
             /* Nested in host dispatch: DEFER. The guest handler has already saved a

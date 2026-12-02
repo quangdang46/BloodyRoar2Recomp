@@ -4567,7 +4567,9 @@ static void handle_wedge_ctx_ring(int id, const char *json)
 
 /* Kernel ctx-window escape ring (layout must match traps.c/interrupts.c
  * g_kctx_escape_ring field-for-field): escapes whose guest pc/EPC sat in
- * the interpreted kernel SaveContext window. site = sched reason or 0xFF. */
+ * the interpreted kernel SaveContext window. site = sched reason, or escape
+ * tags 0xFF (deferred exception), 0xFE (RFE-return), 0xFD (deferred
+ * pending-longjmp honor) for exception escapes. */
 extern uint64_t g_kctx_escape_count;
 extern uint32_t g_kctx_escape_ring[16][8];
 
