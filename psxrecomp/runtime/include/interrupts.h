@@ -106,6 +106,19 @@ uint32_t cycles_to_next_event(void);
 /* Query whether we are currently inside an exception handler dispatch. */
 int psx_get_in_exception(void);
 
+/* Bare-exception window (audit c6953b46, Option B+): the traps.c psx_syscall
+ * default path dispatches the guest exception vector with SR pushed but
+ * in_exception untouched. enter/exit bracket that span; psx_exc_window_active
+ * reports in_exception || window-open so host-escape surfaces (savestate /
+ * netplay / selfcheck / rewind polls, defer-switch honor, return-to-lobby)
+ * defer while the interpreted kernel SaveContext runs. */
+int  psx_exc_window_active(void);
+void psx_exc_window_enter(void);
+void psx_exc_window_exit(void);
+/* Hard reset for stack-abandoning escape landings (scheduler longjmp,
+ * session/savestate reset) where the frame owning an open window is gone. */
+void psx_exc_window_reset(void);
+
 /* Hash-gated g_tcb_ctx_gen support (audit d1c62bd4): FNV-1a-style fold over
  * the 34-word register image (gpr[0..31]+hi+lo), and the snapshot captured at
  * IRQ exception entry. Guest-side materialization points (psx_rfe_mark_escape,

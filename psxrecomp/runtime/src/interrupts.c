@@ -454,6 +454,15 @@ void psx_vblank_period_configure(uint64_t num, uint32_t den) {
 /* Reentrancy guard: prevent interrupt handler from triggering interrupts. */
 static int in_exception;
 
+/* Bare-exception window depth (audit c6953b46, Option B+). psx_syscall's
+ * default path pushes SR and dispatches the guest exception vector but leaves
+ * in_exception==0, so every !in_exception host-escape surface (savestate /
+ * netplay / selfcheck / rewind polls, defer-switch honor, return-to-lobby)
+ * would stay live while the interpreted kernel SaveContext runs. This
+ * host-only depth latch marks that span WITHOUT touching in_exception — the
+ * rfe escape machinery must keep seeing 0 there. */
+static int g_exc_window_depth;
+
 /* Selective BIOS-window context ring (devin-azc; proof/az3b_gpr_audit.md).
  * The SwitchThread wild-jalr wedge (FAIL-FAST ra=0xBFC06694, targets
  * 0x1F800028/0x00080000/1) needs resume_pc=0xBFC06684 (the beq-taken
@@ -1391,6 +1400,13 @@ void psx_irq_clear_resume_latches(void)
     s_compiled_interrupt_resume_pc = 0;
     s_last_interrupt_check_pc = 0;
     s_last_interrupt_check_cycle = UINT64_MAX;
+    /* Dirty-RAM pump latches are resume latches too: a pump boundary arms
+     * g_dirty_safe_resume_pc/g_cosim_dirty_pump_site around its interrupt
+     * check and expects them cleared on teardown. Every prior caller that
+     * needed them zeroed manually beside this call — fold them in so a
+     * future "clear all" caller can't leave a stale dirty pair behind. */
+    g_dirty_safe_resume_pc = 0;
+    g_cosim_dirty_pump_site = 0;
 }
 
 /* Publish the known resume PC before the first post-load / flush_resume
@@ -1462,6 +1478,26 @@ static int same_guest_pc(uint32_t a, uint32_t b) {
 
 /* True while executing inside the exception handler. */
 int psx_get_in_exception(void) { return in_exception; }
+
+/* Bare-exception window (audit c6953b46, Option B+): active while inside a
+ * synchronous exception handler (in_exception) OR while the traps.c default
+ * syscall path's bare window is open. Host-escape surfaces gate on this so
+ * they defer for the whole span. */
+int psx_exc_window_active(void) {
+    return in_exception || g_exc_window_depth > 0;
+}
+
+void psx_exc_window_enter(void) { g_exc_window_depth++; }
+
+void psx_exc_window_exit(void) {
+    if (g_exc_window_depth > 0) g_exc_window_depth--;
+}
+
+/* Stack-abandoning escapes (scheduler longjmp, savestate/session reset)
+ * skip the matching psx_exc_window_exit on the abandoned frame — reset the
+ * depth outright. Only valid at a landing that has unwound every frame that
+ * could hold an open window. */
+void psx_exc_window_reset(void) { g_exc_window_depth = 0; }
 
 /* Co-sim (COSIM_ORACLE.md): fold the GENUINE guest-timing interrupt statics into the
  * state hash. Deliberately EXCLUDES total_checks / dispatch_count / post_exception_
@@ -1720,6 +1756,7 @@ void psx_get_freeze_diag(uint64_t *out_total_checks,
 void interrupts_init(void) {
     dispatch_count = 0;
     in_exception = 0;
+    g_exc_window_depth = 0;   /* host-stack state; no window survives a reset */
     exception_nest_depth = 0;
     g_psx_dispatch_depth = 0;
     total_checks = 0;
@@ -1783,6 +1820,7 @@ void interrupts_resync_after_restore(void) {
      * 8-byte IRQ sections still set csv=0 in boot_state_load. */
     dispatch_count = 0;
     in_exception = 0;
+    g_exc_window_depth = 0;   /* load longjmp abandons any open window frame */
     exception_nest_depth = 0;
     last_sio_seq_seen = sio_get_seq();
     last_sio_progress_cycle = psx_get_cycle_count();
@@ -2134,7 +2172,10 @@ void psx_check_interrupts_run(CPUState* cpu) {
      * mid-path bookkeeping / irq_deliver_eval that used to run every BB.
      * Guest-visible timing unchanged (same non-delivery). LTO can collapse
      * this into the VLC call sites. */
-    if (!in_exception && !s_defer_switch_pending && (i_stat & i_mask) != 0) {
+    /* g_exc_window_depth == 0: skip host polls while a bare-exception window
+     * (psx_syscall default path) is open — SaveContext must run unpolluted. */
+    if (!in_exception && g_exc_window_depth == 0 && !s_defer_switch_pending &&
+        (i_stat & i_mask) != 0) {
         uint32_t sr = cpu->cop0[COP0_SR];
         if (!(sr & 0x01u) || !(sr & (1u << 10))) {
             s_irq_path_fast_sr++;
@@ -2181,7 +2222,8 @@ void psx_check_interrupts_run(CPUState* cpu) {
      * immediate sw-int to chain into its second stage; without it the CD INT3
      * ack never runs and the machine deadlocks with SR.IM2 stripped). */
     uint32_t sw_pending = cpu->cop0[COP0_CAUSE] & cpu->cop0[COP0_SR] & 0x0300u;
-    if (!in_exception && (i_stat & i_mask) == 0 && sw_pending == 0 &&
+    if (!in_exception && g_exc_window_depth == 0 &&
+        (i_stat & i_mask) == 0 && sw_pending == 0 &&
         !s_defer_switch_pending) {
         if (g_idle_skip_enabled > 0) {
             uint32_t check_pc = g_dirty_safe_resume_pc ? g_dirty_safe_resume_pc
@@ -2214,7 +2256,8 @@ void psx_check_interrupts_run(CPUState* cpu) {
      * MotK VLC / FMV spend most BB edges here (sticky CD/VBlank bits).
      * Devices are already caught up via psx_advance_cycles, so skip
      * service/idle/savestate housekeeping and go straight to delivery. */
-    if (!in_exception && !s_defer_switch_pending && (i_stat & i_mask) != 0) {
+    if (!in_exception && g_exc_window_depth == 0 && !s_defer_switch_pending &&
+        (i_stat & i_mask) != 0) {
         uint32_t check_pc = g_dirty_safe_resume_pc ? g_dirty_safe_resume_pc
                                                    : s_compiled_interrupt_resume_pc;
         s_last_interrupt_check_pc = check_pc;
@@ -2280,7 +2323,7 @@ void psx_check_interrupts_run(CPUState* cpu) {
      * only act outside the exception handler so a restore's stack-unwind can't
      * strand a half-finished handler. Near-free when nothing is staged. A load
      * longjmps to the scheduler and never returns here. */
-    if (!in_exception) {
+    if (!in_exception && g_exc_window_depth == 0) {
         extern void savestate_poll(CPUState* cpu, uint32_t resume_pc);
         extern void psx_netplay_poll_snap(CPUState* cpu, uint32_t resume_pc);
         extern void psx_selfcheck_poll(CPUState* cpu, uint32_t resume_pc);
@@ -2303,8 +2346,10 @@ void psx_check_interrupts_run(CPUState* cpu) {
      * may have committed a candidate resume PC while the live CPUState stack/GPRs
      * still describe the previous local frame. Keep the deferral pending there and
      * honor it only once execution reaches a normal interrupt poll with site 0.
-     * Near-free when nothing is pending. */
-    if (s_defer_switch_pending && !in_exception) {
+     * Near-free when nothing is pending. g_exc_window_depth == 0: a bare
+     * exception window (psx_syscall default path) is not a safe suspend
+     * boundary either — the interpreted SaveContext is still running. */
+    if (s_defer_switch_pending && !in_exception && g_exc_window_depth == 0) {
         if (psx_hle_scheduler_enabled()) {
             uint32_t from_tcb  = s_defer_switch_from;
             uint32_t to_tcb    = s_defer_switch_target;

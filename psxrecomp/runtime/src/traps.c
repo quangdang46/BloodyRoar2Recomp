@@ -24,6 +24,10 @@ static uint32_t traps_parity_rw(void* ctx, uint32_t addr) {
 
 /* Forward declarations from interrupts.c */
 int psx_get_in_exception(void);
+void psx_exc_window_enter(void);
+void psx_exc_window_exit(void);
+int psx_exc_window_active(void);
+void psx_exc_window_reset(void);
 void psx_exception_longjmp(void);
 void psx_irq_refresh_cause_ip2(void);
 
@@ -1196,6 +1200,11 @@ int psx_return_to_lobby_requested(void)
 
 void psx_request_return_to_lobby(void)
 {
+    /* Defer while a bare-exception window (or real exception handler) is
+     * active (audit c6953b46): a lobby escape longjmp would unwind the
+     * interpreted kernel SaveContext mid-write. The request is dropped, not
+     * latched — callers re-issue on the next poll once the window closes. */
+    if (psx_exc_window_active()) return;
     g_return_to_lobby_req = 1;
     if (!g_in_scheduler_run) {
         return;
@@ -1221,6 +1230,10 @@ void psx_scheduler_run(CPUState* cpu)
             overlay_loader_shadow_scheduler_escape_fixup();
             g_psx_dispatch_depth = 0;
             g_psx_call_bail      = 0;
+            /* A structured escape abandons every native frame below this
+             * landing — including any psx_syscall-default bare-exception
+             * window whose psx_exc_window_exit will now never run. */
+            psx_exc_window_reset();
             psx_bail_discard_state();
             /* Soft-exit / yield longjmps out of vblank inside
              * psx_devices_service_to_now; without this the re-entrancy guard
@@ -1613,7 +1626,28 @@ int psx_syscall(CPUState* cpu, uint32_t code) {
         cpu->cop0[13] = (cpu->cop0[13] & ~0x7Cu) | (0x08u << 2); /* Cause: Syscall */
         cpu->cop0[12] = (sr & ~0x3Fu) | ((sr & 0x0Fu) << 2); /* SR push */
         uint32_t vector = (sr & 0x00400000u) ? 0xBFC00180u : 0x80000080u;
+        /* Bare-exception window (audit c6953b46, Option B+): this path pushes
+         * SR but deliberately leaves in_exception==0 (the rfe escape
+         * machinery must keep seeing 0), so without the window every
+         * !in_exception host-escape surface would stay live while the
+         * interpreted kernel SaveContext runs. enter/exit only mark the span
+         * for the host polls/switches/lobby-request gates.
+         *
+         * NOTE: psx_dispatch does NOT return at the handler's RFE — it
+         * continues into the resumed guest code until the pc==0 boundary, so
+         * the window over-runs into that tail. Accepted: bounded and harmless
+         * (escapes merely defer a few extra instructions).
+         *
+         * Residual edge: a cooperative thread-switch longjmp fired from
+         * inside the window abandons this frame before psx_exc_window_exit,
+         * leaving the depth elevated. The scheduler escape landing
+         * (psx_scheduler_run setjmp below) calls psx_exc_window_reset() for
+         * exactly this reason — the abandoned frame's exit will never run.
+         * The legacy fiber bridge instead suspends the whole C stack, so the
+         * exit DOES run when that fiber resumes (depth stays balanced). */
+        psx_exc_window_enter();
         psx_dispatch(cpu, vector);
+        psx_exc_window_exit();
         return 1;
     }
 
