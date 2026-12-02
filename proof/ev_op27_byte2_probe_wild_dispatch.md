@@ -1,0 +1,62 @@
+# EV op 27 (byte2_probe_commit) wrong-return -> wild dispatch 0x80122DE8
+
+## Specimen
+FAIL-FAST `unknown dispatch: addr=0x80122DE8 phys=0x00122DE8 ra=0xBFC06694`
+(reproduced on :4771, frame ~3174-class versus mash).
+
+## Root cause — clean-port misread of guest delay slot
+`byte2_probe_commit` (game/menu.c, guest @0x8017CF6C, EV op-table
+0x801B4E68 slot 27) returned `0x801F0000` on every path. Disasm
+(disc/SLES_017.22, mipsel-none-elf-objdump) shows ALL paths converge on
+`0x8017CFD8: jr ra` whose **delay slot is `addiu v0,a2,2`** — the real
+return is `a2+2` (2-byte op advance). The `lui v0,0x801F` values are
+store bases for `sh -> 0x801F02F4/0x801F02F6`, clobbered by the delay
+slot. An earlier port mistook the lui base for the return value.
+
+Second port bug: operand byte. Guest `lhu v0,0(a2); sll16; sra v1,24`
+extracts `sx8(pc[1])`; the port read `MBS8(desc+2)` (pc[2]) — wrong
+sub-op dispatch AND wrong store target.
+
+## Kill chain (all verified live on :4771)
+1. ev_stream_dispatch reads op=27 at stream pc 0x800E0D38
+   (decomp_trace evop mode=27, motion=0x801F5440).
+2. Port returns npc_g=0x801F0000; dispatcher stores it to
+   motion+0x84 and continues (guest-faithful loop).
+3. Next iteration reads op = *(0x801F0000) = 0xA0 = 160.
+4. Guest op table 0x801B4E68 has exactly 48 entries ending at
+   0x801B4F28, where the 192-entry flag-name string-pointer table
+   begins (EXE-verified, RAM matches EXE — no corruption).
+   table[160] @0x801B50E8 = 0x80122DE8 = "COUNTER" string ptr.
+5. `call_guest4(0x80122DE8, ctrl=0x1F8001F0, motion=0x801F5440,
+   pc_g=0x801F0000, a3=0)` — wildfn_check did not flag the string
+   pool; gpr[8]=fn explains crash-time t0=0x80122DE8.
+   psx_dispatch_call -> FAIL-FAST unknown dispatch.
+
+This also explains why wildtgt_ring stayed empty: the wild value
+entered via call_guest4's `fn` argument -> psx_dispatch_call, not via
+any instrumented `cpu->pc` producer.
+
+## Evidence
+- decomp_trace seq 7355/7356 on :4771: `evop mode=27 dst=0x800E0D38
+  len=0x801F0000` then `ev_op_oob mode=160 dst=0x801F0000
+  len=0x80122DE8`.
+- wildfn_ring seq0: fn=0x80122DE8 ra=0xBFC06694 pc=0 a0=0x1F8001F0
+  a1=0x801F5440 a2=0x801F0000.
+- RAM dump /tmp/ram_4762_crash.bin: 0x801B50E8/0x801B5194 hold
+  0x80122DE8 inside the contiguous 192-word string-ptr table
+  0x801B4F28..0x801B5228; EXE bytes identical (no splatter).
+- Stream bytes @0x800E0D38: `1b 01 00 02 ...` -> op=0x1B, sub=0x01.
+
+## Fix
+game/menu.c byte2_probe_commit rewritten to the verified semantics:
+sub=sx8(desc+1); arg==1 stores MB16(rec+36) to 0x801F02F4 iff
+MBS8(0x1F8000B1)==0; arg==0 stores (MBS16(rec+36)+15 if neg)>>4 to
+0x801F02F6; every path returns desc+2.
+
+## Instrumentation added (kept)
+- src/clean_bridge.c wildfn_check: flag fn in SLES string-pool phys
+  range 0x11E800-0x126170 (call_guest4 data-target tripwire).
+- game/resolve.c ev_stream_dispatch: op>=48 (past the 48-entry guest
+  table) records decomp_trace tag 70 "ev_op_oob" {pc_g, motion, op, h}
+  before dispatch.
+- event_ring.c: tag 70 name.

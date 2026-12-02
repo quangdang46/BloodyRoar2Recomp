@@ -47,7 +47,13 @@ static void wildfn_check(CPUState *cpu, uint32_t fn,
     uint32_t phys = fn & 0x1FFFFFFFu;
     int wild = (phys < 0x10000u) ||
                (phys >= 0x1FE000u && phys < 0x200000u) ||
-               (fn >= 0x1F800000u && fn < 0x1F800400u);
+               (fn >= 0x1F800000u && fn < 0x1F800400u) ||
+               /* SLES_017.22 string pool (phys 0x11E800-0x126170): EV op
+                * table 0x801B4E68 has 48 entries ending exactly at
+                * 0x801B4F28 where the 192-entry flag-name pointer table
+                * begins. An out-of-range op byte makes call_guest4 dispatch
+                * a string pointer (observed: fn=0x80122DE8 "COUNTER"). */
+               (phys >= 0x0011E800u && phys < 0x00126170u);
     if (!wild) return;
     br2_wildfn_note(fn, cpu->gpr[31], cpu->pc, a0, a1, a2, a3);
 }

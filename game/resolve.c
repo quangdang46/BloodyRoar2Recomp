@@ -3286,6 +3286,15 @@ void ev_stream_dispatch(uint8_t *ctrl,uint8_t *motion)
         /* Guest jalr @0x8017EADC passes a0=ctrl, a1=motion, a2=pc and
          * a3 = live incoming $a3 (the generated body never writes gpr[7]). */
         uint32_t h = *(uint32_t *)guest_at(0x801b4e68u + (uint32_t)op * 4);
+        /* Table 0x801B4E68 has exactly 48 entries (ops 0-47, ending at
+         * 0x801B4F28 where the flag-name string-pointer table begins).
+         * op >= 48 is an out-of-bounds read into string data — the
+         * wild-dispatch specimen (fn=0x80122DE8). Record before dispatch:
+         * dst=stream pc_g, src=motion object, mode=op, len=table entry. */
+        if (op >= 48) {
+          extern void decomp_trace_record(uint8_t,uint32_t,uint32_t,uint8_t,uint32_t);
+          decomp_trace_record(70, pc_g, br2_gaddr(motion), op, h);
+        }
               npc_g = call_guest4(h, br2_gaddr(ctrl), br2_gaddr(motion), pc_g, br2_gpr(7));
         ret = npc_g ? (uint8_t *)guest_at(npc_g) : (uint8_t *)0;
       }

@@ -10225,29 +10225,31 @@ int32_t descriptor_fetch(uint32_t ctrl,uint32_t desc,uint32_t cur)
   return (int32_t)(cur + 4u);
 }
 
-/* byte2_probe_commit — signed-int8_t gate @0x8017cf6c (116B, 9 blocks):
- * s3 = sx8(MB8(a2+2)) [lhu(a2+2)<<16, sra 24]. If s3==1: when
- * MBS8(0x1f8000b1)!=0 ret 0x801f0000; else MW16(0x801f02f4,
- * MB16(a0+36)) and ret 0x801f0000. If s3!=1: slti(s3,2)==0 -> ret 0;
- * s3!=0 -> ret 0x801f0000; only s3==0 falls through: h=MBS16(a0+36),
- * if h<0 h+=15, MW16(0x801f02f6, h>>4); ret 0x801f0000. a1 dead. */
+/* byte2_probe_commit — signed-int8_t gate @0x8017cf6c (116B, 9 blocks),
+ * disasm-verified vs disc/SLES_017.22:
+ *   lhu v0,0(a2); sll16; sra v1,24  -> v1 = sx8(pc[1])  (operand byte)
+ *   v1==1: if lb(0x1F8000B1)==0 -> lhu v1,0x24(a0); sh -> 0x801F02F4
+ *   v1==0 (v1<2 signed and v1==0): lh a0,0x24(a0); if a0<0 a0+=15;
+ *     sra 4; sh -> 0x801F0270+0x86 = 0x801F02F6
+ *   ALL paths converge on 0x8017CFD8 `jr ra` whose delay slot is
+ *   `addiu v0,a2,2` — the real return is a2+2 (2-byte op advance).
+ *   The `lui v0,0x801F` values are store bases clobbered by the delay
+ *   slot; returning 0x801F0000 makes the EV dispatcher read
+ *   *(0x801F0000) as the next op -> OOB table read -> wild
+ *   call_guest4(0x80122DE8) (the FAIL-FAST specimen). */
 int32_t byte2_probe_commit(uint32_t rec,uint32_t unused,uint32_t desc)
 {
   (void)unused;
-  int32_t arg = (int32_t)MBS8(desc + 2);
+  int32_t arg = (int32_t)MBS8(desc + 1);
   if (arg == 1) {
-    if (MBS8(0x1f8000b1u) != 0) return 0x801f0000;
-    MW16(0x801f02f4u, MB16(rec + 36));
-    return 0x801f0000;
-  }
-  if (!(arg < 2)) return 0;
-  if (arg != 0) return 0x801f0000;
-  {
-    int32_t h = MBS16(rec + 36);
+    if (MBS8(0x1f8000b1u) == 0)
+      MW16(0x801f02f4u, MB16(rec + 36));
+  } else if (arg == 0) {
+    int32_t h = (int32_t)MBS16(rec + 36);
     if (h < 0) h += 15;
     MW16(0x801f02f6u, (uint16_t)(h >> 4));
   }
-  return 0x801f0000;
+  return (int32_t)(desc + 2);
 }
 
 /* desc_cursor_advance — cursor advance @0x8017e46c (23 insns): s0 =
