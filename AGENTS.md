@@ -2703,6 +2703,20 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   zero cmd00, gp0_env=760k (env DMA flowing), gp0_draw climbing.
 - :4801 versus + :4802 arcade relaunched on fixed binary, fights cycling.
 
+### Session update 67c — story-mode "wedge" RESOLVED: input gate, not a bug
+
+- clean_trace on :4803 showed an identical repeating poll loop
+  (0x801A1E84 dev_cmd_round_dispatch -> CD-channel cluster 0x8019A8xx ->
+  BIOS calls). Suspected CD-IRQ drop; WRONG.
+- Root cause: story mode parks at gs=8 ph=0 on a PRESS-START-style gate
+  after the intro FMV. nav_mode.py had a dead stage ("fight_init" set but
+  never handled) so nothing ever pressed a button. Manual START+CROSS
+  advanced ph 0->8->11; attack mashing kept it live; state bytes 0x4-0x9
+  tick every sample; GPU ring current. STORY MODE WORKS.
+- nav_mode.py: added fight_init stall-recovery stage (ph frozen >4s ->
+  alternate START/CROSS taps). Verified vs versus_fight_mash phase map
+  (gs=8 ph>=8 = interactive).
+
 ### Session update 67b — story-mode post-crash state: soft-stall investigation
 
 - :4803 story mode (DOWN×2 nav) survived the env-DMA FATAL (fix verified)

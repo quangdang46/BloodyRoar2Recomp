@@ -80,6 +80,24 @@ while time.time() - t0 < 180:
             stage = "fight_init"
         elif gs != 5:
             stage = "title"
+    elif stage == "fight_init":
+        # gs=8 ingame: mode-dependent phase walk. Story mode parks at ph=0
+        # on a "press start"-style gate after the intro FMV — input-only
+        # stall recovery: if ph hasn't moved in ~4s, tap START; alternate
+        # CROSS on the next stall. ph==8+ = live fight/interactive.
+        if gs == 5:
+            stage = "title"
+        else:
+            key = (gs, ph)
+            if key != sent.get('lk'):
+                sent['lk'] = key; sent['lt'] = now; sent['n'] = 0
+            if now - sent.get('lt', 0) > 4.0:
+                sent['n'] = sent.get('n', 0) + 1
+                press(START if sent['n'] % 2 else CROSS, 3, 0)
+                sent['lt'] = now
+                print("  stall-recover gs=%d ph=%d tap=%d" % (gs, ph, sent['n']), flush=True)
+            if gs == 8 and ph >= 8:
+                print("INTERACTIVE gs=%d ph=%d" % (gs, ph), flush=True)
     elif stage == "arcade_init":
         # arcade: ph walks 0->3->6->8; char-select confirm on CROSS (P1)
         # then fight. Watch for ph==8 (fight live) or a stall.
