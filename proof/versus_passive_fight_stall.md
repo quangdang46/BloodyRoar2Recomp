@@ -103,3 +103,31 @@ with their input/config fields never being refreshed.
 - Note: only OpenBIOS backend is linked in current builds
   (`psx_bios_registry` = OpenBIOS only); SCPH1001 LLE would need a
   separate BIOS-recompile pipeline for a retail-BIOS A/B.
+
+## Correction + new leading hypothesis (post-stall4)
+
+**Telemetry misread corrected**: `bce_fz0`/`bce_fzN` count the `flag`
+argument (`flag==0` vs `!=0`), NOT the return value — the "cfgfl≈0"
+conclusion above is unsupported. Burst-sampling `battle+0x68/+0x6c`
+during driver mashing caught live edge/button values
+(`0x80000000`/`0x80002000`), so pad state DOES reach the battle block.
+
+**Timeline correlation**: all stall specimens appeared AFTER `d8632809`
+added the ph==6 `pick_n` cursor jiggle (P1 char-select cursor moved
+`pick_n%5` right + `(pick_n//5)%4` down each match, pad 0 only). The
+long healthy soak (~5.9M frames, zero wild dispatches) predates it.
+
+**Hypothesis**: jiggle moves P1's cursor onto a slot that produces a
+malformed versus pairing (e.g. CPU/invalid/duplicate slot) → versus
+battle starts with fighter records that never complete the
+announce→fight handshake → per-player phase parked at `0x300`
+(`+0xb4=+0xb6=0x0300`, `+0x9b=2`) → `battle_config_eval` cls-0x300
+sub-state 2 returns `pl+0x68` edges only; nothing advances to 0x700.
+Consistent with the known announce-stall family (0x300 has no
+self-advancing path — needs an external trigger that never arrives).
+
+**A/B test running**: `JIG` env gate added (`58777ce6`, default OFF =
+pre-jiggle behavior). Fresh emu+driver on :4773 soaking with jiggle
+disabled. If matches cycle normally → driver bug confirmed, not an emu
+defect. If stalls recur → jiggle exonerated, resume upstream hunt
+(versus record build / confirm-handshake writers).
