@@ -2783,7 +2783,7 @@ uint32_t gpu_draw_env_dma(uint32_t envg, uint32_t listg)
 
   br2_st32(br2_ld32(0x801b8428u), 0x04000000u);
   br2_st32(br2_ld32(0x801b8424u), 0x01000000u);
-  br2_st32(br2_ld32(0x801b8424u), 0xa0000000u);
+  br2_st32(br2_ld32(0x801b8424u), 0xb0000000u);
   br2_st32(br2_ld32(0x801b8424u), br2_ld32(envg));
   br2_st32(br2_ld32(0x801b8424u), br2_ld32(envg + 4));
 
@@ -2794,10 +2794,8 @@ uint32_t gpu_draw_env_dma(uint32_t envg, uint32_t listg)
   }
 
   if (chunks != 0) {
-    uint32_t st;
     cell = br2_ld32(0x801b8428u);
-    st = br2_ld32(cell);
-    br2_st32(cell, st | 0x00000002u);
+    br2_st32(cell, 0x04000002u);
     br2_st32(br2_ld32(0x801b842cu), listg);
     br2_st32(br2_ld32(0x801b8430u), (chunks << 16) | 0x00000010u);
     br2_st32(br2_ld32(0x801b8434u), 0x01000201u);
