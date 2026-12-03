@@ -60,3 +60,12 @@ MBS8(0x1F8000B1)==0; arg==0 stores (MBS16(rec+36)+15 if neg)>>4 to
   table) records decomp_trace tag 70 "ev_op_oob" {pc_g, motion, op, h}
   before dispatch.
 - event_ring.c: tag 70 name.
+
+## Post-fix verification
+- Headless versus soak :4772 (pre-disc-packaging binary with fix):
+  frame ~5.86M, zero wild dispatches (pre-fix died at ~7.3k decomp
+  entries). op27 is scenario-rare; direct re-fire not yet observed but
+  the port now returns desc+2 per disasm.
+- GUI .app (dist/Bloody Roar II Recompiled.app, packaged via
+  scripts/package_macos_app.sh + settings.toml skip_launcher=true):
+  boots straight into game, no launcher; stable at frame ~875k+.
