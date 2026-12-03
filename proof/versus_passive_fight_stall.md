@@ -191,3 +191,44 @@ Next: find the versus per-fighter input writer (who copies pad/AI
 state into the fighter command fields the action FSM reads), or
 enumerate guest tasks/coroutines scheduled during versus fight to
 find the one that's absent vs story mode.
+
+## Input merge WORKS — break narrowed to request-flag producer (final pass)
+
+On `game.toml` (2-pad) fresh boot, same stall signature but the input
+chain is now fully traced:
+
+- `battle+0x68/+0x6c` pad state live during mashing ✓
+- **side-block input fields DO populate**: `action_resolve` reads
+  `ctrl+0x7c` (btn u16) / `+0x80`/`+0x82`/`+0x84` — sideA
+  (`0x1f8000e8`)+0x7c = `battle+0x164` shows live edge values
+  (`0x2000`,`0x0020`) mirroring pad presses; sideB+0x7c =
+  `battle+0x26c` shows `0x0200`-class values (CPU/AI feed).
+- `battle+0x82 = 0` → the `fighter_frame` block in the frame loop
+  (`menu.c:807`) RUNS every frame for both sides.
+- `action_resolve` (resolve.c:231) branches on `ctrl+0x58` request
+  flag word: live values sideA `+0x58=1`, sideB `+0x58=1` — minimal
+  idle flag, never gains input-driven bits → resolves `act=1` (idle)
+  every frame → EV stream parked dispatching **op2 at a fixed pc**
+  (`0x800738ae`/`0x800dbb0e` constant in evop tag-60 records).
+- `battle_input_dispatch` mode record (`0x801bef90`): START edge
+  (raw bit3) flips mode 0→1 + posts deferred 0x400/0xe + 0x201, but
+  mode=1 routes to `pad_handler_b` (menu/announce UI, not fight
+  input) and fighters stay frozen — the 0x800 edge is a UI gate,
+  unrelated to fight activation.
+- `post_battle_side_commit` early-outs (`+0x9c==1`, needs 2) — not
+  the writer.
+
+### Precise break location
+
+Per-fighter **request-flag producer** — whatever translates
+`ctrl+0x7c..0x84` pad state into `ctrl+0x58`/`+0x5c` action-request
+bits — is dead or never scheduled in versus. Both sides affected
+(human P1 AND CPU side) → shared versus input task path, likely a
+guest coroutine (generated code, not clean-port — invisible to
+game/*.c greps; gwatch on the range was too noisy with kernel
+SaveContext hits to isolate the writer).
+
+Candidate next instruments: fntrace/fn_entry on the versus frame
+path to enumerate which guest functions run per frame vs story
+mode; or watchpad-style watch on `ctrl+0x58` filtered to non-kernel
+store_pcs.
