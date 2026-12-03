@@ -3299,7 +3299,10 @@ void ev_stream_dispatch(uint8_t *ctrl,uint8_t *motion)
         ret = npc_g ? (uint8_t *)guest_at(npc_g) : (uint8_t *)0;
       }
       {
-        decomp_trace_record(60, pc_g, (uint32_t)br2_gaddr(motion), op, npc_g); }
+        decomp_trace_record(60, pc_g, (uint32_t)br2_gaddr(motion), op, npc_g);
+        if (op == 27) {
+          extern void decomp_trace_record(uint8_t,uint32_t,uint32_t,uint8_t,uint32_t);
+          decomp_trace_record(71, pc_g, (uint32_t)br2_gaddr(motion), op, npc_g); } }
       if (npc_g == 0) break;
       *(uint32_t *)(motion + 0x84) = npc_g;   /* guest sw @0x8017EAF4 */
       pc_g = npc_g;

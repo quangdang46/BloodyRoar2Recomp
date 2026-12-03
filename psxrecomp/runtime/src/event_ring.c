@@ -196,6 +196,7 @@ static const char *decomp_tag_name(uint8_t t) {
         case 53: return "bone_write";
         case 60: return "evop";
         case 70: return "ev_op_oob";
+        case 71: return "ev_op27";
         case 80: return "battle80";
         case 81: return "ssm_L00";
         case 82: return "ssm_L10";
