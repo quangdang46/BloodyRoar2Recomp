@@ -14468,6 +14468,145 @@ void cd_mode_reset_seq_cps(void)
     cpu->pc = jt_8019E3CC; return;  /* CPS: jr $ra */
 }
 
+/* ======== cd_kobj_init_a_cps (guest 0x8019a3f0) ========
+ * ATOMIC port of cpst_8019a3f0 (cd_irq_probe.c transliteration):
+ * cpu->pc continuation switch dropped — the critical-section chain runs
+ * synchronously through ao_jal (incl. the jalr t2 kobj call at 0xB0);
+ * the A420 zero-fill loop stays inline with its per-iteration IRQ edge
+ * check verbatim. Every psx_* timing call kept in exact guest order;
+ * per-edge psx_check_interrupts_at resume PCs unchanged. clean_cps.map
+ * keeps ONLY the entry row (0x8019A3F0); continuation resumes
+ * (A400/A410/A420/A434/A43C/A444) fall through to generated per-block
+ * coverage, same contract as cd_mode_reset_seq_cps above.
+ *
+ * Semantic shape (guest 0x8019A3F0, 104B, 7 blocks): stash ra ->
+ * 0x801FEB60; cpu_critical_enter; kobj call B0:0x57 (t1=87,t2=0xB0,
+ * jalr t2); v0 = *(v0+364); zero 9 words at v0+1580; bios_tramp_a044;
+ * cpu_critical_exit; restore ra, jr ra. */
+void cd_kobj_init_a_cps(void)
+{
+  CPUState *cpu = clean_cpu_state();
+  if (!cpu) return;
+
+    /* Address: 0x8019A3F0, Size: 104 bytes, Blocks: 7 */
+
+    /* 0x8019A3F0: stash ra -> *0x801FEB60; jal cpu_critical_enter. */
+    if (psx_slice_block(cpu, 0x8019A3F0u, 4u, 0)) return;
+    psx_icache_fetch(cpu, 0x8019A3F0u);
+    psx_cyc_step(cpu, 0x2u);
+    at = 0x80200000u;  /* 0x80200000 */  /* 0x8019A3F0: 0x3C018020 */
+    psx_cyc_step(cpu, 0x80000002u);
+    cpu->write_word(at + -5280, ra);  /* 0x8019A3F4: 0xAC3FEB60 */
+    psx_cyc_step(cpu, 0x80000000u);
+    ra = 0x8019A400u;  /* jal link before delay slot */
+    /* delay slot (always executes) */
+    psx_cyc_step(cpu, 0x1u);
+    /* nop */  /* 0x8019A3FC: 0x00000000 */
+    psx_check_interrupts_at(cpu, 0x8018E300u);
+    (void)ao_jal(0x8018E300u, 0x8019A400u);  /* jal cpu_critical_enter */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019A400u);
+
+    /* 0x8019A400: t1 = 87; t2 = 0xB0; jalr t2 — kobj call B0:0x57. */
+    if (psx_slice_block(cpu, 0x8019A400u, 4u, 0)) return;
+    psx_icache_fetch(cpu, 0x8019A400u);
+    psx_cyc_step(cpu, 0x201u);
+    t1 = 87;  /* 0x8019A400: 0x24090057 */
+    psx_cyc_step(cpu, 0x401u);
+    t2 = 176;  /* 0x8019A404: 0x240A00B0 */
+    psx_cyc_step(cpu, 0x80000400u);
+    uint32_t jt_8019A408 = t2;  /* latch indirect target before delay slot */
+    ra = 0x8019A410u;  /* jalr link before delay slot */
+    /* delay slot (always executes) */
+    psx_cyc_step(cpu, 0x1u);
+    /* nop */  /* 0x8019A40C: 0x00000000 */
+    psx_check_interrupts_at(cpu, jt_8019A408);
+    (void)ao_jal(jt_8019A408, 0x8019A410u);  /* jalr t2 (kobj call) */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019A410u);
+
+    /* 0x8019A410: t2 = 9; v0 = *(v0+364); v1 = v0 + 1580. */
+    if (psx_slice_block(cpu, 0x8019A410u, 4u, 0)) return;
+    psx_icache_fetch(cpu, 0x8019A410u);
+    psx_cyc_step(cpu, 0x401u);
+    t2 = 9;  /* 0x8019A410: 0x240A0009 */
+    v0 = psx_cyc_load_word(cpu, v0 + 364, 2, 0x4u);  /* 0x8019A414: 0x8C42016C */
+    psx_cyc_step(cpu, 0x1u);
+    /* nop */  /* 0x8019A418: 0x00000000 */
+    psx_cyc_step(cpu, 0xCu);
+    v1 = v0 + 1580;  /* 0x8019A41C: 0x2043062C */
+    /* fall through to block_8019A420 */
+
+    /* 0x8019A420: zero-fill loop — 9 words at v1..v1+32; IRQ edge check
+     * per iteration (resume PC 0x8019A420), exit edge 0x8019A434. */
+    for (;;) {
+      if (psx_slice_block(cpu, 0x8019A420u, 5u, 0)) return;
+      psx_icache_fetch(cpu, 0x8019A420u);
+      psx_cyc_step(cpu, 0x9u);
+      cpu->write_word(v1, zero);  /* 0x8019A420: 0xAC600000 */
+      psx_cyc_step(cpu, 0x8u);
+      v1 += 4;  /* 0x8019A424: 0x24630004 */
+      psx_cyc_step(cpu, 0x400u);
+      t2--;  /* 0x8019A428: 0x254AFFFF */
+      psx_cyc_step(cpu, 0x401u);
+      int cnt_ne_0 = (t2 != zero);  /* bne cond, saved before delay slot */
+      /* delay slot (always executes) */
+      psx_icache_fetch(cpu, 0x8019A430u);
+      psx_cyc_step(cpu, 0x1u);
+      /* nop */  /* 0x8019A430: 0x00000000 */
+      if (cnt_ne_0) {
+        psx_check_interrupts_at(cpu, 0x8019A420u);
+        continue;  /* loop-back edge */
+      }
+      psx_check_interrupts_at(cpu, 0x8019A434u);
+      break;
+    }
+
+    /* 0x8019A434: jal bios_tramp_a044. */
+    if (psx_slice_block(cpu, 0x8019A434u, 2u, 0)) return;
+    psx_icache_fetch(cpu, 0x8019A434u);
+    psx_cyc_step(cpu, 0x80000000u);
+    ra = 0x8019A43Cu;  /* jal link before delay slot */
+    /* delay slot (always executes) */
+    psx_cyc_step(cpu, 0x1u);
+    /* nop */  /* 0x8019A438: 0x00000000 */
+    psx_check_interrupts_at(cpu, 0x801957F0u);
+    (void)ao_jal(0x801957F0u, 0x8019A43Cu);  /* jal bios_tramp_a044 */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019A43Cu);
+
+    /* 0x8019A43C: jal cpu_critical_exit. */
+    if (psx_slice_block(cpu, 0x8019A43Cu, 2u, 0)) return;
+    psx_icache_fetch(cpu, 0x8019A43Cu);
+    psx_cyc_step(cpu, 0x80000000u);
+    ra = 0x8019A444u;  /* jal link before delay slot */
+    /* delay slot (always executes) */
+    psx_icache_fetch(cpu, 0x8019A440u);
+    psx_cyc_step(cpu, 0x1u);
+    /* nop */  /* 0x8019A440: 0x00000000 */
+    psx_check_interrupts_at(cpu, 0x8018E310u);
+    (void)ao_jal(0x8018E310u, 0x8019A444u);  /* jal cpu_critical_exit */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x8019A444u);
+
+    /* 0x8019A444: Epilogue — restore ra from 0x801FEB60 stash, jr ra. */
+    if (psx_slice_block(cpu, 0x8019A444u, 5u, 0)) return;
+    psx_icache_fetch(cpu, 0x8019A444u);
+    psx_cyc_step(cpu, 0x80000000u);
+    ra = 0x80200000u;  /* 0x80200000 */  /* 0x8019A444: 0x3C1F8020 */
+    ra = psx_cyc_load_word(cpu, ra + -5280, 31, 0x80000000u);  /* 0x8019A448: 0x8FFFEB60 */
+    psx_cyc_step(cpu, 0x1u);
+    /* nop */  /* 0x8019A44C: 0x00000000 */
+    psx_icache_fetch(cpu, 0x8019A450u);
+    psx_cyc_step(cpu, 0x80000001u);
+    uint32_t jt_8019A450 = ra;  /* latch indirect target before delay slot */
+    /* delay slot (always executes) */
+    psx_cyc_step(cpu, 0x1u);
+    /* nop */  /* 0x8019A454: 0x00000000 */
+    psx_check_interrupts_at(cpu, jt_8019A450);
+    cpu->pc = jt_8019A450; return;  /* CPS: jr $ra */
+}
+
 /* ======== op_row4_tbl_fetch (guest 0x801AEB24 / 0x801AEB40) ========
  * Clean CPS port of the unnamed 172-byte/2-block helper in the op_* band
  * (SLES_017.22_full_53.c, generated br2eu_func_801AEB24). Entry

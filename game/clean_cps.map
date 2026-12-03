@@ -7689,13 +7689,6 @@
 # 0x8019B310 stays cd_ext_init_once_mid (embedded entry of the B308
 # coroutine, recon_8019.c); 0x80199B10 already cpst_80199b10.
 80199afc cpst_80199afc
-8019a3f0 cpst_8019a3f0
-8019a400 cpst_8019a3f0
-8019a410 cpst_8019a3f0
-8019a420 cpst_8019a3f0
-8019a434 cpst_8019a3f0
-8019a43c cpst_8019a3f0
-8019a444 cpst_8019a3f0
 801a1a40 cpst_801a1a40
 801a1a58 cpst_801a1a40
 801a1a6c cpst_801a1a40
@@ -7878,6 +7871,7 @@
 80192e70 gpu_command_words_send
 8019a350 cd_kobj_mcall_58
 8019a364 cd_kobj_mcall_5c
+8019a3f0 cd_kobj_init_a_cps
 8019e600 gpu_state_patch_submit_3w
 8019e610 gpu_state_patch_submit_3w
 8019e620 gpu_state_patch_submit_3w
