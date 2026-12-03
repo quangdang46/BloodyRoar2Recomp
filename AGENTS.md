@@ -2590,3 +2590,33 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - Lanes soaking on c153b470: :4773 versus (driver+watchdog),
   :4777 arcade mash, :4778 attract idle, :4788 title idle.
   gen_fallback_full=0 everywhere.
+
+### Session update 64 (devin — GP1-reset bug traced to BIOS psxwrite mid-entry; HLE exonerated)
+
+- Continued display-disable investigation on title-idle lane :4788
+  (reproduces app's no-picture state headless).
+- gp1_dump/mmio_dump: periodic bursts of GP1 cmd00 "reset" writes
+  (val 0x00000100/0x00000200, w=4) at title/attract ONLY — versus and
+  arcade in-fight lanes show ZERO. ~10-24 writes/frame in bursts every
+  ~1000-2000 frames.
+- Trace attribution is EXACT (generated code sets g_debug_last_store_pc
+  before write_word): pc=0xBFC04A1C = psxwrite's `sw $s1,0xc($s0)`
+  (file->count = size store). For it to hit GP1, s0 must = 0x1F801808.
+- psxwrite = OpenBIOS BIOS write() (file I/O exports @0xBFC22A68+).
+  Reached via exec() @0xBFC06634 (ra=0xBFC06694). Normal entry sets
+  s0=getFileFromHandle(fd)=0x6238+fd*0x2C — verified live file table is
+  sane, can NEVER yield 0x1F801808.
+- ⇒ psxwrite is entered MID-FUNCTION at label_BFC04A18 (a real CPS
+  continuation case) with foreign s0-s2, OR register state is corrupted.
+  0x1F801808 looks like a device base (+8=GP0, +0xC=GP1).
+- pcsx-redux source confirms: psxwrite stores file->buffer(+8)/
+  file->count(+0xC); exec is the A0 game-loader; kernel has real threads
+  (openThread/changeThread B0 calls) — t2trip_ring shows scheduler
+  @0x00002934 dispatching constantly.
+- **A/B: bios_hle=false (full LLE real boot, lane :4790) shows the SAME
+  242 cmd00 writes at pc=0xBFC04A1C** → HLE boot-skip EXONERATED; bug is
+  in LLE/OpenBIOS runtime/dispatch path, not boot config.
+- Handed full chain to peer (runtime/dispatch scope). gameMainThunk in
+  pcsx-redux main.c writes GPU_STATUS=0x03000000 (display ON) before
+  exec — display-enable IS issued by BIOS; the periodic GP1(00h) resets
+  afterwards are what keep killing it.
