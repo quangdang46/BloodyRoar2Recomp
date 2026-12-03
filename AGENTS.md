@@ -2620,3 +2620,29 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   pcsx-redux main.c writes GPU_STATUS=0x03000000 (display ON) before
   exec — display-enable IS issued by BIOS; the periodic GP1(00h) resets
   afterwards are what keep killing it.
+
+### Session update 65 (devin — DISPLAY BUG ROOT-CAUSED + FIXED: sign-extension cell bug in clean port)
+
+- **ROOT CAUSE**: `gpu_draw_env_dma` (game/gfx.c, clean port of
+  0x80192944) hardcoded register-cell addresses as `0x801c8424-34` —
+  concatenating `lui 0x801C` with the raw 16-bit offset. But offsets
+  0x83xx/0x84xx are NEGATIVE int16 (0x8428 = -0x7BD8), so the real
+  cells are `0x801C0000-0x7Cxx` = **0x801B8424-34** (the valid
+  GP0/GP1/DMA pointer table, contents 0x1F801810/14/0A0/A4/A8).
+- Same bug in `gpu_flag_8322_read` (0x801c8322→0x801b8322) and the
+  screen-dim bound words (0x801c8324/26→0x801b8324/26).
+- **Failure chain**: wrong cells → garbage status poll + env DMA to
+  unmapped space → `cd_pump_watchdog` trips → its INTENTIONAL GP1
+  reset writes (0x200/0x100 via the CORRECT 0x801B8428=GP1 cell) →
+  `gp1_reset` → `display_disabled=1` flapping. The cmd00 bursts that
+  looked like OpenBIOS psxwrite corruption were actually the game's
+  own watchdog firing because the clean port starved it of real GPU
+  status. psxwrite/exec/kernel-thread theories all exonerated.
+- **Fix**: 9cdf822e — all 8 addresses corrected per generated disasm.
+- **Verified on :4791** (new binary): frames ~83k, ZERO cmd00 resets
+  post-boot-init (was 10-44/burst every ~1k frames), disabled=0
+  stable, gp0_env=38407 (env DMA now actually reaches GPU — was dead
+  before), gp0_draw climbing, display 512x476.
+- One watchdog pair remains at f352 during GPU init (cpu_pc=0x80193574)
+  — single legitimate trip during hardware init, then recovered.
+- Peer (app lane) notified; rebuilding .app with fix.
