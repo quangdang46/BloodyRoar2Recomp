@@ -8704,6 +8704,80 @@ uint32_t op_u32_idx_zero_n(uint32_t a0, uint32_t a1)
   return 0;
 }
 
+/* 0x801adbb8 — lh v1,2(a0); lw v0,0(a1); sra v0,v0,v1; sw v0,0(a1)
+ * (jr delay). Arithmetic-shift-accumulate on one word; v0 = result. */
+uint32_t op_dword_sra(uint32_t a0, uint32_t a1)
+{
+  int32_t sh = *(const int16_t *)guest_at(a0 + 2);
+  int32_t v = *(const int32_t *)guest_at(a1);
+  v = v >> (sh & 31);
+  *(int32_t *)guest_at(a1) = v;
+  return (uint32_t)v;
+}
+
+/* 0x801ae108 — if lh(a0+8) <= 0 return it (v0); else i=0 (a3) and
+ * accumulate lh(a0+8) words: *(u32*)(a1 + (lh(a0+2)+i)*4) +=
+ * *(u32*)(a2 + (lh(a0+6)+i)*4), reloading all three lh fields each
+ * iteration (they can alias the store table). t0 = a0 is preserved
+ * across the loop while a0/a1 regs are reused as temps. v0 = 0 at
+ * loop exit (slt result). */
+uint32_t op_u32_idx_add_n(uint32_t a0, uint32_t a1, uint32_t a2)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  int32_t i = 0;
+  int32_t cnt = p[4];
+  if (cnt <= 0) return (uint32_t)cnt;
+  do {
+    uint32_t di = a1 + (uint32_t)(p[1] + i) * 4u;
+    uint32_t si = a2 + (uint32_t)(p[3] + i) * 4u;
+    *(uint32_t *)guest_at(di) += *(const uint32_t *)guest_at(si);
+    i++;
+    cpu->gpr[7] = (uint32_t)i;
+    cnt = p[4];
+  } while (i < cnt);
+  return 0;
+}
+
+/* 0x801ade3c — lh a3,2(a0); lh v1,6(a0); both <<2; dptr=a1+idx1*4,
+ * sptr=a2+idx2*4; v0 = *dptr - *sptr; *dptr = v0 (jr delay).
+ * Indexed word subtract-store; v0 = difference. */
+uint32_t op_u32_idx_sub(uint32_t a0, uint32_t a1, uint32_t a2)
+{
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  uint32_t di = a1 + (uint32_t)p[1] * 4u;
+  uint32_t si = a2 + (uint32_t)p[3] * 4u;
+  uint32_t d = *(const uint32_t *)guest_at(di);
+  uint32_t v = d - *(const uint32_t *)guest_at(si);
+  *(uint32_t *)guest_at(di) = v;
+  return v;
+}
+
+/* 0x801ada70 — lw v0,2(a0); lw v1,0(a1); v0 -= v1; sw v0,0(a1)
+ * (jr delay). *a1 = *(a0+2) - *a1; v0 = result. */
+uint32_t op_dword_off2_sub(uint32_t a0, uint32_t a1)
+{
+  uint32_t v = *(const uint32_t *)guest_at(a0 + 2) -
+               *(const uint32_t *)guest_at(a1);
+  *(uint32_t *)guest_at(a1) = v;
+  return v;
+}
+
+/* 0x801adecc — lh v1,2(a0); lh v0,6(a0); both <<2; dptr=a1+idx1*4,
+ * sptr=a2+idx2*4; a0=*dptr; v0=*sptr; mult a0,v0; mflo a3;
+ * sw a3,0(dptr). *dptr = lo32(*dptr * *sptr); v0 keeps *sptr. */
+uint32_t op_dword_idx_mul(uint32_t a0, uint32_t a1, uint32_t a2)
+{
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  uint32_t di = a1 + (uint32_t)p[1] * 4u;
+  uint32_t si = a2 + (uint32_t)p[3] * 4u;
+  uint32_t s = *(const uint32_t *)guest_at(si);
+  uint32_t d = *(const uint32_t *)guest_at(di);
+  *(uint32_t *)guest_at(di) = d * s;
+  return s;
+}
+
 /* 0x801ad650 — lh v0,0(a0); lw v1,0x50(gp); addu v0,v0,v1;
  * sw v0,0(a1) (jr delay). v0 = sign-extended lh(a0) + gp base. */
 uint32_t op_gbase_i16_store(uint32_t a0, uint32_t a1)

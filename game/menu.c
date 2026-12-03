@@ -12755,6 +12755,22 @@ uint32_t desc_flagword_b27_set(uint32_t obj,uint32_t st,
   return desc + 4;
 }
 
+/* desc_cond_word_init — record-header init @0x8017d354 (8 insns):
+ * v1 = lhu(a2+2); *(u32*)(a1+32) = 0x8000; *(u16*)(a1+42) = 0x0FFF;
+ * v0 = a2+4; v1 += 0xD0; *(u16*)(a1+36) = v1 (jr delay slot).
+ * a0 unused; returns a2+4 in v0. Sits inside the desc_op7 /
+ * condition_word_dispatch cluster (0x8017D2FC-0x8017D378). */
+uint32_t desc_cond_word_init(uint32_t a0, uint32_t a1, uint32_t a2)
+{
+  (void)a0;
+  uint32_t v1 = *(const uint16_t *)guest_at(a2 + 2);
+  *(uint32_t *)guest_at(a1 + 32) = 0x8000;
+  *(uint16_t *)guest_at(a1 + 42) = 0x0FFF;
+  uint32_t r = a2 + 4;
+  *(uint16_t *)guest_at(a1 + 36) = (uint16_t)(v1 + 0xD0);
+  return r;
+}
+
 /* desc_op7_dispatch — 7-op descriptor handler @0x8017d25c (62 insns).
  * op = live $v1 (cpu->gpr[3], left by the 0x8017D1D0 mode-gate piece);
  * op < 7 indexes table 0x80122964, op >= 7 -> ret desc+4. Handlers
