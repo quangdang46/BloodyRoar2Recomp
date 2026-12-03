@@ -82,3 +82,36 @@ per the cd_response_pump pattern), NOT dispatch coverage. The
 0x8012-0x8017 readability frontier described above is already
 retired — unnamed jal-target hand-port campaign COMPLETE
 (prim_xform3_task_run included).
+
+## Update — remaining transliteration backlog (session 66 audit)
+
+`gen_fallback_full`=0 and `clean_fallback_stats`=0 on live gameplay — every
+dispatch resolves clean. The ONLY remaining non-readable surface is **34
+`cpst_*` timed CPS transliteration bodies** (~4.7K LOC), all in the
+0x8018-0x801B CD/IRQ band:
+
+- `game/cd_irq_probe.c` — 19 bodies (incl. `cpst_8018ef6c` sprintf_core
+  121blk/2330ln — the whale; `cpst_8018cfdc` cd_file_load_sm 25blk;
+  `cpst_8019a814` cd_chan_full_init; `cpst_8019a8dc` shared epilogue
+  used by TWO parents — cannot merge standalone).
+- `game/cd_cps_tail.c` — 15 bodies, ALL pieces of ONE logical function:
+  the `cd_mc_state_machine` tail (parent `cd_mc_state_machine_cps`
+  @0x80199440, recon_8019.c). Atomic conversion = merge all 15 pieces +
+  parent tail-dispatch sites into one body — single coherent unit, the
+  natural next target.
+
+Conversion contract (established): atomic clean C per the
+`cd_response_pump`/recon_8019 pattern — plain gotos for intra-function
+edges, synchronous `cd_jal`/`br2_clean_call_drive` for calls, keep the
+clean_cps.map entry row (flag-1), internal addrs keep generated twin
+coverage for IRQ resume. Per-insn `psx_cyc_*`/`psx_check_interrupts_at`
+charging MUST be preserved or folded per the devin-aj instrumentation
+rules — these rows were explicitly re-instrumented for timing fidelity,
+so "readability" conversion cannot drop cycle accuracy.
+
+Suggested order (smallest coherent units first):
+1. cd_mc_state_machine tail merge (15 pieces, ~700 ln) — one function.
+2. cd_chan_full_init + shared epilogue pair (8019a814+a8dc, ~110 ln).
+3. Remaining singles in cd_irq_probe.c by block count ascending.
+4. cd_file_load_sm/cd_read_issue pair (32 blk combined).
+5. sprintf_core_engine (121 blk) — last, largest.
