@@ -57,9 +57,9 @@ MBS8(0x1F8000B1)==0; arg==0 stores (MBS16(rec+36)+15 if neg)>>4 to
 - src/clean_bridge.c wildfn_check: flag fn in SLES string-pool phys
   range 0x11E800-0x126170 (call_guest4 data-target tripwire).
 - game/resolve.c ev_stream_dispatch: op>=48 (past the 48-entry guest
-  table) records decomp_trace tag 70 "ev_op_oob" {pc_g, motion, op, h}
+  table) records decomp_trace tag 75 "ev_op_oob" {pc_g, motion, op, h} (renumbered from 70 — collided with menu.c battle-frame probe)
   before dispatch.
-- event_ring.c: tag 70 name.
+- event_ring.c: tag 75 name; op27 result probe = tag 76 "ev_op27" (renumbered from 71 — same collision).
 
 ## Post-fix verification
 - Headless versus soak :4772 (pre-disc-packaging binary with fix):
