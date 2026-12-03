@@ -2434,3 +2434,36 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   family CLOSED.
 - **Lanes**: :4740 @4.09M frames clean, :4741 cycle 185 zero-DIED,
   :4742 rebooted post-wedge, versus flow resumed ~172k frames.
+
+### Session update 57 (devin — FUN_ naming CLOSED; CPS structured-C pilot: atomic-vs-coroutine split)
+
+- **FUN_<addr> canonical naming: COMPLETE** (`c4ab2ada`). Audited all 15
+  `FUN_*` defs in bind.c — every trampoline now carries the
+  "canonical guest name: X (renames.map)" annotation; the ~60 call-site
+  references already had semantic context. No mass-rename: FUN_ symbols
+  are the addr-keyed CPS-frame ABI wrappers and must stay.
+- **CPS semantic hand-port pilot** (`07bba680`, `83f00523`): converted
+  `cd_mode_apply_seq_cps` (0x8019E330) and `cd_seek_complete_poll_cps`
+  (0x8019D500) from block_/goto transliteration to structured C.
+  Method that worked: entry addr is the ONLY clean_cps.map row → labels
+  are intra-function flow only → safe to restructure; every psx_*
+  timing call kept verbatim+ordered; per-edge psx_check_interrupts_at
+  resume PCs unchanged (edge-keyed, asymmetric by design — e.g. the
+  0x8019D588 store path reaches the epilogue with NO check at 0x8019D590);
+  retry loop → for(;;)+continue; shared tails → named forward gotos.
+  Verified live: seek_poll fired 166k+ times on :4781 in ~12k frames.
+- **⚠ Atomic-vs-coroutine split (key scoping fact)**: of the 13 `_cps`
+  bodies in recon_8019.c, only 3 are ATOMIC ports (no `cpu->pc ==`
+  resume-switch, ao_jal callees): the two converted + `gpu_texprim_
+  pkt_emit_cps` (397L) and `gpu_prim_pkt_emit_cps` (456L) remaining.
+  The other 9 cd_* bodies (cd_read_poll/cd_chan_cmd_pump/cd_read_setup/
+  cd_result_wait_a/b/cd_read_step_cb/cd_response_process/cd_cmd_issue/
+  cd_mc_state_machine) are COROUTINE ports — 17-69 cpu->pc resume
+  entries each + CPS tail-dispatch (`cpu->pc = target; return`). Their
+  block labels ARE guest resume points; they are already in the
+  canonical explicit-state form and should NOT be goto-structured —
+  semantic work there = naming/comments only, or a real state-machine
+  rewrite (high risk, needs dedicated analysis per function).
+- **gen_fallback_full = 0** on all soak lanes (:4773 versus ~1.4M fr,
+  :4775 attract ~1.1M, :4776 arcade ~880k, :4780/:4781 new-binary
+  lanes). op_sin_store_a verified firing (2 hits :4775).
