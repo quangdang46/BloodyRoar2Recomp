@@ -14367,12 +14367,21 @@ void cd_mode_apply_seq_cps(void)
    * synchronously through ao_jal (BIOS/kobj callees still get their own
    * dispatch frame, so the §4 boundary contract is preserved). Entry row
    * (0x8019E330) stays in clean_cps.map; continuation resumes fall
-   * through to generated per-block coverage. */
+   * through to generated per-block coverage.
+   *
+   * Semantic shape (guest 0x8019E330, 108B, 11 blocks): straight-line
+   * critical-section sequence — s0 = a0 (mode arg); bios_table_tramp(0);
+   * cpu_critical_enter; v0 = cd_status_bcc90(); if (v0 == 0) s0 = 0
+   * (status-fail forces mode 0); cd_mode_apply(s0); cd_kobj_param_copy;
+   * cd_kobj_b56_commit; cd_kobj_b57_commit; cpu_critical_exit; restore
+   * ra/s0, sp += 24, jr ra. Structured rewrite of the cpst_
+   * transliteration: every psx_* timing call kept verbatim and in guest
+   * order; block labels dropped (entry is the only clean_cps.map row —
+   * labels were intra-function flow only). */
 
     /* Address: 0x8019E330, Size: 108 bytes, Blocks: 11 */
 
-    /* Entry: frame (sp-=24); s0 = a0; a0 = 0; jal bios_table_tramp -> block_8019E348. */
-block_8019E330:
+    /* 0x8019E330: frame (sp-=24); s0 = a0; a0 = 0; jal bios_table_tramp. */
     if (psx_slice_block(cpu, 0x8019E330u, 6u, 0)) return;
     psx_icache_fetch(cpu, 0x8019E330u);
     psx_cyc_step(cpu, 0x20000000u);  /* mask=sp */
@@ -14393,10 +14402,8 @@ block_8019E330:
     (void)ao_jal(0x80199FE0u, 0x8019E348u);  /* jal bios_table_tramp */
     if (br2_bail_pending()) return;
     psx_check_interrupts_at(cpu, 0x8019E348u);
-    goto block_8019E348;
 
-    /* jal cpu_critical_enter -> block_8019E350. */
-block_8019E348:
+    /* 0x8019E348: jal cpu_critical_enter. */
     if (psx_slice_block(cpu, 0x8019E348u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x8019E348u);
     psx_cyc_step(cpu, 0x80000000u);  /* mask=ra */
@@ -14408,10 +14415,8 @@ block_8019E348:
     (void)ao_jal(0x8018E300u, 0x8019E350u);  /* jal cpu_critical_enter */
     if (br2_bail_pending()) return;
     psx_check_interrupts_at(cpu, 0x8019E350u);
-    goto block_8019E350;
 
-    /* jal cd_status_bcc90 -> block_8019E358. */
-block_8019E350:
+    /* 0x8019E350: jal cd_status_bcc90. */
     if (psx_slice_block(cpu, 0x8019E350u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x8019E350u);
     psx_cyc_step(cpu, 0x80000000u);  /* mask=ra */
@@ -14423,10 +14428,8 @@ block_8019E350:
     (void)ao_jal(0x80199FFCu, 0x8019E358u);  /* jal cd_status_bcc90 */
     if (br2_bail_pending()) return;
     psx_check_interrupts_at(cpu, 0x8019E358u);
-    goto block_8019E358;
 
-    /* if status v0 != 0 -> block_8019E364 else block_8019E360; s0 = 0 in delay path. */
-block_8019E358:
+    /* 0x8019E358: if status v0 != 0 skip the mode-clear block at 0x8019E360. */
     if (psx_slice_block(cpu, 0x8019E358u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x8019E358u);
     psx_cyc_step(cpu, 0x5u);  /* mask=v0 */
@@ -14436,21 +14439,17 @@ block_8019E358:
     /* nop */  /* 0x8019E35C: 0x00000000 */
     if (status_ne_0) {
         psx_check_interrupts_at(cpu, 0x8019E364u);
-        goto block_8019E364;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x8019E360u);
+
+        /* 0x8019E360: s0 = 0 — mode arg cleared on status failure. */
+        if (psx_slice_block(cpu, 0x8019E360u, 1u, 0)) return;
+        psx_icache_fetch(cpu, 0x8019E360u);
+        psx_cyc_step(cpu, 0x10001u);  /* mask=s0 */
+        s0 = zero;  /* 0x8019E360: 0x00008021 */
     }
 
-    /* s0 = 0 -> block_8019E364 (mode arg cleared on status failure). */
-block_8019E360:
-    if (psx_slice_block(cpu, 0x8019E360u, 1u, 0)) return;
-    psx_icache_fetch(cpu, 0x8019E360u);
-    psx_cyc_step(cpu, 0x10001u);  /* mask=s0 */
-    s0 = zero;  /* 0x8019E360: 0x00008021 */
-    /* fall through to block_8019E364 */
-
-    /* a0 = s0; jal cd_mode_apply -> block_8019E36C. */
-block_8019E364:
+    /* 0x8019E364: a0 = s0; jal cd_mode_apply. */
     if (psx_slice_block(cpu, 0x8019E364u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x8019E364u);
     psx_cyc_step(cpu, 0x80000000u);  /* mask=ra */
@@ -14462,10 +14461,8 @@ block_8019E364:
     (void)ao_jal(0x8019E400u, 0x8019E36Cu);  /* jal cd_mode_apply */
     if (br2_bail_pending()) return;
     psx_check_interrupts_at(cpu, 0x8019E36Cu);
-    goto block_8019E36C;
 
-    /* jal cd_kobj_param_copy -> block_8019E374. */
-block_8019E36C:
+    /* 0x8019E36C: jal cd_kobj_param_copy. */
     if (psx_slice_block(cpu, 0x8019E36Cu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x8019E36Cu);
     psx_cyc_step(cpu, 0x80000000u);  /* mask=ra */
@@ -14478,10 +14475,8 @@ block_8019E36C:
     (void)ao_jal(0x8019E5CCu, 0x8019E374u);  /* jal cd_kobj_param_copy */
     if (br2_bail_pending()) return;
     psx_check_interrupts_at(cpu, 0x8019E374u);
-    goto block_8019E374;
 
-    /* jal cd_kobj_b56_commit -> block_8019E37C. */
-block_8019E374:
+    /* 0x8019E374: jal cd_kobj_b56_commit. */
     if (psx_slice_block(cpu, 0x8019E374u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x8019E374u);
     psx_cyc_step(cpu, 0x80000000u);  /* mask=ra */
@@ -14493,10 +14488,8 @@ block_8019E374:
     (void)ao_jal(0x8019E4C8u, 0x8019E37Cu);  /* jal cd_kobj_b56_commit */
     if (br2_bail_pending()) return;
     psx_check_interrupts_at(cpu, 0x8019E37Cu);
-    goto block_8019E37C;
 
-    /* jal cd_kobj_b57_commit -> block_8019E384. */
-block_8019E37C:
+    /* 0x8019E37C: jal cd_kobj_b57_commit. */
     if (psx_slice_block(cpu, 0x8019E37Cu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x8019E37Cu);
     psx_cyc_step(cpu, 0x80000000u);  /* mask=ra */
@@ -14509,10 +14502,8 @@ block_8019E37C:
     (void)ao_jal(0x8019E55Cu, 0x8019E384u);  /* jal cd_kobj_b57_commit */
     if (br2_bail_pending()) return;
     psx_check_interrupts_at(cpu, 0x8019E384u);
-    goto block_8019E384;
 
-    /* jal cpu_critical_exit -> block_8019E38C. */
-block_8019E384:
+    /* 0x8019E384: jal cpu_critical_exit. */
     if (psx_slice_block(cpu, 0x8019E384u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x8019E384u);
     psx_cyc_step(cpu, 0x80000000u);  /* mask=ra */
@@ -14524,10 +14515,8 @@ block_8019E384:
     (void)ao_jal(0x8018E310u, 0x8019E38Cu);  /* jal cpu_critical_exit */
     if (br2_bail_pending()) return;
     psx_check_interrupts_at(cpu, 0x8019E38Cu);
-    goto block_8019E38C;
 
-    /* Epilogue: restore ra/s0, sp += 24, jr ra. */
-block_8019E38C:
+    /* 0x8019E38C: Epilogue — restore ra/s0, sp += 24, jr ra. */
     if (psx_slice_block(cpu, 0x8019E38Cu, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x8019E38Cu);
     ra = psx_cyc_load_word(cpu, sp + 20, 31, 0x20000000u);  /* 0x8019E38C: 0x8FBF0014  mask=sp */
