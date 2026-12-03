@@ -2703,6 +2703,14 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   zero cmd00, gp0_env=760k (env DMA flowing), gp0_draw climbing.
 - :4801 versus + :4802 arcade relaunched on fixed binary, fights cycling.
 
+### Session update 67d — STORY MODE FULL LOOP VERIFIED
+
+- :4803 story mode completed end-to-end: title -> story select -> intro
+  FMV (mdec 646 frames) -> press-start gate -> interactive gs=8 ph=11 ->
+  ~90s attack mash -> results -> gs=6 attract. Frame counter kept
+  advancing throughout; ZERO FATALs. All three modes (arcade :4802,
+  versus :4801, story :4803) now proven live on the fixed binary.
+
 ### Session update 67c — story-mode "wedge" RESOLVED: input gate, not a bug
 
 - clean_trace on :4803 showed an identical repeating poll loop
