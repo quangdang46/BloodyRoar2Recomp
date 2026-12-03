@@ -675,7 +675,23 @@ void cd_init_session(void)
  * calls cd_read_open / cd_cmd_issue_sync / cd_cmd_dispatch3 and the
  * mc_session pair; timing-faithful port of cpst_80198c90. The cd.c
  * cd_read_setup(count,pos,mode) 3-arg host wrapper is unchanged — it
- * forwards through call_guest4 into this body. */
+ * forwards through call_guest4 into this body.
+ *
+ * Guest semantics (a0 -> s4, a1 -> s3, a2 -> s2):
+ *   frame sp-=40; s0 = 0x801CCBA4 (slot flag cell)
+ *   wait-for-slot: while *s0 != 0 poll cd_timer_read_b(-1); if the
+ *     timestamp delta >= 121 ticks -> timeout path: a0 = *0x801CCBA8,
+ *     jal mc_session(a0), then *(0x801CCB80+36) = 0 and retry the wait
+ *   slot free (9D0C): a0 = 0x801CCB80 chan-state;
+ *     *(a0+12) = s2 (mode); sector size by mode & 0x30:
+ *       0x00 -> 512, 0x20 -> 585, else -> 582  -> *(a0+16)
+ *   *(s0+12) |= 0x20; *(s0+4) = s3; *(s0) = s4 (delay slot)
+ *   jal mc_session(0)      -> *(s0+40) = v0
+ *   jal mc_session_b(0)    -> *(s0+44) = v0
+ *   if (*0x801C7B4 & 1):    jal cd_cmd_dispatch3(0) -> *(s0+48) = v0
+ *   jal cd_timer_read_b(-1)-> *(s0+28) = v0
+ *   jal cd_status_raw; v0 &= 0xE0; if != 0 -> jal cd_cmd_issue_sync(9,0,0)
+ *   jal cd_read_open(0) -> return (0 < v0, signed) via epilogue. */
 
 void cd_read_setup_cps(void)
 {
