@@ -13313,11 +13313,28 @@ block_80192928:
     psx_check_interrupts_at(cpu, jt_8019293C);
     cpu->pc = jt_8019293C; return;  /* CPS: jr $ra */
 }
-/* ======== gpu_texprim_pkt_emit_cps (guest 0x80191FC8) ======== */
 /* ======== gpu_texprim_pkt_emit_cps (guest 0x80191FC8) ========
  * GPU textured-primitive packet emitter — packs textured primitives
- * (poly FT4 + texpage/clut words) into the GPU packet stream. CPS
- * body: timing + IRQ hooks contractual (file header). */
+ * (poly FT4 + texpage/clut words) into the GPU packet stream.
+ *
+ * Guest semantics (a0 = pkt buf -> s1, a1 = prim rec -> s0):
+ *   prologue sp-=40, save s0/s1/ra
+ *   jal 0x80192450 (uv/attr setup)         -> store -> s1+4
+ *   X=(h4+h0-1)<<16>>16, Y=(h2+h6-1) packed
+ *     jal 0x801924E8 (pos calc)            -> store -> s1+8
+ *   jal 0x80192580 (h8/hA pair)            -> store -> s1+12
+ *   jal 0x80192430 (bytes s0+0x17/0x16+h0x14) -> store -> s1+16
+ *   a0=s0+12; jal 0x8019259C               -> store -> s1+20
+ *   s1+24 = 0xE6000000 (cmd word)
+ *   if byte[s0+0x18] == 0 -> skip vertex emit (21A4)
+ *   else:
+ *     copy 4 UV halfs s0+0/2/4/6 -> sp+16..22
+ *     clamp X to [0, h8324-1] -> sp+20; clamp Y -> sp+22
+ *     emit 3 prim verts: UV words s1+0/4/8, CLUT/texpage word from
+ *       s0+0x19/0x1A/0x1B, pos words sp+16/20 -> packet
+ *   21A4: vert count-1 -> s1+3; epilogue restore s0/s1/ra, sp+=40,
+ *   jr ra -> v0.
+ * CPS body: timing + IRQ hooks contractual (file header). */
 void gpu_texprim_pkt_emit_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
