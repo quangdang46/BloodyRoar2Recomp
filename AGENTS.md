@@ -2702,3 +2702,20 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - Verified: :4803 story mode ran 344k+ frames past crash, disabled=0,
   zero cmd00, gp0_env=760k (env DMA flowing), gp0_draw climbing.
 - :4801 versus + :4802 arcade relaunched on fixed binary, fights cycling.
+
+### Session update 67b — story-mode post-crash state: soft-stall investigation
+
+- :4803 story mode (DOWN×2 nav) survived the env-DMA FATAL (fix verified)
+  but sits at gs=8 ph=0 sig=(1,4) for 400k+ frames: no button response,
+  no CD commands (idle since f433809), mdec frozen at 646, env DMA still
+  flowing, frames advancing, CPU cycling B0 BIOS exec + game fn
+  0x801A1EC0 — classic async-wait poll loop. Suspect: post-FMV wait on
+  an event/flag that never arrives (possibly CD end-marker IRQ dropped —
+  int1_pended=25, irq_present_late=14781 cumulative) OR legit long
+  non-interactive cinematic. UNRESOLVED — needs longer soak or
+  Beetle-oracle comparison.
+- Headless screenshot_file returns all-black on ALL lanes (even in-fight
+  :4801) — headless readback artifact, NOT a rendering bug. GUI app
+  screenshots are the reliable visual check.
+- :4801 versus + :4802 arcade on fixed binary: fights cycling, ZERO
+  FATALs — env-DMA path now clean across modes.
