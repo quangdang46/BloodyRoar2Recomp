@@ -2548,3 +2548,19 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   coroutine-style by design.
 - Runtime verify of op_verts_core pending: versus lane :4773 to be
   relaunched on c803c8bd (peer killed soak lanes for app-launch verify).
+
+### Session update 62b (devin — op_verts_core reachability finding)
+
+- `op_verts_core` entries 0x801AA558/618/7E8 are MID-FUNCTION CPS
+  resume points of guest fn 0x801AA4FC = `tween_seq_step` (battle.c,
+  semantic clean port, fnmap+clean_table registered). The live entry
+  is 0x801AA4FC; mid entries only dispatch if guest pc lands there
+  (IRQ resume / direct jump) — versus mode never does (0 hits on
+  :4773 after full fights; whole 0x801AA band cold).
+- tween_seq_step itself also 0 hits in versus — the vertex-tween path
+  is story-mode/cutscene territory. op_verts_core verification is
+  structural (CFG-faithful, build clean); runtime hit needs story
+  mode or attract demo.
+- Watchdog bug found: /tmp/mash_watchdog.sh pgrep pattern matches
+  its own bash -c wrapper cmdlines -> driver never relaunched after
+  emu restart. Driver manually relaunched; watchdog still unreliable.
