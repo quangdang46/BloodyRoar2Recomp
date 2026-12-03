@@ -69,3 +69,34 @@ MBS8(0x1F8000B1)==0; arg==0 stores (MBS16(rec+36)+15 if neg)>>4 to
 - GUI .app (dist/Bloody Roar II Recompiled.app, packaged via
   scripts/package_macos_app.sh + settings.toml skip_launcher=true):
   boots straight into game, no launcher; stable at frame ~875k+.
+
+## Runtime verification (2026-12-03, :4773)
+
+op27 never fires under combat-only versus mashing — the sig stream
+`1b 01 00 02 03 01 12 10/11...` exists in EVERY roster .ANI file at the
+same relative offset (verified: all 44 char files in Game.bin, e.g.
+MAR1P.ANI+0x3c4) but belongs to an animation the fight driver never
+reaches. Two verification routes were used:
+
+1. **Memory-poke dispatch** — located the two live motion objects via
+   `evop` tag-60 records (src=motion), found the op27 sig in each
+   fighter's loaded blob by scanning guest RAM for the byte pattern,
+   then spam-wrote motion+0x84 (MO_STREAM) via write_ram so
+   ev_stream_dispatch re-entered the stream at the op27 byte.
+
+2. **Result — fix confirmed at runtime.** decomp_trace captured
+   `ev_op27`/`evop` mode=27 entries, ~910 hits in one window:
+   `dst=0x80072C18 -> len=0x80072C1A` = **npc_g == desc+2** exactly as
+   the port specifies. The following ops decoded cleanly
+   (op0 branch -> 0x80072D3C -> ops 7/10/10/4/5/12 -> op2 end), i.e.
+   the dispatcher advanced normally and the injected stream ran to
+   completion with zero wild npc_g and zero ev_op_oob. Pre-fix the
+   same dispatch returned 0x801F0000 and died two ops later.
+
+Caveat: the poke is artificial (real gameplay reaches this anim only
+rarely), but it exercises the exact same code path — same
+byte2_probe_commit port, same ev_stream_dispatch loop, same guest
+stream bytes — so the return-value fix is now runtime-proven, not just
+disasm-proven. The earlier op>=48 OOB seen during poking (op=180 ->
+table[180]=0x80122E9C) was poke-induced garbage-stream decode, not a
+new bug; ev_op_oob tripwire caught it as designed.

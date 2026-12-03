@@ -199,6 +199,12 @@ while time.time() - t0 < 1800:
             mash_i = int(now * 2)
             press(ATK[mash_i % len(ATK)], 4, 0)
             press(ATK[(mash_i + 1) % len(ATK)], 4, 1)
+            # dpad mashing — walk/movement anims (EV op27 byte2_probe lives
+            # in a per-character .ANI stream that combat-only mashing never
+            # reaches). Cycle all four directions on both pads.
+            dp = [0xFFEF, 0xFFDF, 0xFFBF, 0xFF7F][mash_i % 4]
+            press(dp, 5, 0)
+            press([0xFFEF, 0xFFDF, 0xFFBF, 0xFF7F][(mash_i + 2) % 4], 5, 1)
         if fr != last_fr:
             last_fr = fr; last_chg = now
         if now - last_chg > 25:
