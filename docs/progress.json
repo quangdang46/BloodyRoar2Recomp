@@ -1,7 +1,7 @@
 {
-  "done": 3152,
+  "done": 3150,
   "todo": 0,
-  "total": 3152,
+  "total": 3150,
   "percent": 100.0,
   "groups": [
     {
@@ -43,7 +43,7 @@
     {
       "name": "cd_irq_probe",
       "label": "cd_irq_probe",
-      "done": 119,
+      "done": 107,
       "todo": 0
     },
     {
@@ -116,6 +116,12 @@
       "name": "cd_cps_tail",
       "label": "cd_cps_tail",
       "done": 21,
+      "todo": 0
+    },
+    {
+      "name": "w5_e00",
+      "label": "w5_e00",
+      "done": 17,
       "todo": 0
     },
     {
@@ -259,12 +265,6 @@
     {
       "name": "task_packet_transform",
       "label": "task_packet_transform",
-      "done": 7,
-      "todo": 0
-    },
-    {
-      "name": "w5_e00",
-      "label": "w5_e00",
       "done": 7,
       "todo": 0
     },
