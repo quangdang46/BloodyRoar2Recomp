@@ -131,3 +131,63 @@ pre-jiggle behavior). Fresh emu+driver on :4773 soaking with jiggle
 disabled. If matches cycle normally → driver bug confirmed, not an emu
 defect. If stalls recur → jiggle exonerated, resume upstream hunt
 (versus record build / confirm-handshake writers).
+
+## Deterministic repro + mechanism map (fresh-boot A/B, :4773)
+
+The stall reproduces on the **first versus fight of every fresh boot** —
+not rare. Eliminated variables:
+
+- `JIG` cursor jiggle: OFF → still stalls (exonerated `d8632809`)
+- `DPAD` dpad mashing: OFF earlier → still stalls (exonerated)
+- `players` count: `game.toml` (2 pads) → identical stall
+- Manual START/attack mash during stall → no effect
+- Code regression: only probe/tag/doc commits since the last
+  "healthy-looking" soak; the soak metric (wild-dispatch absence) could
+  never see this stall — matches may never have completed on ANY recent
+  lane. op27's 910 hits were FORCED via `motion+0x84` poke, not natural
+  combat.
+
+### Live state at stall (verified twice, both tomls)
+
+- Versus FSM `post_battle_dispatch` (0x80154930) healthy: `+0x92` low
+  byte = 4 → case 4 (round-in-progress). Cases 0→3 (intro pan, HUD
+  announce, "FIGHT!") all completed — the match legitimately started.
+- Per-player phases `+0xb4=+0xb6=0x0300`, `+0x9b=2` (versus mode),
+  `+0x9c=1`. gwatch on `0x1f8000b4..b8`: **zero writes** in ~600
+  frames — nothing attempts phase advance; consistent with versus
+  mode-2 cls-0x300/idx-2 = `L_ret68` (edges only, no transition).
+- `battle+0x94` (round timer) stuck in the `s16_dec_with_floor`
+  sawtooth: init to -1/negative, decrements to -0x100, snaps to -1.
+  Reload path (`menu.c:9615`, `MW16(battle+0x94, rec+0xe)`) never
+  delivers a positive round-time → case-4 winner eval
+  (`MBS16(+0x94)==0`) can never fire. KO path via `g+0` alive-flags
+  remains the only exit — needs fighters to actually fight.
+- Fighters: side records `0x1f8000e8/0x1f8001f0` → `+0x38` fighter
+  structs `0x801f5328`/`0x801f5440`, `+0x84` motion pcs
+  `0x800738ae`/`0x800dbb0e`. EV dispatch telemetry: **op2-only** on
+  both motions = idle/wait anim looping. Fighter `+0x60/+0x64`
+  position fields frozen; `+0x80=1`.
+- Input path verified live: `battle+0x68/+0x6c` show press edges
+  (`0x20008000` etc.) during driver mashing. `pad_state_refresh`
+  runs. `battle+0x84` → srec `0x801bef90`: mode byte 0.
+- **mode record**: `battle_input_dispatch` (only called when
+  `(+0x92&0xff)==4`) flips srec mode 0→1 on a `btn&0x800` edge
+  (verified: raw bit3 press = driver START mask 0xFFF7 does it;
+  posts deferred_cmds 0x400/0xe + 0x201). mode=1 persists, `+0x82=1`,
+  but fighters stay frozen — mode=1 routes to `pad_handler_b`
+  (menu/announce handler, not fight input). So the 0x800 edge is a
+  UI-layer gate, not the fight-start trigger.
+
+### Conclusion
+
+The break is **upstream of fighter action selection**: versus per-
+fighter input/command feed never populated. Both humans AND the
+CPU-side fighter idle ⇒ shared versus input/AI task path dead or
+never scheduled. Candidates: versus-side input-merge coroutine,
+per-fighter command queue consumer, or a versus record field that
+gates action FSMs (side records show zero per-frame mutation).
+
+Next: find the versus per-fighter input writer (who copies pad/AI
+state into the fighter command fields the action FSM reads), or
+enumerate guest tasks/coroutines scheduled during versus fight to
+find the one that's absent vs story mode.
