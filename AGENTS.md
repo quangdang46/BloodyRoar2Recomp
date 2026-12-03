@@ -2516,3 +2516,17 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   (882L, cd.c), op_verts_core (1085L).
 - Score: 5/6 recon_8019 atomic CPS converted; xform_b is the
   last recon_8019 one.
+
+### Session update 61 (devin — prim_emit_xform_b structured-C; recon_8019 atomic CPS DONE)
+
+- Converted `prim_emit_xform_b` (0x801A91E0) — same method as
+  xform_a; own jump table 0x80126118 verified live
+  ([94F4,939C,94E0,94E8,94F0]); variant-B strides preserved.
+  Build clean, :4785 healthy.
+- **recon_8019.c atomic CPS surface: COMPLETE** — all 6
+  convertible bodies now structured C (cd_mode_apply_seq,
+  cd_seek_complete_poll, gpu_texprim_pkt_emit, gpu_prim_pkt_emit,
+  prim_emit_xform_a/b). The 9 cd_* coroutine bodies remain in
+  canonical explicit-state form by design.
+- Remaining atomic CPS tree-wide: cd_job_poll (882L, cd.c),
+  op_verts_core (1085L, recon_8019.c ~1607).
