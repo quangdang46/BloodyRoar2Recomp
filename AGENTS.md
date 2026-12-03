@@ -2483,3 +2483,17 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   ~12884, CFG sibling of texprim — same clamp/emit pattern), then
   `prim_emit_xform_a/b` ~700L each, `cd_job_poll` 882L (cd.c),
   `op_verts_core` 1085L. Each needs a dedicated context window.
+
+### Session update 59 (devin — gpu_prim_pkt_emit_cps structured-C)
+
+- Converted `gpu_prim_pkt_emit_cps` (0x80192714, `88e04d1a`) — CFG
+  sibling of texprim: X/Y clamps as nested if/else 3-ways (delay-slot
+  bound values preserved), code-field dispatch via emit_normal /
+  emit_offscreen / submit_pkt forward gotos matching original j edges.
+  Verified live on :4783 — entry fired naturally, fb=0.
+- Atomic CPS remaining: `prim_emit_xform_a/b` (~700L each,
+  recon_8019.c ~2696-3402), `cd_job_poll` (882L, cd.c ~8504),
+  `op_verts_core` (1085L, recon_8019.c ~1607). `op_verts_a558/
+  a618/a7e8` are one-line wrappers into op_verts_core.
+- Soak lanes: :4773 versus, :4775 attract, :4776 arcade (older
+  binaries), :4782/:4783 on newest build.
