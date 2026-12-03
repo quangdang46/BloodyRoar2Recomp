@@ -2216,6 +2216,7 @@ __attribute__((weak)) void chan_blocks_reset() { return; }
 #if defined(__GNUC__) || defined(__clang__)
 __attribute__((weak))
 #endif
+/* canonical guest name: cpu_critical_enter (renames.map); FUN_ symbol kept as the CPS-frame ABI wrapper. */
 void FUN_8018e300(void)
 {
     /* guest 0x8018E300: li a0,1; syscall 0 (EnterCriticalSection/DI,
