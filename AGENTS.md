@@ -2497,3 +2497,22 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   a618/a7e8` are one-line wrappers into op_verts_core.
 - Soak lanes: :4773 versus, :4775 attract, :4776 arcade (older
   binaries), :4782/:4783 on newest build.
+
+### Session update 60 (devin — prim_emit_xform_a structured-C, hardest conversion)
+
+- Converted `prim_emit_xform_a` (0x801A8EE0, `e5019691`) — first
+  atomic CPS with a REAL loop + indirect jr dispatch. Method:
+  for(;;) with guest back-edge as continue; guards -> epi_91cc;
+  vert4/dispatch forward gotos for the 3v/4v GTE bodies;
+  switch(jt) trimmed to the 5 verified 0x80126100 table targets
+  ([9198,909C,9194,918C,9194] read live via debug server) +
+  faithful default cpu->pc=jt;return (safe: ALL state lives in
+  cpu->gpr[] macros so generated fallback resumes exactly).
+  GTE clip chain inlined as nested if/else; advance tails as
+  fallthrough labels. Build clean; :4784 healthy, natural hit
+  pending (GTE path — needs 3D-heavy scenes).
+- Atomic CPS remaining: prim_emit_xform_b (~860B sibling, same
+  table/loop shape — can reuse this exact method), cd_job_poll
+  (882L, cd.c), op_verts_core (1085L).
+- Score: 5/6 recon_8019 atomic CPS converted; xform_b is the
+  last recon_8019 one.
