@@ -8182,8 +8182,8 @@ extern void cpst_80199cf0(void);
     cpst_80199cf0();
 }
 static void wrap_80199d4c(CPUState *cpu) {
-extern void cpst_80199d4c(void);
-    cpst_80199d4c();
+extern void cd_chan_epilogue_64(void);
+    cd_chan_epilogue_64();
 }
 static void wrap_80199d5c(CPUState *cpu) {
 extern uint32_t cd_copy_u32(uint32_t a0,uint32_t a1,uint32_t a2,uint32_t a3);
@@ -8447,8 +8447,8 @@ extern uint32_t cd_irq_init_seq(void);
     cpu->gpr[2] = (uint32_t)(cd_irq_init_seq());
 }
 static void wrap_8019a8dc(CPUState *cpu) {
-extern void cpst_8019a8dc(void);
-    cpst_8019a8dc();
+extern void cd_chan_epilogue_24(void);
+    cd_chan_epilogue_24();
 }
 static void wrap_8019a8ec(CPUState *cpu) {
 extern void cd_intc_dispatch(void);

@@ -6036,6 +6036,62 @@ bAEF8:
   c->pc = jt_8019AEF8;
 }
 
+/* cd_chan_epilogue_24 — clean CPS port of the shared 24-byte-frame
+ * epilogue (guest 0x8019A8DC, 1 block / 16B). Atomic port of
+ * cpst_8019a8dc: restores ra@sp+20, s0@sp+16, sp+=24, jr ra. Shared
+ * tail reached from cd_chan_full_init's A830 branch and
+ * cd_irq_init_seq's b8D8 fallthrough (game/cd.c sets cpu->pc here), so
+ * it stays a dispatchable entry — only the transliteration wrapper is
+ * replaced. All psx_* timing calls and resume semantics preserved. */
+void cd_chan_epilogue_24(void)
+{
+  extern void psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
+  CPUState *c = clean_cpu_state();
+  if (!c) return;
+
+  /* block_8019A8DC — shared epilogue */
+  if (psx_slice_block(c, 0x8019A8DCu, 4u, 0)) return;
+  psx_icache_fetch(c, 0x8019A8DCu);
+  c->gpr[31] = psx_cyc_load_word(c, c->gpr[29] + 20, 31, 0x20000000u); /* lw ra,20(sp) */
+  psx_icache_fetch(c, 0x8019A8E0u);
+  c->gpr[16] = psx_cyc_load_word(c, c->gpr[29] + 16, 16, 0x20000000u); /* lw s0,16(sp) */
+  psx_cyc_step(c, 0x80000001u);
+  uint32_t jt_8019A8E4 = c->gpr[31];
+  /* delay slot (always executes) */
+  psx_cyc_step(c, 0x20000000u);
+  c->gpr[29] += 24;                             /* addiu sp,sp,24 */
+  psx_check_interrupts_at(c, jt_8019A8E4);
+  c->pc = jt_8019A8E4;                          /* jr ra */
+}
+
+/* cd_chan_epilogue_64 — clean CPS port of the shared 64-byte-frame
+ * epilogue (guest 0x80199D4C, 1 block / 16B). Atomic port of
+ * cpst_80199d4c: restores ra@sp+56, sp+=64, jr ra. Shared tail of the
+ * 0x80199xxx CD-channel command cluster (dozens of "CPS j: split" sites
+ * target it), so it stays a dispatchable entry. All psx_* timing calls
+ * and resume semantics preserved. */
+void cd_chan_epilogue_64(void)
+{
+  extern void psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
+  CPUState *c = clean_cpu_state();
+  if (!c) return;
+
+  /* block_80199D4C — shared epilogue */
+  if (psx_slice_block(c, 0x80199D4Cu, 4u, 0)) return;
+  psx_icache_fetch(c, 0x80199D4Cu);
+  c->gpr[31] = psx_cyc_load_word(c, c->gpr[29] + 56, 31, 0x20000000u); /* lw ra,56(sp) */
+  psx_icache_fetch(c, 0x80199D50u);
+  psx_cyc_step(c, 0x20000000u);
+  c->gpr[29] += 64;                             /* addiu sp,sp,64 */
+  psx_cyc_step(c, 0x80000001u);
+  uint32_t jt_80199D54 = c->gpr[31];
+  /* delay slot (always executes) */
+  psx_cyc_step(c, 0x1u);
+  /* nop */                                      /* 0x80199D58 */
+  psx_check_interrupts_at(c, jt_80199D54);
+  c->pc = jt_80199D54;                          /* jr ra */
+}
+
 /* ======== batch_mass3 ======== */
 
 extern uint32_t gpu_invoke(uint32_t,uint32_t,uint32_t,uint32_t,uint32_t);

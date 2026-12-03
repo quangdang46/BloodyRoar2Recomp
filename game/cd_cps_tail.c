@@ -678,27 +678,3 @@ void cpst_80199cf0(void)
 
 
 
-/* cpst_80199d4c — clean CPS transliteration of br2eu_func_80199D4C (guest 0x80199d4c)
- * from SLES_017.22_full_46.c. */
-void cpst_80199d4c(void)
-{
-  CPUState *cpu = clean_cpu_state();
-  if (!cpu) return;
-
-    /* Address: 0x80199D4C, Size: 16 bytes, Blocks: 1 */
-
-block_80199D4C:
-    if (psx_slice_block(cpu, 0x80199D4Cu, 4u, 0)) return;
-    psx_icache_fetch(cpu, 0x80199D4Cu);
-    ra = psx_cyc_load_word(cpu, sp + 56, 31, 0x20000000u);  /* 0x80199D4C: 0x8FBF0038  mask=sp */
-    psx_icache_fetch(cpu, 0x80199D50u);
-    psx_cyc_step(cpu, 0x20000000u);  /* mask=sp */
-    sp += 64;  /* 0x80199D50: 0x27BD0040 */
-    psx_cyc_step(cpu, 0x80000001u);  /* mask=ra */
-    uint32_t jt_80199D54 = ra;  /* latch indirect target before delay slot */
-    /* delay slot (always executes) */
-    psx_cyc_step(cpu, 0x1u);  /* mask=0 */
-    /* nop */  /* 0x80199D58: 0x00000000 */
-    psx_check_interrupts_at(cpu, jt_80199D54);
-    cpu->pc = jt_80199D54; return;  /* CPS: jr $ra */
-}

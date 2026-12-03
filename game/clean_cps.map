@@ -7600,7 +7600,7 @@
 80199cf0 cpst_80199cf0
 80199d30 cpst_80199cf0
 80199d44 cpst_80199cf0
-80199d4c cpst_80199d4c
+80199d4c cd_chan_epilogue_64
 
 # cd_cb7_run — guest 0x8019AF7C CD DMA-done INTC handler coroutine
 # (16 blocks). Entry + all 15 continuation addrs; IRQ-interruptible
@@ -7680,7 +7680,7 @@
 8019a814 cpst_8019a814
 8019a838 cpst_8019a814
 8019a874 cpst_8019a814
-8019a8dc cpst_8019a8dc
+8019a8dc cd_chan_epilogue_24
 
 # cpst_80199afc..cpst_801a0c68 — 14 cold CD-band kernel fns (gen_fallback_full
 # residual on :20123). Timed --timing transliterations in game/cd_irq_probe.c,
