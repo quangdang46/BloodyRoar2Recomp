@@ -2676,3 +2676,29 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   rows in 0x8018-0x801B (already dispatch-clean + timed; work is
   readability conversion), plus ~45 unnamed logical fns per
   proof/port_frontier_worklist.md. Emit family 0x80189xxx fully ported.
+
+### Session update 67 (devin — env-DMA port had 3 bugs total; story-mode path unlocked)
+
+- User: "chưa xong đâu làm tiếp đi" → resumed verification beyond title.
+- Relaunched 3 soak lanes on fixed binary: :4801 versus mash, :4802
+  arcade mash, :4803 attract→story probe.
+- **Story-mode probe** (new tools/nav_mode.py, mode-menu DOWN×2):
+  reached gs=8 ph=0 sig=(1,4), MDEC decoded 646 FMV frames, then
+  **FATAL: GPU GP1 unknown command 0x09 (word 0x09FF2042)** at frame
+  44555 — emu halted, cpu_pc=0x80192944 = gpu_draw_env_dma.
+- :4802 arcade ALSO FATAL'd same way at frame 57590 (word 0x09260122)
+  → env-DMA path fires on scene transitions generally, not story-only.
+- **Root cause — 2 MORE port bugs in gpu_draw_env_dma** (on top of the
+  cell-address fix):
+  1. chunks!=0 tail: `br2_st32(cell, br2_ld32(cell)|2)` — read GPUSTAT
+     via GP1 cell then wrote it back as a GP1 command. Generated truth:
+     `lui v1,0x0400; ori v1,2` = constant **0x04000002**.
+  2. GP0 stream word `0xa0000000` → generated `lui a0,0xB000` =
+     **0xB0000000**.
+- Audit: CPS transliterations (gfx_gpu_d0x.c) keep signed offsets
+  (`v0 + -31704`) — faithful by construction; only the old hand-written
+  gfx.c ports had the bug class. All 0x801c8xxx addresses fixed.
+- Fix commit ca15bb7d; build/, build-macos/, dist .app all rebuilt.
+- Verified: :4803 story mode ran 344k+ frames past crash, disabled=0,
+  zero cmd00, gp0_env=760k (env DMA flowing), gp0_draw climbing.
+- :4801 versus + :4802 arcade relaunched on fixed binary, fights cycling.
