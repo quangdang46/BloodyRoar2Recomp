@@ -2564,3 +2564,29 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - Watchdog bug found: /tmp/mash_watchdog.sh pgrep pattern matches
   its own bash -c wrapper cmdlines -> driver never relaunched after
   emu restart. Driver manually relaunched; watchdog still unreliable.
+
+### Session update 63 (devin — app "no picture" root-caused to display-disable, NOT boot)
+
+- User report: .app shows no picture. Investigation via debug server:
+  - App instance (:4370) reaches TITLE fine: battle state gs=6 ph=2.
+    Headless repro lanes (:4786 build-macos binary, :4787/:4788
+    ./build binary + bundled disc) all boot to gs=6 title in
+    ~60-90k frames — earlier "CD-load stall" reading was wrong;
+    title-screen CD polling is normal idle behavior.
+  - REAL issue: `gpu_state.disabled=1` + `get_frame.display.disabled=1`
+    on the app instance — GP1 display-enable never asserted, so
+    framebuffer stays at clear color (peer screenshots: flat
+    RGB(96,88,80)/(8,56,40)). GPU command stream is healthy
+    (1.6M ring entries, draw ops flowing) — game submits work,
+    display path is what's off.
+  - gp1_dump tail: per-frame GP1 writes 0x04000002/0x05000800 come
+    from OpenBIOS funcs (pc 0xBFC205FC, ra 0xBFC06694) — suspect
+    HLE boot-skip left display state the game doesn't re-init, or
+    a GP1 display-on command is being consumed incorrectly.
+  - A/B verified: bundled disc files are byte-identical to repo disc
+    (md5 Game.bin/SLES_017.22/SYSTEM.CNF/.cue all match); configs
+    identical; bios identical. No binary/env difference — pure
+    display-enable issue.
+- Lanes soaking on c153b470: :4773 versus (driver+watchdog),
+  :4777 arcade mash, :4778 attract idle, :4788 title idle.
+  gen_fallback_full=0 everywhere.
