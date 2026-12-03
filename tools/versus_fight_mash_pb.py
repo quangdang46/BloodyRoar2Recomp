@@ -139,6 +139,7 @@ ATK = [0xEFFF, 0x7FFF, 0xDFFF, 0xBFFF]
 
 t0 = time.time(); stage = "title"; sent = {}
 fight_frame = None; last_fr = None; last_chg = time.time()
+moved6 = False; pick_n = 0
 prev_b11 = prev_fr = prev_ls = prev_t = None
 ls_last_change = time.time(); last_ls_val = None
 mash_i = 0; last_sample = 0.0
@@ -155,6 +156,7 @@ while time.time() - t0 < 1800:
             print("EMULATOR UNREACHABLE t=%.0f" % (time.time()-t0), flush=True); break
         time.sleep(0.4); continue
     gs, ph, sub = st[0], st[1], st[0x9C]; sig = (st[0x9B], st[0x9C])
+    if gs != 8 or ph != 6: moved6 = False
     fr = cmd({"cmd": "frame"}, 5).get("frame")
     now = time.time()
     if stage == "title" and gs == 5 and ph == 1:
@@ -175,6 +177,11 @@ while time.time() - t0 < 1800:
         if gs == 8:
             stage = "vs_init"
             if ph == 6:
+                if not moved6:
+                    moved6 = True
+                    for _ in range(pick_n % 5): press(0xFFDF, 3, 0)
+                    for _ in range((pick_n // 5) % 4): press(0xFFBF, 3, 0)
+                    pick_n += 1
                 for s in (0, 1):
                     if now - sent.get(('c', s), 0) >= 1.0: press(CROSS, 30, s); sent[('c', s)] = now
             elif ph == 7:
