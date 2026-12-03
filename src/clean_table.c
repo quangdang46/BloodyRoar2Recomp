@@ -8711,36 +8711,36 @@ extern void cd_chan_boot_init(int chan);
     cd_chan_boot_init(((int)cpu->gpr[4]));
 }
 static void wrap_8019b308(CPUState *cpu) {
-extern void cpst_8019b308(void);
-    cpst_8019b308();
+extern void cd_ext_init_once_mid(void);
+    cd_ext_init_once_mid();
 }
 static void wrap_8019b310(CPUState *cpu) {
 extern void cd_ext_init_once_mid(void);
     cd_ext_init_once_mid();
 }
 static void wrap_8019b31c(CPUState *cpu) {
-extern void cpst_8019b308(void);
-    cpst_8019b308();
+extern void cd_ext_init_once_mid(void);
+    cd_ext_init_once_mid();
 }
 static void wrap_8019b32c(CPUState *cpu) {
-extern void cpst_8019b308(void);
-    cpst_8019b308();
+extern void cd_ext_init_once_mid(void);
+    cd_ext_init_once_mid();
 }
 static void wrap_8019b338(CPUState *cpu) {
-extern void cpst_8019b308(void);
-    cpst_8019b308();
+extern void cd_ext_init_once_mid(void);
+    cd_ext_init_once_mid();
 }
 static void wrap_8019b350(CPUState *cpu) {
-extern void cpst_8019b308(void);
-    cpst_8019b308();
+extern void cd_ext_init_once_mid(void);
+    cd_ext_init_once_mid();
 }
 static void wrap_8019b360(CPUState *cpu) {
-extern void cpst_8019b308(void);
-    cpst_8019b308();
+extern void cd_ext_init_once_mid(void);
+    cd_ext_init_once_mid();
 }
 static void wrap_8019b368(CPUState *cpu) {
-extern void cpst_8019b308(void);
-    cpst_8019b308();
+extern void cd_ext_init_once_mid(void);
+    cd_ext_init_once_mid();
 }
 static void wrap_8019b380(CPUState *cpu) {
 extern uint32_t bios_tramp_b008(uint32_t a0,uint32_t a1,uint32_t a2,uint32_t a3);
