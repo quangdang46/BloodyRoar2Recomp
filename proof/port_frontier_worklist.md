@@ -59,3 +59,26 @@ no MMIO/`0x1F80`/BIOS-svc in its body, ≤ ~15 blocks), port it to named
 clean C per §3, regen `clean_table`, build, runtime-verify the path
 executes. Repeat. Use `game/renames.map` for naming; keep guest addresses
 as guest addresses (§5).
+
+## Update — gen_fallback residuals CLEARED (session, commits 785c3a24 + a314dcb2)
+
+`gen_fallback_full` on live soaks (:4773 versus ~490k frames, :4775
+attract ~500k+ frames) now reports **total=0** — every dispatch
+resolves to a clean port. The last generated-executed addrs were
+8 leaf script-VM/desc helpers, all ported to clean C:
+
+- op_dword_sra (0x801ADBB8), op_u32_idx_add_n (0x801AE108),
+  op_u32_idx_sub (0x801ADE3C), op_dword_off2_sub (0x801ADA70),
+  op_dword_idx_mul (0x801ADECC), desc_cond_word_init (0x8017D354)
+- op_sin_store_a/b (0x801AF9C0/0x801AF9C4) — the rtps3-split pair;
+  body = `*(ctx+8)+lh(a0) = lut_sin_q12(lh(a0+2))`
+
+**Remaining frontier = exclusively the 908 clean_cps.map rows**
+(cd_* 649, cpst_* 148, gpu_* 69, draw_* 29 — the 0x8018-0x801B
+CD/GPU/IRQ coroutine region). These already carry faithful per-insn
+`psx_cyc_*`/`psx_check_interrupts_at` timing; further work is the
+readability conversion (mechanical transliteration -> named clean C
+per the cd_response_pump pattern), NOT dispatch coverage. The
+0x8012-0x8017 readability frontier described above is already
+retired — unnamed jal-target hand-port campaign COMPLETE
+(prim_xform3_task_run included).
