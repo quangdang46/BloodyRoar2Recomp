@@ -9031,52 +9031,52 @@ extern uint32_t bios_tramp_b04c(uint32_t a0,uint32_t a1,uint32_t a2,uint32_t a3)
     cpu->gpr[2] = (uint32_t)(bios_tramp_b04c(((uint32_t)cpu->gpr[4]), ((uint32_t)cpu->gpr[5]), ((uint32_t)cpu->gpr[6]), ((uint32_t)cpu->gpr[7])));
 }
 static void wrap_8019e4c8(CPUState *cpu) {
-extern void cpst_8019e4c8(void);
-    cpst_8019e4c8();
+extern void cd_kobj_b56_commit(void);
+    cd_kobj_b56_commit();
 }
 static void wrap_8019e4d8(CPUState *cpu) {
-extern void cpst_8019e4c8(void);
-    cpst_8019e4c8();
+extern void cd_kobj_b56_commit(void);
+    cd_kobj_b56_commit();
 }
 static void wrap_8019e4e8(CPUState *cpu) {
-extern void cpst_8019e4c8(void);
-    cpst_8019e4c8();
+extern void cd_kobj_b56_commit(void);
+    cd_kobj_b56_commit();
 }
 static void wrap_8019e524(CPUState *cpu) {
-extern void cpst_8019e4c8(void);
-    cpst_8019e4c8();
+extern void cd_kobj_b56_commit(void);
+    cd_kobj_b56_commit();
 }
 static void wrap_8019e53c(CPUState *cpu) {
-extern void cpst_8019e4c8(void);
-    cpst_8019e4c8();
+extern void cd_kobj_b56_commit(void);
+    cd_kobj_b56_commit();
 }
 static void wrap_8019e548(CPUState *cpu) {
-extern void cpst_8019e4c8(void);
-    cpst_8019e4c8();
+extern void cd_kobj_b56_commit(void);
+    cd_kobj_b56_commit();
 }
 static void wrap_8019e55c(CPUState *cpu) {
-extern void cpst_8019e55c(void);
-    cpst_8019e55c();
+extern void cd_kobj_b57_commit(void);
+    cd_kobj_b57_commit();
 }
 static void wrap_8019e56c(CPUState *cpu) {
-extern void cpst_8019e55c(void);
-    cpst_8019e55c();
+extern void cd_kobj_b57_commit(void);
+    cd_kobj_b57_commit();
 }
 static void wrap_8019e57c(CPUState *cpu) {
-extern void cpst_8019e55c(void);
-    cpst_8019e55c();
+extern void cd_kobj_b57_commit(void);
+    cd_kobj_b57_commit();
 }
 static void wrap_8019e598(CPUState *cpu) {
-extern void cpst_8019e55c(void);
-    cpst_8019e55c();
+extern void cd_kobj_b57_commit(void);
+    cd_kobj_b57_commit();
 }
 static void wrap_8019e5b0(CPUState *cpu) {
-extern void cpst_8019e55c(void);
-    cpst_8019e55c();
+extern void cd_kobj_b57_commit(void);
+    cd_kobj_b57_commit();
 }
 static void wrap_8019e5b8(CPUState *cpu) {
-extern void cpst_8019e55c(void);
-    cpst_8019e55c();
+extern void cd_kobj_b57_commit(void);
+    cd_kobj_b57_commit();
 }
 static void wrap_8019e5cc(CPUState *cpu) {
 extern void cd_kobj_param_copy(void);
