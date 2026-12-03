@@ -5966,6 +5966,76 @@ uint32_t cd_init_stage_a(void)
   return 0x8019aed4;
 }
 
+/* cd_tbl8_slot_update — clean CPS port of the tbl8 slot-update leaf
+ * (guest 0x8019AED4, 3 blocks / 44B). Atomic port of cpst_8019aed4
+ * (game/cd_irq_probe.c): cpu->pc continuation switch dropped; the
+ * a1==*slot compare branch becomes a plain if/goto. Leaf — no jal, no
+ * frame; jr ra is a plain return through the CPS tail.
+ *
+ * Guest semantics:
+ *   a0 = tbl8_base(0x801BDDC0) + a0*4
+ *   v0 = *a0                       (old slot value, returned in v0)
+ *   if (a1 != v0) *a0 = a1         (store only on change)
+ *   jr ra
+ * Every psx_slice_block / psx_icache_fetch / psx_cyc_step /
+ * psx_cyc_load_word / psx_check_interrupts_at call and its resume PC
+ * are preserved verbatim so IRQ-slice timing matches the generated
+ * twin. Entry row (0x8019AED4) stays in clean_cps.map; continuation
+ * resumes (0x8019AEF4/0x8019AEF8) fall through to generated per-block
+ * coverage. */
+void cd_tbl8_slot_update(void)
+{
+  extern void psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
+  CPUState *c = clean_cpu_state();
+  if (!c) return;
+
+  /* block_8019AED4 — entry: a0 = 0x801BDDC0 + a0*4; v0 = *a0 */
+  if (psx_slice_block(c, 0x8019AED4u, 8u, 0)) return;
+  psx_icache_fetch(c, 0x8019AED4u);
+  psx_cyc_step(c, 0x4u);
+  c->gpr[2] = 0x801C0000u;
+  psx_cyc_step(c, 0x4u);
+  c->gpr[2] -= 8768;                             /* v0 = 0x801BDDC0 */
+  psx_cyc_step(c, 0x10u);
+  c->gpr[4] <<= 2;                               /* a0 <<= 2 */
+  psx_icache_fetch(c, 0x8019AEE0u);
+  psx_cyc_step(c, 0x14u);
+  c->gpr[4] += c->gpr[2];                        /* a0 += v0 */
+  c->gpr[2] = psx_cyc_load_word(c, c->gpr[4], 2, 0x10u); /* v0 = *a0 */
+  psx_cyc_step(c, 0x1u);
+  /* nop */                                      /* 0x8019AEE8 */
+  psx_cyc_step(c, 0x24u);
+  int idx_eq_val = (c->gpr[5] == c->gpr[2]);     /* beq a1,v0 -> AEF8 */
+  /* delay slot (always executes) */
+  psx_icache_fetch(c, 0x8019AEF0u);
+  psx_cyc_step(c, 0x1u);
+  /* nop */                                      /* 0x8019AEF0 */
+  if (idx_eq_val) {
+    psx_check_interrupts_at(c, 0x8019AEF8u);
+    goto bAEF8;                                 /* taken: skip store */
+  }
+  psx_check_interrupts_at(c, 0x8019AEF4u);
+
+  /* block_8019AEF4 — store a1 -> *a0 when slot differs */
+  if (psx_slice_block(c, 0x8019AEF4u, 1u, 0)) return;
+  psx_icache_fetch(c, 0x8019AEF4u);
+  psx_cyc_step(c, 0x30u);
+  c->write_word(c->gpr[4], c->gpr[5]);          /* sw a1,0(a0) */
+  /* fall through to block_8019AEF8 */
+
+bAEF8:
+  /* block_8019AEF8 — epilogue: jr ra */
+  if (psx_slice_block(c, 0x8019AEF8u, 2u, 0)) return;
+  psx_icache_fetch(c, 0x8019AEF8u);
+  psx_cyc_step(c, 0x80000001u);
+  uint32_t jt_8019AEF8 = c->gpr[31];            /* ra */
+  /* delay slot (always executes) */
+  psx_cyc_step(c, 0x1u);
+  /* nop */                                      /* 0x8019AEFC */
+  psx_check_interrupts_at(c, jt_8019AEF8);
+  c->pc = jt_8019AEF8;
+}
+
 /* ======== batch_mass3 ======== */
 
 extern uint32_t gpu_invoke(uint32_t,uint32_t,uint32_t,uint32_t,uint32_t);
