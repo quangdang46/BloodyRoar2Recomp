@@ -2715,21 +2715,21 @@ uint32_t cpu_regs_snapshot(void)
 }
 
 /* ======== 0x80191074 ======== */
-/* Single-int8_t flag read @0x801c8322 (adjacent to the 0x801c8324/26
+/* Single-int8_t flag read @0x801b8322 (adjacent to the 0x801b8324/26
  * screen-dimension words used by gpu_coord_clamp_*). Disasm
  * 0x80191074-0x80191080. */
 uint32_t gpu_flag_8322_read(void)
 {
-  return (uint32_t)GP8(0x801c8322);
+  return (uint32_t)GP8(0x801b8322);
 }
 
 /* ======== 0x80192944 ======== */
 /* GPU display-environment DMA submit. a0 points at the env word pair
  * (+0 tag word, +4 packed x/y hwords), a1 at the payload word list.
- * Clamps +4/+6 against the 0x801c8324/26 dimension hwords, derives the
+ * Clamps +4/+6 against the 0x801b8324/26 dimension hwords, derives the
  * transfer split from x*y, pumps the GPU status bit through
- * cd_pump_watchdog, streams env+payload through the 0x801c8424 reg cell,
- * then kicks the 0x801c8428/842c/8430/8434 DMA cells when the high chunk
+ * cd_pump_watchdog, streams env+payload through the 0x801b8424 reg cell,
+ * then kicks the 0x801b8428/842c/8430/8434 DMA cells when the high chunk
  * count is nonzero. Disasm 0x80192944-0x80192b7c. */
 uint32_t gpu_draw_env_dma(uint32_t envg, uint32_t listg)
 {
@@ -2743,10 +2743,10 @@ uint32_t gpu_draw_env_dma(uint32_t envg, uint32_t listg)
   if (xs < 0) {
     xu = 0;
   } else {
-    int32_t bound = (int32_t)(int16_t)br2_ld16(0x801c8324u);
+    int32_t bound = (int32_t)(int16_t)br2_ld16(0x801b8324u);
     xu = br2_ld16(envg + 4);
     if (bound < xs)
-      xu = br2_ld16(0x801c8324u);
+      xu = br2_ld16(0x801b8324u);
   }
   br2_st16(envg + 4, (uint16_t)xu);
 
@@ -2754,10 +2754,10 @@ uint32_t gpu_draw_env_dma(uint32_t envg, uint32_t listg)
   if (ys < 0) {
     yu = 0;
   } else {
-    int32_t bound = (int32_t)(int16_t)br2_ld16(0x801c8326u);
+    int32_t bound = (int32_t)(int16_t)br2_ld16(0x801b8326u);
     yu = br2_ld16(envg + 6);
     if (bound < ys)
-      yu = br2_ld16(0x801c8326u);
+      yu = br2_ld16(0x801b8326u);
   }
   br2_st16(envg + 6, (uint16_t)yu);
 
@@ -2773,7 +2773,7 @@ uint32_t gpu_draw_env_dma(uint32_t envg, uint32_t listg)
   rem = half - (q5 << 4);
 
   for (;;) {
-    cell = br2_ld32(0x801c8428u);
+    cell = br2_ld32(0x801b8428u);
     w = br2_ld32(cell);
     if ((w & 0x04000000u) != 0)
       break;
@@ -2781,26 +2781,26 @@ uint32_t gpu_draw_env_dma(uint32_t envg, uint32_t listg)
       return 0xffffffffu;
   }
 
-  br2_st32(br2_ld32(0x801c8428u), 0x04000000u);
-  br2_st32(br2_ld32(0x801c8424u), 0x01000000u);
-  br2_st32(br2_ld32(0x801c8424u), 0xa0000000u);
-  br2_st32(br2_ld32(0x801c8424u), br2_ld32(envg));
-  br2_st32(br2_ld32(0x801c8424u), br2_ld32(envg + 4));
+  br2_st32(br2_ld32(0x801b8428u), 0x04000000u);
+  br2_st32(br2_ld32(0x801b8424u), 0x01000000u);
+  br2_st32(br2_ld32(0x801b8424u), 0xa0000000u);
+  br2_st32(br2_ld32(0x801b8424u), br2_ld32(envg));
+  br2_st32(br2_ld32(0x801b8424u), br2_ld32(envg + 4));
 
   for (n = (uint32_t)rem; n != 0xffffffffu; n = (uint32_t)((int32_t)n - 1)) {
-    cell = br2_ld32(0x801c8424u);
+    cell = br2_ld32(0x801b8424u);
     br2_st32(cell, br2_ld32(listg));
     listg += 4;
   }
 
   if (chunks != 0) {
     uint32_t st;
-    cell = br2_ld32(0x801c8428u);
+    cell = br2_ld32(0x801b8428u);
     st = br2_ld32(cell);
     br2_st32(cell, st | 0x00000002u);
-    br2_st32(br2_ld32(0x801c842cu), listg);
-    br2_st32(br2_ld32(0x801c8430u), (chunks << 16) | 0x00000010u);
-    br2_st32(br2_ld32(0x801c8434u), 0x01000201u);
+    br2_st32(br2_ld32(0x801b842cu), listg);
+    br2_st32(br2_ld32(0x801b8430u), (chunks << 16) | 0x00000010u);
+    br2_st32(br2_ld32(0x801b8434u), 0x01000201u);
   }
   return 0;
 }
