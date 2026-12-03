@@ -1267,6 +1267,8 @@ extern void op_u32_idx_sub(void);
 extern void op_dword_off2_sub(void);
 extern void op_dword_idx_mul(void);
 extern void desc_cond_word_init(void);
+extern void op_sin_store_a(void);
+extern void op_sin_store_b(void);
 extern void op_u32_idx_zero(void);
 extern void op_u32_idx_zero_n(void);
 extern void op_u32_off2_copy(void);
@@ -3779,6 +3781,8 @@ const Br2FnEnt fn_table[] = {
   { 0x801ada70, (void *)op_dword_off2_sub },
   { 0x801adecc, (void *)op_dword_idx_mul },
   { 0x8017d354, (void *)desc_cond_word_init },
+  { 0x801af9c0, (void *)op_sin_store_a },
+  { 0x801af9c4, (void *)op_sin_store_b },
   { 0x801ae268, (void *)op_u16_idx_set },
   { 0x801ae2b8, (void *)op_idx_hadd_hstore },
   { 0x801ae478, (void *)op_u32_idx_zero },

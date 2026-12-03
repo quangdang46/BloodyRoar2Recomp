@@ -8778,6 +8778,39 @@ uint32_t op_dword_idx_mul(uint32_t a0, uint32_t a1, uint32_t a2)
   return s;
 }
 
+/* 0x801af9c0/0x801af9c4 — sin-lookup store helper, sibling pair of the
+ * op_call_rtps3_a/b split: entry A loads ctx = *(gp+0x4C) into v0 and
+ * falls into the body; entry B takes the caller's live v0 as ctx.
+ * Body (0x801AF9C4..0x801AF9F8): sp frame; v1 = lh(a0);
+ * s0 = *(ctx+8); a0 = lh(a0+2); s0 += v1 (jal delay slot);
+ * jal lut_sin_q12 (0x8018D29C, ra=0x801AF9E4);
+ * cont: *s0 = v0; restore ra/s0; jr ra — returns the lut result.
+ * Net: *(u32*)(*(ctx+8) + lh(a0)) = lut_sin_q12(lh(a0+2)). */
+static uint32_t op_sin_store_go(uint32_t a0, uint32_t v0in)
+{
+  extern int lut_sin_q12(uint32_t);
+  const int16_t *p = (const int16_t *)guest_at(a0);
+  uint32_t dst = *(const uint32_t *)guest_at(v0in + 8) + (uint32_t)p[0];
+  uint32_t r = (uint32_t)lut_sin_q12((uint32_t)(int32_t)p[1]);
+  *(uint32_t *)guest_at(dst) = r;
+  return r;
+}
+
+uint32_t op_sin_store_a(uint32_t a0)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  uint32_t v0in = *(const uint32_t *)guest_at(cpu->gpr[28] + 0x4c);
+  return op_sin_store_go(a0, v0in);
+}
+
+uint32_t op_sin_store_b(uint32_t a0)
+{
+  extern CPUState *clean_cpu_state(void);
+  CPUState *cpu = clean_cpu_state();
+  return op_sin_store_go(a0, cpu->gpr[2]);
+}
+
 /* 0x801ad650 — lh v0,0(a0); lw v1,0x50(gp); addu v0,v0,v1;
  * sw v0,0(a1) (jr delay). v0 = sign-extended lh(a0) + gp base. */
 uint32_t op_gbase_i16_store(uint32_t a0, uint32_t a1)

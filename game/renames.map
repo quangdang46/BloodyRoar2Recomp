@@ -2486,3 +2486,5 @@
 801ada70 op_dword_off2_sub
 801adecc op_dword_idx_mul
 8017d354 desc_cond_word_init
+801af9c0 op_sin_store_a
+801af9c4 op_sin_store_b
