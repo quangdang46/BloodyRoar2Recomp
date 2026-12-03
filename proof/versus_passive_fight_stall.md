@@ -274,3 +274,50 @@ Next: find writer/decayer of motion+0xca/+0xcc (keyframe_advance /
 motion integrate) and why it doesn't zero them; check fighter world
 positions vs versus entry targets (side+0x70/+0x74 fixed-point pos,
 ctrl+0x20 obj +0x178 target field read 0xffffff74).
+
+## ROOT CAUSE — CLOSED (corrupt memcard save -> 0xFF system config -> zero frame quantum)
+
+End-to-end chain, all links verified live on :4773:
+
+1. `saves/card1.mcd` had directory entries for `BESLES-01722` / `BESLES-01722BR2`
+   but ALL data frames (36+) were 0xFF — dir-without-data corruption (likely
+   written by an earlier buggy session; file dated Dec 3).
+2. Boot: `guest_main` calls `memcard_info_query` (game.c:625) -> `mc_data_read`
+   (0x8016809c) reads the "save" -> BIOS frame checksum passes trivially on
+   all-0xFF frames (XOR of 127 0xFF bytes = 0xFF = byte 127) -> 0x414-byte
+   blob at 0x801c11e0 lands in guest RAM ~all 0xFF, INCLUDING the system
+   config block at 0x801c1200 (blob offset +0x20).
+3. `memcard_info_query` returns `*(u8*)(config+0x22)` = 0xFF (nonzero) ->
+   `call_ret != 0` -> `apply_saved_settings_or_defaults` (0x80126720) is
+   SKIPPED -> defaults from 0x801b1280 never copied -> config+0x26 stays 0xFF
+   (defaults blob has 0x04 there).
+4. `match_setup_apply` (save.c:~3384): `rules = *(cfg+0xc4)`; `rules+0x26`
+   indexes a step-size table; 0xFF >= table size -> else-branch stores 0 to
+   BOTH sides' `side+0x86` (verified: live +0x86=+0x88=0 for both fighters).
+5. `side+0x86`/`+0x88` = frame-step quantum consumed by `motion_blend_frame`
+   via `motion+0xce`. With quantum 0 the keyframe timeline never primes
+   `ce`, so `keyframe_advance` never runs -> `motion+0xca/+0xcc` frozen at
+   inconsistent values (ce=0 but ca>0, cc>0).
+6. EV stream parks at op2 `ev2_hitstun_gate` (b=-1) waiting
+   `cc==0 && ca<=0` — never satisfied -> next op (op0a `ev10_flags`, the
+   only writer of `side+0x58` action flag word) never runs ->
+   `action_resolve` input->action path dead -> fighters idle forever.
+   Pad path itself verified fully live (battle+0x6c pulses, side+0x7c/80/82/84
+   respond on both sides).
+
+FIX/WORKAROUND: none needed in code — this is faithful hardware behavior on a
+corrupt card image (real HW would read the same 0xFF frames and produce the
+same 0xFF config). Removed `saves/card{1,2}.mcd` (backed up as
+`*.corrupt.bak`); `memcard_init_slots` auto-formats fresh cards on next boot.
+
+VERIFICATION on fresh boot (:4773, same binary):
+- `config+0x26 = 0x04`, `side+0x86 = side+0x88 = 0x0010` both fighters.
+- ph==4 fight phase: `motion+0xce=0x10`, ca/cc advancing every frame,
+  `side+0x5c` state bits evolving, `mo80` transitioning 0x28->0x01
+  (walk-in -> idle), driver log shows repeated "LEFT FIGHT" match
+  completions. Stall class eliminated.
+
+NOTE: the corrupt .mcd was probably produced by an earlier session's
+memcard write-path bug (directory updated, data frames never written).
+If saves regress again, audit the McWrite/sector-write path for
+partial-write handling. The versus stall was NOT a recomp logic bug.
