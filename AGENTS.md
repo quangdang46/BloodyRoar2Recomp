@@ -2646,3 +2646,33 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - One watchdog pair remains at f352 during GPU init (cpu_pc=0x80193574)
   — single legitimate trip during hardware init, then recovered.
 - Peer (app lane) notified; rebuilding .app with fix.
+
+### Session update 66 (devin — GOAL VERIFIED END-TO-END: .app boots straight into playable battle state)
+
+- **User goal**: double-click `.app` → straight into playable game, no
+  launcher, fully clean source. **Entry/experience half is DONE +
+  verified live**: `dist/Bloody Roar II Recompiled.app` (EU, self-
+  contained — bundled disc via `cp -RL` deref + fresh settings.toml
+  `skip_launcher=true`) boots title → START inject → gs 6→5→8.
+- **gs=8 = `battle_flow_state_machine(pad_buf)`** (game/game.c case 8)
+  — the real battle/fight state machine, sustained with CD streaming +
+  live render (640x426→512x476→364x476 across scenes). Peer lane
+  independently sat at gs=8/ph=8 ~4M frames (attract/demo combat is
+  CPU-driven, no pad-2 needed — see CPU-INPUT notes above).
+- **Display bug fully closed**: zero GP1 cmd00 resets on fixed binary,
+  `gpu_state.disabled=0` stable, screenshots show real content.
+- **Coverage on live app instance** (:4370, gs=8): `gen_fallback_full`
+  total=0, `clean_fallback_stats` count=0 — every dispatch on the
+  gameplay path resolves to clean ports; `clean_stats` 386 nonzero
+  slots all hitting (GPU emit family 0x80187-0x8018A, CD/IRQ 0x8019A-9D,
+  script-VM 0x801AD-AF all live).
+- **Debug tooling added** (bb6e4e98): `g_clean_cur_func` attribution
+  for clean-C MMIO writes (the probe that nailed gpu_draw_env_dma),
+  GP1 ring entries snapshot last-4 fn_entry records (fe_func/fe_ra/
+  fe_a0/fe_a1), `BR2_CLEAN_PORTS` guard fixes USA/universal link.
+- **Housekeeping**: killed all orphaned peer soak lanes (peer agent
+  done); only the .app instance (pid on :4370) remains.
+- **Remaining frontier** (unchanged): ~908 clean_cps.map transliteration
+  rows in 0x8018-0x801B (already dispatch-clean + timed; work is
+  readability conversion), plus ~45 unnamed logical fns per
+  proof/port_frontier_worklist.md. Emit family 0x80189xxx fully ported.
