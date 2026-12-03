@@ -100,3 +100,24 @@ stream bytes — so the return-value fix is now runtime-proven, not just
 disasm-proven. The earlier op>=48 OOB seen during poking (op=180 ->
 table[180]=0x80122E9C) was poke-induced garbage-stream decode, not a
 new bug; ev_op_oob tripwire caught it as designed.
+
+## NATURAL-FIRE VERIFICATION (post-card-fix soak, :4773, frame ~183k)
+
+After the versus stall root cause was fixed (corrupt .mcd -> 0xFF config,
+commit dc4a7dbf), versus matches actually complete and the fighters cycle
+real anim streams — giving op27 its first NATURAL fires (no poking):
+
+- **80 `ev_op27` hits** in the decomp ring scan, **zero** `ev_op_oob`,
+  `wildfn_check`, or `wildtgt` events.
+- Every hit returns sane stream pcs: `dst`/`len` pairs in the real EV
+  stream region (0x80073110, 0x80077DEC, 0x800D0A1C, 0x800D67D8,
+  0x800D6818, ...) with `len == dst + 2` — exactly the `a2+2` /
+  `desc+2` semantics of the fixed port. `src` = the live motion objects
+  0x801F5328 / 0x801F5440.
+- Pre-fix the same dispatch returned 0x801F0000 and died two ops later
+  via OOB table read -> call_guest4(0x80122DE8) -> FAIL-FAST.
+
+The byte2_probe_commit fix is now verified under natural gameplay
+conditions, not only via the artificial motion+0x84 poke. The versus
+mode is healthy end-to-end: matches run to completion ("LEFT FIGHT"
+cycling in the driver log) with op27 firing repeatedly and cleanly.
