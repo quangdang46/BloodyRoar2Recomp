@@ -1,19 +1,19 @@
 {
-  "done": 3159,
+  "done": 3153,
   "todo": 0,
-  "total": 3159,
+  "total": 3153,
   "percent": 100.0,
   "groups": [
     {
       "name": "recon_8019",
       "label": "recon_8019",
-      "done": 480,
+      "done": 481,
       "todo": 0
     },
     {
       "name": "cd",
       "label": "cd",
-      "done": 473,
+      "done": 474,
       "todo": 0
     },
     {
@@ -43,7 +43,7 @@
     {
       "name": "cd_irq_probe",
       "label": "cd_irq_probe",
-      "done": 131,
+      "done": 123,
       "todo": 0
     },
     {
@@ -377,5 +377,5 @@
       "todo": 0
     }
   ],
-  "cps_rows_remaining": 908
+  "cps_rows_remaining": 902
 }
