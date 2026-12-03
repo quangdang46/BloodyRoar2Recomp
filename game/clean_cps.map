@@ -7762,11 +7762,10 @@
 801a3808 cpst_801a36f0
 801a3824 cpst_801a36f0
 801a382c cpst_801a36f0
-8019e39c cpst_8019e39c
-8019e3ac cpst_8019e39c
-8019e3b4 cpst_8019e39c
-8019e3bc cpst_8019e39c
-8019e3c4 cpst_8019e39c
+# cd_mode_reset_seq atomic port (recon_8019.c cd_mode_reset_seq_cps):
+# entry row only — continuation addrs E3AC/E3B4/E3BC/E3C4 keep generated
+# per-block coverage for IRQ resume (same contract as cd_mode_apply_seq_cps).
+8019e39c cd_mode_reset_seq_cps
 801a0c68 cpst_801a0c68
 801a0c7c cpst_801a0c68
 801a0ca0 cpst_801a0c68
