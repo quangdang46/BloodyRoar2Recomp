@@ -2714,7 +2714,6 @@ void prim_emit_xform_a(void)
     /* Address: 0x801A8EE0, Size: 768 bytes, Blocks: 21 */
 
     /* Prologue: t2 = arg prim ctx; bail to epilogue if vert count h34 (t2+52) == 0. */
-block_801A8EE0:
     if (psx_slice_block(cpu, 0x801A8EE0u, 9u, 0)) return;
     psx_icache_fetch(cpu, 0x801A8EE0u);
     psx_cyc_step(cpu, 0x20000000u);  /* mask=sp */
@@ -2739,13 +2738,12 @@ block_801A8EE0:
     /* nop */  /* 0x801A8F00: 0x00000000 */
     if (h34_is_0) {
         psx_check_interrupts_at(cpu, 0x801A91CCu);
-        goto block_801A91CC;  /* taken */
+        goto epi_91cc;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A8F04u);
     }
 
     /* Load ctx fields: t9=[t2+24], gp+36 flag, s0=[t2+36], v1=h32; index table t2+gp36*4 -> t1 = vert-array base; h32!=0 -> save to sp+4. */
-block_801A8F04:
     if (psx_slice_block(cpu, 0x801A8F04u, 9u, 0)) return;
     psx_icache_fetch(cpu, 0x801A8F04u);
     t9 = psx_cyc_load_word(cpu, t2 + 24, 25, 0x400u);  /* 0x801A8F04: 0x8D590018  mask=t2 */
@@ -2766,21 +2764,17 @@ block_801A8F04:
     /* nop */  /* 0x801A8F24: 0x00000000 */
     if (h32_is_0) {
         psx_check_interrupts_at(cpu, 0x801A8F2Cu);
-        goto block_801A8F2C;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A8F28u);
+        /* h32 != 0: spill v1 (prim count) to sp+4. */
+        if (psx_slice_block(cpu, 0x801A8F28u, 1u, 0)) return;
+        psx_icache_fetch(cpu, 0x801A8F28u);
+        psx_cyc_step(cpu, 0x20000008u);  /* mask=v1|sp */
+        cpu->write_word(sp + 4, v1);  /* 0x801A8F28: 0xAFA30004 */
+        /* fall through — no IRQ check on this edge */
     }
 
-    /* h32 != 0: spill v1 (prim count) to sp+4. */
-block_801A8F28:
-    if (psx_slice_block(cpu, 0x801A8F28u, 1u, 0)) return;
-    psx_icache_fetch(cpu, 0x801A8F28u);
-    psx_cyc_step(cpu, 0x20000008u);  /* mask=v1|sp */
-    cpu->write_word(sp + 4, v1);  /* 0x801A8F28: 0xAFA30004 */
-    /* fall through to block_801A8F2C */
-
     /* Require [t2+28] != 0 else early-out epilogue. */
-block_801A8F2C:
     if (psx_slice_block(cpu, 0x801A8F2Cu, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x801A8F2Cu);
     v0 = psx_cyc_load_word(cpu, t2 + 28, 2, 0x400u);  /* 0x801A8F2C: 0x8D42001C  mask=t2 */
@@ -2794,13 +2788,12 @@ block_801A8F2C:
     /* nop */  /* 0x801A8F38: 0x00000000 */
     if (t2_1c_is_0) {
         psx_check_interrupts_at(cpu, 0x801A91CCu);
-        goto block_801A91CC;  /* taken */
+        goto epi_91cc;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A8F3Cu);
     }
 
     /* Load t0=[t2+20], v0=h30 (vert count), a3=[t2+32]; h30<=0 -> early-out; s1=0 loop counter. */
-block_801A8F3C:
     if (psx_slice_block(cpu, 0x801A8F3Cu, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x801A8F3Cu);
     t0 = psx_cyc_load_word(cpu, t2 + 20, 8, 0x400u);  /* 0x801A8F3C: 0x8D480014  mask=t2 */
@@ -2814,13 +2807,12 @@ block_801A8F3C:
     s1 = zero;  /* 0x801A8F4C: 0x00008821 */
     if (h30_le_0) {
         psx_check_interrupts_at(cpu, 0x801A91CCu);
-        goto block_801A91CC;  /* taken */
+        goto epi_91cc;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A8F50u);
     }
 
     /* Loop preamble: s2 = 0x80126100 jump table base; per-iter ptrs t3=t9+4, t8=t1+7, t7=t1+32, t6=t1+20, t5=t1+8. */
-block_801A8F50:
     if (psx_slice_block(cpu, 0x801A8F50u, 7u, 0)) return;
     psx_icache_fetch(cpu, 0x801A8F50u);
     psx_cyc_step(cpu, 0x4u);  /* mask=v0 */
@@ -2838,10 +2830,10 @@ block_801A8F50:
     t6 = t1 + 20;  /* 0x801A8F64: 0x252E0014 */
     psx_cyc_step(cpu, 0x2200u);  /* mask=t1|t5 */
     t5 = t1 + 8;  /* 0x801A8F68: 0x252D0008 */
-    /* fall through to block_801A8F6C */
 
+    /* Per-primitive loop: guest back-edge 919C -> 8F6C while s1 < h30. */
+    for (;;) {
     /* Loop head: h32 (t2+50) != 0 -> 4-vertex GTE path 900C; else 3-vertex path 7C. */
-block_801A8F6C:
     if (psx_slice_block(cpu, 0x801A8F6Cu, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x801A8F6Cu);
     v0 = (int32_t)(int16_t)psx_cyc_load_half(cpu, t2 + 50, 2, 0x400u);  /* 0x801A8F6C: 0x85420032  mask=t2 */
@@ -2855,13 +2847,12 @@ block_801A8F6C:
     /* nop */  /* 0x801A8F78: 0x00000000 */
     if (h32_ne_0) {
         psx_check_interrupts_at(cpu, 0x801A900Cu);
-        goto block_801A900C;  /* taken */
+        goto vert4;  /* taken — skips the 3-vert body */
     } else {
         psx_check_interrupts_at(cpu, 0x801A8F7Cu);
     }
 
     /* 3-vert path: load 3 vert indices (t9+0, t3-2, t3), build SXY0/1/2 + IR0 via GTE (RTPS 0x30, NCLIP? 0x06), store RGB triplet to t5/t6/t7 + flag to sp; mfc2 -> sp+4; -> 9074. */
-block_801A8F7C:
     if (psx_slice_block(cpu, 0x801A8F7Cu, 36u, 0)) return;
     psx_icache_fetch(cpu, 0x801A8F7Cu);
     a1 = (int32_t)(int16_t)psx_cyc_load_half(cpu, t9, 5, 0x2000000u);  /* 0x801A8F7C: 0x87250000  mask=t9 */
@@ -2968,10 +2959,10 @@ block_801A8F7C:
     psx_cyc_step(cpu, 0x1u);  /* mask=0 */
     /* nop */  /* 0x801A9008: 0x00000000 */
     psx_check_interrupts_at(cpu, 0x801A9074u);
-    goto block_801A9074;  /* j */
+    goto dispatch;  /* j — skips the 4-vert body */
 
+vert4:
     /* 4-vert path: same GTE setup for 3 verts then j 9074 (shares the dispatch tail). */
-block_801A900C:
     if (psx_slice_block(cpu, 0x801A900Cu, 26u, 0)) return;
     psx_icache_fetch(cpu, 0x801A900Cu);
     a1 = (int32_t)(int16_t)psx_cyc_load_half(cpu, t9, 5, 0x2000000u);  /* 0x801A900C: 0x87250000  mask=t9 */
@@ -3053,10 +3044,10 @@ block_801A900C:
     psx_gte_stall(cpu);
     cpu->write_word((t7), (cpu->gte_data[14]));  /* 0x801A9070: 0xE9EE0000 */
     gte_precision_store_word((t7), 14);
-    /* fall through to block_801A9074 */
+    /* fall through to dispatch (0x801A9074) — no IRQ check on this edge */
 
+dispatch:
     /* Prim-type dispatch: byte [s0] >= 5 -> skip to loop advance 919C; else jr through jump table [s2 + type*4]. */
-block_801A9074:
     if (psx_slice_block(cpu, 0x801A9074u, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x801A9074u);
     v1 = psx_cyc_load_byte(cpu, s0, 3, 0x10000u);  /* 0x801A9074: 0x92030000  mask=s0 */
@@ -3072,13 +3063,15 @@ block_801A9074:
     v0 = v1 << 2;  /* 0x801A9084: 0x00031080 */
     if (type_ge_5) {
         psx_check_interrupts_at(cpu, 0x801A919Cu);
-        goto block_801A919C;  /* taken */
+        goto adv_loop;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A9088u);
     }
 
-    /* Indirect jr: latch target, dispatch to per-type handler. */
-block_801A9088:
+    /* Indirect jr: latch target, dispatch through the 0x80126100 table
+     * (verified contents: [9198, 909C, 9194, 918C, 9194] for types 0-4).
+     * Only table-reachable addrs get cases; anything else hands pc to
+     * the dispatcher exactly like generated code would. */
     if (psx_slice_block(cpu, 0x801A9088u, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x801A9088u);
     psx_cyc_step(cpu, 0x40004u);  /* mask=v0|s2 */
@@ -3094,32 +3087,16 @@ block_801A9088:
     /* nop */  /* 0x801A9098: 0x00000000 */
     psx_check_interrupts_at(cpu, jt_801A9094);
     switch (jt_801A9094) {
-        case 0x801A8EE0u: goto block_801A8EE0;
-        case 0x801A8F04u: goto block_801A8F04;
-        case 0x801A8F28u: goto block_801A8F28;
-        case 0x801A8F2Cu: goto block_801A8F2C;
-        case 0x801A8F3Cu: goto block_801A8F3C;
-        case 0x801A8F50u: goto block_801A8F50;
-        case 0x801A8F6Cu: goto block_801A8F6C;
-        case 0x801A8F7Cu: goto block_801A8F7C;
-        case 0x801A900Cu: goto block_801A900C;
-        case 0x801A9074u: goto block_801A9074;
-        case 0x801A9088u: goto block_801A9088;
-        case 0x801A909Cu: goto block_801A909C;
-        case 0x801A90ACu: goto block_801A90AC;
-        case 0x801A90C0u: goto block_801A90C0;
-        case 0x801A90D4u: goto block_801A90D4;
-        case 0x801A9184u: goto block_801A9184;
-        case 0x801A918Cu: goto block_801A918C;
-        case 0x801A9194u: goto block_801A9194;
-        case 0x801A9198u: goto block_801A9198;
-        case 0x801A919Cu: goto block_801A919C;
-        case 0x801A91CCu: goto block_801A91CC;
+        case 0x801A909Cu: goto h_chain;    /* table[1] — GTE clip/flag chain */
+        case 0x801A9184u: goto h_a3p2_a;   /* a3 += 2 variant (unreachable via table, kept for faithfulness) */
+        case 0x801A918Cu: goto h_a3p2_b;   /* table[3] — a3 += 2 */
+        case 0x801A9194u: goto adv_a3_6;   /* table[2]/[4] — a3 += 6 */
+        case 0x801A9198u: goto adv_t0;     /* table[0] — t0 += 12 */
         default: cpu->pc = jt_801A9094; return;
     }
 
     /* Handler: gte result word [sp] >= 0 -> 90C0 else 90AC flag check. */
-block_801A909C:
+h_chain:
     if (psx_slice_block(cpu, 0x801A909Cu, 4u, 0)) return;
     psx_icache_fetch(cpu, 0x801A909Cu);
     v0 = psx_cyc_load_word(cpu, sp, 2, 0x20000000u);  /* 0x801A909C: 0x8FA20000  mask=sp */
@@ -3133,35 +3110,32 @@ block_801A909C:
     /* nop */  /* 0x801A90A8: 0x00000000 */
     if (gte0_ge_0) {
         psx_check_interrupts_at(cpu, 0x801A90C0u);
-        goto block_801A90C0;  /* taken */
+        goto hc_90c0;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A90ACu);
+        /* [sp] < 0 path: test h00 & 0x0200; clear -> 9194 (a3 += 6) else 90C0. */
+        if (psx_slice_block(cpu, 0x801A90ACu, 5u, 0)) return;
+        psx_icache_fetch(cpu, 0x801A90ACu);
+        v0 = psx_cyc_load_half(cpu, s0, 2, 0x10000u);  /* 0x801A90AC: 0x96020000  mask=s0 */
+        psx_icache_fetch(cpu, 0x801A90B0u);
+        psx_cyc_step(cpu, 0x1u);  /* mask=0 */
+        /* nop */  /* 0x801A90B0: 0x00000000 */
+        psx_cyc_step(cpu, 0x4u);  /* mask=v0 */
+        v0 &= 0x0200;  /* 0x801A90B4: 0x30420200 */
+        psx_cyc_step(cpu, 0x5u);  /* mask=v0 */
+        int flag0200_is_0 = (v0 == zero);  /* save branch cond before delay slot */
+        /* delay slot (always executes) */
+        psx_cyc_step(cpu, 0x1u);  /* mask=0 */
+        /* nop */  /* 0x801A90BC: 0x00000000 */
+        if (flag0200_is_0) {
+            psx_check_interrupts_at(cpu, 0x801A9194u);
+            goto adv_a3_6;  /* taken */
+        } else {
+            psx_check_interrupts_at(cpu, 0x801A90C0u);
+        }
     }
-
-    /* [sp] < 0 path: test h00 & 0x0200; clear -> 9194 (a3 += 6) else 90C0. */
-block_801A90AC:
-    if (psx_slice_block(cpu, 0x801A90ACu, 5u, 0)) return;
-    psx_icache_fetch(cpu, 0x801A90ACu);
-    v0 = psx_cyc_load_half(cpu, s0, 2, 0x10000u);  /* 0x801A90AC: 0x96020000  mask=s0 */
-    psx_icache_fetch(cpu, 0x801A90B0u);
-    psx_cyc_step(cpu, 0x1u);  /* mask=0 */
-    /* nop */  /* 0x801A90B0: 0x00000000 */
-    psx_cyc_step(cpu, 0x4u);  /* mask=v0 */
-    v0 &= 0x0200;  /* 0x801A90B4: 0x30420200 */
-    psx_cyc_step(cpu, 0x5u);  /* mask=v0 */
-    int flag0200_is_0 = (v0 == zero);  /* save branch cond before delay slot */
-    /* delay slot (always executes) */
-    psx_cyc_step(cpu, 0x1u);  /* mask=0 */
-    /* nop */  /* 0x801A90BC: 0x00000000 */
-    if (flag0200_is_0) {
-        psx_check_interrupts_at(cpu, 0x801A9194u);
-        goto block_801A9194;  /* taken */
-    } else {
-        psx_check_interrupts_at(cpu, 0x801A90C0u);
-    }
-
+hc_90c0:
     /* [sp+4] < 2048 -> 9194 skip; else 90D4 textured emit. */
-block_801A90C0:
     if (psx_slice_block(cpu, 0x801A90C0u, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x801A90C0u);
     v0 = psx_cyc_load_word(cpu, sp + 4, 2, 0x20000000u);  /* 0x801A90C0: 0x8FA20004  mask=sp */
@@ -3177,13 +3151,12 @@ block_801A90C0:
     /* nop */  /* 0x801A90D0: 0x00000000 */
     if (gte1_ge_2048) {
         psx_check_interrupts_at(cpu, 0x801A9194u);
-        goto block_801A9194;  /* taken */
+        goto adv_a3_6;  /* taken */
     } else {
         psx_check_interrupts_at(cpu, 0x801A90D4u);
     }
 
     /* Textured emit: 3 UV/attr halfs from a3 + byte from t8 -> GTE 0x3F; store RT11-13 to t1+4/16/28; tag byte -> t8; write prim word (gp+72 table | 0x09000000) -> t1, link ptr -> [gp+72 + h32*4]. */
-block_801A90D4:
     if (psx_slice_block(cpu, 0x801A90D4u, 44u, 0)) return;
     psx_icache_fetch(cpu, 0x801A90D4u);
     a1 = (int32_t)(int16_t)psx_cyc_load_half(cpu, a3, 5, 0x80u);  /* 0x801A90D4: 0x84E50000  mask=a3 */
@@ -3299,10 +3272,10 @@ block_801A90D4:
     psx_cyc_step(cpu, 0xCu);  /* mask=v0|v1 */
     cpu->write_word(v1, v0);  /* 0x801A9180: 0xAC620000 */
     psx_check_interrupts_at(cpu, 0x801A9194u);
-    goto block_801A9194;  /* j */
+    goto adv_a3_6;  /* j */
 
     /* Per-type handler: a3 += 2 -> advance 9198. */
-block_801A9184:
+h_a3p2_a:
     if (psx_slice_block(cpu, 0x801A9184u, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x801A9184u);
     psx_cyc_step(cpu, 0x0u);  /* mask=0 */
@@ -3310,10 +3283,10 @@ block_801A9184:
     psx_cyc_step(cpu, 0x80u);  /* mask=a3 */
     a3 += 2;  /* 0x801A9188: 0x24E70002 */
     psx_check_interrupts_at(cpu, 0x801A9198u);
-    goto block_801A9198;  /* j */
+    goto adv_t0;  /* j */
 
     /* Per-type handler: a3 += 2 -> advance 9198. */
-block_801A918C:
+h_a3p2_b:
     if (psx_slice_block(cpu, 0x801A918Cu, 2u, 0)) return;
     psx_icache_fetch(cpu, 0x801A918Cu);
     psx_cyc_step(cpu, 0x0u);  /* mask=0 */
@@ -3322,26 +3295,26 @@ block_801A918C:
     psx_cyc_step(cpu, 0x80u);  /* mask=a3 */
     a3 += 2;  /* 0x801A9190: 0x24E70002 */
     psx_check_interrupts_at(cpu, 0x801A9198u);
-    goto block_801A9198;  /* j */
+    goto adv_t0;  /* j */
 
+adv_a3_6:
     /* Advance: a3 += 6 -> 9198. */
-block_801A9194:
     if (psx_slice_block(cpu, 0x801A9194u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x801A9194u);
     psx_cyc_step(cpu, 0x80u);  /* mask=a3 */
     a3 += 6;  /* 0x801A9194: 0x24E70006 */
-    /* fall through to block_801A9198 */
+    /* fall through */
 
+adv_t0:
     /* Advance: t0 += 12 -> 919C. */
-block_801A9198:
     if (psx_slice_block(cpu, 0x801A9198u, 1u, 0)) return;
     psx_icache_fetch(cpu, 0x801A9198u);
     psx_cyc_step(cpu, 0x100u);  /* mask=t0 */
     t0 += 12;  /* 0x801A9198: 0x2508000C */
-    /* fall through to block_801A919C */
+    /* fall through */
 
+adv_loop:
     /* Loop advance: t8/t7/t6/t5/t1 += 40, t3/t9 += 6, s1++; s1 < h30 -> loop 8F6C else epilogue. */
-block_801A919C:
     if (psx_slice_block(cpu, 0x801A919Cu, 12u, 0)) return;
     psx_icache_fetch(cpu, 0x801A919Cu);
     psx_cyc_step(cpu, 0x1000000u);  /* mask=t8 */
@@ -3373,13 +3346,14 @@ block_801A919C:
     s0 += 2;  /* 0x801A91C8: 0x26100002 */
     if (more_prims) {
         psx_check_interrupts_at(cpu, 0x801A8F6Cu);
-        goto block_801A8F6C;  /* taken */
-    } else {
-        psx_check_interrupts_at(cpu, 0x801A91CCu);
+        continue;
+    }
+    psx_check_interrupts_at(cpu, 0x801A91CCu);
+    break;
     }
 
+epi_91cc:
     /* Epilogue: restore s0-s2, sp += 24, jr $ra. */
-block_801A91CC:
     if (psx_slice_block(cpu, 0x801A91CCu, 5u, 0)) return;
     psx_icache_fetch(cpu, 0x801A91CCu);
     s2 = psx_cyc_load_word(cpu, sp + 16, 18, 0x20000000u);  /* 0x801A91CC: 0x8FB20010  mask=sp */
