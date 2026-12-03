@@ -12849,11 +12849,23 @@ void cd_mc_state_machine_cps(void)
     cpu->pc = 0x80199aa8u; return;  /* fallthrough to split piece -> cpst_80199aa8 */
 }
 
-/* ======== gpu_prim_pkt_emit_cps (guest 0x80192714) ======== */
 /* ======== gpu_prim_pkt_emit_cps (guest 0x80192714) ========
  * GPU ordered-primitive packet emitter — packs drawing primitives
- * (poly FT4 family) into the GPU packet stream. CPS body: timing +
- * IRQ hooks contractual (file header). */
+ * (poly FT4 family) into the GPU packet stream.
+ *
+ * Guest semantics:
+ *   entry: clamp prim X -> [0, h8326-1] -> t0+4; clamp Y ->
+ *     [0, h8328-1] -> t0+6
+ *   if (t0+0)&0x3F != 0            -> normal emit (927D4)
+ *   else if (t0+4)&0x3F == 0       -> offscreen emit (928AC)
+ *   else                           -> normal emit (927D4)
+ *   normal emit: 5-word GPU packet at 0x8020AD20 (pos/uv/col words,
+ *     TEXFLUSH via jal 0x80192EC0 x3) + trans-matrix words at
+ *     s0=0x8020AD48; jal 0x80192E78 submit -> epilogue
+ *   offscreen emit: 4-word packet at 0x8020AD20 (no trans-matrix
+ *     stores), then same submit -> epilogue
+ *   epilogue 92928: v0=0, restore ra/s0-s2, sp+=32, jr ra.
+ * CPS body: timing + IRQ hooks contractual (file header). */
 void gpu_prim_pkt_emit_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
