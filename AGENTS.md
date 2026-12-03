@@ -2467,3 +2467,19 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - **gen_fallback_full = 0** on all soak lanes (:4773 versus ~1.4M fr,
   :4775 attract ~1.1M, :4776 arcade ~880k, :4780/:4781 new-binary
   lanes). op_sin_store_a verified firing (2 hits :4775).
+
+### Session update 58 (devin — gpu_texprim_pkt_emit_cps structured-C)
+
+- Converted `gpu_texprim_pkt_emit_cps` (0x80191FC8, `a1f72d7a`):
+  15 blocks -> structured C. Linear jal-chain helpers kept as sequence;
+  tex-flag vertex-emit skip -> single `epi_21a4` forward goto;
+  X clamp + Y clamp -> nested if/else 3-ways; shared epilogue.
+  All `psx_*` timing calls verbatim in guest order; edge-keyed
+  `psx_check_interrupts_at` resume PCs unchanged. Build clean.
+- Runtime verify pending: :4782 soak lane running; function is a GPU
+  textured-prim emitter — needs 3D scenes, may take a while for a
+  natural hit in attract mode. `gen_fallback=0`, frames advancing.
+- Atomic CPS remaining: `gpu_prim_pkt_emit_cps` (456L, recon_8019.c
+  ~12884, CFG sibling of texprim — same clamp/emit pattern), then
+  `prim_emit_xform_a/b` ~700L each, `cd_job_poll` 882L (cd.c),
+  `op_verts_core` 1085L. Each needs a dedicated context window.
