@@ -67,13 +67,39 @@ confirmed alive.
 - Versus records `0x801C47C0+idx*0x235C` (tag table) still mutate —
   anim frame counters tick; battle sim runs, action FSMs don't.
 
+## Input-pipeline trace (stall4, live)
+
+Traced the full pad→fight chain on the live stall:
+
+- `press` override works (`pad_status` shows slots/buttons cycling).
+- `pad_state_refresh` (`menu.c:2976`) decodes `DAT_801befa8`/`ca` →
+  writes combined btns to `battle+0x6c` (+0x68 edges). Confirmed live:
+  dense manual mashing produced `battle+0x6c=0x20008000`.
+- **BUT** `battle_input_dispatch` (`menu.c:5419`) is gated by
+  `mode = s8(*(u32*)(battle+0x84))` — live value **mode=0**, and mode
+  only leaves 0 via `btn & 0x800` where `btn = cfgfl & 0xffff` and
+  `cfgfl = battle_config_eval(sideA)|battle_config_eval(sideB)`.
+- `freeze_check` telemetry: `bce_fz0`=428,780 vs `bce_fzN`=**6** —
+  `battle_config_eval` returns ~0 on essentially every call even while
+  mashing → `cfgfl≈0` → dispatch mask=0 → mode stays 0 → **all pad
+  input ignored** → fighters idle.
+- Dense 8 s mash test (attack+dpad alternating, both pads): mode stayed
+  0, fight stayed parked → **not an input-density problem**.
+
+So the break is at `battle_config_eval`/side-record population: whatever
+copies live pad state into the per-side config fields the evaluator
+reads is not running (or reads dead fields). Side records
+`0x1f8000e8/0x1f8001f0` show almost no per-frame mutation — consistent
+with their input/config fields never being refreshed.
+
 ## Open questions / next steps
 
-- Identify the writer that puts `+0x94` negative (init path audit:
-  `menu.c:9615`/`9941` callers; versus round-time config source
-  `battle+0xcc -> +0xe` read 0 in stall3 — suspicious).
-- Determine why fighter FSMs ignore pad input in case 4 — compare a
-  HEALTHY versus fight's per-fighter action-state field vs stalled.
+- Find the writer that populates side-record input/config fields consumed
+  by `battle_config_eval` (the missing per-frame input poll for versus).
+- Determine why fighter FSMs never leave idle — likely downstream of the
+  same missing trigger (versus fight-start completion).
+- `battle+0x94` negative-writer audit (`menu.c:9615`/`9941` init paths;
+  `battle+0xcc -> +0xe` read 0 — suspicious round-time source).
 - Note: only OpenBIOS backend is linked in current builds
   (`psx_bios_registry` = OpenBIOS only); SCPH1001 LLE would need a
   separate BIOS-recompile pipeline for a retail-BIOS A/B.
