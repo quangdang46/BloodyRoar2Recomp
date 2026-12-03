@@ -1,59 +1,79 @@
-# Versus passive-fight stall — second stall class (2026-12-03, :4773)
+# Versus passive-fight stall — recurring specimen class (2026-12-03, :4773)
 
 ## Specimen
 
-Fresh versus match (post-restart, dpad-mash driver `cd059583`) sat in
-`gs=8 ph=8` for **~530k frames (~25 min game time)** without exiting the
-fight phase — versus rounds cannot legitimately run that long. The
-driver logged `FIGHT REACHED` once and never `LEFT FIGHT`.
+Versus match sat in `gs=8 ph=8` for **~530k frames (~25 min)** without
+exiting the fight phase — versus rounds cannot legitimately run that
+long. Driver logged `FIGHT REACHED` once, never `LEFT FIGHT`. Driver was
+confirmed alive and mashing (attack+dpad) — inputs were being sent.
 
-Distinct from `versus_announce_stall_4773.md`: that specimen froze at
-battle-config announce (`+0xb4=+0xb6=0x0300`, `DAT1=8`). This one has
-`gs=8 ph=8`, `sig=(2,1)`, `+0xb4..+0xb7` zero — the battle phase is
-"active" but both fighters are passive.
+## Live state (stall2 snapshot + stall3/stall4 follow-ups)
 
-## Signature
+- `0x1f800000` battle block: `gs=8`, `DAT_1f800001=8`, `+0x9b=2`
+  (versus), `+0x9c=1`, `+0x92=0x0304` → `post_battle_dispatch` case **4**
+  (the fight phase itself — the versus state machine IS running).
+- `battle+0x94` (s16, the field `s16_dec_with_floor` decrements and
+  case-4 `==0`-gates the HP/winner eval): observed **negative**
+  (-244 stall2, -137/-104/-190/-22/-247 across stall3/4 samples).
+  Values FLUCTUATE (not monotonic) → at least one writer other than the
+  per-frame decrement touches it.
+- `battle+0x8c`≈1, deferred-cmd ring `DAT_801f3600` count=0 (drained),
+  side records `0x1f8000e8/0x1f8001f0` present, fighter `g+0` state
+  byte =1 (alive) both sides.
+- `decomp_trace` `evop`: **all op=2** — both motion objects
+  (`0x801F5328`/`0x801F5440`) parked at fixed pcs
+  (`0x80072D5A`/`0x800D8756`) emitting `op2 -> npc=0`. No combat anims.
+- `freeze_check` telemetry during stall3: `pbd_calls`=231k,
+  `pbd_phase`=4, `pbd_exit`=14, `bce_cls`=0x300 — dispatch alive.
 
-- `decomp_trace` `evop` (tag 60): **49,116 consecutive entries, ALL
-  op=2** over ~2M ring entries — both motion objects
-  (`0x801F5328`, `0x801F5440`) emit a single parked `op2 -> npc=0`
-  dispatch per call at fixed pcs (`0x80072D5A`, `0x800D8756`). No
-  attack/hit/walk animation ops at all.
-- Versus records (`0x801C47C0+idx*0x235C`) still mutate: per-fighter
-  anim frame counters at ~`+0x1BFA` wrap normally, first-u32 fields
-  tick — the battle sim runs; the fighters' action state machines do
-  not advance.
-- `0x1f800000` state block actively changes (double-buffered record
-  ptrs at +4/+8, camera/pos floats +0x28..+0x44) — game loop healthy,
-  frame counter advancing (~350 fps). Not a CPU wedge; a logic stall.
+## Mechanism analysis
+
+- `s16_dec_with_floor` (real guest fn **0x80158D40**, NOT the
+  fnmap/renames entry 0x801513c8 which is unrelated mid-function code —
+  cosmetic map bug only): guest asm verified — `lh` s16, `beq` skip on
+  0, u16 decrement, `slti <-0x100` → store -1. The clean-port C is
+  **semantically faithful** (parks at 0, floors cycling below -256).
+- Therefore `+0x94 < 0` cannot be produced by the decrement alone — it
+  requires either (a) initialization loading a negative s16
+  (`menu.c:9615` `MW16(+0x94, cfg[0xe])` / `9941` `MW16(+0x94, rec[2])`),
+  or (b) another writer. gwatch on `0x1f800092..0xb7` during stall3
+  showed every sampled write attributed `store_pc=0xBFC205FC
+  func=0x29CC` — but old/new windows proved those were just the normal
+  per-frame -1 decrement (clean-C writes inherit a stale host PC in the
+  attribution), NOT BIOS splatter.
+- While `+0x94` sits negative the case-4 `==0` winner-eval never runs;
+  the only remaining round-end path is KO (`g+0 < 0`), which never
+  happens because both fighters are parked in idle anims and not
+  fighting.
+- Root stall is therefore UPSTREAM of the timer: **fighter action FSMs
+  never leave idle despite live pad mashing** — inputs reach
+  `battle_input_dispatch` (b92&0xff==4 gate is open) but produce no
+  action transitions. Candidates: pad decode path in versus, a
+  "wait-for-GO" gate inside the fighter FSMs, or a versus-record field
+  pinning both fighters to idle.
+
+## Invalidated specimen (important negative)
+
+A third "stall" on :4773 was **reclassified**: the driver had been
+killed during a `--bios` A/B relaunch and never restarted — the emu sat
+in no-input attract/idle where `gs=8 ph=8` + op2-only EV is EXPECTED.
+Rule: a versus-stall signature is only valid while the driver is
+confirmed alive.
 
 ## Evidence
 
-- RAM dump: `/tmp/ram_stall2.bin` (2 MB, captured at frame 618532)
-- State snapshot: `/tmp/stall2_state.json`
-- Prior stall dump: `/tmp/wedge_4773.json` (unrelated frame_stall from
-  poke-induced op>=48 OOB — see ev_op27 proof)
+- RAM dumps: `/tmp/ram_stall2.bin`, `/tmp/ram_stall3.bin`
+- State: `/tmp/stall2_state.json`
+- Versus records `0x801C47C0+idx*0x235C` (tag table) still mutate —
+  anim frame counters tick; battle sim runs, action FSMs don't.
 
-## Assessment
+## Open questions / next steps
 
-- **Not poke-induced**: the op2-only state was observed ~60 s after
-  `FIGHT REACHED`, before any memory pokes on that instance.
-- **Not obviously the announce class**: different phase signature.
-- Candidates: (a) another faithful-wait for an external trigger the
-  clean port doesn't reproduce (same family as announce stall);
-  (b) dpad-mash inputs steering both fighters into a cornered/stalemate
-  state the AI-vs-AI... no — versus is 2 human pads, no AI;
-  (c) a genuine clean-port divergence in fight-end detection
-  (timer/KO check never fires).
-- op27 verification pokes on the PREVIOUS instance are unrelated —
-  this stall developed naturally.
-
-## Next steps
-
-- Fresh soak (:4773, same binary + dpad driver) running — watch whether
-  ph=8 stalls recur and how quickly.
-- If recurrent: diff versus records vs a healthy fight to find the
-  stalled state-machine field (round timer, hit-connect flags,
-  action-state ids at record+0x1BFA region).
-- The op2-only parked stream itself is worth decoding: which anim id
-  owns pc `0x80072D5A`-class entries, and what should advance it.
+- Identify the writer that puts `+0x94` negative (init path audit:
+  `menu.c:9615`/`9941` callers; versus round-time config source
+  `battle+0xcc -> +0xe` read 0 in stall3 — suspicious).
+- Determine why fighter FSMs ignore pad input in case 4 — compare a
+  HEALTHY versus fight's per-fighter action-state field vs stalled.
+- Note: only OpenBIOS backend is linked in current builds
+  (`psx_bios_registry` = OpenBIOS only); SCPH1001 LLE would need a
+  separate BIOS-recompile pipeline for a retail-BIOS A/B.
