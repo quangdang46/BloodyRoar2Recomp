@@ -82,10 +82,40 @@ cp "$EXE" "$APP/Contents/MacOS/"
 for d in bios mods assets; do
   [[ -d "$BUILD_DIR/$d" ]] && cp -R "$BUILD_DIR/$d" "$APP/Contents/MacOS/"
 done
+# cp -R preserves symlinks; the dev disc/bios trees contain convenience links
+# (e.g. disc/Game.bin -> the legal dump elsewhere on disk, bios/bios -> .) that
+# would dangle or self-loop inside the bundle. Drop them: the payload files
+# (openbios.bin, cue/bin/exe) are all regular files.
+find "$APP/Contents/MacOS/bios" -type l -delete 2>/dev/null || true
 for f in game_us.toml game.toml game_options.toml; do
   [[ -f "$BUILD_DIR/$f" ]] && cp "$BUILD_DIR/$f" "$APP/Contents/MacOS/"
 done
-# Not copied on purpose: settings.toml, disc.cfg, bios.cfg, saves/ — user state.
+
+# --- disc image: make the bundle self-contained ------------------------------
+# game.toml's relative [game] disc ("disc/<name>.cue") resolves next to the
+# executable, i.e. Contents/MacOS/disc/. cp -L dereferences the dev symlink so
+# Game.bin ships as a real file and the .app plays on any Mac, not just this
+# checkout. (~500 MB; the price of "double-click and play".)
+if [[ -d "$BUILD_DIR/disc" ]]; then
+  cp -RL "$BUILD_DIR/disc" "$APP/Contents/MacOS/disc"
+fi
+
+# --- first-run settings preset -------------------------------------------------
+# skip_launcher = true boots straight into the game on double-click — the
+# "press play" experience — with no launcher round-trip. Deliberately a fresh
+# minimal file (not a copy of the developer's settings.toml): no [disc] path
+# override, so the bundled disc above stays authoritative and the bundle stays
+# portable. The launcher rewrites/extends this file if the user ever opens it.
+cat > "$APP/Contents/MacOS/settings.toml" <<'EOF'
+# psxrecomp user settings - first-run preset written by package_macos_app.sh.
+# skip_launcher boots the game immediately on launch; delete the key (or set
+# false) and relaunch to reach the launcher again. Safe to hand-edit.
+
+[launcher]
+skip_launcher = true
+EOF
+
+# Not copied on purpose: disc.cfg, bios.cfg, saves/, keybinds.ini — user state.
 # The bundle starts clean and writes its own on first run.
 
 # The launcher resolves its own art/fonts through SDL_GetBasePath(), which is
