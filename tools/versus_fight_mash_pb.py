@@ -177,7 +177,10 @@ while time.time() - t0 < 1800:
         if gs == 8:
             stage = "vs_init"
             if ph == 6:
-                if not moved6:
+                # JIG=1 opts into P1 cursor movement for char-pick coverage.
+                # Default off: pick_n jiggle correlates with versus stalls
+                # (phases parked at 0x300) — see proof/versus_passive_fight_stall.md.
+                if os.environ.get("JIG", "0") == "1" and not moved6:
                     moved6 = True
                     for _ in range(pick_n % 5): press(0xFFDF, 3, 0)
                     for _ in range((pick_n // 5) % 4): press(0xFFBF, 3, 0)
