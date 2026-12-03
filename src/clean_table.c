@@ -11591,7 +11591,15 @@ int clean_try_dispatch(CPUState *cpu, uint32_t addr) {
      * (f3117 wedge family). Hold the same defer across the body call;
      * psx_check_interrupts_at inside the body still flushes on entry. */
     if (_cps) psx_cyc_bb_defer_begin();
+    /* Attribute clean-C MMIO stores: clean ports reach hardware through
+     * psx_write_word which never updates g_debug_last_store_pc, so the GP1
+     * trace would otherwise blame whatever generated fn ran last. Save/
+     * restore for nested clean dispatches (clean fn -> BIOS -> clean fn). */
+    extern volatile uint32_t g_clean_cur_func;
+    uint32_t _saved_clean_func = g_clean_cur_func;
+    g_clean_cur_func = addr;
     e->fn(cpu);
+    g_clean_cur_func = _saved_clean_func;
     if (_cps) psx_cyc_bb_defer_end();
     /* Bail unwind in flight: the callee abandoned its guest frame mid-body
      * (generated CPS frames skip the epilogue identically), so $sp must stay

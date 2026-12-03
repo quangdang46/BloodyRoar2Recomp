@@ -260,6 +260,14 @@ static CPUState *g_clean_cpu;
 
 void clean_bridge_set_cpu(CPUState *cpu) { g_clean_cpu = cpu; }
 
+/* g_clean_cur_func — guest address of the clean-table entry currently
+ * executing (0 when generated/BIOS code is running). Clean-C stores to MMIO
+ * go through psx_write_word, bypassing g_debug_last_store_pc and the
+ * fn_entry ring, so GP1/MMIO trace attribution needs this to name the
+ * writer. Set/restore around e->fn(cpu) in clean_table.c. */
+volatile uint32_t g_clean_cur_func;
+void clean_cur_func_set(uint32_t addr) { g_clean_cur_func = addr; }
+
 /* clean_cpu_state — expose the live CPUState to the clean C ports so COP2/GTE
  * helpers (setCopReg/getCopReg/copFunction/...) operate on the same
  * cpu->gte_data/gte_ctrl backing the generated recompiled code uses. */

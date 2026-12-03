@@ -5880,6 +5880,9 @@ typedef struct {
     uint32_t a1;
     uint32_t a2;
     uint32_t a3;
+    uint32_t s0;
+    uint32_t s1;
+    uint32_t s2;
     uint32_t sr;
     uint32_t epc;
     uint32_t istat;
@@ -5887,6 +5890,14 @@ typedef struct {
     uint32_t frame;      /* VBlank frame */
     uint8_t  width;      /* 1, 2, or 4 */
     uint8_t  pad[3];
+    /* Snapshot of the last FE_SNAP fn_entry ring records at write time.
+     * Only populated for the GP1 ring; identifies which function(s) were
+     * executing when the MMIO write fired (exec/kernel dispatch context). */
+#define FE_SNAP 4
+    uint32_t fe_func[FE_SNAP];
+    uint32_t fe_ra[FE_SNAP];
+    uint32_t fe_a0[FE_SNAP];
+    uint32_t fe_a1[FE_SNAP];
 } MmioTraceEntry;
 static MmioTraceEntry *s_mmio_trace = NULL;
 static uint64_t s_mmio_trace_seq  = 0;
@@ -11283,6 +11294,9 @@ void debug_server_trace_mmio_write(uint32_t addr, uint32_t val, uint8_t width)
     e->a1        = debug_cpu_ptr ? debug_cpu_ptr->gpr[5]  : 0;
     e->a2        = debug_cpu_ptr ? debug_cpu_ptr->gpr[6]  : 0;
     e->a3        = debug_cpu_ptr ? debug_cpu_ptr->gpr[7]  : 0;
+    e->s0        = debug_cpu_ptr ? debug_cpu_ptr->gpr[16] : 0;
+    e->s1        = debug_cpu_ptr ? debug_cpu_ptr->gpr[17] : 0;
+    e->s2        = debug_cpu_ptr ? debug_cpu_ptr->gpr[18] : 0;
     e->sr        = debug_cpu_ptr ? debug_cpu_ptr->cop0[12] : 0;
     e->epc       = debug_cpu_ptr ? debug_cpu_ptr->cop0[14] : 0;
     e->istat     = i_stat;
@@ -11297,6 +11311,26 @@ void debug_server_trace_mmio_write(uint32_t addr, uint32_t val, uint8_t width)
         MmioTraceEntry *g = &s_gp1_trace[s_gp1_trace_head];
         *g = *e;
         g->seq = s_gp1_trace_seq++;
+        /* cpu_pc is dead (always 0) — reuse it to name the clean-table
+         * function that issued this write, if any. Clean-C MMIO stores
+         * bypass g_debug_last_store_pc so `pc`/`func` show stale
+         * generated-context; g_clean_cur_func is the real attribution. */
+#ifdef BR2_CLEAN_PORTS
+        { extern volatile uint32_t g_clean_cur_func;
+          if (g_clean_cur_func) g->cpu_pc = g_clean_cur_func; }
+#endif
+        /* Snapshot the last FE_SNAP function-entry records so gp1_dump can
+         * name the exec'd/kernel function that emitted this write. */
+        if (s_fn_entry && s_fn_entry_seq > 0) {
+            for (int i = 0; i < FE_SNAP; i++) {
+                uint64_t s = s_fn_entry_seq - 1 - (uint64_t)i;
+                FnEntryEntry *fe = &s_fn_entry[s % FN_TRACE_CAP];
+                g->fe_func[i] = fe->func_addr;
+                g->fe_ra[i]   = fe->ra;
+                g->fe_a0[i]   = fe->a0;
+                g->fe_a1[i]   = fe->a1;
+            }
+        }
         s_gp1_trace_head = (s_gp1_trace_head + 1) % GP1_TRACE_CAP;
     }
 }
@@ -11337,6 +11371,9 @@ void debug_server_trace_mmio_read(uint32_t addr, uint32_t val, uint8_t width)
     e->a1        = debug_cpu_ptr ? debug_cpu_ptr->gpr[5]  : 0;
     e->a2        = debug_cpu_ptr ? debug_cpu_ptr->gpr[6]  : 0;
     e->a3        = debug_cpu_ptr ? debug_cpu_ptr->gpr[7]  : 0;
+    e->s0        = debug_cpu_ptr ? debug_cpu_ptr->gpr[16] : 0;
+    e->s1        = debug_cpu_ptr ? debug_cpu_ptr->gpr[17] : 0;
+    e->s2        = debug_cpu_ptr ? debug_cpu_ptr->gpr[18] : 0;
     e->sr        = debug_cpu_ptr ? debug_cpu_ptr->cop0[12] : 0;
     e->epc       = debug_cpu_ptr ? debug_cpu_ptr->cop0[14] : 0;
     e->istat     = i_stat;
@@ -13209,6 +13246,7 @@ static void handle_mmio_dump(int id, const char *json)
                         "\"ra\":\"0x%08X\",\"sp\":\"0x%08X\","
                         "\"a0\":\"0x%08X\",\"a1\":\"0x%08X\","
                         "\"a2\":\"0x%08X\",\"a3\":\"0x%08X\","
+                        "\"s0\":\"0x%08X\",\"s1\":\"0x%08X\",\"s2\":\"0x%08X\","
                         "\"sr\":\"0x%08X\",\"epc\":\"0x%08X\","
                         "\"i_stat\":\"0x%08X\",\"i_mask\":\"0x%08X\","
                         "\"frame\":%u,\"w\":%u}",
@@ -13216,6 +13254,7 @@ static void handle_mmio_dump(int id, const char *json)
                         (unsigned long long)e->seq,
                         e->addr, e->val, e->func_addr, e->pc, e->cpu_pc,
                         e->ra, e->sp, e->a0, e->a1, e->a2, e->a3,
+                        e->s0, e->s1, e->s2,
                         e->sr, e->epc, e->istat, e->imask,
                         e->frame, (unsigned)e->width);
         emitted++;
@@ -13299,6 +13338,7 @@ static void handle_rtrace_dump(int id, const char *json)
                         "\"ra\":\"0x%08X\",\"sp\":\"0x%08X\","
                         "\"a0\":\"0x%08X\",\"a1\":\"0x%08X\","
                         "\"a2\":\"0x%08X\",\"a3\":\"0x%08X\","
+                        "\"s0\":\"0x%08X\",\"s1\":\"0x%08X\",\"s2\":\"0x%08X\","
                         "\"sr\":\"0x%08X\",\"epc\":\"0x%08X\","
                         "\"i_stat\":\"0x%08X\",\"i_mask\":\"0x%08X\","
                         "\"frame\":%u,\"w\":%u}",
@@ -13306,6 +13346,7 @@ static void handle_rtrace_dump(int id, const char *json)
                         (unsigned long long)e->seq,
                         e->addr, e->val, e->func_addr, e->pc, e->cpu_pc,
                         e->ra, e->sp, e->a0, e->a1, e->a2, e->a3,
+                        e->s0, e->s1, e->s2,
                         e->sr, e->epc, e->istat, e->imask,
                         e->frame, (unsigned)e->width);
         emitted++;
@@ -13390,7 +13431,7 @@ static void handle_gp1_dump(int id, const char *json)
     int newest_first = json_get_int(json, "newest", 0) != 0;
 
     const uint32_t MAX_OUT = (uint32_t)max_out;
-    size_t BUF_SZ = 256u + (size_t)MAX_OUT * 512u;
+    size_t BUF_SZ = 256u + (size_t)MAX_OUT * 768u;
     if (BUF_SZ > (size_t)128 * 1024 * 1024) BUF_SZ = (size_t)128 * 1024 * 1024;
     char *buf = (char *)malloc(BUF_SZ);
     if (!buf) { send_err(id, "oom"); return; }
@@ -13414,13 +13455,24 @@ static void handle_gp1_dump(int id, const char *json)
                         "\"func\":\"0x%08X\",\"pc\":\"0x%08X\",\"cpu_pc\":\"0x%08X\","
                         "\"ra\":\"0x%08X\",\"sp\":\"0x%08X\","
                         "\"a0\":\"0x%08X\",\"a1\":\"0x%08X\","
+                        "\"a2\":\"0x%08X\",\"a3\":\"0x%08X\","
+                        "\"s0\":\"0x%08X\",\"s1\":\"0x%08X\",\"s2\":\"0x%08X\","
                         "\"sr\":\"0x%08X\",\"epc\":\"0x%08X\","
-                        "\"frame\":%u}",
+                        "\"frame\":%u,"
+                        "\"fe\":[\"0x%08X\",\"0x%08X\",\"0x%08X\",\"0x%08X\","
+                        "\"0x%08X\",\"0x%08X\",\"0x%08X\",\"0x%08X\","
+                        "\"0x%08X\",\"0x%08X\",\"0x%08X\",\"0x%08X\","
+                        "\"0x%08X\",\"0x%08X\",\"0x%08X\",\"0x%08X\"]}",
                         (emitted == 0) ? "" : ",",
                         (unsigned long long)e->seq,
                         e->val, e->func_addr, e->pc, e->cpu_pc,
-                        e->ra, e->sp, e->a0, e->a1,
-                        e->sr, e->epc, e->frame);
+                        e->ra, e->sp, e->a0, e->a1, e->a2, e->a3,
+                        e->s0, e->s1, e->s2,
+                        e->sr, e->epc, e->frame,
+                        e->fe_func[0], e->fe_ra[0], e->fe_a0[0], e->fe_a1[0],
+                        e->fe_func[1], e->fe_ra[1], e->fe_a0[1], e->fe_a1[1],
+                        e->fe_func[2], e->fe_ra[2], e->fe_a0[2], e->fe_a1[2],
+                        e->fe_func[3], e->fe_ra[3], e->fe_a0[3], e->fe_a1[3]);
         emitted++;
     }
     pos += snprintf(buf + pos, BUF_SZ - pos, "],\"emitted\":%u}", emitted);

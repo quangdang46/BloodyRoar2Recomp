@@ -131,7 +131,7 @@ psxrecomp_add_game_runtime(psx-runtime
 # Generated game symbols are namespaced per region, so every target owns the
 # unprefixed dispatch interface through the game-backend registry (which also
 # hosts the universal selection logic).
-target_compile_definitions(psx-runtime PRIVATE PSX_GAME_BACKEND_REGISTRY=1)
+target_compile_definitions(psx-runtime PRIVATE PSX_GAME_BACKEND_REGISTRY=1 BR2_CLEAN_PORTS=1)
 br2_macos_hid_rumble(psx-runtime)
 
 psxrecomp_add_game_runtime(psx-runtime-us
