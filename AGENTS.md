@@ -2530,3 +2530,21 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   canonical explicit-state form by design.
 - Remaining atomic CPS tree-wide: cd_job_poll (882L, cd.c),
   op_verts_core (1085L, recon_8019.c ~1607).
+
+### Session update 62 (devin — op_verts_core structured-C; atomic CPS campaign COMPLETE)
+
+- Converted `op_verts_core` (entries 0x801AA558/618/7E8, 1085L, 61
+  blocks) -> structured C: entry-param switch, `for(;;)` vertex-record
+  dispatch loop, named labels for prim-classify/div/emit regions,
+  shared `epi` epilogue. Commit c803c8bd. Build clean, 0 block_ refs.
+- **cd_job_poll reclassified**: it has a full `c->pc` resume-switch
+  (42 continuation addrs = every block head is an IRQ/jal resume
+  point) -> coroutine-style CPS body, already canonical explicit-state
+  form. Structured-C would gain nothing and risk 42 resume points.
+- **ATOMIC CPS CAMPAIGN COMPLETE tree-wide**: all truly-atomic bodies
+  (no c->pc resume-switch) are now structured C — cd_mode_apply_seq,
+  cd_seek_complete_poll, gpu_texprim_pkt_emit, gpu_prim_pkt_emit,
+  prim_emit_xform_a/b, op_verts_core. Remaining _cps bodies are all
+  coroutine-style by design.
+- Runtime verify of op_verts_core pending: versus lane :4773 to be
+  relaunched on c803c8bd (peer killed soak lanes for app-launch verify).
