@@ -9079,16 +9079,16 @@ extern void cpst_8019e55c(void);
     cpst_8019e55c();
 }
 static void wrap_8019e5cc(CPUState *cpu) {
-extern void cpst_8019e5cc(void);
-    cpst_8019e5cc();
+extern void cd_kobj_param_copy(void);
+    cd_kobj_param_copy();
 }
 static void wrap_8019e5e0(CPUState *cpu) {
-extern void cpst_8019e5cc(void);
-    cpst_8019e5cc();
+extern void cd_kobj_param_copy(void);
+    cd_kobj_param_copy();
 }
 static void wrap_8019e5f8(CPUState *cpu) {
-extern void cpst_8019e5cc(void);
-    cpst_8019e5cc();
+extern void cd_kobj_param_copy(void);
+    cd_kobj_param_copy();
 }
 static void wrap_8019e600(CPUState *cpu) {
 extern void gpu_state_patch_submit_3w(void);
