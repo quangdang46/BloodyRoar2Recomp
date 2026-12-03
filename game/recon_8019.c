@@ -14072,6 +14072,29 @@ void cd_read_poll_cps(void)
  * psx_slice_block/psx_check_interrupts_at kept; cpu->pc resume-switch
  * and CPS jal tail-dispatch contract preserved. Rows in
  * clean_cps.map route entry + continuations here. */
+/* cd_seek_complete_poll_cps — clean CPS port of the seek-complete poll
+ * (guest 0x8019D500, 12 blocks / 164B). Block-exact transliteration of
+ * the generated body preserving every psx_slice_block /
+ * psx_icache_fetch / psx_cyc_step / psx_cyc_load_word /
+ * psx_check_interrupts_at call; internal edges are gotos.
+ *
+ * Guest semantics:
+ *   s1 = a0 (caller arg); s0 = 1
+ *   if *0x801CDE40 == 1            -> return 1            (9D538)
+ *   if *0x801CDEE4 == 1            -> return 1            (9D538)
+ *   a0 = *0x801CDE38; jal cd_seek_state_machine (ra=9D550)
+ *   if s1 != 1:
+ *       if smc_ret != 1 -> return smc_ret               (9D590, v0 kept)
+ *       else           -> *0x801CDEE4 = 1; return        (9D588)
+ *   else (s1 == 1):
+ *       if smc_ret != 0 -> *0x801CDEE4 = 1; return        (9D588)
+ *       else:
+ *           do { a0 = *0x801CDE38; jal smc (ra=9D570) }  (9D560 retry)
+ *           while (smc_ret == 0)
+ *           -> *0x801CDEE4 = 1; return                   (9D588)
+ *   Epilogue 9D590 restores ra/s1/s0, sp += 32, jr ra -> v0.
+ * Note: both 9D558/9D570 delay slots set v0 = 1 before the branch
+ * resolves, so the flag store at 9D588 always writes 1. */
 void cd_seek_complete_poll_cps(void)
 {
   CPUState *cpu = clean_cpu_state();
