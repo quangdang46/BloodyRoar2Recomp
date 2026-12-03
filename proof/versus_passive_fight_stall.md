@@ -321,3 +321,17 @@ NOTE: the corrupt .mcd was probably produced by an earlier session's
 memcard write-path bug (directory updated, data frames never written).
 If saves regress again, audit the McWrite/sector-write path for
 partial-write handling. The versus stall was NOT a recomp logic bug.
+
+McWrite AUDIT (closed): the current path is clean — sio.c MC_WRITE_*
+states assemble each 128-byte sector, verify the XOR checksum, then
+memcard_write_sector + immediate memcard_flush per sector; load requires
+a full 128KB fread. Dir-without-data is the signature of a write
+sequence that stopped after the directory sectors (1-15) but before the
+file-data sectors — exactly what the pre-a5221cb6 memcard ACK stall
+(2026-11-30, "ACK the final byte of every memcard read/write op" +
+b297f070 GETID ACK) would produce, or a kill mid-save. Both are
+historical, not current: any build since Nov 30 ACKs every byte and
+flushes per sector. Real hardware reproduces the same card state after
+an interrupted save, so the faithful-stall conclusion stands. No code
+change needed; watch item only if dir-without-data recurs on a
+post-Nov-30 build.
