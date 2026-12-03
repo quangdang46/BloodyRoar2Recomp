@@ -232,3 +232,45 @@ Candidate next instruments: fntrace/fn_entry on the versus frame
 path to enumerate which guest functions run per frame vs story
 mode; or watchpad-style watch on `ctrl+0x58` filtered to non-kernel
 store_pcs.
+
+## Update — request-flag producer identified; stall narrowed to EV op2 gate
+
+Object-model correction: the "ctrl" consumed by `fighter_state_tick` /
+`fighter_frame` / `action_resolve` is the **side record** (0x1f8000e8 /
+0x1f8001f0), not the 0x801f5328 object (that is `ctrl[0xe]` = st/motion
+sub-record). All +0x58/+0x5c/+0x7c fields live on the side record.
+
+Pad path verified LIVE end-to-end on :4773 during stall:
+- `battle+0x6c` pad merge pulses with driver mashes (0x4000/0x8000/...)
+- side+0x7c/+0x80/+0x82/+0x84 respond on BOTH sides (distinct combos)
+- `cmd_input_parse` ungated (side+0x60 == 0, bit 0x40000 clear)
+- `wtrace` on 0x1f800140-0x1f800250: ZERO generated writes in 45s —
+  side+0x58 is only written on action transitions (none occur)
+
+`side+0x58` = per-action flag word, written by **EV op10 `ev10_flags`**
+(ev.c, guest 0x8017ba3c): fields {0x58,0x60,0x5c,0x64,0x68}[op%5] with
+SET/AND/OR/XOR/TEST groups. `action_resolve` (resolve.c ~1034) gates ALL
+input→action processing on `(int)f58 < 0`.
+
+Poke test: side+0x58 := 0x80000001 (sign bit) on both sides → +0x5c gained
+bit 0x1000 on both → resolver reacted → gate confirmed. Sign bit =
+"free/cancelable" state; +1 = non-free.
+
+ROOT MECHANISM (live specimen): both fighters' motion streams parked at
+**EV op2 `ev2_hitstun_gate` b=-1** — waits for
+`motion+0xcc == 0 && motion+0xca <= 0`. Live values never satisfy it:
+  A: mo+ca=0x0040 mo+cc=0x0060 | B: mo+ca=0x0310 mo+cc=0x0460
+Next stream op (at pc-4 region) is op0a = ev10 flag-set — i.e. the gate
+sits immediately before the flag write that would update +0x58.
+
+So: motion delta fields (+0xca/+0xcc, fixed-point move deltas) are stuck
+nonzero → entry/walk action's gate never passes → action never completes
+→ f58 stays +1 → input processing skipped → permanent idle. The deltas
+should decay/complete when the fighter reaches its entry position;
+stuck-nonzero means the movement/entry never finishes (position target
+unreachable or integrator not advancing them).
+
+Next: find writer/decayer of motion+0xca/+0xcc (keyframe_advance /
+motion integrate) and why it doesn't zero them; check fighter world
+positions vs versus entry targets (side+0x70/+0x74 fixed-point pos,
+ctrl+0x20 obj +0x178 target field read 0xffffff74).
