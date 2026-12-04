@@ -363,3 +363,14 @@ reads. That copy step is the missing link to trace next.
 AND: check `*(u16*)0x1f800082` + `*(u8*)0x801bef90` on any future
 versus "stall" specimen FIRST — the :5031 pause produced an identical
 "fighters idle, inputs ignored" surface.
+
+## Trace progress (session 77i cont.)
+
+- `fighter_pair_update` (battle.c:686) EXONERATED as the pad-copy step —
+  it's pure hit detection (hitbox_pair_test/hit_react_apply/hit_elig_check).
+- `fighter_frame` (FUN_801787dc, extern, called per-side from the sim
+  block) is the remaining per-frame per-fighter candidate — find its
+  definition (may be generated/unported) and check whether it reads
+  battle+0x68/0x6c pad words into the side-block ctrl records.
+- `record_state_stepper` (menu.c, called first in sim block) also
+  unexonerated.
