@@ -181,6 +181,8 @@ uint32_t g_tpool_z_gra   = 0;   /* guest ra at low-accept — names MIPS caller 
 uint64_t g_tpool_z_hra   = 0;   /* host return addr — names clean-C caller */
 uint32_t g_tpool_z_hdrg  = 0;   /* guest addr of the pool header that produced
                                  * the wild walk (pool*0x3c+kind*0xc-0x7fe00d98) */
+uint32_t g_tpool_z_disp  = 0;   /* last clean-dispatch addr at accept */
+uint32_t g_tpool_z_dispra = 0;  /* guest ra at that dispatch */
 /* task_pool_free bogus-block latch (written by game/battle.c): fires when the
  * block header being freed has implausible kind/pool fields — i.e. the "node"
  * passed in was not a real pool block (bad guest addr / wild free). Such a
@@ -199,6 +201,8 @@ uint32_t g_tpool_fz_prev   = 0;
  * return address (names the clean-C caller: task_node_free/task_slot_step). */
 uint32_t g_tpool_fz_gra    = 0;
 uint32_t g_tpool_fz_hra    = 0;
+uint32_t g_tpool_fz_disp   = 0;   /* last clean-dispatch addr at fire */
+uint32_t g_tpool_fz_dispra = 0;   /* guest ra at that dispatch */
 /* versus task_alloc_wrap_e / LAB_80137acc script-trampoline latches:
  * prove whether the versus handshake task is ever allocated and whether its
  * channel-script coroutine runs/completes during the gs=8 ph=8 wedge. */
@@ -252,6 +256,12 @@ uint32_t g_tnf_bad_gsp   = 0;   /* guest sp at latch — thread-context check */
  * Names the corruption site for a follow-up write watch. */
 uint32_t g_tnf_bad_cell  = 0;
 uint32_t g_tnf_bad_which = 0;   /* 1=task_node_free 2=task_slot_step */
+uint32_t g_tnf_bad_disp  = 0;   /* last clean-dispatch addr at fire — names
+                                 * the innermost clean fn (tail calls collapse
+                                 * hra to clean_try_dispatch, hiding the real
+                                 * C caller; the dispatch addr identifies the
+                                 * guest function whose port fed the bad node) */
+uint32_t g_tnf_bad_dispra = 0;  /* guest ra recorded at that dispatch */
 /* post_battle_dispatch latch: is the round-phase state machine running, and
  * what phase/counter does it see? g_pbd_calls increments per call; g_pbd_phase
  * = MB8(s1+0x92), g_pbd_ctr = MBS16(s1+0x8c) as seen at entry; g_pbd_exit latches
