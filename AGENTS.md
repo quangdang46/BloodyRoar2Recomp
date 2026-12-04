@@ -3869,3 +3869,25 @@ deliberately targets pool memory and from which callsite.
   guest_at) which gwatch CANNOT see (gwatch only covers guest CPU stores).
   That would explain gwatch total=0 on 0x801D7DE0.
 - Build /tmp/br2-head-build 00:50; lanes :5158-:5161 relaunched.
+
+### Session update 80k — DMA theory DEAD, tpf_bad link latch deployed
+
+- dmapool latch on all 4 crashes: ring tails show ONLY routine ch2/ch6
+  kicks (madr 0x1E40BC-0x1E82DC, pc=0xBFC205FC BIOS) within ~3 frames of
+  halt. cdpool=0. DMA into pool arena is routine background traffic —
+  the stomper was never DMA.
+- Fresh post-mortem RAM dumps (all 4 lanes, identical): block 0x801D7DDC
+  is a structurally VALID free block (flag=0, pool=2, prev=0x801D71EC
+  mutual-consistent) whose ONLY anomaly is next=0 at 0x801D7DE0. The
+  walk needs that link to wrap; next=0 -> phys-0 accept -> splatter.
+- Generated code (br2eu_func_801A4EBC) confirms the walk has NO next==0
+  check — faithful. So next=0 is corruption that cannot occur on HW.
+- Prime suspect: task_pool_free coalescing stores guest_of(bh) into
+  freelist links; if the freed node's prev field (pool-0x10) resolves
+  outside emulated RAM, guest_of(bh)=0 -> literal 0 written into a +4
+  link. fz guard only checks kind/pfld, not link validity.
+- New tpf_bad_* latch in task_pool_free: fires when prev/next guest addrs
+  fall outside [0x80100000,0x80200000) OR guest_of(bh)==0; records
+  node/prev/next/bh/gob/kind/pfld/size/gra/hra/disp -> freeze_check.
+- Build /tmp/br2-head-build 01:05; lanes :5158-:5161 relaunched; peer
+  fleet bumping to same.
