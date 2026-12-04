@@ -3517,3 +3517,22 @@ Post-mortem RAM on :5120 shows the task NODE itself at phys 0x10:
   + 0x801FF000-0x801FFFFF (pool headers @0x801FF2F8/0x801FF428) —
   will catch BOTH the splatter writer AND whatever corrupts the
   freelist/header upstream.
+
+### Session update 79f — armed repro lanes live, flood lesson
+
+- :5150/:5152 story-mode (nav_mode DOWN×2 → story), :5151 arcade —
+  all on /tmp/br2-head-build (HEAD), gwatch phys 0x1000-0x1FFF.
+- LESSON: 16KB host pages (Apple Silicon) — arming phys 0x801FF000
+  protected the WHOLE 0x1FF000-0x1FFFFF kernel-workspace page →
+  func 0x29CC ctx writes flooded ring (32K cap, 1.8M dropped).
+  DISARMED it; kept only record-zone page. `oor` counter = faults
+  on protected page but out-of-range (benign kernel-ws writes to
+  phys 0x0-0xFFF sharing the 16KB page) — grows ~200/s, ring stays
+  clean for in-range hits.
+- story_mash drivers relaunched on :5150/:5152 (nav_mode exits
+  after one nav — need continuous mash). UNPAUSE storm visible =
+  same pre-crash signature as :5120.
+- Mechanism recap: task_pool_alloc returned phys-0 block →
+  options-menu node @phys0x10 → 200x0x28 record splatter @0x2c.
+  Upstream: freelist head/link = 0 or 0x80000000, OR pool hdr
+  zeroed (options_menu_alloc before task_pool_init(2,2)).
