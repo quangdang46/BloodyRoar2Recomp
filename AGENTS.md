@@ -3057,3 +3057,19 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   0x31f) — watching whether it reaches a live fight.
 - ACTION for future freezes: read 0x1f800082 + 0x801bef90 before ANY
   CD/kernel forensics.
+
+### Session update 77g — :5031 post-unpause verdict
+
+- After START unpause: battle+1=8 (L_dat1_8 active-battle loop — the
+  bring-up state machine COMPLETED; fighter_spawn_setup only runs in
+  states 3/6, so spawn commit already happened). Sim ticking
+  (fighter-ctrl diffs nonzero). +0x92 lo=4/+0x8c=1 match healthy
+  mid-fight :5050 — not wedge signatures.
+- Remaining deltas vs :5060 (+0x9a=3, +0xb2=0) are consistent with
+  round-1-not-yet-started / CPU-side announce state, not corruption.
+- Other lanes (:5040-43, :5003) checked: +0x82=0, not paused — :5031
+  was uniquely paused. srec0=0x90 appears on all idle lanes = normal
+  non-battle sentinel, not pause-exit residue.
+- CONCLUSION: :5031 was a legitimately paused game (stray START edge
+  during bring-up). No recomp defect proven. All prior CD-stall
+  forensics on this specimen were ambient noise.
