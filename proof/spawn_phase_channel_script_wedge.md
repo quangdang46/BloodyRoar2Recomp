@@ -112,3 +112,25 @@ Healthy baseline (:5071 arcade fight, post-nav): `cit_dispatch=174`,
 `cit_slot=3`, all gate/bail counters 0, `cit_last_fn=0x8014CDBC`.
 A recurrence will name its blocker directly: dispatch stuck at ~0 with
 cit_gate/cit_bail_*/cit_slot dominating identifies the exit path.
+
+## LIVE SPECIMEN :5060 (session 78a) — same family, task-starvation variant
+
+Lane :5060 (no input driver, binary HEAD~): gs=8 ph=8 static 30s+,
+battle struct 2 bytes/16KB/5s, b94=0xffff static, b92=0x0001 (vs
+healthy versus 0x0403 — battle_input_dispatch gate b[0x92]==4 NOT
+met), b9b=0 (vs 2). gate+0x82=0, srec=0 — NOT the pause family.
+
+Task pools (heads pool1@0x801FF3E0 pool2@0x801FF428):
+- :5060 pool1: ONLY sublists 0,6 active (nodes 0x801d4568 cb
+  0x8014aae0, 0x801d1cc4 cb 0x80137680=chan_script_cursor_task).
+  Sublists 7-11 EMPTY.
+- :5050 healthy versus: sublists 6,7,8,9,10,11 all active.
+- Both state blocks on :5060 STATIC over 4s (script cursors frozen);
+  :5050's chan_cmd_interp state @0x801d0228 LIVE.
+
+=> Bring-up allocated the sub6 cursor task but the sub7-11 fight
+tasks (incl. gte_copctrl_reload sub9 @ battle.c:9787, chan_cmd_interp
+sub6 @ battle.c:9932) were never scheduled — spawn sequence died
+between sub6 alloc and the rest. b92=0001 says battle_input_dispatch
+never armed either. This is the same "phase never reaches 0x700 /
+timeline frozen" wedge, caught live.
