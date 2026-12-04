@@ -7732,6 +7732,12 @@
 8019e598 cd_kobj_b57_commit
 8019e5b0 cd_kobj_b57_commit
 8019e5b8 cd_kobj_b57_commit
+8019a378 cd_kobj_init_b_cps
+8019a388 cd_kobj_init_b_cps
+8019a398 cd_kobj_init_b_cps
+8019a3b8 cd_kobj_init_b_cps
+8019a3cc cd_kobj_init_b_cps
+8019a3d4 cd_kobj_init_b_cps
 8019a09c cd_subsys_init_full_cps
 801a36f0 cd_channel_table_init_cps
 801a3720 cd_channel_table_init_cps
