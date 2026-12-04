@@ -8219,36 +8219,36 @@ extern uint32_t cd_status_bcc90(void);
     cpu->gpr[2] = (uint32_t)(cd_status_bcc90());
 }
 static void wrap_8019a00c(CPUState *cpu) {
-extern void cpst_8019a00c(void);
-    cpst_8019a00c();
+extern void cd_cmd_sequence_cps(void);
+    cd_cmd_sequence_cps();
 }
 static void wrap_8019a038(CPUState *cpu) {
-extern void cpst_8019a00c(void);
-    cpst_8019a00c();
+extern void cd_cmd_sequence_cps(void);
+    cd_cmd_sequence_cps();
 }
 static void wrap_8019a040(CPUState *cpu) {
-extern void cpst_8019a00c(void);
-    cpst_8019a00c();
+extern void cd_cmd_sequence_cps(void);
+    cd_cmd_sequence_cps();
 }
 static void wrap_8019a048(CPUState *cpu) {
-extern void cpst_8019a00c(void);
-    cpst_8019a00c();
+extern void cd_cmd_sequence_cps(void);
+    cd_cmd_sequence_cps();
 }
 static void wrap_8019a050(CPUState *cpu) {
-extern void cpst_8019a00c(void);
-    cpst_8019a00c();
+extern void cd_cmd_sequence_cps(void);
+    cd_cmd_sequence_cps();
 }
 static void wrap_8019a058(CPUState *cpu) {
-extern void cpst_8019a00c(void);
-    cpst_8019a00c();
+extern void cd_cmd_sequence_cps(void);
+    cd_cmd_sequence_cps();
 }
 static void wrap_8019a060(CPUState *cpu) {
-extern void cpst_8019a00c(void);
-    cpst_8019a00c();
+extern void cd_cmd_sequence_cps(void);
+    cd_cmd_sequence_cps();
 }
 static void wrap_8019a074(CPUState *cpu) {
-extern void cpst_8019a00c(void);
-    cpst_8019a00c();
+extern void cd_cmd_sequence_cps(void);
+    cd_cmd_sequence_cps();
 }
 static void wrap_8019a12c(CPUState *cpu) {
 extern uint32_t cd_chan_init_trio(void);
