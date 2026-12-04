@@ -3252,3 +3252,17 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   fight-cycling lanes. Watcher updated (9 lanes, 7 gwatch).
 - Total soak now: 6 arcade mash + 1 char-rotating + 2 versus +
   1 attract = 9 lanes, ~2.5h oldest exposure.
+
+### Session update 78p — scratchpad-watch flood fixed
+
+- Scratchpad page is EXTREMELY hot: :5093's 0x1f8000b4 watch generated
+  ~25M out-of-range traps in ~10min (whole scratchpad page faults on
+  every fighter-ctrl write). Flooded the shared gwatch ring — would
+  have evicted RAM-vector hits. Moved scratchpad watch to :5090
+  (no RAM watch there) = clean :5060-condition replication.
+  :5093 re-armed RAM-only (ring reset; ranges:2 = harmless dup).
+- LESSON: gwatch ranges sharing a hot mprotect page flood the ring —
+  keep hot-region watches on lanes WITHOUT a cold-region watch, or
+  use the global vlo/vhi value filter.
+- :5098 attract soak lane added (no driver, pure demo/FM V paths).
+  9 lanes total, 7 RAM-gwatch + 1 scratchpad-gwatch.
