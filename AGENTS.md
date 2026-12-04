@@ -3684,3 +3684,47 @@ Post-mortem RAM on :5120 shows the task NODE itself at phys 0x10:
   wrap_801a48fc IF 0x801a48fc ever appears as a node callback (verified
   NOT stored in guest RAM on :5158 — path ruled out for now).
 - Lanes :5158-:5160 story-mash on 23:24 build soaking.
+
+### Session update 80d — crash chain fully decoded end-to-end; disp latches deployed
+
+- ALL 3 story lanes (:5158/:5159/:5160) crashed ~frame 26-36K on 23:24
+  build with FULL latch data. Decisive reads:
+  * z_hra = task_node_alloc (battle.c:9111) via clean_try_dispatch —
+    phys-0 accept comes through CLEAN task_node_alloc->task_pool_alloc,
+    args LEGIT (p="2,2,9432"), hdr 0x801FF2F8 valid. Earlier "p=-1,-1,-1"
+    was a stale/different-latch artifact.
+  * tnf arg64 = RAW 0x0C070074 / 0x08000074 (NOT host ptr) which=1
+    gra=0xBFC06694 gsp=0x801FFF80 — internal clean caller passing a
+    guest-word-as-node-ptr; value is a MIPS JAL encoding (code bytes
+    misread as pointer).
+- Generated task_pool_alloc (full_50.c:19824+) verified INSN-BY-INSN:
+  clean port's walk/accept semantics are FAITHFUL — no cur==0 check on
+  real HW either; the bug is upstream (poisoned link), not the port.
+- Post-mortem RAM on :5158: block 0x801D7DDC = {+0:801D71EC, +4:0,
+  +8:0x2E4, +C:0} — freelist next-link literally ZEROED.
+- STUB REGION FORENSICS (read_ram 0x80000080+128, crashed vs healthy
+  :4802): crashed lanes show 0x2C7F7F7F / 0x7D9F2AA0 / 0x001C0000
+  garbage where healthy shows clean template 24082A80/24082AA0/24082AC0
+  (addiu t0,0x2AX0; j). HALFWORD-granular spray — consistent with the
+  phys-0 node payload (~9.4KB alloc at phys 0x10) overwriting 0x80-0xFF.
+- CRASH TERMINAL PATH decoded via clean_trace tail (last dispatch before
+  halt, identical both lanes): 0x80197AD0 = cd_str_print, ra=0x8019A62C
+  inside vsync_wait_n (0x8019A5D8). vsync_wait_n TIMED OUT -> printed
+  "VSync timeout" -> console_pct -> bios_tramp_b035 ->
+  bios_svc6(0xb0,0x35) -> svc_call -> psx_dispatch_call(0xb0) ->
+  dirty_ram_dispatch refuses corrupted stub -> psx_unknown_dispatch
+  FAIL-FAST addr=0xB0. The 0xB0 gate itself is the corruption victim.
+- KNOWN-CLASS cross-ref: cd.c:272-291 documents the SAME
+  "FAIL-FAST unknown dispatch 0x8019A5D8" signature killed a faithful
+  cd_read_poll port — clean-C poll loops can't supply live $ra/resume-PC
+  for IRQ-adjacent waits (deferred-coroutine starvation class). The
+  vsync timeout may itself be a symptom of IRQ starvation upstream.
+- NEW LATCHES (build 23:55, commit aefab963): tnf_bad_disp/dispra,
+  tpool_fz_disp/dispra, tpool_z_disp/dispra = last clean-dispatch
+  addr + guest ra at fire time (snapshot of g_clean_trace tail) —
+  names the innermost clean fn feeding the bogus node / wild alloc,
+  bypassing the hra tail-call collapse.
+- Lanes: :5158-:5161 relaunched on 23:55 build + story_mash drivers;
+  peer's 8 lanes bumped same build. :5130 stale on old ./build binary.
+- OPEN: which clean fn's dispatch precedes the bogus task_node_free —
+  disp field answers on next fire (attract fires ~4min per peer).
