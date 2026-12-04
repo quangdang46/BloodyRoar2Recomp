@@ -2861,3 +2861,24 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   good; other atomic ports (chan_full_init, hw_chan_init, mc_tail,
   subsys_init_full, status9) post-date the bisect range and were each
   verified, but a full re-sweep on quiet hardware is cheap insurance.
+
+### Session update 73 — cd_kobj_init_b re-landed as yield-preserving CPS port (62434a4b)
+
+- The f200ca7d revert left 0x8019A378 on the generated path; this session
+  restored it as `cd_kobj_init_b_cps` in recon_8019.c — a verbatim
+  transliteration of the retired cpst_8019a378 (saved at
+  /tmp/cpst_a378_old.c), keeping the cpu->pc entry resume-switch and
+  per-block/per-jal `cpu->pc = target; return` yields.
+- clean_cps.map routes entry + all 5 continuation addrs
+  (A388/A398/A3B8/A3CC/A3D4) to the port; regen 2760 wrappers.
+- GENERAL RULE extracted: atomic _cps ports (synchronous ao_jal chain
+  inside br2_clean_call_drive) are NOT interchangeable with the cpst_
+  yield contract for IRQ-sensitive callees — init_b proved it. Prefer
+  the yielding transliteration form for 0x8019-0x801A band functions;
+  atomic form is acceptable only where runtime-verified.
+- Verified headless (load still ~70 from 21 lanes): attract -> START ->
+  title -> nav_mode -> INTERACTIVE gs=8 ph=8, rounds cycling;
+  clean_fallback_stats=0. Lane :5031 soaking.
+- Lanes: :5004 versus-fight-mash driver active (log /tmp/mash_5004.log,
+  FIGHT REACHED + LEFT FIGHT observed). ~19 other lanes still running —
+  several predate the fixes and sit at gs=4/6; candidates for cleanup.
