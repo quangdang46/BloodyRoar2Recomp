@@ -3430,3 +3430,21 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - Port frontier status confirmed CLOSED for named fns (fnmap 1932,
   clean_table 2753+, 0 unwrapped); cps_ bodies already timing-faithful
   structured C — remaining work is IRQ-boundary research or cosmetics.
+
+### Session update 79b — :5060 binary vintage DEDUCED + buggy-window build
+
+- .o timestamps show last compile ~07:57 Dec 4; binary linked 14:26.
+  :5060 crashed 13:32 -> ran the ~08:00 binary = commits through
+  ~08:17 (incl. 1209af35). That binary contained BOTH known bugs:
+  * mc_tail entry-misroute (56add094 @07:52, fixed 2e7f5a36 @09:47)
+  * cd_kobj_init_b ATOMIC port (af1400bc @06:48, reverted f200ca7d
+    @11:37, re-landed yielding 62434a4b @11:43)
+- => :5060's corruption very plausibly came from one of these; both
+  are FIXED on HEAD. Explains 15h+ zero recurrence on HEAD lanes.
+- Dec-3 prefix lanes (:5110-5112) PREDATE those buggy commits -> they
+  will NOT reproduce (already ~1h clean). Keeping them anyway as
+  extra-old-code coverage.
+- NEW: /tmp/br2-buggy worktree @ 099fef77 (09:02) — has BOTH bugs,
+  closest match to :5060's binary. Building RelWithDebInfo+
+  PSX_DEBUG_TOOLS=ON. Once built: launch lanes :5120+ with gwatch —
+  repro here CONFIRMS the fix; then bisect 2e7f5a36 vs init_b.
