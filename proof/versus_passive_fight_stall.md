@@ -472,3 +472,30 @@ ACTION: any future "stall" specimen — FIRST grep its launch log for
 FAIL-FAST/FATAL. A halted emu keeps the debug port + frame counter
 alive, mimicking every stall signature. stall_dump.py should also
 surface a halt flag if the runtime exposes one.
+
+## :5060 crash mechanism decoded (session 78c)
+
+Dispatch trace: VSync-timeout path in cd.c (bA620 prints "VSync
+timeout", bA62C calls bios_table_tramp = B0/0x5b) -> svc_call ->
+psx_dispatch_call(cpu, table=0xb0, ra) -> dispatcher looked for a
+compiled block at guest 0xB0 -> none -> FAIL-FAST halt.
+
+The B0/A0/C0 call gates are kernel stubs installed in LOW RAM:
+healthy lanes show the 3-stub pattern at 0x800000A0/B0/C0
+(`802a0824`/`a02a0824`/`c02a0824` + `08000001`). On :5060 the same
+offsets are CORRUPTED: `9f7d` insn fragments + `7f7f7f2c`/`7f7f7f7f`
+poison bytes — the vector stub array was overwritten before the
+BIOS call, so dispatch ran data -> interp unsupported insn
+0x7D9F0008 @0x80000088 -> halt.
+
+=> Crash chain: [something scribbles over 0x80000080-0x800000FF]
+-> next BIOS svc through A0/B0/C0 -> wild dispatch -> FAIL-FAST.
+Intermittent = depends on what allocated/wrote adjacent low RAM.
+
+SUSPECT CLASS: guest-addr vs host-ptr confusion writes landing at
+0x800000xx (proof/host_buffer_guest_addr_bugs.md family) — a write
+meant for 0x801xxxxx or scratchpad hitting kernel low RAM. The
+0x7F7F7F7F poison suggests freed/poison-filled buffer reuse.
+NEXT: gwatch 0x80000080-0x80000100 on a fresh lane to catch the
+writer red-handed; check whether the corruption predates the VSync
+timeout (i.e., timeout is unrelated downstream noise).
