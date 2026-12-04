@@ -27,6 +27,7 @@
 
 extern void *guest_at(uint32_t addr);
 extern uint32_t guest_of(const void *p);
+extern uint32_t br2_gaddr(const void *p);
 extern uint32_t guest_sp(void);
 extern CPUState *clean_cpu_state(void);
 extern void setCopReg(int, int, uint32_t);
@@ -156,13 +157,15 @@ static void gpu_dbg(const char *fmt, ...)
 static uint32_t guest_ptr_addr(const void *p)
 {
   uint32_t g = guest_of(p);
-  return g ? g : (uint32_t)(uintptr_t)p;
+  /* br2_gaddr keeps the same truncated-passthrough semantics but latches
+   * unmappable >4GB host pointers (bg_*) instead of leaking them silently. */
+  return g ? g : br2_gaddr(p);
 }
 
 /* OT/node link fields store the guest address's low 24 bits. */
 static uint32_t guest_link24(const void *p)
 {
-  return guest_of(p) & 0xffffff;
+  return br2_gaddr(p) & 0xffffff;
 }
 
 /* ======== 0x8018bd50 ======== */
