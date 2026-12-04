@@ -17896,7 +17896,7 @@ void chan_cmd_interp_task(int *ctx)
    * silently dropped by br2_call_generated while the cursor still advanced
    * (the announce-wedge DAT1=9/0xF0 loss, proof/announce_script_handler_drop.md). */
   { extern int br2_bail_pending(void);
-    if (br2_bail_pending()) return; }
+    if (br2_bail_pending()) { extern uint32_t g_cit_bail_top; g_cit_bail_top++; return; } }
   { extern uint32_t g_tramp_calls,g_tramp_last_node,g_tramp_last_cur,g_tramp_last_op;
     g_tramp_calls++;
     g_tramp_last_node = (uint32_t)(uintptr_t)guest_of(ctx);
@@ -17905,6 +17905,7 @@ void chan_cmd_interp_task(int *ctx)
   opp = (short *)((intptr_t)ctx + 0x10);
   curp = ctx + 2;
   if (_DAT_1f800082 != 0) {
+    extern uint32_t g_cit_gate; g_cit_gate++;
     return;
   }
   do {
@@ -17939,11 +17940,13 @@ LAB_80137bc8:
     }
     if (op != 0x3000) {
       if (op == 0x4000) {
+        extern uint32_t g_cit_slot; g_cit_slot++;
         task_slot_step();
         return;
       }
 LAB_80137c14:
       rec = (short *)guest_at((uint32_t)*curp);
+      { extern uint32_t g_cit_last_op; g_cit_last_op = (uint32_t)*opp; }
       if (*opp == *rec) {
         do {
           t = 0;
@@ -17953,6 +17956,7 @@ LAB_80137c14:
               {
                 /* guest fn-ptr table: ctx[3] + rec[2]*4 */
                 uint32_t fn_g = *(uint32_t *)guest_at((uint32_t)(ctx[3] + rec[2] * 4));
+                { extern uint32_t g_cit_last_fn; g_cit_last_fn = fn_g; }
                 void *fn = fn_lookup(fn_g);
                 if (fn != (void *)0x0) {
                   /* Guest jalr passes a0 = ctx[0] (guest addr of the
@@ -17984,13 +17988,14 @@ LAB_80137c14:
            * group re-fires on the next invocation after the unwind resolves.
            * Advancing now would consume records whose handlers were dropped. */
           { extern int br2_bail_pending(void);
-            if (br2_bail_pending()) return; }
+            if (br2_bail_pending()) { extern uint32_t g_cit_bail_mid; g_cit_bail_mid++; return; } }
           t = *curp;
           rec = (short *)guest_at((uint32_t)(t + 6));
           *curp = (int)guest_of(rec);
         } while (*opp == *(short *)guest_at((uint32_t)(t + 6)));
       }
       *opp = *opp + 1;
+      { extern uint32_t g_cit_dispatch; g_cit_dispatch++; }
       return;
     }
     rec = (short *)guest_at((uint32_t)(ctx[1] + rec[1] * 6));

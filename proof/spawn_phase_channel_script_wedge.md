@@ -93,3 +93,22 @@ whether the dispatched handler sets `br2_bail_pending`. Then read the
 generated disasm of `0x80137ACC` + handler_table[0] `0x8014BFE4` to find the
 faithful fix (likely a clean-port bail/unwind or a handler that should
 advance the timeline but is gated on a flag that never sets).
+
+## Instrumentation landed (session 77h)
+
+`chan_cmd_interp_task` exit paths now counted — exposed via
+`freeze_check` JSON as `cit_*` fields (globals g_cit_* in
+psxrecomp/runtime/src/interrupts.c, increments in game/battle.c):
+
+- `cit_gate` — early return on `_DAT_1f800082 != 0` (pause/sim gate)
+- `cit_bail_top` / `cit_bail_mid` — `br2_bail_pending()` unwind returns
+- `cit_slot` — op 0x4000 `task_slot_step()` terminator
+- `cit_dispatch` — normal `*opp++` timeline advance (the tick that was
+  frozen at 0 on the wedge specimen)
+- `cit_last_op` / `cit_last_fn` — last dispatched script op + handler
+  guest addr (handler_table[rec[2]] target)
+
+Healthy baseline (:5071 arcade fight, post-nav): `cit_dispatch=174`,
+`cit_slot=3`, all gate/bail counters 0, `cit_last_fn=0x8014CDBC`.
+A recurrence will name its blocker directly: dispatch stuck at ~0 with
+cit_gate/cit_bail_*/cit_slot dominating identifies the exit path.

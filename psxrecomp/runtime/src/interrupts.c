@@ -204,6 +204,15 @@ uint32_t g_pbd_calls=0, g_pbd_phase=0, g_pbd_ctr=0, g_pbd_exit=0, g_pbd_writes=0
  * driver), bce_fzN = param_3!=0 calls (announce). bce_cls latches last phase
  * class (ph&0xf00) seen; bce_p3 latches last param_3. */
 uint32_t g_bce_calls=0, g_bce_fz0=0, g_bce_fzN=0, g_bce_cls=0, g_bce_p3=0;
+/* chan_cmd_interp_task (0x80137acc) exit-path breakdown — the
+ * spawn-phase-channel-script wedge (proof/spawn_phase_channel_script_wedge.md)
+ * had tick+cursor frozen at script start with the gate OPEN. These counters
+ * record WHICH return path each invocation takes so a recurrence names the
+ * blocker instead of guessing: gate = +0x82 early-out, bail_top/bail_mid =
+ * g_psx_call_bail unwind, slot = op 0x4000 task_slot_step, dispatch = normal
+ * *opp++ timeline advance. last_op/last_fn latch the dispatched record. */
+uint32_t g_cit_gate=0, g_cit_bail_top=0, g_cit_slot=0, g_cit_bail_mid=0,
+         g_cit_dispatch=0, g_cit_last_op=0, g_cit_last_fn=0;
 /* Clean-C CD function entry counters (game/cd.c g_cdfn_*). These functions use
  * DB32()/guest_at() host pointers, invisible to wtrace/fntrace — this is the
  * only observability into the bc84c/mode/session lifecycle. Dumped by the

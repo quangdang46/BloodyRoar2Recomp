@@ -12013,6 +12013,8 @@ static void handle_freeze_check(int id, const char *json)
     extern uint32_t g_bg_hi,g_bg_lo,g_bg_count;
     extern uint32_t g_pbd_calls,g_pbd_phase,g_pbd_ctr,g_pbd_exit,g_pbd_writes;
     extern uint32_t g_bce_calls,g_bce_fz0,g_bce_fzN,g_bce_cls,g_bce_p3;
+    extern uint32_t g_cit_gate,g_cit_bail_top,g_cit_slot,g_cit_bail_mid,
+                    g_cit_dispatch,g_cit_last_op,g_cit_last_fn;
 
     /* Top-K fn_entry histogram over the last `window` slots. */
     typedef struct { uint32_t func; uint32_t count; } HistBucket;
@@ -12273,6 +12275,13 @@ static void handle_freeze_check(int id, const char *json)
                     "\"bce_fzN\":%u,"
                     "\"bce_cls\":\"0x%03X\","
                     "\"bce_p3\":\"0x%08X\","
+                    "\"cit_gate\":%u,"
+                    "\"cit_bail_top\":%u,"
+                    "\"cit_slot\":%u,"
+                    "\"cit_bail_mid\":%u,"
+                    "\"cit_dispatch\":%u,"
+                    "\"cit_last_op\":\"0x%04X\","
+                    "\"cit_last_fn\":\"0x%08X\","
                     "\"hist\":[",
                     id,
                     g_debug_current_func_addr,
@@ -12440,7 +12449,9 @@ static void handle_freeze_check(int id, const char *json)
                     g_pu_raw,g_pu_guestof,g_pu_gbuf,g_pu_node,g_pu_count,
                     g_bg_hi,g_bg_lo,g_bg_count,
                     g_pbd_calls,g_pbd_phase,g_pbd_ctr,g_pbd_exit,g_pbd_writes,
-                    g_bce_calls,g_bce_fz0,g_bce_fzN,g_bce_cls,g_bce_p3);
+                    g_bce_calls,g_bce_fz0,g_bce_fzN,g_bce_cls,g_bce_p3,
+                    g_cit_gate,g_cit_bail_top,g_cit_slot,g_cit_bail_mid,
+                    g_cit_dispatch,g_cit_last_op,g_cit_last_fn);
     for (int i = 0; i < hist_n && pos < sizeof(buf) - 64; i++) {
         pos += snprintf(buf + pos, sizeof(buf) - pos,
                         "%s{\"func\":\"0x%08X\",\"count\":%u}",
