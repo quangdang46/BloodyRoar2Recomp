@@ -3853,3 +3853,19 @@ deliberately targets pool memory and from which callsite.
 - Next fire will name the exact callsite that arms CD DMA into the pool
   arena -> distinguishes legit stream-into-pool-buffer (timing bug) from
   wrong-dest (port bug in dest computation).
+
+### Session update 80j — cdpool exonerated, dmapool latch deployed
+
+- All 4 story lanes crashed AGAIN on be866e69 with IDENTICAL signature
+  (z_prev=0x801D7DDC, same z_c chain, emu_halted=1) but cdpool_count=0 —
+  the pool-arena DMA did NOT come through cd_chan_cmd_submit ch3.
+- New latch in try_execute (dma.c): the single funnel for ALL DMA channel
+  kicks. Any ch whose MADR phys lands in [0x1D65EC,0x2265EC) records
+  ch/madr/bcr/chcr/pc(=g_debug_last_store_pc, the CHCR-writer guest PC)/
+  frame -> freeze_check "dmapool_*". Covers generated sw to 0x1F8010Bx,
+  BIOS services, every path.
+- CRITICAL alternative now live: if dmapool_count=0 on next crash, the
+  stomper was never DMA — likely a clean-C port host write (br2_st32 via
+  guest_at) which gwatch CANNOT see (gwatch only covers guest CPU stores).
+  That would explain gwatch total=0 on 0x801D7DE0.
+- Build /tmp/br2-head-build 00:50; lanes :5158-:5161 relaunched.
