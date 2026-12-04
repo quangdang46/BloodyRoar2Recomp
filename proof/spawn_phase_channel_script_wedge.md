@@ -154,3 +154,30 @@ OPEN: which battle_frame st==8 path should advance phase 0x300->0x700
 and arm record+0x10, and what producer is missing on :5060. The
 sub7-11 task absence + frozen cursor + unarmed record + p1 phase=0
 all point to the timeline script never firing its commands.
+
+## !!! RECONTEXTUALIZATION — :5060 was an EMULATOR HALT, not a game stall !!!
+
+/tmp/br2_5060.log tail: `FATAL: FAIL-FAST unknown dispatch:
+addr=0x000000B0 phys=0x000000B0 ra=0x8019A62C a0=0x1 a1=0x801F68F0`.
+Report build/psx_last_run_report.json (frame 113293):
+- `interp_unsupported`: pc=0x80000088, insn=0x7D9F0008, reason
+  "primary opcode", block_entry=0x80000080, entry_ra=0,
+  insns_into_block=2 — the dirty-RAM interpreter hit an unsupported
+  instruction at 0x80000088, then dispatch to 0xB0 fail-fasted.
+- cpu.epc=0x8019A648, cause=0x400 — exception path while ra was in
+  CD-driver code (0x8019A62C region).
+- Guest CPU is DEAD — "emulation halted; TCP debug server stays live".
+  Every frozen signature (tasks, battle struct, inputs, timers) is just
+  a stopped CPU. Frame counter still advances host-side.
+
+=> ALL prior "stall" readings on :5060 (task pools, cursors, phase
+words, tramp_calls=479 frozen at rec2 op 0x001e) are POST-MORTEM state,
+not a live wedge. The interp task didn't "freeze at record 2" — the CPU
+halted while/around there.
+
+OPEN: (a) what lives at guest 0x80000080-0x800000B0 (kernel low-RAM
+trampoline? exception path? game-installed handler?) and whether
+0x7D9F0008 is a real insn the interp lacks or data executed via bad
+dispatch; (b) re-audit OTHER stall specimens (:4773 versus, 9850 spawn
+wedge, :5031-postmortem) for the same halt signature — a halted emu
+mimics every game stall.
