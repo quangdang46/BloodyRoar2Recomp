@@ -3006,3 +3006,20 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   present on :5031 but possibly blocked on asset-ready predicate),
   or a generated/unported function. :5031's real-LBA CD reads stopped
   early — asset stream may genuinely be incomplete on this lane.
+
+### Session update 77d — fighter_spawn_setup gate fully decoded
+
+- `fighter_spawn_setup` (menu.c:3911) spawn gate per player pi:
+  `*(u32*)(srec + 0x10) == 1 && (battle + pi*2 + 0xb4 & 0xf00) == 0x700`.
+  srecs = cfg+0x28 stride 0x30; cfg = arg_blk from battle_frame callsite
+  (menu.c:3257). On success allocates 2× task_alloc_wrap_c nodes with
+  callbacks 0x801b2ed8/0x801b2ef4 (the fighter task cbs — downstream of
+  the gate, not producers).
+- Phase 0x700 writers in clean tree: ONLY `L_set700` (menu.c:4293),
+  reached from cls=0 path via `bcfg_step_a` (needs pad edge &0x800 —
+  versus/human path) or cls=0x600 via continue_countdown. For arcade
+  player-0 at cls=0x300 neither applies → **the 0x700 for arcade must
+  come from the intro script-VM (script_stream_tick family) or an
+  unported/generated writer** — the remaining unknown.
+- record+0x10==1 arm: not yet located; likely same script-VM/asset-ready
+  producer.
