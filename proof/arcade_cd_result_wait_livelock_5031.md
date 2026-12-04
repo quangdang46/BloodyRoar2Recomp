@@ -167,3 +167,42 @@ cd_read_step_cb continuation to see what completion it awaits. The
 non-monotonic read_msf suggests a read job re-seeking — possibly a
 streaming read whose "sector consumed" doorbell (0x801bde40 / event
 0xF1000008 family) never fires, so each step re-issues from scratch.
+
+## CORRECTION — not a deterministic regression; b4=0x300 is not the wedge signal
+
+Follow-up verification on fresh HEAD lanes overturns two inferences above:
+
+1. **b4=0x300 is a NORMAL fighting phase**, not the stall marker. Fresh
+   lane :5040 (HEAD, `nav_arcade.py`) reached arcade `gs=8 ph=8`, phases
+   advanced 8→9→4, `b4=0x0300` — and fighter ctrls MUTATE every sample
+   (P1 12 / P2 21 byte diffs). Versus lane :4801 (HEAD, versus driver)
+   shows the same: `b4=00030003`, ctrls live (24/21 diffs). The real
+   wedge discriminator is **fighter-ctrl liveness** (0 byte diffs over
+   seconds = dead battle), not the phase cell.
+
+2. **fntrace blindness explained**: generated code emits CPS jal
+   (`cpu->pc=target; return`) so every dispatch DOES pass the clean table
+   — but only for addresses registered there. Game-logic functions called
+   via direct C fallthrough / non-clean paths don't record. The "zero
+   game-logic dispatches" observation is therefore WEAK evidence, not
+   proof the game loop is absent. (The fighter-liveness check is the
+   reliable signal.)
+
+3. **:5031 remains a genuine freeze specimen** — arcade battle entered
+   cleanly but fighter ctrls froze at 0 diffs, CD service chain cycling
+   per frame, spawn-phase script task never advancing. This is the
+   known INTERMITTENT CD deferred-coroutine stall family
+   (cd_deferred_coroutine_starvation / versus_consumer_stall /
+   downstream_spawn_wedge), not a new deterministic regression: two
+   fresh HEAD lanes (:4801 versus, :5040 arcade) both run live combat.
+
+### Revised interpretation
+
+During battle bringup a race leaves the spawn-phase script-VM task
+unscheduled/starved while the CD deferred-coroutine keeps servicing
+per-frame. The thread never returns to battle_frame's L_tail often
+enough (or at all) for task_pools_tick to run the script task that
+would advance the phase cells. :5031 lost that race; :5040/:4801 won it.
+
+Repro attempt: lanes :5041/:5042 launched on HEAD + nav_arcade to try to
+catch a second specimen for diffing.
