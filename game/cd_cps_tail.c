@@ -100,7 +100,7 @@ void cd_mc_tail_cps(void)
     case 0x80199CF0u: goto bCF0;
     case 0x80199D30u: goto bD30;
     case 0x80199D44u: goto bD44;
-    case 0x80199B10u:
+    case 0x80199B10u: goto bB10;
     case 0x80199AFCu:
     default:           goto bAFC;
   }
