@@ -272,6 +272,14 @@ uint32_t g_cdpool_count = 0;
 uint32_t g_cdpool_madr[8] = {0}, g_cdpool_bcr[8] = {0}, g_cdpool_gra[8] = {0};
 uint64_t g_cdpool_hra[8] = {0};
 uint32_t g_cdpool_disp[8] = {0}, g_cdpool_dispra[8] = {0};
+/* try_execute latch (dma.c): ANY channel kick whose MADR phys lands inside
+ * the task_pool(2,2) arena — catches every arm path, not just
+ * cd_chan_cmd_submit (which proved innocent: cdpool_count stayed 0 while
+ * the splatter recurred). pc = guest store PC that wrote CHCR. */
+uint32_t g_dmapool_count = 0;
+uint32_t g_dmapool_ch[8] = {0}, g_dmapool_madr[8] = {0}, g_dmapool_bcr[8] = {0};
+uint32_t g_dmapool_chcr[8] = {0}, g_dmapool_pc[8] = {0};
+uint64_t g_dmapool_frame[8] = {0};
 /* post_battle_dispatch latch: is the round-phase state machine running, and
  * what phase/counter does it see? g_pbd_calls increments per call; g_pbd_phase
  * = MB8(s1+0x92), g_pbd_ctr = MBS16(s1+0x8c) as seen at entry; g_pbd_exit latches

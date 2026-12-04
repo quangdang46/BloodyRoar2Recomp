@@ -12009,6 +12009,9 @@ static void handle_freeze_check(int id, const char *json)
     extern uint32_t g_cdpool_count, g_cdpool_madr[8], g_cdpool_bcr[8],
                     g_cdpool_gra[8], g_cdpool_disp[8], g_cdpool_dispra[8];
     extern uint64_t g_cdpool_hra[8];
+    extern uint32_t g_dmapool_count, g_dmapool_ch[8], g_dmapool_madr[8],
+                    g_dmapool_bcr[8], g_dmapool_chcr[8], g_dmapool_pc[8];
+    extern uint64_t g_dmapool_frame[8];
     extern uint64_t g_tpool_z_hra;
     extern int32_t  g_tpool_z_p1, g_tpool_z_p2, g_tpool_z_p3;
     extern uint32_t g_tpool_fz_count, g_tpool_fz_node, g_tpool_fz_bh,
@@ -12265,6 +12268,12 @@ static void handle_freeze_check(int id, const char *json)
                     "\"cdpool_bcr\":\"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\","
                     "\"cdpool_gra\":\"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\","
                     "\"cdpool_disp\":\"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\","
+                    "\"dmapool_count\":%u,"
+                    "\"dmapool_ch\":\"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\","
+                    "\"dmapool_madr\":\"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\","
+                    "\"dmapool_bcr\":\"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\","
+                    "\"dmapool_pc\":\"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\","
+                    "\"dmapool_frame\":\"%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu\","
                     "\"tpool_fz_count\":%u,"
                     "\"tpool_fz_node\":\"0x%08X\","
                     "\"tpool_fz_bh\":\"0x%08X\","
@@ -12517,6 +12526,19 @@ static void handle_freeze_check(int id, const char *json)
                     g_cdpool_gra[4],g_cdpool_gra[5],g_cdpool_gra[6],g_cdpool_gra[7],
                     g_cdpool_disp[0],g_cdpool_disp[1],g_cdpool_disp[2],g_cdpool_disp[3],
                     g_cdpool_disp[4],g_cdpool_disp[5],g_cdpool_disp[6],g_cdpool_disp[7],
+                    g_dmapool_count,
+                    g_dmapool_ch[0],g_dmapool_ch[1],g_dmapool_ch[2],g_dmapool_ch[3],
+                    g_dmapool_ch[4],g_dmapool_ch[5],g_dmapool_ch[6],g_dmapool_ch[7],
+                    g_dmapool_madr[0],g_dmapool_madr[1],g_dmapool_madr[2],g_dmapool_madr[3],
+                    g_dmapool_madr[4],g_dmapool_madr[5],g_dmapool_madr[6],g_dmapool_madr[7],
+                    g_dmapool_bcr[0],g_dmapool_bcr[1],g_dmapool_bcr[2],g_dmapool_bcr[3],
+                    g_dmapool_bcr[4],g_dmapool_bcr[5],g_dmapool_bcr[6],g_dmapool_bcr[7],
+                    g_dmapool_pc[0],g_dmapool_pc[1],g_dmapool_pc[2],g_dmapool_pc[3],
+                    g_dmapool_pc[4],g_dmapool_pc[5],g_dmapool_pc[6],g_dmapool_pc[7],
+                    (unsigned long long)g_dmapool_frame[0],(unsigned long long)g_dmapool_frame[1],
+                    (unsigned long long)g_dmapool_frame[2],(unsigned long long)g_dmapool_frame[3],
+                    (unsigned long long)g_dmapool_frame[4],(unsigned long long)g_dmapool_frame[5],
+                    (unsigned long long)g_dmapool_frame[6],(unsigned long long)g_dmapool_frame[7],
                     g_tpool_fz_count,
                     g_tpool_fz_node,
                     g_tpool_fz_bh,

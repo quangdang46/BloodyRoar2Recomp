@@ -1100,6 +1100,31 @@ static void try_execute(int ch) {
      * below and any deferred async writes for this channel attribute to it. */
     s_dma_ch_initiator_pc[ch] = g_debug_last_store_pc;
     g_dma_initiator_pc        = g_debug_last_store_pc;
+
+    /* DMA-into-task-pool latch: any channel kick whose MADR phys lands inside
+     * the task_pool(2,2) arena [0x1D65EC,0x2265EC) will stream device data over
+     * freelist block headers -> bogus node ptrs -> phys-0 splatter -> svc
+     * 0xB0. Covers EVERY arm path (cd_chan_cmd_submit, generated sw to
+     * 0x1F8010Bx, BIOS services) since try_execute is the single kick funnel.
+     * pc = g_debug_last_store_pc = the guest store PC that wrote CHCR. */
+    { uint32_t madr_phys = channels[ch].madr & 0x1fffffffu;
+      if (madr_phys >= 0x1d65ecu && madr_phys < 0x2265ecu) {
+        extern uint32_t g_dmapool_count;
+        extern uint32_t g_dmapool_ch[8], g_dmapool_madr[8], g_dmapool_bcr[8];
+        extern uint32_t g_dmapool_chcr[8], g_dmapool_pc[8];
+        extern uint64_t g_dmapool_frame[8];
+        extern uint64_t s_frame_count;
+        uint32_t i = g_dmapool_count & 7;
+        g_dmapool_count++;
+        g_dmapool_ch[i]    = ch;
+        g_dmapool_madr[i]  = madr_phys;
+        g_dmapool_bcr[i]   = channels[ch].bcr;
+        g_dmapool_chcr[i]  = channels[ch].chcr;
+        g_dmapool_pc[i]    = g_debug_last_store_pc;
+        g_dmapool_frame[i] = s_frame_count;
+      }
+    }
+
     g_dma_exec_depth++;
     g_dma_cur_ch = ch; g_dma_cur_madr = channels[ch].madr; g_dma_cur_bcr = channels[ch].bcr;
     switch (ch) {
