@@ -2898,3 +2898,19 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - gen_fallback on fresh lanes = 2 hits only (0x8019A378/A388 boot-time
   cd_kobj_init_b — expected generated fallback until new port's first
   post-boot dispatch; recheck on next boot cycle).
+
+### Session update 75 — :5031 freeze specimen: cd_result_wait_a livelock (proof/arcade_cd_result_wait_livelock_5031.md)
+
+- versus_fight_mash_pb.py on :5031 mis-navigated to ARCADE (sig=0,0);
+  froze gs=8 ph=8 for 25+min — fighters byte-identical, battle+0x94=2782
+  constant, zero gwatch writes.
+- Main thread livelocked in CD deferred coroutine: sp_ring 3-switch
+  loop/frame resuming cd_irq_init_seq entry; stack residue youngest
+  frame = cd_result_wait_a. phase_hot 85% @ kernel ctx-restore 0x29CC.
+- CD device HEALTHY: Pause(0x09) INT2 completed (pending.active=0),
+  guest still issues cmds every frame via kernel 0x29CC/0x2970, IRQ_DELIVER
+  shows CDROM bit2 flowing, gwatch shows 0x801bcb24-26 written ~145/s
+  always {02 01 00 00} — pump alive, consumer predicate never satisfied.
+- Same family as cd_versus_consumer_stall/arcade_spawn_phase_starvation —
+  protocol-level result-flag mismatch, NOT a port defect. Lane :5031
+  left frozen for forensics; dump at proof/wedge_arcade_cdresult_5031.json.
