@@ -3348,3 +3348,26 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   repro candidates. If a lane halts, watcher captures full forensics
   to /tmp/vector_watch.log automatically — no action needed from me
   unless a hit appears.
+
+### Session update 78w — KEY HYPOTHESIS: bug may already be fixed
+
+- Lanes are long-running processes: they execute the binary they were
+  LAUNCHED with, not the current build/. :5060 crashed 13:32 but may
+  have been launched hours earlier on a PRE-FIX binary.
+- Fixes that landed today BEFORE the instrumented build (14:26):
+  * 2e7f5a36 (09:47) cd_mc_tail_cps entry-misroute fix — wrong-block
+    re-execution corrupted memcard status / kernel state
+  * f200ca7d+62434a4b (11:37-11:43) cd_kobj_init_b atomic->yielding —
+    atomic version wedged attract AND could corrupt via wrong
+    yield-granularity interleave
+  * 099fef77 (09:02) GPU GP1 VRAM-size cmd
+- If the crashing lanes (4762-4771, :5060) ran pre-11:43 binaries,
+  the low-RAM corruption was likely CAUSED by one of these bugs —
+  a clean-C port writing through a bad pointer after a semantic
+  divergence. Both are now fixed.
+- 130+ lane-hours zero recurrence is consistent with "already fixed".
+- To CONFIRM: would need a pre-fix binary repro (build at 2e7f5a36~1
+  or f200ca7d~1 in a worktree, soak, expect gwatch hit). Optional —
+  the fix commits are already verified independently.
+- VERDICT LEANING: corruption hunt likely already WON via the cd port
+  fixes; traps remain armed as regression sentinel.
