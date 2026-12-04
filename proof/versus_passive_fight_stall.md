@@ -413,3 +413,21 @@ live check: dump *(u32*)(0x1f8000cc) and the ring head on next specimen.
 The remaining un-exonerated link is fighter_script_fsm itself (the FSM
 that stayed at op=2) — its opcode dispatch table and the "wait-for-GO"
 gate the stall doc hypothesized.
+
+## fighter_script_fsm structure (session 78a)
+
+- FSM = giant switch on `script[10]` u16 phase word; phases are
+  BITMASK-composed (|1, |8, |0x18, &0xfffe...) not a linear enum.
+- Per-frame it writes `script+6` = output flag word (0x400/0x800/
+  0x4000/0x4400...) consumed by fighter_state_tick, and advances
+  `script[1]` bytecode ip.
+- WAIT states simply don't advance ip. The wait conditions poll the
+  MOTION/ACTION object `t = *(ctrl_g + 0x2c)`: fields t+0x76 (progress
+  counter, compared >0x400), t+0xba (position?), t+0x88 (divisor),
+  t+0xb8 (must be !=0 to stay in phase), t+0x58/0x100 flag words.
+- CONVERGENCE HYPOTHESIS: FSM parks because the motion object never
+  advances — same "task not scheduled / anim pipeline starved" family
+  as the arcade spawn-phase wedge (chan_cmd_interp_task). If the
+  motion/anim tick task is missing on stall lanes, ALL downstream FSM
+  waits park identically. Next live check: on a stall specimen, dump
+  the task list (task_node walk) + t+0x76 over time; compare vs healthy.
