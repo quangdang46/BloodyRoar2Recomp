@@ -2914,3 +2914,24 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - Same family as cd_versus_consumer_stall/arcade_spawn_phase_starvation —
   protocol-level result-flag mismatch, NOT a port defect. Lane :5031
   left frozen for forensics; dump at proof/wedge_arcade_cdresult_5031.json.
+
+### Session update 76 — :5031 freeze = intermittent CD stall (NOT a regression)
+
+- **:5031 specimen fully characterized** (`proof/arcade_cd_result_wait_livelock_5031.md`):
+  arcade battle entered cleanly then fighter ctrls froze (0 byte diffs).
+  CD deferred-coroutine chain (cd_irq_init_seq→intc_dispatch→response_pump
+  →response_process→cmd_issue→result_wait_a) cycles healthily per frame;
+  cd_result_wait_a EXITS cleanly each call (CB24=2 success). cdfn counters
+  frozen, game-logic dispatches absent, spawn-phase script task never runs.
+  Same family as cd_deferred_coroutine_starvation / versus_consumer_stall /
+  downstream_spawn_wedge — a bringup race that starves the script-VM task.
+- **NOT deterministic**: fresh HEAD lanes :4801 (versus, ctrls live 24/21
+  diffs), :5040/:5041/:5042 (arcade via nav_arcade, ctrls live, phases
+  advancing) all run real combat. **b4=0x300 is a NORMAL fight phase** —
+  the wedge discriminator is fighter-ctrl byte-diff liveness, not phase.
+- **fntrace is blind to this path** (clean-table CPS dispatch only records
+  registered entries; 0 hits even for always-on functions). Use clean_trace
+  (512-ring) + sp_ring + stack RAM forensics instead.
+- **Kill zombie lanes before trusting runtime results** — 16 stale lanes
+  killed this session (load was ~78). :5031 left running as frozen specimen;
+  :5043 launched for long-attract stall repro.
