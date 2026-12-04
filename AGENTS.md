@@ -3728,3 +3728,23 @@ Post-mortem RAM on :5120 shows the task NODE itself at phys 0x10:
   peer's 8 lanes bumped same build. :5130 stale on old ./build binary.
 - OPEN: which clean fn's dispatch precedes the bogus task_node_free —
   disp field answers on next fire (attract fires ~4min per peer).
+
+### Session update 80e — z_disp names the alloc context; deterministic block found
+
+- :5158 fired z-latch at frame 19210 on the NEW build then halted.
+  NEW FIELDS WORKED: tpool_z_disp=0x80192634 = **cd_cmd_queue_load**
+  (fnmap), dispra=0xBFC06694; z_hra=task_node_alloc:9111 (confirmed).
+  tnf_bad_count=0 AGAIN — this crash had NO latched bogus free.
+- tpool_bad_count=1 (same prev=0x801D7DDC cur=0), tpool_fail_count=7
+  (pool exhaustion events precede).
+- KEY: z_prev=0x801D7DDC is IDENTICAL on every crash (:5158/:5159/
+  :5160/now) — the SAME freelist block's +4 link (guest 0x801D7DE0)
+  gets zeroed deterministically, not random corruption.
+- cd_cmd_queue_load (cd.c:6674) is a clean-C DMA-arm + poll loop with
+  br2_irq_poll() — the known §4 deferred-coroutine starvation class
+  (clean-C polls can't supply live $ra/resume-PC for IRQ-adjacent
+  waits). It was the innermost clean dispatch at the phys-0 accept.
+- ACTION: gwatch armed on :5161 at guest 0x801D7DE0 len=4 (the exact
+  zero-link field) — next write to it names the writer's host rip +
+  guest store_pc. Poll `gwatch_dump` on :5161.
+- Lanes: :5158-:5161 story_mash on 23:55 build; peer 8 lanes same.
