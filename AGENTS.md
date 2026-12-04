@@ -2829,3 +2829,35 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   dir-without-data corruption.
 - fntrace caveat re-confirmed: cannot observe clean ports; clean_stats +
   gen_fallback_full are the verification surface.
+
+### Session update 72 — attract-exit wedge ROOT-CAUSED: cd_kobj_init_b_cps atomic port (f200ca7d)
+
+- Symptom: lanes on HEAD sat at gs=6 (attract) with START dead; earlier
+  "verification" of the cpst_-free ports was done under load-avg ~120
+  (56 zombie emu lanes), making attract_exit_test results flaky.
+- Killed all stale lanes first — load dropped, tests became deterministic.
+- Clean-machine bisect via /tmp worktree + tools/attract_exit_test.py:
+  05429f99 GOOD, d902ee74 GOOD, dcef020a (init_a port) GOOD,
+  7cb0a667 BAD (x2), af1400bc BAD. Culprit = exactly the
+  cd_kobj_init_b_cps atomic port (0x8019A378) — commit msg mislabeled
+  it init_a; the diff adds init_b only.
+- Port was insn-faithful vs generated (verified line-by-line), so the
+  divergence is the yield-granularity contract: cpst_ pieces returned
+  to the CPS dispatcher at every block/jal; the atomic body runs inside
+  br2_clean_call_drive. init_b's kobj path depends on that interleave.
+- Memory forensics: bad lane had 0x801FEB58/5C = 0x4924/0x4934 (kobj
+  sub=0x40A0 method ptrs, identical kobj bytes both lanes) while good
+  lane read 0 — consistent with a stalled mid-init state, i.e. symptom
+  not cause. Zeroing the cells did NOT fix attract.
+- Fix f200ca7d: dropped the clean_cps.map row + dead
+  cd_kobj_init_b_cps body; 0x8019A378 falls back to generated via
+  fnmap cd_kobj_init_b (already an indirect-delegate). Regen: 2754
+  wrappers.
+- Verified on quiet machine: attract -> START -> (5,1) title, then
+  nav_mode title->menu->fight_init->INTERACTIVE gs=8 ph=8 with rounds
+  cycling. Lane :5003 soaking.
+- LESSON: never trust runtime verification under heavy CPU contention;
+  kill zombie lanes before bisecting/verifying. init_a port is proven
+  good; other atomic ports (chan_full_init, hw_chan_init, mc_tail,
+  subsys_init_full, status9) post-date the bisect range and were each
+  verified, but a full re-sweep on quiet hardware is cheap insurance.
