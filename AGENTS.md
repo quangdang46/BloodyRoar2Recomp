@@ -3114,3 +3114,38 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   if the copy step is gated/skipped, fighters idle with live pads.
 - Lanes: :5050 versus mash cycling fights clean (~50s/fight, patched
   driver, zero UNPAUSE events); :5071 instrumented attract soak.
+
+### Session update 78 — :5060 crash mechanism decoded; corruption hunt armed
+
+- :5060 was FAIL-FAST halted (commit 90aa90ad added emu_halted/
+  halt_reason to freeze_check + stall_dump verdict). Dispatch trace:
+  VSync-timeout path in cd.c (bA620 "VSync timeout" -> bA62C
+  bios_table_tramp = B0/0x5b) -> svc_call -> psx_dispatch_call
+  (table=0xb0) -> no compiled block at guest 0xB0 -> wild dispatch
+  addr=0x000000B0 -> interp unsupported insn -> halt.
+- ROOT: the A0/B0/C0 kernel call-gate stubs in LOW RAM
+  (0x800000A0/B0/C0) were CORRUPTED on :5060 — healthy lanes show the
+  3-stub pattern (`802a0824`/`a02a0824`/`c02a0824`+`08000001`), :5060
+  had `9f7d` insn fragments + `7f7f7f` poison bytes across
+  0x80000080-0x800000FF. Next BIOS svc through a gate ran data ->
+  halt. Intermittent = whatever scribbles low RAM is rare.
+- NO 0x7F7F7F7F poison-fill exists in the runtime — bytes are
+  guest-written (wild-pointer store or copied block to wrong dest).
+- phys translation audited clean: addr&0x1FFFFFFF + 4x mirror fold;
+  KSEG1 0xA0000080 correctly aliases phys 0x80. The writer is a GUEST
+  bug (bad pointer from upstream semantic divergence), not memory.c.
+- HUNT ARMED: lane :5092 wtrace_arm lo=0x80000080 hi=0x80000100
+  (phys 0x80-0x100, wtrace masks &0x1FFFFFFF). WRITE_TRACE_CAP=256K,
+  ~700 writes/6min on pre-armed ranges — our range will retain.
+  On recurrence: wtrace_dump addr_lo=0x80 addr_hi=0x100 newest=1
+  names writer pc/ra/regs.
+- ALL 12 stale lanes killed (pre-instrumentation binary); fresh
+  instrumented lanes: :5090 arcade mash, :5091 versus mash,
+  :5092 arcade mash + wtrace. All reached FIGHT and cycling rounds
+  on build/BloodyRoar2_Recompiled @14:26 (has emu_halted).
+- Versus stall FSM decoded: fighter_script_fsm op=2 (caseD_2,
+  battle.c:6633) is a sustained eval state, not a simple wait —
+  reads t+0x58 flags, t+0xb8 counter, t+0x76 progress (>0x400 gate),
+  t+100&0x80, div(t+0xba / t+0x88) buckets 0-5. Parked-at-2 with
+  no motion flags = "no action commanded" — consistent with dead
+  input upstream, not FSM bug. Needs live specimen to discriminate.
