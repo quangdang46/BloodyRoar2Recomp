@@ -446,3 +446,29 @@ OR dispatch not running at all. stall_dump.py now dumps srec[0..7]
 head bytes — next frozen specimen will distinguish: srec0=1 pause,
 srec0=0xf6 exit-anim, srec0=0+srec1!=0 stale-substate, gate=0xffff
 transition freeze.
+
+## !!! MAJOR RECONTEXTUALIZATION (session 78b) — "stalls" are HALTED EMUs !!!
+
+Log audit /tmp/br2_*.log: lanes 4762-4771 ALL hit
+`FAIL-FAST unknown dispatch: addr=0x80122DE8 ra=0xBFC06694
+a0=0x1F8001F0` — the KNOWN EV op>=48 wild-jalr: EV script opcode
+out-of-range reads past table 0x801B4E68 (48 entries) into the
+flag-name STRING table, call_guest4 dispatches "COUNTER" string ptr
+(0x80122DE8) as a function -> recompiler has no block -> halt.
+Instrumentation exists: decomp_trace_record(75/76) on op>=48,
+wildfn_check in clean_bridge.c, byte2_probe_commit fix 4302642b.
+
+=> The versus "passive fight stall" specimens were almost certainly
+HALTED EMUs — frozen fighters/timers/tasks = dead CPU, not a game
+logic wedge. Post-mortem memory reads looked like a live stall.
+
+:5060 is a SECOND, distinct crash family: interp_unsupported at
+pc=0x80000088 insn=0x7D9F0008 ("primary opcode") -> dispatch 0xB0.
+0x80000080 region contains guest data ptrs + 0x7F7F7F7F poison on the
+halted lane — likely executed-data/wild-jump into low RAM, ra was in
+CD-driver code (0x8019A62C), epc=0x8019A648 cause=0x400.
+
+ACTION: any future "stall" specimen — FIRST grep its launch log for
+FAIL-FAST/FATAL. A halted emu keeps the debug port + frame counter
+alive, mimicking every stall signature. stall_dump.py should also
+surface a halt flag if the runtime exposes one.
