@@ -6353,8 +6353,10 @@ int cd_subsys_init_full(uint32_t a0,uint32_t a1,uint32_t a2,
                  uint32_t a3)
 {
   /* e9fc366 clean port of 0x8019a09c regressed early boot (same root
-   * cause as cd_kobj_init_a/b — inline B0 BIOS svc6 path). Delegate
-   * whole body to generated MIPS. */
+   * cause as cd_kobj_init_a/b — inline B0 BIOS svc6 path). Guest
+   * dispatch now runs the CPS-faithful cd_subsys_init_full_cps via
+   * clean_cps.map; call_guest4 resolves it through clean_try_dispatch,
+   * so this delegate reaches the same clean body. */
   return (int)call_guest4(0x8019a09cu,a0,a1,a2,a3);
 }
 
