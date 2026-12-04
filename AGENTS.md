@@ -3748,3 +3748,30 @@ Post-mortem RAM on :5120 shows the task NODE itself at phys 0x10:
   zero-link field) — next write to it names the writer's host rip +
   guest store_pc. Poll `gwatch_dump` on :5161.
 - Lanes: :5158-:5161 story_mash on 23:55 build; peer 8 lanes same.
+
+### Session update 80f — gwatch=0 exonerates the block; link-source is the corruption
+
+- :5159/:5160/:5161 ALL crashed on 23:55 build, IDENTICAL signature:
+  z_disp=0x80192634 (cd_cmd_queue_load) dispra=0xBFC06694,
+  z_prev=0x801D7DDC, fz=0, tnf=0, bad=1. Three-for-three reproducible.
+- gwatch on :5161 @0x801D7DE0 armed before story_mash, ran to crash:
+  **total=0 — the +4 field was NEVER written during the entire run.**
+  The "zeroed link" theory is WRONG: 0x801D7DE0 was 0 since RAM init.
+- Healthy attract lanes (:4802/:4803) show 0x801D7DC0-0x801D7DFF all
+  zeros — region only populates in story/fight pool state.
+- REVISED MECHANISM: the freelist walk reached 0x801D7DDC (a never-
+  written/zero region) because some EARLIER block's +4 link pointed
+  there — i.e. a link field contains a stale/wrong-but-plausible
+  address. The corruption is in the LINK SOURCE (predecessor block),
+  not at 0x801D7DE0. walk_prev only records the last block, not the
+  one that pointed INTO 0x801D7DDC.
+- NEXT: post-mortem freelist walk on crashed lane — follow +4 chain
+  from hdr[1] (0x801FF2F8+4) to find which block's next=0x801D7DDC,
+  then gwatch THAT block's +4 on a fresh lane. read_ram chunked dump
+  of 0x801C0000+256KB then walk locally (one request per connection;
+  server resets on 2nd cmd).
+- cd_cmd_queue_load (0x80192634) = last clean dispatch at EVERY z
+  accept — it's the hot per-frame CD poll (br2_irq_poll inside = §4
+  deferred-coroutine starvation class). May be causal (IRQ-adjacent
+  corruption) or just the most-recent clean fn; dispra=BFC06694 =
+  dispatched from BIOS/kernel context (IRQ handler path).
