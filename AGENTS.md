@@ -3775,3 +3775,23 @@ Post-mortem RAM on :5120 shows the task NODE itself at phys 0x10:
   deferred-coroutine starvation class). May be causal (IRQ-adjacent
   corruption) or just the most-recent clean fn; dispra=BFC06694 =
   dispatched from BIOS/kernel context (IRQ handler path).
+
+### Session update 80g — chain-capture latch deployed
+
+- gwatch proved 0x801D7DE0 never written → corruption is a stale/wrong
+  +4 link in a PREDECESSOR block pointing into never-used arena RAM.
+- zfire watcher v1 bug: freeze_check isn't single-line JSON → json.loads
+  failed silently → fixed to regex raw text. v2 caught :5160 post-mortem
+  (RAM dump saved /tmp/zfire_5160_ram.bin) but splatter had destroyed
+  hdr[1] (0x24E8) — post-mortem freelist unwalkable.
+- guest_at/guest_of semantics confirmed: bogus node 0x0C070074 →
+  br2_phys >0x800000 unmasked → phys>RAM → g_openbus+(addr&0xFFFF) →
+  guest_of=0 → tnf_bad fires; task_pool_free(0) then scribbles coalesce
+  links computed from openbus garbage — deterministic because openbus
+  contents are deterministic. THIS is the freelist-corruption vector.
+- NEW: task_pool_alloc z-latch now records last-8 walked block addrs
+  (zchain ring → g_tpool_z_c0..c7 → freeze_check "tpool_z_c"). The
+  entry before z_prev=0x801D7DDC names the corrupted link source.
+- Build /tmp/br2-head-build 00:13 (EU target OK; USA target fails on
+  unrelated cmake mod-copy race — irrelevant). 4 lanes :5158-:5161
+  relaunched + story_mash; watcher pid 51901 armed.
