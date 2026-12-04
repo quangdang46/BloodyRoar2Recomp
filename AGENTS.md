@@ -3464,3 +3464,31 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - Buggy-window build /tmp/br2-buggy @ 099fef77 at ~73% — has BOTH
   :5060-era bugs (mc_tail misroute + atomic init_b). Launch lanes on
   completion for the definitive repro test.
+
+### Session update 79d — :5060 CORRUPTION ROOT-CAUSED (options_menu_alloc)
+
+- **:5120 story lane reproduced the :5060 crash on HEAD (14:26 build)
+  ~10min after boot**: `FAIL-FAST unknown dispatch addr=0xB0 ra=0x8019A62C`
+  — identical signature. Bug is LIVE on current build; NOT fixed by
+  cd/gpu commits. Story/fight mode with LZSS decompress storm = trigger.
+- **Corruption fingerprint decoded**: ~200 records × 0x28 stride at
+  phys 0x2c-0x1f6c. Every record matches options_menu_alloc loop2
+  (menu.c:16055+) field-for-field: +3=9, +4..7=7f7f7f2c, +0xe=9f7d,
+  +0x16=0x001c. Two banks × 100 = exactly 200.
+- **Mechanism**: `obj = MB32(blk+0x10)` resolved to ~0x2c/0x8000002c
+  instead of node+0x1c heap ptr → record banks splattered over
+  vector table + kernel workspace. Means task node landed at phys~0x10
+  (pool freelist handed cur=0x80000000) OR node[4] held garbage.
+- **Forensics**: tpool_bad_count=0, tpool_fail_count=0 — bad-cur check
+  only fires INSIDE freelist walk; a bad HEAD (hdr[1]) skips it.
+  Pool hdr pool2/kind2 @0x801FF2F8 post-mortem: {base=0x801d65ec,
+  head=0x24e8(bogus!), end=0x802265ec} — freelist head corrupted.
+- Specimen preserved: /tmp/specimen_5120/ (lowram 16KB, scratch,
+  freeze_check, decomp tail). Lane :5120 halted, debug live.
+- **build/ dir was deleted** (~20:10) — all lanes survive on inodes.
+  Rebuilt HEAD to /tmp/br2-head-build/ (20:24). Peer notified.
+- **Armed repro lanes**: :5150/:5152 story (nav_mode DOWN×2),
+  :5151 arcade — all gwatch phys 0x1000-0x1FFF (page1, avoids
+  0x0-0x7F kernel-workspace flood on page0). Watcher updated.
+- Buggy lanes :5130-5132 on 099fef77 binary (no gwatch — predates
+  it), arcade mash driving, gs=4 slow under load.
