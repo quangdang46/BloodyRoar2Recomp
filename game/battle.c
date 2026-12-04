@@ -12156,6 +12156,11 @@ int task_pool_alloc(int pool,int kind,int size)
 
 }
 
+/* task_pool_free bogus-block latch globals — interrupts.c. */
+extern uint32_t g_tpool_fz_count, g_tpool_fz_node, g_tpool_fz_bh,
+                g_tpool_fz_kind, g_tpool_fz_pool, g_tpool_fz_flag,
+                g_tpool_fz_size, g_tpool_fz_next, g_tpool_fz_prev;
+
 /* task_pool_free @0x801a4fd0 — see task_pool_init. */
 void task_pool_free(int pool)
 {
@@ -12163,11 +12168,29 @@ void task_pool_free(int pool)
   int *bh;
   int next;
   int phdr;
+  int pfld;
   bh = (int *)guest_at((uint32_t)(uintptr_t)((pool + -0x10)));
   kind = *(short *)guest_at((uint32_t)(uintptr_t)((pool + -4)));
   next = *(int *)guest_at((uint32_t)(uintptr_t)((pool + -0xc)));
+  pfld = *(short *)guest_at((uint32_t)(uintptr_t)((pool + -2)));
+  /* Real block headers carry flag = kind+1 (small positive) and a pool index
+   * in a tiny range. A "node" that isn't a pool block (bad guest addr fed to
+   * task_node_free, payload overflow stomping a header, double-free) makes
+   * coalescing write garbage links — incl. literal 0 — into the freelist,
+   * which is how the phys-0 options-menu splatter starts. Latch it. */
+  if ((uint16_t)kind > 8 || (uint16_t)kind == 0 || (uint16_t)pfld > 4) {
+    g_tpool_fz_count++;
+    g_tpool_fz_node = (uint32_t)pool;
+    g_tpool_fz_bh   = (uint32_t)(uintptr_t)bh;
+    g_tpool_fz_kind = (uint32_t)(uint16_t)kind;
+    g_tpool_fz_pool = (uint32_t)(uint16_t)pfld;
+    g_tpool_fz_flag = (uint32_t)*(uint16_t *)guest_at((uint32_t)(uintptr_t)(pool - 4));
+    g_tpool_fz_size = (uint32_t)*(int *)guest_at((uint32_t)(uintptr_t)(pool - 8));
+    g_tpool_fz_next = (uint32_t)next;
+    g_tpool_fz_prev = (uint32_t)*(int *)guest_at((uint32_t)(uintptr_t)(pool - 0x10));
+  }
   *(uint16_t *)guest_at((uint32_t)(uintptr_t)((pool + -4) ))= 0;
-  phdr = *(short *)guest_at((uint32_t)(uintptr_t)((pool + -2) ))* 0x3c + -0x7fe00da4 + kind * 0xc;
+  phdr = pfld * 0x3c + -0x7fe00da4 + kind * 0xc;
   if (*(short *)guest_at((uint32_t)(uintptr_t)((next + 0xc) ))== 0) {
     *(int *)guest_at((uint32_t)(uintptr_t)((pool + -8) ))= *(int *)guest_at((uint32_t)(uintptr_t)((pool + -8) ))+ 0x10 + *(int *)guest_at((uint32_t)(uintptr_t)((next + 8)));
     if (next == *(int *)guest_at((uint32_t)(uintptr_t)((phdr + 4)))) {

@@ -177,6 +177,19 @@ uint32_t g_tpool_z_pC    = 0;
 int32_t  g_tpool_z_p1    = -1;
 int32_t  g_tpool_z_p2    = -1;
 int32_t  g_tpool_z_p3    = -1;
+/* task_pool_free bogus-block latch (written by game/battle.c): fires when the
+ * block header being freed has implausible kind/pool fields — i.e. the "node"
+ * passed in was not a real pool block (bad guest addr / wild free). Such a
+ * free runs coalescing on garbage and can zero a real freelist link. */
+uint32_t g_tpool_fz_count = 0;
+uint32_t g_tpool_fz_node   = 0;
+uint32_t g_tpool_fz_bh     = 0;
+uint32_t g_tpool_fz_kind   = 0;
+uint32_t g_tpool_fz_pool   = 0;
+uint32_t g_tpool_fz_flag   = 0;
+uint32_t g_tpool_fz_size   = 0;
+uint32_t g_tpool_fz_next   = 0;
+uint32_t g_tpool_fz_prev   = 0;
 /* versus task_alloc_wrap_e / LAB_80137acc script-trampoline latches:
  * prove whether the versus handshake task is ever allocated and whether its
  * channel-script coroutine runs/completes during the gs=8 ph=8 wedge. */

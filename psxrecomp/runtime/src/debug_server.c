@@ -12004,6 +12004,9 @@ static void handle_freeze_check(int id, const char *json)
     extern uint32_t g_tpool_z_count, g_tpool_z_head0, g_tpool_z_prev,
                     g_tpool_z_cur, g_tpool_z_p8, g_tpool_z_pC;
     extern int32_t  g_tpool_z_p1, g_tpool_z_p2, g_tpool_z_p3;
+    extern uint32_t g_tpool_fz_count, g_tpool_fz_node, g_tpool_fz_bh,
+                    g_tpool_fz_kind, g_tpool_fz_pool, g_tpool_fz_flag,
+                    g_tpool_fz_size, g_tpool_fz_next, g_tpool_fz_prev;
     extern uint32_t g_wrape_calls, g_wrape_last_ret, g_wrape_p1, g_wrape_p2,
                     g_wrape_p3, g_tramp_calls, g_tramp_last_node,
                     g_tramp_last_cur, g_tramp_last_op;
@@ -12237,6 +12240,15 @@ static void handle_freeze_check(int id, const char *json)
                     "\"tpool_z_p8\":\"0x%08X\","
                     "\"tpool_z_pC\":\"0x%08X\","
                     "\"tpool_z_p\":\"%d,%d,%d\","
+                    "\"tpool_fz_count\":%u,"
+                    "\"tpool_fz_node\":\"0x%08X\","
+                    "\"tpool_fz_bh\":\"0x%08X\","
+                    "\"tpool_fz_kind\":\"0x%08X\","
+                    "\"tpool_fz_pool\":\"0x%08X\","
+                    "\"tpool_fz_flag\":\"0x%08X\","
+                    "\"tpool_fz_size\":\"0x%08X\","
+                    "\"tpool_fz_next\":\"0x%08X\","
+                    "\"tpool_fz_prev\":\"0x%08X\","
                     "\"warpe_calls\":%u,"
                     "\"warpe_last_ret\":\"0x%08X\","
                     "\"warpe_p\":\"0x%08X,0x%08X,0x%08X\","
@@ -12452,6 +12464,15 @@ static void handle_freeze_check(int id, const char *json)
                     g_tpool_z_p8,
                     g_tpool_z_pC,
                     g_tpool_z_p1, g_tpool_z_p2, g_tpool_z_p3,
+                    g_tpool_fz_count,
+                    g_tpool_fz_node,
+                    g_tpool_fz_bh,
+                    g_tpool_fz_kind,
+                    g_tpool_fz_pool,
+                    g_tpool_fz_flag,
+                    g_tpool_fz_size,
+                    g_tpool_fz_next,
+                    g_tpool_fz_prev,
                     g_wrape_calls,
                     g_wrape_last_ret,
                     g_wrape_p1, g_wrape_p2, g_wrape_p3,
