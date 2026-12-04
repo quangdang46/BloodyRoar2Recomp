@@ -3023,3 +3023,24 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   unported/generated writer** — the remaining unknown.
 - record+0x10==1 arm: not yet located; likely same script-VM/asset-ready
   producer.
+
+### Session update 77e — discriminator refined: +0xb2 countdown cell
+
+- Live diff healthy :5060 (in-fight) vs wedged :5031 — nearly ALL
+  battle cells identical EXCEPT **`+0xb2`: 0x031f vs 0x0000**.
+- +0xb2 = the `continue_countdown` 14-bit counter (menu.c:4671,
+  counts up to 0x31f then returns -1; 0x4000 = armed flag). On healthy
+  it reached 0x31f = countdown COMPLETED → fight began. On :5031 it
+  never started (0).
+- Phases stay at +0xb4=0x300 on BOTH — 0x700 is NOT the live fight
+  phase; spawn already committed on healthy. The "phase==0x700" gate
+  in fighter_spawn_setup is a bring-up-stage check, already passed.
+- continue_countdown only called from battle_config_eval L_600
+  (cls=0x600). Whether :5031 ever reached cls=0x600 or took a
+  different route is the next question — gwatch on +0xb2 armed on
+  :5060 caught only BIOS-memcpy stores (0xBFC205FC), attribution
+  inconclusive (host ra chain, not guest PCs).
+- NOTE: bind.c:2210 has `__attribute__((weak)) continue_countdown()
+  {return 0;}` stub — menu.c:4671 strong def should win at link, but
+  worth verifying the strong symbol is what guest 0x8015226c dispatches
+  to (fnmap maps it correctly).
