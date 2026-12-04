@@ -3891,3 +3891,22 @@ deliberately targets pool memory and from which callsite.
   node/prev/next/bh/gob/kind/pfld/size/gra/hra/disp -> freeze_check.
 - Build /tmp/br2-head-build 01:05; lanes :5158-:5161 relaunched; peer
   fleet bumping to same.
+
+### Session update 80l — tpool2_audit watchdog deployed
+
+- Post-mortem dump analysis: region after 0x801D7DDC is dense with live
+  node payloads (guest ptrs 0x8014b73c/0x801b29xx) — the "free block" may
+  sit inside/near allocated structures; multiple anomalous headers seen
+  (0x801D7F2C prev=0 next=0x801D80D0, 0x801D80D0 splattered flag).
+- Boundary-tag hypothesis CONFIRMED: +4 link = next physical block =
+  cur + 0x10 + size (65EC+0x10=65FC, 65FC+0x10+0xBE0=71EC, 71EC+0x10+0xBE0
+  =7DDC all check out). Walk traverses ALL blocks, flag!=0 = allocated.
+- New tpool2_audit (battle.c): runs at ENTRY of every task_pool_alloc and
+  task_pool_free, walks pool(2,2) hdr[1] chain (bounded 8192), latches
+  first block with next outside [0x80100000,0x80200000) or flag>8 or
+  poolf>4 or runaway loop -> g_tpa_bad_* (who/a0-a2/cur/next/flag/size/
+  poolf/frame/gra/hra/disp) -> freeze_check "tpa_bad_*".
+- Catches the corrupting write within ~1 pool op instead of at the fatal
+  alloc. If tpa_bad fires, tpa_bad_frame + who/a* name the op window;
+  gwatch can then be armed around that frame.
+- Build /tmp/br2-head-build 01:18; lanes :5158-:5161 relaunched.
