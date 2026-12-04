@@ -3044,3 +3044,16 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   {return 0;}` stub — menu.c:4671 strong def should win at link, but
   worth verifying the strong symbol is what guest 0x8015226c dispatches
   to (fnmap maps it correctly).
+
+### Session update 77f — :5031 ROOT CAUSE: pause gate, not CD stall
+
+- :5031 wedge = pause menu open: `*(u16*)0x1f800082`=1 (sim/pause gate),
+  `*(u8*)0x801bef90`=1 (srec mode=pause). All "CD stall" signals were
+  ambient — paused games look identical to stalled games.
+- Stray START edge during bring-up opened pause (battle_input_dispatch,
+  menu.c:5415). Manual `press START` unpaused: +0x82→0, sim resumed
+  (fighter ctrls ticking again after 25min frozen).
+- Bring-up still completing post-unpause (+0x92 lo=4, +0xb2=0 vs healthy
+  0x31f) — watching whether it reaches a live fight.
+- ACTION for future freezes: read 0x1f800082 + 0x801bef90 before ANY
+  CD/kernel forensics.

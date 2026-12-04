@@ -252,3 +252,41 @@ The frame loop, VBLANK IRQ delivery, ambient CD pump, and EvCB state are all hea
 ### Forensics state
 - :5031 kept frozen as specimen; :5060 healthy arcade fight soaking (may itself wedge — would give a second specimen for diff).
 - Next instrument: find the spawn-phase wait — likely a task-slot spawn call gated on a "assets ready" flag written by the CD-stream completion path (`cd_cb7_run`/`cd_dma_chan_reset` DeliverEvent chain or the game's own stream-task counter).
+
+## UPDATE 9 — ROOT CAUSE FOUND: pause gate +0x82 stuck, NOT a CD stall
+
+The :5031 "freeze" was the **pause menu open**, not a CD/deferred-coroutine
+stall. Evidence chain:
+
+- `battle+0x82` (u16 sim/pause gate, scratchpad 0x1f800082) read **0x0001**
+  on :5031 vs **0x0000** on every healthy lane (:5060/:5050/:4801).
+- battle.c:171-174 documents this exact cell: u16 gate; when nonzero every
+  `if (_DAT_1f800082 == 0)` check fails → `chan_cmd_interp_task`,
+  `fighter_pair_update`, `record_state_stepper`, `fighter_contact_resolve`
+  all skip → "ROUND-FIGHT phase never advances past 0x300" — the observed
+  symptom verbatim.
+- Pause state record `srec = *(u32*)(battle+0x84)` = 0x801BEF90:
+  :5031 srec[0]=0x01 (mode=1, pause menu ACTIVE); healthy lanes srec[0]=0.
+- Writer: `battle_input_dispatch` (menu.c:5415+) — mode==0 && btn&0x800
+  (START edge) opens pause; `MW16(battle+0x82, srec[0]^srec[1])` at L_7a4.
+  A stray START edge during battle bring-up opened pause; with no further
+  input the game sat paused indefinitely → looked like a hang.
+
+**Live unstick test:** `press START` on :5031 → +0x82=0x0000, srec[0]
+counted 0x90→0x00 (pause-exit anim), fighter-ctrl bytes went from 0 diff
+(25+ min frozen) to 4-6 diff/3s — sim ticking again. Remaining bring-up
+delta vs healthy :5060: +0x92 lo 0x04 vs 0x00, +0x9a 0x03 vs 0x00,
++0xb2 0 vs 0x31f — battle_sides_commit case-4 tail / round-start
+sequence still completing (or needs the fight to re-trigger).
+
+**Recomp-bug verdict:** pause itself is legitimate game behavior — the
+open question is whether the stray START edge was (a) an input-injection
+artifact of nav/mash drivers (most likely — timing race with bring-up),
+or (b) a real edge-detection bug delivering a phantom START. All prior
+"CD stall" forensics on :5031 (BFRD counts, ring_dropped, pending_cmd=9,
+EvCB state) were ambient noise also present on healthy lanes — consistent
+with this being a paused game, not a CD wedge.
+
+**Diagnostic lesson:** check `*(u16*)0x1f800082` and `*(u8*)0x801bef90`
+FIRST on any future "freeze" specimen — a paused game mimics every
+stall signature (frame loop alive, CD idle, tasks frozen).
