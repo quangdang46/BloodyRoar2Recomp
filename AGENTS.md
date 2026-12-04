@@ -3339,3 +3339,12 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   crashing binary and HEAD (semantics identical since — only
   instrumentation added, so "fixed" is unlikely unless the crash
   predates 11:43 init_b/mc_tail fixes).
+
+### Session update 78v — ~9.5h soak, still zero recurrence
+
+- 12 lanes healthy, watch log empty. Infrastructure fully autonomous.
+- Assessment unchanged: bug rare / needs un-replicated trigger /
+  perturbation-sensitive. Clean lanes :5100/:5101/:5091 are primary
+  repro candidates. If a lane halts, watcher captures full forensics
+  to /tmp/vector_watch.log automatically — no action needed from me
+  unless a hit appears.
