@@ -3842,3 +3842,14 @@ freed relative to DMA drain.
 NEXT: latch cd_chan_cmd_submit (or the DMA-arm path) to record every
 ch3 MADR inside pool(2,2) arena + caller ra, to see if the game
 deliberately targets pool memory and from which callsite.
+
+### Session update 80i — cdpool arm-time latch deployed
+
+- New latch in cd_chan_cmd_submit (cd.c): any ch3 MADR whose phys addr
+  falls in pool(2,2) arena [0x1D65EC,0x2265EC) records madr/bcr/gra/
+  disp/dispra into g_cdpool_* ring (8 deep) -> freeze_check "cdpool_*".
+- Build /tmp/br2-head-build 00:39; 4 story lanes :5158-:5161 relaunched
+  + drivers; zfire watcher still armed.
+- Next fire will name the exact callsite that arms CD DMA into the pool
+  arena -> distinguishes legit stream-into-pool-buffer (timing bug) from
+  wrong-dest (port bug in dest computation).
