@@ -3415,3 +3415,18 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
     write bypassed watch (shouldn't happen — mprotect catches all)
   * both silent after ~4h -> bug is rare/trigger-specific on BOTH
     binaries; keep soaking
+
+### Session update 79a — :5060-exact conditions replicated on OLD binary
+
+- :5112 (Dec-3 binary) re-armed: disarmed RAM watch, armed scratchpad
+  gwatch 0x1f8000b4 len=16 — EXACT :5060 configuration (arcade mash +
+  scratchpad watch only, RAM page unprotected). oor already ~1M
+  (hot scratchpad page faults — expected, lane runs slow like :5060).
+- :5112 removed from watcher GW_PORTS (its hits are legit phase-cell
+  writes = expected noise); kept in ALL_PORTS for halt/DEAD detect.
+  If :5060's crash was scratchpad-watch-timing-sensitive, :5112 is the
+  highest-fidelity repro attempt yet: old code + identical watch.
+- :5110/:5111 keep RAM-vector gwatch on old binary for writer attribution.
+- Port frontier status confirmed CLOSED for named fns (fnmap 1932,
+  clean_table 2753+, 0 unwrapped); cps_ bodies already timing-faithful
+  structured C — remaining work is IRQ-boundary research or cosmetics.
