@@ -2613,6 +2613,13 @@ static uint32_t irq1_flag;       /* bit 24 */
 /* DMA direction (set by GP1(04h)) */
 static uint32_t dma_direction;   /* bits 29-30 in GPUSTAT */
 
+/* VRAM size mode (set by GP1(09h) bit0, v2 GPU only): 0 = 1MB normal
+ * (VRAM Y 512-1023 mirrors to 0-511), 1 = 2MB mode (upper half open bus).
+ * Retail consoles ship 1MB VRAM and no released game meaningfully
+ * addresses Y>=512, so the flag is recorded for observability while the
+ * existing 1MB mirror indexing stays in effect. */
+static uint32_t gp1_vram_2mb;
+
 /* LCF (even/odd line in interlace, toggles per vblank) */
 static uint32_t lcf;             /* bit 31 */
 
@@ -6117,6 +6124,12 @@ static void gp1_get_info(uint32_t val) {
     }
 }
 
+/* GP1 09: set VRAM size (v2 208-pin GPU only). bit0 selects 1MB vs 2MB
+ * VRAM mapping; all other param bits are unused by hardware. */
+static void gp1_vram_size(uint32_t val) {
+    gp1_vram_2mb = val & 1;
+}
+
 /* GP1 register write dispatcher. */
 void gpu_write_gp1(uint32_t val) {
     uint32_t cmd = (val >> 24) & 0x3F;
@@ -6131,17 +6144,20 @@ void gpu_write_gp1(uint32_t val) {
         case 0x06: gp1_h_display_range(val); break;
         case 0x07: gp1_v_display_range(val); break;
         case 0x08: gp1_display_mode(val); break;
+        case 0x09: gp1_vram_size(val); break;
         case 0x10: case 0x11: case 0x12: case 0x13:
         case 0x14: case 0x15: case 0x16: case 0x17:
         case 0x18: case 0x19: case 0x1A: case 0x1B:
         case 0x1C: case 0x1D: case 0x1E: case 0x1F:
             gp1_get_info(val); break;
-        default: {
-            static char reason[96];
-            snprintf(reason, sizeof(reason),
-                     "GPU GP1 unknown command 0x%02X (word 0x%08X)", cmd, val);
-            psx_fatal_halt(reason);
-        }
+        default:
+            /* Undefined GP1 commands (0x0A-0x0F, 0x20-0x3F) have no
+             * hardware effect — the GPU has no fault path for them, so a
+             * faithful core ignores them rather than halting. Every write
+             * is still captured in the gp1_dump MMIO ring for post-mortem
+             * audit; GP1(20h) is the v1/prototype VRAM-size variant and is
+             * likewise inert on the v2 GPU we emulate. */
+            break;
     }
 }
 
