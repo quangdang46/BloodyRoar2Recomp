@@ -7,11 +7,11 @@ the cd_irq_probe.c retirement (commit 798b667d):
 
 - `game/fnmap.c` named guest functions: **1932**
 - `src/clean_table.c` clean wrappers (`wrap_<addr>`): **2753**
-- fnmap entries lacking a clean_table wrapper: **1**
-  - `0x8019a09c cd_subsys_init_full` — documented whole-body delegate
-    (`call_guest4` in game/cd.c). A prior clean port regressed early boot
-    (inline B0 BIOS svc6 path, same class as cd_kobj_init_a/b); delegation
-    is the sanctioned §4 contract, not a gap.
+- fnmap entries lacking a clean_table wrapper: **0** — every named
+  function is covered at the block layer. (The fnmap-level
+  `cd_subsys_init_full` still `call_guest4`-delegates its named entry,
+  but its blocks run through `cd_subsys_init_full_cps`, commit
+  1209af35 — same delegate-then-CPS pattern as cd_channel_table_init.)
 - CPS `jal` targets inside generated bodies (`cpu->pc = 0x…; return; /*
   CPS jal */`): **1008 distinct — 100% covered** by clean_table.
 - `cpst_*` transliterations: **0** (all 34 relocated; cd_irq_probe.c
@@ -34,13 +34,15 @@ the cd_irq_probe.c retirement (commit 798b667d):
 
 ## Conclusion
 
-The named-function clean-port frontier is CLOSED: every jal-reachable
-guest function has a clean C entry point; the only unwrapped fnmap entry
-is a documented must-delegate. Remaining generated execution is the
-deliberate §4 boundary layer plus the CPS timing-faithful bodies — both
-load-bearing by design. Further "coverage" gains would require either
-re-solving the IRQ-boundary register-file problem (research, not sweep)
-or dropping timing fidelity (forbidden).
+The named-function clean-port frontier is CLOSED: every fnmap entry and
+every jal-reachable guest function has clean C coverage at the block
+layer — zero unwrapped entries remain. Remaining generated execution is
+the deliberate §4 boundary layer (IRQ-resume PCs intentionally left to
+generated, e.g. clean_cps.map A838/A874 note) plus the CPS
+timing-faithful bodies — both load-bearing by design. Further
+"coverage" gains would require either re-solving the IRQ-boundary
+register-file problem (research, not sweep) or dropping timing fidelity
+(forbidden).
 
 ---
 
