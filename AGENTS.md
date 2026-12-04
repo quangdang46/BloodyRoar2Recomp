@@ -3492,3 +3492,28 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   0x0-0x7F kernel-workspace flood on page0). Watcher updated.
 - Buggy lanes :5130-5132 on 099fef77 binary (no gwatch — predates
   it), arcade mash driving, gs=4 slow under load.
+
+### Session update 79e — corruption mechanism fully decoded
+
+Post-mortem RAM on :5120 shows the task NODE itself at phys 0x10:
+- phys 0x00-0x0f = block header {+0=0x24e8, +4=0x24e8, +8=0x24d8,
+  +0xc=0x00020003} — +8=0x24d8 = EXACT alloc size (dsize 0x24bc+0x1c);
+  +0xc = pool2/kind2 allocated-marker (kind+1=3, pool=2) written by
+  THIS alloc's exact-fit path.
+- phys 0x10-0x27 = node: [0]=0x801dad54(next free), [2]=0x8015b810
+  (task_cb cb — CONFIRMS options-menu node), [4]=0x8000002c (inline
+  buf ptr = node+0x1c → obj for record splatter).
+- Alloc accepted phys-0 as a free block: needs flag@+0xc==0 AND
+  size@+8>=need(0x24e8) at walk time. Healthy lanes show phys8=0,
+  phys0c=0x00080000 (low16=0=FREE marker) — phys8 must have held a
+  large value (kernel workspace is written per-frame by ctx 0x29CC)
+  at the instant of the walk → false-positive free block.
+- bad-cur latch didn't fire because walk either started at head
+  (check only inside loop) or exited before following a bad link.
+- hdr[1] for pool2/kind2 @0x801FF2FC post-mortem = 0x24e8 — bogus
+  freelist head remnant (or legit exhausted state; either way the
+  walk reached phys-0 through SOME link/head).
+- Armed :5150-52 with TWO ranges: phys 0x1000-0x1FFF (record zone)
+  + 0x801FF000-0x801FFFFF (pool headers @0x801FF2F8/0x801FF428) —
+  will catch BOTH the splatter writer AND whatever corrupts the
+  freelist/header upstream.
