@@ -12293,6 +12293,39 @@ void task_pool_free(int pool)
                   g_tpool_fz_dispra = br2_dbg_clean_trace_ra(_n - 1); } }
     }
   }
+  /* Link-validity latch: kind/pfld can look sane on a bogus node while the
+   * prev/next link fields point outside guest RAM. Coalescing then stores
+   * guest_of(bh) — literal 0 when bh lands in g_openbus — into a freelist
+   * +4 link, which is exactly the phys-0 splatter precursor. Record the
+   * first offender with full attribution; execution continues (diagnostic
+   * round — do NOT bail until we know no legit edge case trips this). */
+  { uint32_t _prevg = (uint32_t)*(int *)guest_at((uint32_t)(uintptr_t)(pool + -0x10));
+    int _prev_ok = (_prevg >= 0x80100000u && _prevg < 0x80200000u);
+    int _next_ok = ((uint32_t)next >= 0x80100000u && (uint32_t)next < 0x80200000u);
+    if (!_prev_ok || !_next_ok || guest_of(bh) == 0) {
+      extern uint32_t g_tpf_bad_count, g_tpf_bad_node, g_tpf_bad_prev,
+                      g_tpf_bad_next, g_tpf_bad_bh, g_tpf_bad_gob;
+      extern uint32_t g_tpf_bad_kind, g_tpf_bad_pfld, g_tpf_bad_size;
+      extern uint32_t g_tpf_bad_gra, g_tpf_bad_hra, g_tpf_bad_disp, g_tpf_bad_dispra;
+      extern uint32_t br2_dbg_clean_count(void);
+      extern uint32_t br2_dbg_clean_trace(uint32_t i);
+      extern uint32_t br2_dbg_clean_trace_ra(uint32_t i);
+      g_tpf_bad_count++;
+      g_tpf_bad_node = (uint32_t)pool;
+      g_tpf_bad_prev = _prevg;
+      g_tpf_bad_next = (uint32_t)next;
+      g_tpf_bad_bh   = (uint32_t)(uintptr_t)bh;
+      g_tpf_bad_gob  = (uint32_t)guest_of(bh);
+      g_tpf_bad_kind = (uint32_t)(uint16_t)kind;
+      g_tpf_bad_pfld = (uint32_t)(uint16_t)pfld;
+      g_tpf_bad_size = (uint32_t)*(int *)guest_at((uint32_t)(uintptr_t)(pool - 8));
+      g_tpf_bad_gra = br2_gpr(31);
+      g_tpf_bad_hra = (uint32_t)(uintptr_t)__builtin_return_address(0);
+      { uint32_t _n = br2_dbg_clean_count();
+        if (_n) { g_tpf_bad_disp = br2_dbg_clean_trace(_n - 1);
+                  g_tpf_bad_dispra = br2_dbg_clean_trace_ra(_n - 1); } }
+    }
+  }
   *(uint16_t *)guest_at((uint32_t)(uintptr_t)((pool + -4) ))= 0;
   phdr = pfld * 0x3c + -0x7fe00da4 + kind * 0xc;
   if (*(short *)guest_at((uint32_t)(uintptr_t)((next + 0xc) ))== 0) {

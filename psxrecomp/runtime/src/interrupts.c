@@ -280,6 +280,16 @@ uint32_t g_dmapool_count = 0;
 uint32_t g_dmapool_ch[8] = {0}, g_dmapool_madr[8] = {0}, g_dmapool_bcr[8] = {0};
 uint32_t g_dmapool_chcr[8] = {0}, g_dmapool_pc[8] = {0};
 uint64_t g_dmapool_frame[8] = {0};
+/* task_pool_free link-validity latch (battle.c): fires when a freed node's
+ * kind/pfld look sane but its prev/next link fields resolve outside guest
+ * RAM — coalescing would then store guest_of(bh)==0 (literal 0) into a
+ * freelist +4 link = the phys-0 splatter precursor. */
+uint32_t g_tpf_bad_count = 0;
+uint32_t g_tpf_bad_node = 0, g_tpf_bad_prev = 0, g_tpf_bad_next = 0;
+uint32_t g_tpf_bad_bh = 0, g_tpf_bad_gob = 0;
+uint32_t g_tpf_bad_kind = 0, g_tpf_bad_pfld = 0, g_tpf_bad_size = 0;
+uint32_t g_tpf_bad_gra = 0, g_tpf_bad_hra = 0;
+uint32_t g_tpf_bad_disp = 0, g_tpf_bad_dispra = 0;
 /* post_battle_dispatch latch: is the round-phase state machine running, and
  * what phase/counter does it see? g_pbd_calls increments per call; g_pbd_phase
  * = MB8(s1+0x92), g_pbd_ctr = MBS16(s1+0x8c) as seen at entry; g_pbd_exit latches

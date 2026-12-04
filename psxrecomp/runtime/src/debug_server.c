@@ -12012,6 +12012,11 @@ static void handle_freeze_check(int id, const char *json)
     extern uint32_t g_dmapool_count, g_dmapool_ch[8], g_dmapool_madr[8],
                     g_dmapool_bcr[8], g_dmapool_chcr[8], g_dmapool_pc[8];
     extern uint64_t g_dmapool_frame[8];
+    extern uint32_t g_tpf_bad_count, g_tpf_bad_node, g_tpf_bad_prev,
+                    g_tpf_bad_next, g_tpf_bad_bh, g_tpf_bad_gob,
+                    g_tpf_bad_kind, g_tpf_bad_pfld, g_tpf_bad_size,
+                    g_tpf_bad_gra, g_tpf_bad_hra, g_tpf_bad_disp,
+                    g_tpf_bad_dispra;
     extern uint64_t g_tpool_z_hra;
     extern int32_t  g_tpool_z_p1, g_tpool_z_p2, g_tpool_z_p3;
     extern uint32_t g_tpool_fz_count, g_tpool_fz_node, g_tpool_fz_bh,
@@ -12274,6 +12279,19 @@ static void handle_freeze_check(int id, const char *json)
                     "\"dmapool_bcr\":\"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\","
                     "\"dmapool_pc\":\"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\","
                     "\"dmapool_frame\":\"%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu\","
+                    "\"tpf_bad_count\":%u,"
+                    "\"tpf_bad_node\":\"0x%08X\","
+                    "\"tpf_bad_prev\":\"0x%08X\","
+                    "\"tpf_bad_next\":\"0x%08X\","
+                    "\"tpf_bad_bh\":\"0x%08X\","
+                    "\"tpf_bad_gob\":\"0x%08X\","
+                    "\"tpf_bad_kind\":\"0x%08X\","
+                    "\"tpf_bad_pfld\":\"0x%08X\","
+                    "\"tpf_bad_size\":\"0x%08X\","
+                    "\"tpf_bad_gra\":\"0x%08X\","
+                    "\"tpf_bad_hra\":\"0x%08X\","
+                    "\"tpf_bad_disp\":\"0x%08X\","
+                    "\"tpf_bad_dispra\":\"0x%08X\","
                     "\"tpool_fz_count\":%u,"
                     "\"tpool_fz_node\":\"0x%08X\","
                     "\"tpool_fz_bh\":\"0x%08X\","
@@ -12539,6 +12557,12 @@ static void handle_freeze_check(int id, const char *json)
                     (unsigned long long)g_dmapool_frame[2],(unsigned long long)g_dmapool_frame[3],
                     (unsigned long long)g_dmapool_frame[4],(unsigned long long)g_dmapool_frame[5],
                     (unsigned long long)g_dmapool_frame[6],(unsigned long long)g_dmapool_frame[7],
+                    g_tpf_bad_count,
+                    g_tpf_bad_node, g_tpf_bad_prev, g_tpf_bad_next,
+                    g_tpf_bad_bh, g_tpf_bad_gob,
+                    g_tpf_bad_kind, g_tpf_bad_pfld, g_tpf_bad_size,
+                    g_tpf_bad_gra, g_tpf_bad_hra, g_tpf_bad_disp,
+                    g_tpf_bad_dispra,
                     g_tpool_fz_count,
                     g_tpool_fz_node,
                     g_tpool_fz_bh,
