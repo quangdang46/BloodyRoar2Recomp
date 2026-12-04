@@ -9170,6 +9170,13 @@ void task_node_free(int *node)
       { uint32_t _n = br2_dbg_clean_count();
         if (_n) { g_tnf_bad_disp = br2_dbg_clean_trace(_n - 1);
                   g_tnf_bad_dispra = br2_dbg_clean_trace_ra(_n - 1); } }
+      /* node_g resolved outside emulated RAM (guest_at -> g_openbus): this
+       * "node" is a bogus pointer (code word / stale field misread as a
+       * node addr). On real HW the game never produces it; freeing it
+       * makes task_pool_free scribble coalesce links computed from openbus
+       * garbage into live guest RAM — the freelist->phys-0 kill chain.
+       * Latch fired; skip the free. */
+      return;
     }
   }
   pool = node[5];
@@ -12016,6 +12023,10 @@ void task_slot_step(void)
       { uint32_t _n = br2_dbg_clean_count();
         if (_n) { g_tnf_bad_disp = br2_dbg_clean_trace(_n - 1);
                   g_tnf_bad_dispra = br2_dbg_clean_trace_ra(_n - 1); } }
+      /* Same bogus-node guard as task_node_free: cell held a value that
+       * resolves outside emulated RAM — freeing it scribbles freelist
+       * links from openbus garbage. Latch fired; skip. */
+      return;
     }
   }
   if ((char)node[6] == '\0') {
