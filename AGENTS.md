@@ -3629,3 +3629,19 @@ Post-mortem RAM on :5120 shows the task NODE itself at phys 0x10:
 - NEXT: tnf_bad_arg names the bogus guest addr; tnf_bad_gra/hra
   names who fed it; bg_ra names the host-ptr leaker. Trace the
   leaked ptr's path into the task-node slot → the port bug.
+
+### Session update 80b — fleet-wide instrumentation, leak coverage extended
+
+- commit 8aa58186: gfx.c guest_ptr_addr/guest_link24 fallbacks now
+  route through br2_gaddr — OT/GPU packet ptr leaks that returned
+  truncated host addrs SILENTLY now hit bg_*/bg_ra. Identical return
+  semantics (verified: guest-addr passthrough + low32 truncation).
+- Peer devin bumped all 8 lanes onto the 22:28 build — fleet-wide
+  tnf_bad/fz-gra-hra/bg_ra/gfx coverage live (12 lanes total:
+  8 peer versus/attract + my 4 story :5158-:5161).
+- :5157 (debug-wedged old-binary lane) killed; :5130 br2-buggy
+  control still soaking.
+- When tnf_bad fires: arg=bogus guest addr, gra=gpr31 guest ra
+  (MIPS caller of task_node_free/task_slot_step — map via jal-site
+  function boundaries), hra=host RA (clean C caller or wrap thunk).
+- /tmp/fz_watch.sh polls all 4 story lanes 60s → /tmp/fz_watch.log.
