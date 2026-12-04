@@ -190,6 +190,11 @@ uint32_t g_tpool_fz_flag   = 0;
 uint32_t g_tpool_fz_size   = 0;
 uint32_t g_tpool_fz_next   = 0;
 uint32_t g_tpool_fz_prev   = 0;
+/* Caller attribution for the bogus free: gpr[31] is the GUEST ra (names the
+ * MIPS caller when reached via wrap_801a4fd0 dispatch), hra is the host
+ * return address (names the clean-C caller: task_node_free/task_slot_step). */
+uint32_t g_tpool_fz_gra    = 0;
+uint32_t g_tpool_fz_hra    = 0;
 /* versus task_alloc_wrap_e / LAB_80137acc script-trampoline latches:
  * prove whether the versus handshake task is ever allocated and whether its
  * channel-script coroutine runs/completes during the gs=8 ph=8 wedge. */
@@ -220,6 +225,19 @@ uint32_t g_wb_bad_count=0, g_wb_bad_node=0, g_wrap_src=0;
 uint32_t g_pu_raw=0,g_pu_guestof=0,g_pu_gbuf=0,g_pu_node=0,g_pu_count=0;
 /* br2_gaddr fallback latch: last host pointer (>4GB) guest_of could not map. */
 uint32_t g_bg_hi=0,g_bg_lo=0,g_bg_count=0;
+/* Host return address of the last unmappable br2_gaddr() caller — names the
+ * clean-C function that leaked a non-RAM host pointer into a guest field. */
+uint64_t g_bg_ra=0;
+/* task_node_free/task_slot_step open-bus latch: fires when the "node" guest
+ * address resolves outside emulated RAM/scratchpad (guest_at -> g_openbus,
+ * guest_of -> 0), which makes task_pool_free(0) run coalescing on garbage —
+ * the phys-0 freelist-splatter root cause. Records the offending guest addr,
+ * the guest ra (names the MIPS caller for generated dispatches) and the host
+ * return address (names the clean-C caller). */
+uint32_t g_tnf_bad_count = 0;
+uint32_t g_tnf_bad_arg   = 0;
+uint32_t g_tnf_bad_gra   = 0;
+uint64_t g_tnf_bad_hra   = 0;
 /* post_battle_dispatch latch: is the round-phase state machine running, and
  * what phase/counter does it see? g_pbd_calls increments per call; g_pbd_phase
  * = MB8(s1+0x92), g_pbd_ctr = MBS16(s1+0x8c) as seen at entry; g_pbd_exit latches

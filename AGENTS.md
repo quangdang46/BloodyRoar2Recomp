@@ -3591,3 +3591,41 @@ Post-mortem RAM on :5120 shows the task NODE itself at phys 0x10:
   story lanes on it + story_mash drivers. :5151 still on old binary.
 - Next specimen's tpool_z_head0/prev names the corrupted link (or
   proves hdr[1] was 0 → header-zeroing bug instead).
+
+### Session update 80 — ROOT CAUSE CHAIN DECODED: bogus node → openbus → task_pool_free(0)
+
+- gwatch on :5156/:5157 (armed on corrupted block 0x801D7DDC) caught
+  the freelist-link-zeroing write LIVE: rip→task_pool_free
+  battle.c:12201 — the coalescing unlink `bh->next = next->next`
+  copied a 0 from block 0x801D7E30's next field. PROPAGATION, not
+  origin: the merge also writes guest_of(bh) to *(next->next)+0 —
+  when next->next==0 that's a write to PHYS 0.
+- :5157 freeze_check: **tpool_fz_count=13** — task_pool_free's
+  bogus-block latch fired 13x on a LIVE lane (z_count still 0, lane
+  later wedged on debug port). Last-hit fields: node=0x0,
+  bh=0x3D9DC1B0 (truncated HOST ptr), kind/pool/flag/next/prev=0,
+  size=0xA9125100.
+- DECODED: task_node_free/task_slot_step are the ONLY callers of
+  0x801a4fd0 (verified: 2 jal sites in SLES_017.22, no fn-ptr data).
+  Both do node=guest_at(bad_guest) then task_pool_free(guest_of(node)).
+  clean_bridge.c guest_at returns g_openbus+(addr&0xFFFF) for any
+  phys>2MB/non-scratch; guest_of(openbus ptr)=**0** → task_pool_free(0)
+  → bh=guest_at(0xFFFFFFF0)→openbus → coalescing on garbage → plants
+  0-links → alloc accepts phys-0 → splatter → FAIL-FAST 0xB0.
+- **bg_count>0 on all lanes** (br2_gaddr fallback): host ptrs >4GB
+  (e.g. 0x1_6EE512A8) that guest_of can't map ARE leaking into guest
+  fields — the likely source of the bogus node addrs (0x6xxxxxxx →
+  openbus). bg leaks are ongoing even on healthy lanes.
+- New instrumentation (built 22:22, /tmp/br2-head-build):
+  * fz latch += gra (guest ra=gpr31) + hra (host RA) — names caller
+  * NEW tnf_bad_* in task_node_free+task_slot_step: fires when the
+    node guest addr resolves to openbus (guest_of==0) — EARLIER than
+    fz, records offending guest addr + gra + hra
+  * NEW bg_ra: host RA of last unmappable br2_gaddr caller
+- Fleet consolidated: killed 10 stale soak lanes (load 75→~55);
+  kept :5130 (br2-buggy control) + :5157 (wedged, may still dump);
+  relaunched :5158/:5159/:5160 story lanes on 22:22 binary +
+  story_mash drivers. /tmp/fz_watch.sh polls latches 60s.
+- NEXT: tnf_bad_arg names the bogus guest addr; tnf_bad_gra/hra
+  names who fed it; bg_ra names the host-ptr leaker. Trace the
+  leaked ptr's path into the task-node slot → the port bug.

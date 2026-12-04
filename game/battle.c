@@ -9141,11 +9141,24 @@ int * task_node_alloc(int kind,uint32_t cnt,uint32_t sz,int cb,int cb_arg,int ds
 void task_node_free(int *node)
 {
   int pool;
+  uint32_t node_g;
   /* callers pass the node's GUEST address (cast to int*); resolve it */
   if (node == (int *)0x0) {
     return;
   }
-  node = (int *)guest_at((uint32_t)(uintptr_t)node);
+  node_g = (uint32_t)(uintptr_t)node;
+  node = (int *)guest_at(node_g);
+  {
+    uint32_t ng0 = (uint32_t)guest_of(node);
+    if (ng0 == 0) {
+      extern uint32_t g_tnf_bad_count, g_tnf_bad_arg, g_tnf_bad_gra;
+      extern uint64_t g_tnf_bad_hra;
+      g_tnf_bad_count++;
+      g_tnf_bad_arg = node_g;
+      g_tnf_bad_gra = br2_gpr(31);
+      g_tnf_bad_hra = (uint64_t)(uintptr_t)__builtin_return_address(0);
+    }
+  }
   pool = node[5];
   {
     if ((char)node[6] == '\0') {
@@ -11964,9 +11977,22 @@ void task_slot_step(void)
 {
   int pbase;
   int *node;
+  uint32_t node_g;
   int gp_save = (int)guest_gp();
   pbase = *(int *)guest_at((uint32_t)(uintptr_t)((gp_save + 0x1c) ))* 0x48;
-  node = (int *)guest_at(*(uint32_t *)guest_at((uint32_t)(uintptr_t)((pbase + -0x7fe00c28))));
+  node_g = *(uint32_t *)guest_at((uint32_t)(uintptr_t)((pbase + -0x7fe00c28)));
+  node = (int *)guest_at(node_g);
+  {
+    uint32_t ng0 = (uint32_t)guest_of(node);
+    if (ng0 == 0) {
+      extern uint32_t g_tnf_bad_count, g_tnf_bad_arg, g_tnf_bad_gra;
+      extern uint64_t g_tnf_bad_hra;
+      g_tnf_bad_count++;
+      g_tnf_bad_arg = node_g;
+      g_tnf_bad_gra = br2_gpr(31);
+      g_tnf_bad_hra = (uint64_t)(uintptr_t)__builtin_return_address(0);
+    }
+  }
   if ((char)node[6] == '\0') {
     *(uint8_t *)(node + 6) = 1;
   }
@@ -12188,6 +12214,11 @@ void task_pool_free(int pool)
     g_tpool_fz_size = (uint32_t)*(int *)guest_at((uint32_t)(uintptr_t)(pool - 8));
     g_tpool_fz_next = (uint32_t)next;
     g_tpool_fz_prev = (uint32_t)*(int *)guest_at((uint32_t)(uintptr_t)(pool - 0x10));
+    {
+      extern uint32_t g_tpool_fz_gra, g_tpool_fz_hra;
+      g_tpool_fz_gra = br2_gpr(31);
+      g_tpool_fz_hra = (uint32_t)(uintptr_t)__builtin_return_address(0);
+    }
   }
   *(uint16_t *)guest_at((uint32_t)(uintptr_t)((pool + -4) ))= 0;
   phdr = pfld * 0x3c + -0x7fe00da4 + kind * 0xc;

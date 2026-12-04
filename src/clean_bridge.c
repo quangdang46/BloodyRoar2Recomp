@@ -164,9 +164,11 @@ uint32_t br2_gaddr(const void *p)
     uintptr_t up = (uintptr_t)p;
     if (up > 0x100000000ULL) {
         extern uint32_t g_bg_hi, g_bg_lo, g_bg_count;
+        extern uint64_t g_bg_ra;
         g_bg_count++;
         g_bg_hi = (uint32_t)(up >> 32);
         g_bg_lo = (uint32_t)up;
+        g_bg_ra = (uint64_t)(uintptr_t)__builtin_return_address(0);
     }
     return (uint32_t)up;
 }
