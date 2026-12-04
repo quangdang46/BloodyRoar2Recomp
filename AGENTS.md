@@ -3306,3 +3306,18 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - Bug may already be fixed by recent commits (mc_tail misroute
   2e7f5a36, init_b atomic->yielding 62434a4b) — cannot distinguish
   "fixed" from "not yet reproduced" without a hit
+
+### Session update 78t — unprotected-timing lanes added
+
+- guest_watch.c audit: GW_MAX_RANGES=8 share ONE ring (s_ring) — multi-range
+  arms on one lane evict each other; page-granular mprotect means watching
+  phys 0x80-0xFFF traps the WHOLE host page (phys 0x0-0xFFF incl. kernel
+  workspace) -> heavy per-frame fault overhead on armed lanes.
+- Hypothesis: if corruption is a timing race, mprotect perturbation on the
+  target page may PREVENT it. Added fully-unprotected lanes :5100/:5101
+  (arcade mash, no gwatch) — reproduce-and-halt is enough; watcher captures
+  emu_halted+decomp_trace forensics even without writer attribution.
+- :5091 versus also unprotected. :5090 scratchpad-watch leaves RAM page clean.
+- Final: 12 lanes — 8 RAM-gwatch (:5092-99), 1 scratchpad-gwatch (:5090),
+  3 clean-timing (:5100,:5101 arcade + :5091 versus). Watcher + supervisor
+  fully autonomous (driver auto-restart, halt forensics).
