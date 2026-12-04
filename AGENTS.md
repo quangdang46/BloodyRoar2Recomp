@@ -3400,3 +3400,18 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   port commits. Dec-3 binary predates ALL of today's ~40 clean-port
   commits — widest possible "old code" test.
 - Fleet now 15 lanes: 12 HEAD + 3 pre-fix.
+
+### Session update 78z — pre-fix experiment status ~10min
+
+- :5110-5112 all fighting healthily on Dec-3 binary (~500s, fights
+  cycling gs=8<->9). gwatch total=0 so far.
+- CAVEAT: freeze_check has no emu_halted field on Dec-3 binary (added
+  today 90aa90ad) — halt detection on prefix lanes relies on gwatch
+  hit (primary signal anyway) or process death (watcher DEAD detect).
+- Interpretation guide for next thread:
+  * prefix gwatch HIT -> corruption reproduces on old code -> bisect
+    today's commits (or accept "fixed on HEAD" if HEAD stays clean)
+  * prefix lanes crash/halt without gwatch hit -> different bug or
+    write bypassed watch (shouldn't happen — mprotect catches all)
+  * both silent after ~4h -> bug is rare/trigger-specific on BOTH
+    binaries; keep soaking
