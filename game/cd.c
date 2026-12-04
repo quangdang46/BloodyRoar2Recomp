@@ -5450,6 +5450,31 @@ uint32_t cd_chan_cmd_submit(uint32_t a0,uint32_t a1,uint32_t a2,uint32_t a3,
     br2_st32(ctl, br2_ld32(ctl) | (1u << ((s0 * 4 + 3) & 31)));
   }
 
+  /* CD-DMA-into-pool latch: ch3 (CDROM) MADR landing inside the
+   * task_pool(2,2) arena phys range means streamed file data will stomp
+   * freelist block headers -> bogus node ptrs -> phys-0 splatter. Record
+   * the arm-time caller so the buffer's provenance can be named. */
+  { uint32_t madr_phys = a1 & 0x1fffffffu;
+    if (s0 == 3 && madr_phys >= 0x1d65ecu && madr_phys < 0x2265ecu) {
+    extern uint32_t g_cdpool_count;
+    extern uint32_t g_cdpool_madr[8], g_cdpool_bcr[8], g_cdpool_gra[8];
+    extern uint64_t g_cdpool_hra[8];
+    extern uint32_t g_cdpool_disp[8], g_cdpool_dispra[8];
+    extern uint32_t br2_dbg_clean_count(void);
+    extern uint32_t br2_dbg_clean_trace(uint32_t i);
+    extern uint32_t br2_dbg_clean_trace_ra(uint32_t i);
+    uint32_t i = g_cdpool_count & 7;
+    g_cdpool_count++;
+    g_cdpool_madr[i] = madr_phys;
+    g_cdpool_bcr[i]  = (a2 << 16) | a3;
+    { CPUState *_c = clean_cpu_state();
+      g_cdpool_gra[i]  = _c ? _c->gpr[31] : 0; }
+    g_cdpool_hra[i]  = (uint64_t)(uintptr_t)__builtin_return_address(0);
+    { uint32_t _n = br2_dbg_clean_count();
+      if (_n) { g_cdpool_disp[i]   = br2_dbg_clean_trace(_n - 1);
+                g_cdpool_dispra[i] = br2_dbg_clean_trace_ra(_n - 1); } }
+    }
+  }
   psx_write_word(base,     a1);                          /* MADR */
   psx_write_word(base + 4, (a2 << 16) | a3);             /* BCR  */
 

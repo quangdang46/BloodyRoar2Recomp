@@ -264,6 +264,14 @@ uint32_t g_tnf_bad_disp  = 0;   /* last clean-dispatch addr at fire — names
                                  * C caller; the dispatch addr identifies the
                                  * guest function whose port fed the bad node) */
 uint32_t g_tnf_bad_dispra = 0;  /* guest ra recorded at that dispatch */
+/* cd_chan_cmd_submit latch: ch3 (CDROM) DMA arms whose MADR lands inside
+ * the task_pool(2,2) arena phys range — streamed file data stomps freelist
+ * block headers (the phys-0 splatter root cause). Ring of last 8 arms with
+ * caller attribution. */
+uint32_t g_cdpool_count = 0;
+uint32_t g_cdpool_madr[8] = {0}, g_cdpool_bcr[8] = {0}, g_cdpool_gra[8] = {0};
+uint64_t g_cdpool_hra[8] = {0};
+uint32_t g_cdpool_disp[8] = {0}, g_cdpool_dispra[8] = {0};
 /* post_battle_dispatch latch: is the round-phase state machine running, and
  * what phase/counter does it see? g_pbd_calls increments per call; g_pbd_phase
  * = MB8(s1+0x92), g_pbd_ctr = MBS16(s1+0x8c) as seen at entry; g_pbd_exit latches

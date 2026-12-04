@@ -12006,6 +12006,9 @@ static void handle_freeze_check(int id, const char *json)
                     g_tpool_z_hdrg, g_tpool_z_disp, g_tpool_z_dispra;
     extern uint32_t g_tpool_z_c0, g_tpool_z_c1, g_tpool_z_c2, g_tpool_z_c3,
                     g_tpool_z_c4, g_tpool_z_c5, g_tpool_z_c6, g_tpool_z_c7;
+    extern uint32_t g_cdpool_count, g_cdpool_madr[8], g_cdpool_bcr[8],
+                    g_cdpool_gra[8], g_cdpool_disp[8], g_cdpool_dispra[8];
+    extern uint64_t g_cdpool_hra[8];
     extern uint64_t g_tpool_z_hra;
     extern int32_t  g_tpool_z_p1, g_tpool_z_p2, g_tpool_z_p3;
     extern uint32_t g_tpool_fz_count, g_tpool_fz_node, g_tpool_fz_bh,
@@ -12257,6 +12260,11 @@ static void handle_freeze_check(int id, const char *json)
                     "\"tpool_z_dispra\":\"0x%08X\","
                     "\"tpool_z_c\":\"0x%08X,0x%08X,0x%08X,0x%08X,0x%08X,0x%08X,0x%08X,0x%08X\","
                     "\"tpool_z_p\":\"%d,%d,%d\","
+                    "\"cdpool_count\":%u,"
+                    "\"cdpool_madr\":\"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\","
+                    "\"cdpool_bcr\":\"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\","
+                    "\"cdpool_gra\":\"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\","
+                    "\"cdpool_disp\":\"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\","
                     "\"tpool_fz_count\":%u,"
                     "\"tpool_fz_node\":\"0x%08X\","
                     "\"tpool_fz_bh\":\"0x%08X\","
@@ -12500,6 +12508,15 @@ static void handle_freeze_check(int id, const char *json)
                     g_tpool_z_c0,g_tpool_z_c1,g_tpool_z_c2,g_tpool_z_c3,
                     g_tpool_z_c4,g_tpool_z_c5,g_tpool_z_c6,g_tpool_z_c7,
                     g_tpool_z_p1, g_tpool_z_p2, g_tpool_z_p3,
+                    g_cdpool_count,
+                    g_cdpool_madr[0],g_cdpool_madr[1],g_cdpool_madr[2],g_cdpool_madr[3],
+                    g_cdpool_madr[4],g_cdpool_madr[5],g_cdpool_madr[6],g_cdpool_madr[7],
+                    g_cdpool_bcr[0],g_cdpool_bcr[1],g_cdpool_bcr[2],g_cdpool_bcr[3],
+                    g_cdpool_bcr[4],g_cdpool_bcr[5],g_cdpool_bcr[6],g_cdpool_bcr[7],
+                    g_cdpool_gra[0],g_cdpool_gra[1],g_cdpool_gra[2],g_cdpool_gra[3],
+                    g_cdpool_gra[4],g_cdpool_gra[5],g_cdpool_gra[6],g_cdpool_gra[7],
+                    g_cdpool_disp[0],g_cdpool_disp[1],g_cdpool_disp[2],g_cdpool_disp[3],
+                    g_cdpool_disp[4],g_cdpool_disp[5],g_cdpool_disp[6],g_cdpool_disp[7],
                     g_tpool_fz_count,
                     g_tpool_fz_node,
                     g_tpool_fz_bh,
