@@ -2724,9 +2724,11 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   updated ~16 call sites in gfx_emit_p07.c/p08.c piece wrappers. NOTE:
   new game/*.c files need a cmake re-configure (file(GLOB) is
   configure-time) before ninja picks them up.
-- clean_cps.map now routes ZERO cpst_ symbols except cpst_801a0c68
-  (17 rows — user WIP tail of cd_hw_chan_init). cd_irq_probe.c retains
-  only cpst_801a0c68 + dead cpst_lwl/lwr/swl/swr helpers.
+- clean_cps.map now routes ZERO cpst_ symbols: the last body
+  cpst_801a0c68 landed as cd_hw_chan_tail_cps in cd_chan_init.c and
+  game/cd_irq_probe.c was deleted outright — the CD-band transliteration
+  frontier is CLOSED. Both build trees (build-macos ninja, build make)
+  compile clean; cd_hw_chan_init+tail verified live on :4819.
 - Verified per-port on fresh headless lanes: dispatch PCs fire with
   correct resume continuations (cd_read_issue 23 calls, cmd_sequence
   all-8 once, channel_main/table init once, file_load_sm 384 hits
