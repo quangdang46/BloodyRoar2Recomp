@@ -3232,3 +3232,15 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - Rationale: all prior lanes fought the SAME default character —
   char-specific anim bugs (EV op>=48 family is anim-stream related)
   need roster coverage.
+
+### Session update 78n — :5060 condition replication
+
+- :5060 crashed while gwatch was armed on SCRATCHPAD 0x1f8000b4 —
+  different mprotect page than my RAM-vector watch. Timing
+  perturbation may matter for a race-condition bug.
+- :5093 now dual-armed: RAM stub region (0x80-0xFF) + scratchpad
+  0x1f8000b4 len=16 — replicating :5060's watch footprint.
+  ranges:2 confirmed. Scratchpad page is hot (fighter ctrls) so
+  this lane runs slower — acceptable for one lane.
+- Runtime audit: host-side exception/dispatch paths only READ
+  0x80000080 (vector fetch), never write — corruption is guest-side.
