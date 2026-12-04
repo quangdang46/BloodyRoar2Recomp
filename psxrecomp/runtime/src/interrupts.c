@@ -290,6 +290,16 @@ uint32_t g_tpf_bad_bh = 0, g_tpf_bad_gob = 0;
 uint32_t g_tpf_bad_kind = 0, g_tpf_bad_pfld = 0, g_tpf_bad_size = 0;
 uint32_t g_tpf_bad_gra = 0, g_tpf_bad_hra = 0;
 uint32_t g_tpf_bad_disp = 0, g_tpf_bad_dispra = 0;
+/* tpool2_audit watchdog (battle.c): walks pool(2,2) freelist on every
+ * task_pool_alloc/free entry; latches the first invalid link/flag/pool with
+ * frame + caller — catches the corrupting write ~1 op after it happens. */
+uint32_t g_tpa_bad_count = 0;
+uint32_t g_tpa_bad_who = 0, g_tpa_bad_a0 = 0, g_tpa_bad_a1 = 0, g_tpa_bad_a2 = 0;
+uint32_t g_tpa_bad_cur = 0, g_tpa_bad_next = 0;
+uint32_t g_tpa_bad_flag = 0, g_tpa_bad_size = 0, g_tpa_bad_poolf = 0;
+uint32_t g_tpa_bad_gra = 0, g_tpa_bad_hra = 0;
+uint32_t g_tpa_bad_disp = 0, g_tpa_bad_dispra = 0;
+uint64_t g_tpa_bad_frame = 0;
 /* post_battle_dispatch latch: is the round-phase state machine running, and
  * what phase/counter does it see? g_pbd_calls increments per call; g_pbd_phase
  * = MB8(s1+0x92), g_pbd_ctr = MBS16(s1+0x8c) as seen at entry; g_pbd_exit latches

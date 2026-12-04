@@ -12134,9 +12134,72 @@ extern uint32_t g_tpool_z_count, g_tpool_z_head0, g_tpool_z_prev,
                 g_tpool_z_cur, g_tpool_z_p8, g_tpool_z_pC;
 extern int32_t  g_tpool_z_p1, g_tpool_z_p2, g_tpool_z_p3;
 
+/* tpool2_audit — freelist-integrity watchdog for pool(2,2). Every task_pool
+ * op walks the (2,2) link chain once; the first block whose +4 link leaves
+ * guest RAM (or whose flag/pool fields go wild) latches with frame + caller
+ * attribution. This catches the corrupting write within ONE pool op of it
+ * happening instead of at the fatal alloc hundreds of frames later. */
+extern uint32_t g_tpa_bad_count, g_tpa_bad_who, g_tpa_bad_a0, g_tpa_bad_a1,
+                g_tpa_bad_a2, g_tpa_bad_cur, g_tpa_bad_next, g_tpa_bad_flag,
+                g_tpa_bad_size, g_tpa_bad_poolf, g_tpa_bad_gra, g_tpa_bad_hra,
+                g_tpa_bad_disp, g_tpa_bad_dispra;
+extern uint64_t g_tpa_bad_frame;
+extern uint64_t s_frame_count;
+static void tpool2_audit(uint32_t who, int a0, int a1, int a2)
+{
+  int *hdr = (int *)guest_at((uint32_t)(uintptr_t)(2 * 0x3c + 2 * 0xc + -0x7fe00d98));
+  uint32_t head = (uint32_t)hdr[1];
+  uint32_t cur  = head;
+  int hops = 0;
+  if (head < 0x80100000u || head >= 0x80200000u) {
+    g_tpa_bad_count++;
+    g_tpa_bad_who = who | 0x100u;
+    g_tpa_bad_a0 = (uint32_t)a0; g_tpa_bad_a1 = (uint32_t)a1; g_tpa_bad_a2 = (uint32_t)a2;
+    g_tpa_bad_cur = head; g_tpa_bad_next = 0;
+    goto latch;
+  }
+  for (;;) {
+    uint32_t next  = *(uint32_t *)guest_at(cur + 4);
+    uint32_t flag  = *(uint16_t *)guest_at(cur + 0xc);
+    uint32_t size  = *(uint32_t *)guest_at(cur + 8);
+    uint32_t poolf = *(uint16_t *)guest_at(cur + 0xe);
+    if (next == head) break;                       /* wrapped: clean */
+    if (next < 0x80100000u || next >= 0x80200000u ||
+        (flag != 0 && flag > 8) || poolf > 4) {
+      g_tpa_bad_count++;
+      g_tpa_bad_who = who;
+      g_tpa_bad_a0 = (uint32_t)a0; g_tpa_bad_a1 = (uint32_t)a1; g_tpa_bad_a2 = (uint32_t)a2;
+      g_tpa_bad_cur = cur; g_tpa_bad_next = next;
+      g_tpa_bad_flag = flag; g_tpa_bad_size = size; g_tpa_bad_poolf = poolf;
+      goto latch;
+    }
+    cur = next;
+    if (++hops > 8192) {                           /* runaway list */
+      g_tpa_bad_count++;
+      g_tpa_bad_who = who | 0x200u;
+      g_tpa_bad_a0 = (uint32_t)a0; g_tpa_bad_a1 = (uint32_t)a1; g_tpa_bad_a2 = (uint32_t)a2;
+      g_tpa_bad_cur = cur; g_tpa_bad_next = next;
+      goto latch;
+    }
+  }
+  return;
+latch:
+  { extern uint32_t br2_dbg_clean_count(void);
+    extern uint32_t br2_dbg_clean_trace(uint32_t i);
+    extern uint32_t br2_dbg_clean_trace_ra(uint32_t i);
+    g_tpa_bad_frame = s_frame_count;
+    g_tpa_bad_gra = br2_gpr(31);
+    g_tpa_bad_hra = (uint32_t)(uintptr_t)__builtin_return_address(0);
+    { uint32_t _n = br2_dbg_clean_count();
+      if (_n) { g_tpa_bad_disp = br2_dbg_clean_trace(_n - 1);
+                g_tpa_bad_dispra = br2_dbg_clean_trace_ra(_n - 1); } }
+  }
+}
+
 /* task_pool_alloc @0x801a4ebc — see task_pool_init. */
 int task_pool_alloc(int pool,int kind,int size)
 {
+  tpool2_audit(0, pool, kind, size);
   short flag;
   int *prev;
   uint32_t need;
@@ -12261,6 +12324,7 @@ void task_pool_free(int pool)
   int next;
   int phdr;
   int pfld;
+  tpool2_audit(1, pool, 0, 0);
   bh = (int *)guest_at((uint32_t)(uintptr_t)((pool + -0x10)));
   kind = *(short *)guest_at((uint32_t)(uintptr_t)((pool + -4)));
   next = *(int *)guest_at((uint32_t)(uintptr_t)((pool + -0xc)));
