@@ -7744,23 +7744,23 @@
 # entry row only — continuation addrs E3AC/E3B4/E3BC/E3C4 keep generated
 # per-block coverage for IRQ resume (same contract as cd_mode_apply_seq_cps).
 8019e39c cd_mode_reset_seq_cps
-801a0c68 cpst_801a0c68
-801a0c7c cpst_801a0c68
-801a0ca0 cpst_801a0c68
-801a0cc4 cpst_801a0c68
-801a0ce8 cpst_801a0c68
-801a0d0c cpst_801a0c68
-801a0d20 cpst_801a0c68
-801a0d30 cpst_801a0c68
-801a0d40 cpst_801a0c68
-801a0d50 cpst_801a0c68
-801a0d60 cpst_801a0c68
-801a0d70 cpst_801a0c68
-801a0d80 cpst_801a0c68
-801a0d90 cpst_801a0c68
-801a0d98 cpst_801a0c68
-801a0da4 cpst_801a0c68
-801a0dac cpst_801a0c68
+801a0c68 cd_hw_chan_tail_cps
+801a0c7c cd_hw_chan_tail_cps
+801a0ca0 cd_hw_chan_tail_cps
+801a0cc4 cd_hw_chan_tail_cps
+801a0ce8 cd_hw_chan_tail_cps
+801a0d0c cd_hw_chan_tail_cps
+801a0d20 cd_hw_chan_tail_cps
+801a0d30 cd_hw_chan_tail_cps
+801a0d40 cd_hw_chan_tail_cps
+801a0d50 cd_hw_chan_tail_cps
+801a0d60 cd_hw_chan_tail_cps
+801a0d70 cd_hw_chan_tail_cps
+801a0d80 cd_hw_chan_tail_cps
+801a0d90 cd_hw_chan_tail_cps
+801a0d98 cd_hw_chan_tail_cps
+801a0da4 cd_hw_chan_tail_cps
+801a0dac cd_hw_chan_tail_cps
 
 # Restored timing-faithful rows (devin-aj b413e458 retirement reversed):
 # bodies re-instrumented per-insn to match generated twins; see

@@ -9720,72 +9720,72 @@ extern void cd_hw_chan_init_cps(void);
     cd_hw_chan_init_cps();
 }
 static void wrap_801a0c68(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0c7c(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0ca0(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0cc4(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0ce8(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0d0c(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0d20(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0d30(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0d40(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0d50(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0d60(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0d70(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0d80(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0d90(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0d98(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0da4(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0dac(CPUState *cpu) {
-extern void cpst_801a0c68(void);
-    cpst_801a0c68();
+extern void cd_hw_chan_tail_cps(void);
+    cd_hw_chan_tail_cps();
 }
 static void wrap_801a0dbc(CPUState *cpu) {
 extern void cd_tail_call_a(void);
