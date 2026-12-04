@@ -3096,3 +3096,21 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - NOTE: subagent spawn failed (no API providers) — versus stall
   (:4773 class, srec mode=0 NOT pause) still open; eval DOES return
   pl+0x68 via L_B0_7cc/L_B0_774 announce paths so cfgfl should be live.
+
+### Session update 77i — versus stall: corrected model + next trace point
+
+- battle_input_dispatch = PAUSE handler only (mode 0->1 on START edge,
+  mode==1 = pause nav). Fight inputs never flow through it — the
+  :4773 stall doc's "mode stays 0" line was a dead end (corrected in
+  proof/versus_passive_fight_stall.md).
+- Real pad path: pad_state_refresh (menu.c:2976, per-frame via
+  menu.c:2295) -> battle+0x6c held / +0x68 edges / +0x70 prev / +0x74 /
+  +0x7c+0x7e+0x80 combined. eval returns per-player edge word.
+- NEXT TRACE POINT: who copies battle pad words into the per-fighter
+  control records (side blocks 0x1f8000e8/0x1f8001f0, stride 0x108).
+  Prime suspect: fighter_pair_update (battle.c:686) or fighter_frame
+  (FUN_801787dc, battle.c:133) — both run in the +0x82==0 sim block.
+  The stall doc noted side blocks "almost no per-frame mutation" —
+  if the copy step is gated/skipped, fighters idle with live pads.
+- Lanes: :5050 versus mash cycling fights clean (~50s/fight, patched
+  driver, zero UNPAUSE events); :5071 instrumented attract soak.
