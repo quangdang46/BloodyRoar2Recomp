@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1810 1214" width="1810" height="1214">
 <rect x="0.00" y="0.00" width="1810.00" height="350.00" fill="#0d1117" stroke="#0d1117" stroke-width="0"/>
-<text x="4.00" y="21.00" font-family="sans-serif" font-size="16" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">Clean-port coverage: 100.0% (3134 done / 0 todo units, 885 CPS rows left)</text>
+<text x="4.00" y="21.00" font-family="sans-serif" font-size="16" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">Clean-port coverage: 100.0% (3130 done / 0 todo units, 885 CPS rows left)</text>
 <g><title>recon_8019: 546 done / 0 todo (100%)</title>
 <rect x="1.00" y="31.00" width="20.18" height="22.71" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="21.18" y="31.00" width="20.18" height="22.71" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
@@ -2464,7 +2464,7 @@
 <rect x="1135.00" y="326.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
 <text x="1140.00" y="342.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">cd_cps_tail</text>
 </g>
-<g><title>cd_irq_probe: 21 done / 0 todo (100%)</title>
+<g><title>cd_chan_init: 20 done / 0 todo (100%)</title>
 <rect x="1361.00" y="327.00" width="31.57" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1392.57" y="327.00" width="31.57" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1424.14" y="327.00" width="31.57" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
@@ -2479,15 +2479,14 @@
 <rect x="1487.29" y="350.33" width="31.57" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1518.86" y="350.33" width="31.57" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1550.43" y="350.33" width="31.57" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1361.00" y="373.67" width="31.57" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1392.57" y="373.67" width="31.57" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1424.14" y="373.67" width="31.57" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1455.71" y="373.67" width="31.57" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1487.29" y="373.67" width="31.57" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1518.86" y="373.67" width="31.57" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1550.43" y="373.67" width="31.57" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1361.00" y="373.67" width="36.83" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1397.83" y="373.67" width="36.83" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1434.67" y="373.67" width="36.83" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1471.50" y="373.67" width="36.83" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1508.33" y="373.67" width="36.83" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1545.17" y="373.67" width="36.83" height="23.33" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1360.00" y="326.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
-<text x="1365.00" y="342.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">cd_irq_probe</text>
+<text x="1365.00" y="342.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">cd_chan_init</text>
 </g>
 <g><title>w5_e00: 17 done / 0 todo (100%)</title>
 <rect x="1586.00" y="327.00" width="24.56" height="35.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
@@ -2920,84 +2919,77 @@
 <rect x="1360.00" y="918.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
 <text x="1365.00" y="934.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">ko_count</text>
 </g>
-<g><title>cd_chan_init: 3 done / 0 todo (100%)</title>
+<g><title>gfx_gpu_d07: 3 done / 0 todo (100%)</title>
 <rect x="1586.00" y="919.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1659.67" y="919.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1733.33" y="919.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1585.00" y="918.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
-<text x="1590.00" y="934.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">cd_chan_init</text>
+<text x="1590.00" y="934.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">gfx_gpu_d07</text>
 </g>
-<g><title>gfx_gpu_d07: 3 done / 0 todo (100%)</title>
+<g><title>recon_8017b: 3 done / 0 todo (100%)</title>
 <rect x="911.00" y="993.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="984.67" y="993.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1058.33" y="993.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="910.00" y="992.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
-<text x="915.00" y="1008.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">gfx_gpu_d07</text>
+<text x="915.00" y="1008.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">recon_8017b</text>
 </g>
-<g><title>recon_8017b: 3 done / 0 todo (100%)</title>
+<g><title>scriptop_branch: 3 done / 0 todo (100%)</title>
 <rect x="1136.00" y="993.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1209.67" y="993.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1283.33" y="993.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1135.00" y="992.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
-<text x="1140.00" y="1008.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">recon_8017b</text>
+<text x="1140.00" y="1008.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">scriptop_branch</text>
 </g>
-<g><title>scriptop_branch: 3 done / 0 todo (100%)</title>
+<g><title>w4_e02: 3 done / 0 todo (100%)</title>
 <rect x="1361.00" y="993.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1434.67" y="993.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1508.33" y="993.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1360.00" y="992.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
-<text x="1365.00" y="1008.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">scriptop_branch</text>
-</g>
-<g><title>w4_e02: 3 done / 0 todo (100%)</title>
-<rect x="1586.00" y="993.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1659.67" y="993.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1733.33" y="993.00" width="73.67" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1585.00" y="992.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
-<text x="1590.00" y="1008.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">w4_e02</text>
+<text x="1365.00" y="1008.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">w4_e02</text>
 </g>
 <g><title>battle_state_tail: 2 done / 0 todo (100%)</title>
+<rect x="1586.00" y="993.00" width="110.50" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1696.50" y="993.00" width="110.50" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1585.00" y="992.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
+<text x="1590.00" y="1008.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">battle_state_tail</text>
+</g>
+<g><title>fx_record_update: 2 done / 0 todo (100%)</title>
 <rect x="911.00" y="1067.00" width="110.50" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1021.50" y="1067.00" width="110.50" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="910.00" y="1066.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
-<text x="915.00" y="1082.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">battle_state_tail</text>
+<text x="915.00" y="1082.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">fx_record_update</text>
 </g>
-<g><title>fx_record_update: 2 done / 0 todo (100%)</title>
+<g><title>post_battle_announce: 2 done / 0 todo (100%)</title>
 <rect x="1136.00" y="1067.00" width="110.50" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1246.50" y="1067.00" width="110.50" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1135.00" y="1066.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
-<text x="1140.00" y="1082.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">fx_record_update</text>
+<text x="1140.00" y="1082.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">post_battle_announce</text>
 </g>
-<g><title>post_battle_announce: 2 done / 0 todo (100%)</title>
+<g><title>recon_8016: 2 done / 0 todo (100%)</title>
 <rect x="1361.00" y="1067.00" width="110.50" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1471.50" y="1067.00" width="110.50" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1360.00" y="1066.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
-<text x="1365.00" y="1082.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">post_battle_announce</text>
+<text x="1365.00" y="1082.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">recon_8016</text>
 </g>
-<g><title>recon_8016: 2 done / 0 todo (100%)</title>
+<g><title>scriptop_move_add: 2 done / 0 todo (100%)</title>
 <rect x="1586.00" y="1067.00" width="110.50" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1696.50" y="1067.00" width="110.50" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
 <rect x="1585.00" y="1066.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
-<text x="1590.00" y="1082.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">recon_8016</text>
-</g>
-<g><title>scriptop_move_add: 2 done / 0 todo (100%)</title>
-<rect x="911.00" y="1141.00" width="110.50" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1021.50" y="1141.00" width="110.50" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="910.00" y="1140.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
-<text x="915.00" y="1156.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">scriptop_move_add</text>
+<text x="1590.00" y="1082.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">scriptop_move_add</text>
 </g>
 <g><title>recon_8018: 1 done / 0 todo (100%)</title>
-<rect x="1136.00" y="1141.00" width="221.00" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1135.00" y="1140.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
-<text x="1140.00" y="1156.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">recon_8018</text>
+<rect x="911.00" y="1141.00" width="221.00" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="910.00" y="1140.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
+<text x="915.00" y="1156.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">recon_8018</text>
 </g>
 <g><title>scriptop_bra_subops: 1 done / 0 todo (100%)</title>
-<rect x="1361.00" y="1141.00" width="221.00" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1360.00" y="1140.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
-<text x="1365.00" y="1156.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">scriptop_bra_subops</text>
+<rect x="1136.00" y="1141.00" width="221.00" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1135.00" y="1140.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
+<text x="1140.00" y="1156.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">scriptop_bra_subops</text>
 </g>
 <g><title>scriptop_chk_state: 1 done / 0 todo (100%)</title>
-<rect x="1586.00" y="1141.00" width="221.00" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
-<rect x="1585.00" y="1140.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
-<text x="1590.00" y="1156.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">scriptop_chk_state</text>
+<rect x="1361.00" y="1141.00" width="221.00" height="70.00" fill="#2ea043" stroke="#0d1117" stroke-width="0.5"/>
+<rect x="1360.00" y="1140.00" width="223.00" height="72.00" fill="none" stroke="#0d1117" stroke-width="2"/>
+<text x="1365.00" y="1156.00" font-family="sans-serif" font-size="12" fill="#ffffff" stroke="#0d1117" stroke-width="3" paint-order="stroke">scriptop_chk_state</text>
 </g>
 </svg>

@@ -1,7 +1,7 @@
 {
-  "done": 3134,
+  "done": 3130,
   "todo": 0,
-  "total": 3134,
+  "total": 3130,
   "percent": 100.0,
   "groups": [
     {
@@ -113,9 +113,9 @@
       "todo": 0
     },
     {
-      "name": "cd_irq_probe",
-      "label": "cd_irq_probe",
-      "done": 21,
+      "name": "cd_chan_init",
+      "label": "cd_chan_init",
+      "done": 20,
       "todo": 0
     },
     {
@@ -308,12 +308,6 @@
       "name": "ko_count",
       "label": "ko_count",
       "done": 4,
-      "todo": 0
-    },
-    {
-      "name": "cd_chan_init",
-      "label": "cd_chan_init",
-      "done": 3,
       "todo": 0
     },
     {
