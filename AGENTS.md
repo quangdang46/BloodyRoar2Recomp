@@ -3266,3 +3266,11 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   use the global vlo/vhi value filter.
 - :5098 attract soak lane added (no driver, pure demo/FM V paths).
   9 lanes total, 7 RAM-gwatch + 1 scratchpad-gwatch.
+
+### Session update 78q — LLE boot lane added
+
+- :5099 launched with PSX_BIOS_HLE=0 -> bios_boot=LLE (real BIOS
+  intro, OPENBIOS image). Different kernel-init/vector-install path
+  vs all HLE lanes. If corruption lives in HLE handoff synthesis,
+  LLE lane stays clean; if shared, another ticket. gwatch-armed +
+  arcade mash. Watcher now covers 10 lanes / 8 gwatch.
