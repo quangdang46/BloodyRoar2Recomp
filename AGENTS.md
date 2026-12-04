@@ -2772,3 +2772,25 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   screenshots are the reliable visual check.
 - :4801 versus + :4802 arcade on fixed binary: fights cycling, ZERO
   FATALs — env-DMA path now clean across modes.
+
+### Session update 69 — GP1 cmd-0x09 crash RESOLVED: real command + HW-faithful tolerance
+
+- :4890 died `GPU GP1 unknown command 0x09 (word 0x89460123)` at gs=8
+  ph=3. Post-mortem (proof/gp1_unknown_cmd_4890.md): gp1_dump `pc`/`func`
+  fields are last-store/last-func GLOBALS, not the writer — pc=0xBFC205FC
+  is a stack store inside OpenBIOS deliverEvent, meaningless. Reliable
+  context: cpu_pc=cd_queue_drain, ra=cd_cb7_run+8 (DMA-done cb), epc in
+  vsync_wait_n — the game's deferred GPU-command queue (ring @0x801fae70
+  stride 96) draining during VSync IRQ.
+- Decode: cmd=(val>>24)&0x3F → 0x09 = GP1(09h) Set VRAM Size — a REAL
+  command on the v2 GPU we emulate (gp1_get_info returns version 2), not
+  corruption. Undefined cmds (0x0A-0F, 0x20-3F) have no HW effect.
+- Fix (commit 099fef77, psxrecomp/runtime/src/gpu.c): case 0x09 records
+  gp1_vram_2mb (1MB mirror indexing kept — retail HW has 1MB VRAM);
+  default: fatal→ignore. gp1_dump ring remains the audit surface —
+  previous pointer-leak crashes stay diagnosable post-mortem.
+- Port frontier remains CLOSED: 0 unwrapped fnmap entries, 1008/1008 CPS
+  jal targets, 0 cpst_, gen_fallback=0 on all live lanes. sprintf_core_
+  engine_cps unverifiable via fntrace (clean ports bypass it) and
+  clean_stats (entry-only fnmap aliases, rarely entered) — benign.
+- :4890 relaunched on fixed binary; :4818/:4819 still soaking HEAD boot.
