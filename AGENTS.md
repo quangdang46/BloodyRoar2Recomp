@@ -2703,6 +2703,35 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   zero cmd00, gp0_env=760k (env DMA flowing), gp0_draw climbing.
 - :4801 versus + :4802 arcade relaunched on fixed binary, fights cycling.
 
+### Session update 68 — clean-CPS sweep: CD band cpst_ transliterations cleared
+
+- Attract "stall" at gs=6 ph=240 EXONERATED twice: (a) c3082d0b
+  (cd_ext_init_once_mid routing) proven semantic no-op — normalized diff
+  vs deleted cpst_8019b308 shows identical psx_* hooks/resume set;
+  (b) ph=240 is the LONG attract demo — CD read_msf keeps advancing,
+  frame counter ticks; earlier "wedged" lanes were just slow demos +
+  9 emulators contending for CPU. No regression.
+- Relocated 5 cpst_ transliterations verbatim from cd_irq_probe.c to
+  recon_8019.c under semantic names (cd_read_poll_cps precedent —
+  CPS yields preserved for IRQ service between poll attempts):
+  cd_read_issue_cps (8018D150, 7 blocks, commit 22ee8611),
+  cd_file_load_sm_cps (8018CFDC, 25 blocks, 8962decc),
+  cd_cmd_sequence_cps (8019A00C, 8 blocks, 529ad1be),
+  cd_channel_main_init_cps (801A1A40, 8 blocks, ac1c8d71),
+  cd_channel_table_init_cps (801A36F0, 8 blocks, 7189d26a).
+- Moved cpst_8018ef6c (sprintf_core_engine, 121 blocks / 2164B) out of
+  cd_irq_probe.c into NEW game/recon_8018.c as sprintf_core_engine_cps;
+  updated ~16 call sites in gfx_emit_p07.c/p08.c piece wrappers. NOTE:
+  new game/*.c files need a cmake re-configure (file(GLOB) is
+  configure-time) before ninja picks them up.
+- clean_cps.map now routes ZERO cpst_ symbols except cpst_801a0c68
+  (17 rows — user WIP tail of cd_hw_chan_init). cd_irq_probe.c retains
+  only cpst_801a0c68 + dead cpst_lwl/lwr/swl/swr helpers.
+- Verified per-port on fresh headless lanes: dispatch PCs fire with
+  correct resume continuations (cd_read_issue 23 calls, cmd_sequence
+  all-8 once, channel_main/table init once, file_load_sm 384 hits
+  matching prior cpst volume).
+
 ### Session update 67d — STORY MODE FULL LOOP VERIFIED
 
 - :4803 story mode completed end-to-end: title -> story select -> intro

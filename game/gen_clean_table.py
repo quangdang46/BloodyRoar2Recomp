@@ -481,7 +481,7 @@ CPS_CONTINUATION_PORTS = {
     0x8018f608,   # gpu_pkt_cmd_f608          (gfx_emit_p08)
     # devin-de gfx_emit_p07: printf_core/sprintf piece-entries whose clean
     # bodies yield non-ra cpu->pc (printf_tail_dispatch into shared
-    # printf_core blocks; cpst_8018ef6c pc-switch for the sprintf pair).
+    # printf_core blocks; sprintf_core_engine_cps pc-switch for the sprintf pair).
     # Flag-1 preserves the continuation pc exactly like the retired
     # clean_cps.map rows did for the p05/p08 siblings.
     0x8018e86c,   # printf_core_piece_e86c     (gfx_emit_p07)
@@ -491,8 +491,8 @@ CPS_CONTINUATION_PORTS = {
     0x8018e910,   # printf_core_piece_e910     (gfx_emit_p07)
     0x8018ebc0,   # printf_core_piece_ebc0     (gfx_emit_p07)
     0x8018ebd4,   # printf_core_piece_ebd4     (gfx_emit_p07)
-    0x8018ef6c,   # sprintf_core_engine        (gfx_emit_p07 -> cpst_8018ef6c)
-    0x8018f220,   # sprintf_core_engine_piece_f220 (gfx_emit_p07 -> cpst_8018ef6c)
+    0x8018ef6c,   # sprintf_core_engine        (gfx_emit_p07 -> sprintf_core_engine_cps)
+    0x8018f220,   # sprintf_core_engine_piece_f220 (gfx_emit_p07 -> sprintf_core_engine_cps)
     # devin-df piece ports: gfx_emit_p01 pad_slot_state_walk resumes,
     # gfx_gpu_d01 text_format/draw_env pieces, w2_e06 scriptop_wait
     # resumes — every body tail-dispatches cpu->pc into shared generated

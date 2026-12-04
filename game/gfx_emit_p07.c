@@ -32,7 +32,7 @@
  *
  * The two sprintf entries need no transcription: the whole engine body
  * already exists as the timing-faithful clean CPS transliteration
- * cpst_8018ef6c (game/cd_irq_probe.c), which keeps the per-instruction
+ * sprintf_core_engine_cps (game/recon_8018.c), which keeps the per-instruction
  * psx_cyc and psx_slice_block instrumentation and whose entry pc-switch
  * resumes at the matching block — the same wrapper shape gfx_emit_p08.c
  * uses for the gpu_pkt_cmd_* piece entries. Both addrs are registered in
@@ -64,7 +64,7 @@ extern void     br2_st16(uint32_t a, uint16_t v);
 extern int      psx_ws_cull_sltiu(uint32_t sx, uint32_t imm);
 extern uint32_t br2_call_generated(uint32_t addr, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3);
 extern void     psx_check_interrupts_at(CPUState *cpu, uint32_t resume_pc);
-extern void     cpst_8018ef6c(void);
+extern void     sprintf_core_engine_cps(void);
 
 #define DB16(a) (*(uint16_t *)guest_at(a))
 #define DB32(a) (*(uint32_t *)guest_at(a))
@@ -275,20 +275,20 @@ uint32_t printf_core_piece_ebd4(void)
 
 /* sprintf_core_engine — engine entry (guest 0x8018EF6C): the whole 121-
  * block body is already clean-ported as the timing-faithful CPS
- * transliteration cpst_8018ef6c (game/cd_irq_probe.c); clean_try_dispatch
+ * transliteration sprintf_core_engine_cps (game/recon_8018.c); clean_try_dispatch
  * hands it cpu->pc = 0x8018EF6C (CLEAN_ENT_CPS) and its pc-switch falls
  * through to block_8018EF6C. Same wrapper shape as gfx_emit_p08.c's
  * gpu_pkt_cmd_* piece entries. */
 void sprintf_core_engine(void)
 {
-  cpst_8018ef6c();
+  sprintf_core_engine_cps();
 }
 
 /* sprintf_core_engine_piece_f220 — mid-piece alias entry (guest
  * 0x8018F220): block_8018F220 (`lw v0,528(sp)`; `j 0x8018F244` delay
- * `ori v0,v0,0x20`) is a block leader inside cpst_8018ef6c's pc-switch,
+ * `ori v0,v0,0x20`) is a block leader inside sprintf_core_engine_cps's pc-switch,
  * so the same entry wrapper resumes it directly. */
 void sprintf_core_engine_piece_f220(void)
 {
-  cpst_8018ef6c();
+  sprintf_core_engine_cps();
 }
