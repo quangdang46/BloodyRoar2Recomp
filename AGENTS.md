@@ -3371,3 +3371,20 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   the fix commits are already verified independently.
 - VERDICT LEANING: corruption hunt likely already WON via the cd port
   fixes; traps remain armed as regression sentinel.
+
+### Session update 78x — pre-fix binary experiment launched
+
+- Worktree /tmp/br2-prefix @ 263550c0 (last commit of Dec 3, BEFORE
+  all of today's port churn + fixes). Symlinked generated/ +
+  psxrecomp/generated + build/bios/openbios.bin + disc/ from main
+  tree (all gitignored artifacts, commit-independent).
+- Building target psx-runtime -> build/BloodyRoar2_Recompiled in
+  /tmp/br2-prefix/build (log /tmp/prefix_build.log, was ~53%).
+- PLAN once built: launch 2-3 lanes on ports 5110-5112 with gwatch
+  armed on 0x80000080-0xFFF + arcade mash. If vector corruption
+  reproduces on this OLD binary but not on HEAD -> bisect today's
+  ~40 port commits to find which fix killed it. If it does NOT
+  reproduce either -> bug is rare/trigger-specific regardless of
+  binary age; keep HEAD soak running as regression sentinel.
+- NOTE: guest_watch.c already exists at 263550c0 — old binary has
+  gwatch + emu_halted instrumentation.
