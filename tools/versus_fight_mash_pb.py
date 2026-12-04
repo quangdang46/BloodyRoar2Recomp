@@ -159,6 +159,14 @@ while time.time() - t0 < 1800:
     if gs != 8 or ph != 6: moved6 = False
     fr = cmd({"cmd": "frame"}, 5).get("frame")
     now = time.time()
+    # pause gate (+0x82): a START held through the ph7->8 gate opens the
+    # pause menu (level-triggered, battle_input_dispatch) and the game then
+    # sits paused forever — indistinguishable from a stall wedge (:5031).
+    if int.from_bytes(st[0x82:0x84], 'little') != 0:
+        if now - sent.get('u', 0) >= 1.0:
+            press(START, 10, 0); sent['u'] = now
+            print("UNPAUSE gate+0x82!=0 gs=%d ph=%d t=%.0f" % (gs, ph, now-t0), flush=True)
+        time.sleep(0.3); continue
     if stage == "title" and gs == 5 and ph == 1:
         if now - sent.get('t', 0) >= 0.5: press(START, 30, 0); sent['t'] = now
     if stage == "title" and gs == 6:
