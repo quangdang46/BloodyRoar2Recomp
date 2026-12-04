@@ -134,3 +134,23 @@ sub6 @ battle.c:9932) were never scheduled — spawn sequence died
 between sub6 alloc and the rest. b92=0001 says battle_input_dispatch
 never armed either. This is the same "phase never reaches 0x700 /
 timeline frozen" wedge, caught live.
+
+## :5060 deep-dive (session 78a cont.)
+
+- `_DAT_801f0738`=3 on BOTH lanes -> fight-init block (battle.c:~9786,
+  allocs sub9 gte_copctrl_reload) DID run on :5060; its node is now
+  absent -> allocated-then-freed OR pool-walk blind spot.
+- `DAT_1f800001`=8 on both (battle_frame stage machine; wedge doc's
+  earlier specimen had st==3). :5060 is in a DIFFERENT stage than the
+  documented st==3 spawn-setup loop.
+- Phase words `battle+0xb4/b6`: :5060 = 0x300/0x000 (p1 never seeded!),
+  healthy = 0x300/0x300. record+0x10 arm: :5060 = 0, healthy = 1.
+- `DAT_1f800098`: :5060 = 3, healthy versus = 5/2 (stage/match cfg).
+- chan_script_cursor_task (0x80137680, sub6) IS scheduled on :5060 but
+  its state block is STATIC — cursor never advances, same frozen-
+  timeline signature as the documented chan_cmd_interp freeze.
+
+OPEN: which battle_frame st==8 path should advance phase 0x300->0x700
+and arm record+0x10, and what producer is missing on :5060. The
+sub7-11 task absence + frozen cursor + unarmed record + p1 phase=0
+all point to the timeline script never firing its commands.
