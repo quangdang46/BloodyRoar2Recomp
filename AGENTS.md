@@ -3244,3 +3244,11 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   this lane runs slower — acceptable for one lane.
 - Runtime audit: host-side exception/dispatch paths only READ
   0x80000080 (vector fetch), never write — corruption is guest-side.
+
+### Session update 78o — attract soak lane added
+
+- :5098 launched, gwatch-armed, NO driver — pure attract/demo soak.
+  Different code paths (demo AI, attract camera, FMV decode) vs
+  fight-cycling lanes. Watcher updated (9 lanes, 7 gwatch).
+- Total soak now: 6 arcade mash + 1 char-rotating + 2 versus +
+  1 attract = 9 lanes, ~2.5h oldest exposure.
