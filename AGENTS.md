@@ -3210,3 +3210,15 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - EV op>=48 path already has decomp_trace_record(75) instrumentation
   (resolve.c:3292) — kind-75 records carry pc_g/motion/op/table
   entry h. On halt, decomp_trace dump names the wild dispatch.
+
+### Session update 78l — vector table context + re-init hypothesis
+
+- 0x80000080-0xFF confirmed = kernel low-vector table: 0x80 = general
+  exception vector (interrupts.c:3048 reads handler ptr there),
+  0xA0/B0/C0 = syscall gates. Corruption = wild write into live
+  exception-dispatch state — explains BOTH crash signatures
+  (svc dispatch to 0xB0 AND potential exception-vector hijack).
+- New hypothesis: corruption may be a kernel/game RE-INIT writing
+  stubs from wrong source (mode transitions) — intermittent because
+  re-init paths are rarely hit. gwatch catches it regardless.
+- Soak: 8 lanes ~2h exposure, all gwatch totals=0. Waiting.
