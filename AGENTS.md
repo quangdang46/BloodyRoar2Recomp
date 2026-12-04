@@ -2980,3 +2980,29 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   the predicate that decides whether to allocate it during bring-up.
 - :5060 completed a full healthy arcade fight and returned to attract —
   good negative control (did not wedge). :5050 versus still fighting.
+
+### Session update 77c — spawn-gate chain mapped; bcfg_step_a pad-2 edge requirement found
+
+- `battle_config_eval` (menu.c:4156) dispatches per-player on
+  `battle + player*2 + 0xb4` phase class. For cls=0 (arcade CPU slot,
+  +0xb6=0) → L_state0 → idx=+0x9b=0 → L_A0 → requires global
+  `+0x92&0xf00 ∈ {100,200,300}` then `bcfg_step_a`.
+- `bcfg_step_a` (menu.c:4351) = `battle_state_gate==0 && (flags&0x800)
+  && ret_zero_b(player)>=0`, where flags = `*(u16*)(battle + player*2
+  + 0x68)` = **that slot's pad edge word** (+0x6a for player 1).
+  Bit 0x800 = a button edge. `ret_zero_b` is a weak stub returning 0
+  (bind.c:2175 — "real impl may be jump-table alias, unverified").
+- **No CPU/pad-2 synthesizer exists in clean tree** for +0x6a — but
+  healthy arcade :5060 ALSO ran with +0xb6=0, so the arcade CPU spawn
+  does NOT go through this path. +0xb6/bcfg_step_a is versus machinery.
+- `warpe_calls` (task_alloc_wrap_e→chan_cmd_interp_task) = 3 on :5031
+  vs ~1000-1500 healthy — but its callers are FX allocators
+  (effect_arg_set/hit_spark_spawn/fx_record_alloc), i.e. fight-time
+  effects, so absence is a SYMPTOM of no-fight, not the cause.
+- `bce_cls=0x000` on :5031 = last-eval'd player had cls 0 (+0xb6) —
+  eval IS running for both slots every frame.
+- **Still open**: who writes phase 0x700 / arms record+0x10 for the
+  arcade CPU side. Candidates: intro script-VM (script_stream_tick —
+  present on :5031 but possibly blocked on asset-ready predicate),
+  or a generated/unported function. :5031's real-LBA CD reads stopped
+  early — asset stream may genuinely be incomplete on this lane.
