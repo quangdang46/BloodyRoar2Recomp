@@ -3448,3 +3448,19 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   closest match to :5060's binary. Building RelWithDebInfo+
   PSX_DEBUG_TOOLS=ON. Once built: launch lanes :5120+ with gwatch —
   repro here CONFIRMS the fix; then bisect 2e7f5a36 vs init_b.
+
+### Session update 79c — starvation massacre + fleet consolidation
+
+- ~19:57 load ~105 triggered starvation_watchdog kills (heartbeat
+  ~5s timeout): :5090,:5094-98,:5100,:5111,:5112,:5120 dead. Same
+  class as peer's casualties — watchdog aborts, NOT bugs.
+- Consolidated MY fleet to 6 lanes: :5091(vs),:5092,:5093(arcade+gw),
+  :5099(LLE),:5101(clean),:5110(prefix-Dec3+gw). + :5120 story-mode
+  lane (env-DMA scene-transition coverage, peer-requested gap).
+  Supervisor LANES updated — will NOT resurrect killed lanes.
+- Peer w60:p17 runs 18 lanes on same 14:26 binary; messaged about
+  total-fleet load (~24+ emus). Their versus driver cycles
+  stage-select->fight = env-DMA coverage fleet-side.
+- Buggy-window build /tmp/br2-buggy @ 099fef77 at ~73% — has BOTH
+  :5060-era bugs (mc_tail misroute + atomic init_b). Launch lanes on
+  completion for the definitive repro test.
