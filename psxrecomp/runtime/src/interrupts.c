@@ -236,8 +236,18 @@ uint64_t g_bg_ra=0;
  * return address (names the clean-C caller). */
 uint32_t g_tnf_bad_count = 0;
 uint32_t g_tnf_bad_arg   = 0;
+uint64_t g_tnf_bad_arg64 = 0;   /* full 64-bit node param — distinguishes a
+                                 * host-pointer param (wrap_801a48fc's
+                                 * guest_at result) from a raw guest-addr
+                                 * param (internal callers' convention) */
 uint32_t g_tnf_bad_gra   = 0;
 uint64_t g_tnf_bad_hra   = 0;
+uint32_t g_tnf_bad_gsp   = 0;   /* guest sp at latch — thread-context check */
+/* Guest address the bogus node value was READ from (task_slot_step's
+ * pbase-0x7fe00c28 cell; 0 for task_node_free whose arg is caller-computed).
+ * Names the corruption site for a follow-up write watch. */
+uint32_t g_tnf_bad_cell  = 0;
+uint32_t g_tnf_bad_which = 0;   /* 1=task_node_free 2=task_slot_step */
 /* post_battle_dispatch latch: is the round-phase state machine running, and
  * what phase/counter does it see? g_pbd_calls increments per call; g_pbd_phase
  * = MB8(s1+0x92), g_pbd_ctr = MBS16(s1+0x8c) as seen at entry; g_pbd_exit latches

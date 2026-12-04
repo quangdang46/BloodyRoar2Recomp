@@ -12021,8 +12021,9 @@ static void handle_freeze_check(int id, const char *json)
     extern uint32_t g_pu_raw,g_pu_guestof,g_pu_gbuf,g_pu_node,g_pu_count;
     extern uint32_t g_bg_hi,g_bg_lo,g_bg_count;
     extern uint64_t g_bg_ra;
-    extern uint32_t g_tnf_bad_count, g_tnf_bad_arg, g_tnf_bad_gra;
-    extern uint64_t g_tnf_bad_hra;
+    extern uint32_t g_tnf_bad_count, g_tnf_bad_arg, g_tnf_bad_gra, g_tnf_bad_gsp;
+    extern uint64_t g_tnf_bad_hra, g_tnf_bad_arg64;
+    extern uint32_t g_tnf_bad_cell, g_tnf_bad_which;
     extern uint32_t g_pbd_calls,g_pbd_phase,g_pbd_ctr,g_pbd_exit,g_pbd_writes;
     extern uint32_t g_bce_calls,g_bce_fz0,g_bce_fzN,g_bce_cls,g_bce_p3;
     extern uint32_t g_cit_gate,g_cit_bail_top,g_cit_slot,g_cit_bail_mid,
@@ -12298,8 +12299,12 @@ static void handle_freeze_check(int id, const char *json)
                     "\"bg_count\":%u,"
                     "\"tnf_bad_count\":%u,"
                     "\"tnf_bad_arg\":\"0x%08X\","
+                    "\"tnf_bad_arg64\":\"0x%016llX\","
                     "\"tnf_bad_gra\":\"0x%08X\","
+                    "\"tnf_bad_gsp\":\"0x%08X\","
                     "\"tnf_bad_hra\":\"0x%016llX\","
+                    "\"tnf_bad_cell\":\"0x%08X\","
+                    "\"tnf_bad_which\":%u,"
                     "\"pbd_calls\":%u,"
                     "\"pbd_phase\":\"0x%02X\","
                     "\"pbd_ctr\":\"0x%04X\","
@@ -12503,8 +12508,10 @@ static void handle_freeze_check(int id, const char *json)
                     g_wb_bad_count,g_wb_bad_node,g_wrap_src,
                     g_pu_raw,g_pu_guestof,g_pu_gbuf,g_pu_node,g_pu_count,
                     g_bg_hi,g_bg_lo,(unsigned long long)g_bg_ra,g_bg_count,
-                    g_tnf_bad_count,g_tnf_bad_arg,g_tnf_bad_gra,
+                    g_tnf_bad_count,g_tnf_bad_arg,(unsigned long long)g_tnf_bad_arg64,
+                    g_tnf_bad_gra,g_tnf_bad_gsp,
                     (unsigned long long)g_tnf_bad_hra,
+                    g_tnf_bad_cell,g_tnf_bad_which,
                     g_pbd_calls,g_pbd_phase,g_pbd_ctr,g_pbd_exit,g_pbd_writes,
                     g_bce_calls,g_bce_fz0,g_bce_fzN,g_bce_cls,g_bce_p3,
                     g_cit_gate,g_cit_bail_top,g_cit_slot,g_cit_bail_mid,
