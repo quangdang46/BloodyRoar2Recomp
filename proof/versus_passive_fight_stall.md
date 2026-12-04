@@ -335,3 +335,31 @@ flushes per sector. Real hardware reproduces the same card state after
 an interrupted save, so the faithful-stall conclusion stands. No code
 change needed; watch item only if dir-without-data recurs on a
 post-Nov-30 build.
+
+## Correction (session 77h) — battle_input_dispatch is the PAUSE handler, not fight input
+
+Re-reading `battle_input_dispatch` (menu.c:5415+) with the :5031 pause
+finding: `mode = s8(*(u32*)(battle+0x84))` is the PAUSE state machine —
+mode 0->1 on `btn & 0x800` (START, level-triggered), mode==1 runs
+pause-menu nav + `pad_handler_a/b/c`. During a normal fight srec mode
+is legitimately **0** — this function is a no-op except pause detection.
+
+=> The stall doc's "mode stays 0 so all pad input ignored" line was a
+dead end: fight inputs NEVER flow through battle_input_dispatch. The
+real pad path is `pad_state_refresh` (menu.c:2976, called per-frame
+from menu.c:2295): writes battle+0x6c (held btns u32 = p0@0x6c/p1@0x6e),
++0x68 (pressed edges u32 = p0@0x68/p1@0x6a), +0x70 (prev), +0x74,
++0x7c/+0x7e/+0x80 combined words. eval's `pl+0x68` return = per-player
+edge word; `pl+0x6c`-region = held.
+
+Also confirmed this session: `battle_config_eval` announce paths
+(L_B0_774/L_B0_7cc) DO set `ret = *(u16*)(pl+0x68)` before announcing —
+so cfgfl is live whenever +0x68 edges exist. The versus stall is
+downstream of pad_state_refresh: find which consumer copies
+battle+0x68/0x6c into the per-fighter control records
+(0x1f8000e8/0x1f8001f0 side blocks, stride 0x108) that fighter_script_fsm
+reads. That copy step is the missing link to trace next.
+
+AND: check `*(u16*)0x1f800082` + `*(u8*)0x801bef90` on any future
+versus "stall" specimen FIRST — the :5031 pause produced an identical
+"fighters idle, inputs ignored" surface.
