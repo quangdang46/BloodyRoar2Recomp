@@ -2968,3 +2968,15 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   vsync_wait_n park, consistent with live frame loop.
 - proof/arcade_cd_result_wait_livelock_5031.md UPDATE 7+8 committed
   (4a49c2ad, bdd196e2).
+
+### Session update 77b — spawn-predicate hunt: fighter records frozen on :5031
+
+- Dumped battle record @0x801c15f8 (battle+0xcc): :5031 values static
+  (frozen transforms/velocities), :5050 live. Confirms fighter sim not
+  ticking — consistent with missing fight-task spawn, not a render issue.
+- Next concrete lead (untried): `chan_cmd_interp_task` (0x80137acc) is a
+  live pool task on healthy :5060 but ABSENT on :5031 — it may be the
+  spawn-gate producer. Find its spawner (task_node_alloc callsite) and
+  the predicate that decides whether to allocate it during bring-up.
+- :5060 completed a full healthy arcade fight and returned to attract —
+  good negative control (did not wedge). :5050 versus still fighting.
