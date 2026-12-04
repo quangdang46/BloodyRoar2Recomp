@@ -3321,3 +3321,21 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - Final: 12 lanes — 8 RAM-gwatch (:5092-99), 1 scratchpad-gwatch (:5090),
   3 clean-timing (:5100,:5101 arcade + :5091 versus). Watcher + supervisor
   fully autonomous (driver auto-restart, halt forensics).
+
+### Session update 78u — ~8h soak, zero recurrence, fully autonomous
+
+- 12 lanes, ~8h cumulative, ZERO gwatch hits on vector region,
+  ZERO emu_halted across all lanes. Watch log empty.
+- Autonomous infrastructure (all in /tmp, survives my session):
+  /tmp/vector_watch.sh (pid varies — polls gwatch totals + freeze_check
+  every 60s, auto-captures freeze_check+decomp_trace+gwatch_dump on halt)
+  /tmp/mash_supervisor.sh (auto-restarts expired 1800s-capped drivers)
+- If thread restarts: FIRST check /tmp/vector_watch.log and
+  /tmp/mash_supervisor.log; lanes are :5090-:5099,:5100,:5101.
+- Honest assessment: either bug is much rarer than ~1/8lane-hours,
+  needs an un-replicated trigger (specific stage/boss/transition),
+  is perturbation-sensitive (clean lanes :5100/:5101/:5091 are the
+  best repro candidates), or was fixed by commits between the
+  crashing binary and HEAD (semantics identical since — only
+  instrumentation added, so "fixed" is unlikely unless the crash
+  predates 11:43 init_b/mc_tail fixes).
