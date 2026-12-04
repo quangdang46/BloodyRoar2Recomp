@@ -177,6 +177,8 @@ uint32_t g_tpool_z_pC    = 0;
 int32_t  g_tpool_z_p1    = -1;
 int32_t  g_tpool_z_p2    = -1;
 int32_t  g_tpool_z_p3    = -1;
+uint32_t g_tpool_z_c0 = 0, g_tpool_z_c1 = 0, g_tpool_z_c2 = 0, g_tpool_z_c3 = 0;
+uint32_t g_tpool_z_c4 = 0, g_tpool_z_c5 = 0, g_tpool_z_c6 = 0, g_tpool_z_c7 = 0;
 uint32_t g_tpool_z_gra   = 0;   /* guest ra at low-accept — names MIPS caller */
 uint64_t g_tpool_z_hra   = 0;   /* host return addr — names clean-C caller */
 uint32_t g_tpool_z_hdrg  = 0;   /* guest addr of the pool header that produced

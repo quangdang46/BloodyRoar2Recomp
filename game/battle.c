@@ -12135,6 +12135,11 @@ int task_pool_alloc(int pool,int kind,int size)
   int *hdr;
   int head0;
   int walk_prev = -1;
+  /* z-fire chain capture: ring of the last 8 walked block addrs so the
+   * post-mortem can name the predecessor whose +4 link entered the bad
+   * block (walk_prev alone only gives the last one). */
+  uint32_t zchain[8];
+  int zchain_i = 0, zchain_n = 0;
   hdr = (int *)guest_at((uint32_t)(uintptr_t)((pool * 0x3c + kind * 0xc + -0x7fe00d98)));
   blk = hdr[1];
   head0 = blk;
@@ -12145,6 +12150,8 @@ int task_pool_alloc(int pool,int kind,int size)
     uint32_t linkv = (uint32_t)*(int *)guest_at((uint32_t)(uintptr_t)((cur + 4)));
     cur = (int)linkv;
     walk_prev = prev_blk;
+    zchain[zchain_i] = (uint32_t)prev_blk; zchain_i = (zchain_i + 1) & 7;
+    if (zchain_n < 8) zchain_n++;
     if ((uint32_t)cur < 0x80100000u) {
       g_tpool_bad_count++;
       g_tpool_bad_prev = (uint32_t)prev_blk;
@@ -12178,6 +12185,16 @@ int task_pool_alloc(int pool,int kind,int size)
     g_tpool_z_p8    = *(uint32_t *)guest_at((uint32_t)(uintptr_t)(cur + 8));
     g_tpool_z_pC    = (uint32_t)*(uint16_t *)guest_at((uint32_t)(uintptr_t)(cur + 0xc));
     g_tpool_z_p1 = pool; g_tpool_z_p2 = kind; g_tpool_z_p3 = size;
+    {
+      extern uint32_t g_tpool_z_c0, g_tpool_z_c1, g_tpool_z_c2, g_tpool_z_c3;
+      extern uint32_t g_tpool_z_c4, g_tpool_z_c5, g_tpool_z_c6, g_tpool_z_c7;
+      uint32_t *zc = &g_tpool_z_c0;
+      int k;
+      for (k = 0; k < 8; k++) {
+        int idx = (zchain_i - zchain_n + k) & 7;
+        zc[k] = (k < zchain_n) ? zchain[idx] : 0;
+      }
+    }
     {
       extern uint32_t g_tpool_z_gra, g_tpool_z_hdrg, g_tpool_z_disp, g_tpool_z_dispra;
       extern uint64_t g_tpool_z_hra;
