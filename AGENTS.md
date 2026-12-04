@@ -3073,3 +3073,26 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - CONCLUSION: :5031 was a legitimately paused game (stray START edge
   during bring-up). No recomp defect proven. All prior CD-stall
   forensics on this specimen were ambient noise.
+
+### Session update 77h — pause-gate tooling + cit_* wedge instrumentation
+
+- :5031 CONFIRMED fully recovered: post-unpause it completed the fight
+  sequence and returned to attract (gs=6). Pause was the entire bug.
+- Root cause of pause: held START through the ph7->8 gate —
+  battle_input_dispatch mode==0 && btn&0x800 is LEVEL-triggered, so the
+  drivers' 30-40 frame START holds at the versus ph==7 gate (or nav
+  menu-confirm edge racing bring-up) open the pause menu. Legit game
+  behavior; driver artifact, not a recomp defect.
+- Tools hardened: stall_dump.py prints PAUSED verdict first; all three
+  mash drivers (versus_fight_mash{,_pb}, arcade_fight_mash) auto-unpause
+  on +0x82!=0 (read free from the existing 0x9d state block).
+- Spawn-phase wedge (proof/spawn_phase_channel_script_wedge.md) is a
+  SEPARATE open bug — that specimen had gate OPEN. chan_cmd_interp_task
+  now has cit_* exit-path counters (gate/bail_top/slot/bail_mid/
+  dispatch + last_op/last_fn) in freeze_check — next recurrence names
+  its blocker. Healthy baseline: cit_dispatch=174, cit_slot=3 per fight.
+- Lane :5071 soaking with instrumented binary; :5050 versus mash
+  restarted on patched driver; :5031 recovered specimen in attract.
+- NOTE: subagent spawn failed (no API providers) — versus stall
+  (:4773 class, srec mode=0 NOT pause) still open; eval DOES return
+  pl+0x68 via L_B0_7cc/L_B0_774 announce paths so cfgfl should be live.
