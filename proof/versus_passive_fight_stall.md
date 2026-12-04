@@ -386,3 +386,30 @@ unfound. Remaining candidates: `record_state_stepper` (first call in the
 their own +0x68/+0x6c fields — find the writer that mirrors
 battle+0x68/0x6c into them (likely a per-frame copy gated on the same
 sim block or on a versus-vs-arcade mode flag).
+
+## Input chain mapped (session 77i cont.2)
+
+Per-frame fight-input pipeline (all clean-ported):
+
+```
+pad_state_refresh (menu.c:2976, per-frame)
+  -> battle+0x6c held / +0x68 edges / +0x70 prev / +0x74 repeat / +0x7c-80
+fighter_contact_resolve (battle.c:455, sim block, +0x82==0 gate)
+  -> fighter_state_tick(f0/f1, battle=0x1f800000, cam)   [battle.c:3316]
+       -> pad_hist_record(battle, ctrl[2]=pad-slot, afl) [battle.c:6178]
+            reads u16 history ring @DAT_801cf88c via *(u32*)(ctrl_g+0xcc)
+            599-entry circular buffer, per-pad stride 0x4b0
+       -> fighter_script_fsm(ctrl_g, pad, script, ctx)  [battle.c:6234]
+            per-fighter bytecode VM — the action FSM the stall doc saw
+            parked at op=2
+```
+
+NOTE: pad_hist_record's ctrl_g arg receives `battle` (0x1f800000) —
+its +0xcc cell must hold a guest ptr to the per-fighter history array.
+If that ptr is null/stale on a stall lane, hist[] reads garbage but
+default case still returns flags — unlikely the blocker but worth a
+live check: dump *(u32*)(0x1f8000cc) and the ring head on next specimen.
+
+The remaining un-exonerated link is fighter_script_fsm itself (the FSM
+that stayed at op=2) — its opcode dispatch table and the "wait-for-GO"
+gate the stall doc hypothesized.
