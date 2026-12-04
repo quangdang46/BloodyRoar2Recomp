@@ -3274,3 +3274,18 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   vs all HLE lanes. If corruption lives in HLE handoff synthesis,
   LLE lane stays clean; if shared, another ticket. gwatch-armed +
   arcade mash. Watcher now covers 10 lanes / 8 gwatch.
+
+### Session update 78r — :5060 crash forensics from dead-lane log
+
+- /tmp/br2_5060.log tail: gwatch on scratchpad GA=1F8000B4 caught
+  phase-cell writes NV=00000000 -> 00000100 -> 00000300 (battle phase
+  0->0x100->0x300 transition), writer FN=000029CC kernel ctx,
+  RA=BFC06694. IMMEDIATELY after the 0x300 write:
+  FATAL unknown dispatch addr=0x000000B0 ra=0x8019A62C a1=0x801F68F0.
+- => crash window = phase-0x300 announce transition; corruption of
+  B0 stub must land in/before that window. ra=0x8019A62C = cd.c
+  VSync-timeout bios_table_tramp callsite.
+- :5090 scratchpad-watch replication: 31 hits on 0x1F8000B4 over
+  ~800K frames, ZERO RAM-vector hits, no halt — scratchpad watch
+  alone insufficient; the RAM corruption is the rare missing event.
+- All lanes still soak (watcher auto-forensics armed).
