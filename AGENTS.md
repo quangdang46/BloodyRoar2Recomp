@@ -3167,3 +3167,23 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   dma{depth,ch,madr,bcr,init_pc} — distinguishes CPU vs DMA writer.
 - Lanes: :5090/:5092/:5093/:5094 arcade mash, :5091 versus mash —
   all cycling fights ~15-18min, no stall, no halt.
+
+### Session update 78i — soak state + analysis tooling
+
+- 8 lanes soaking: :5090-:5096 arcade mash + :5091/:5097 versus mash.
+  6 lanes gwatch-armed on phys 0x80-0xFF (:5092-:5097).
+- Coverage verified COMPLETE: mprotect page trap fires on any host
+  store to the page — generated stores, clean-C guest_at() raw ptr
+  stores, AND DMA (all funnel to ram[] host page). guest_watch has
+  no fmv_quiet suppression. dma{ch,madr,bcr,init_pc} fields identify
+  DMA writers.
+- bg_count leaks (28-533/lane): host ptrs ~0x1_6xxxxxxx -> guest
+  0x6xxxxxxx -> open-bus. Real host-ptr->guest-addr bug class but
+  produces LARGE addrs, not phys 0x80 — separate issue, noted.
+- /tmp/gwatch_analyze.sh PORT — dumps latest hits + resolves host
+  RIPs via atos against build/BloodyRoar2_Recompiled.
+- Corruption hypothesis refined: write needs guest addr ~0x80000080
+  or small-KUSEG alias. Candidates: (a) clean-C buffer underflow
+  ~0x80B from struct at 0x80000100+, (b) CD sector DMA to bad MADR
+  (file data = code-looking fragments, matches 9f7d pattern),
+  (c) guest_of()=0 + offset path. gwatch entry decides.
