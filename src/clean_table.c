@@ -4622,104 +4622,104 @@ extern uint32_t file_rec_size_get_zero(void);
     cpu->gpr[2] = (uint32_t)(file_rec_size_get_zero());
 }
 static void wrap_8018cfdc(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d018(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d020(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d028(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d040(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d054(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d064(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d068(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d074(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d084(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d08c(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d09c(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d0a4(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d0bc(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d0cc(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d0d8(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d0e4(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d0ec(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d0f4(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d104(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d10c(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d118(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d120(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d12c(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d130(CPUState *cpu) {
-extern void cpst_8018cfdc(void);
-    cpst_8018cfdc();
+extern void cd_file_load_sm_cps(void);
+    cd_file_load_sm_cps();
 }
 static void wrap_8018d150(CPUState *cpu) {
 extern void cd_read_issue_cps(void);
