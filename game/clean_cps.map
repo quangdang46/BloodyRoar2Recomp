@@ -7732,14 +7732,14 @@
 8019e5b0 cd_kobj_b57_commit
 8019e5b8 cd_kobj_b57_commit
 8019a378 cd_kobj_init_b_cps
-801a36f0 cpst_801a36f0
-801a3720 cpst_801a36f0
-801a37ac cpst_801a36f0
-801a37d0 cpst_801a36f0
-801a37f8 cpst_801a36f0
-801a3808 cpst_801a36f0
-801a3824 cpst_801a36f0
-801a382c cpst_801a36f0
+801a36f0 cd_channel_table_init_cps
+801a3720 cd_channel_table_init_cps
+801a37ac cd_channel_table_init_cps
+801a37d0 cd_channel_table_init_cps
+801a37f8 cd_channel_table_init_cps
+801a3808 cd_channel_table_init_cps
+801a3824 cd_channel_table_init_cps
+801a382c cd_channel_table_init_cps
 # cd_mode_reset_seq atomic port (recon_8019.c cd_mode_reset_seq_cps):
 # entry row only — continuation addrs E3AC/E3B4/E3BC/E3C4 keep generated
 # per-block coverage for IRQ resume (same contract as cd_mode_apply_seq_cps).
