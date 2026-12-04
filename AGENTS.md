@@ -3222,3 +3222,13 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   stubs from wrong source (mode transitions) — intermittent because
   re-init paths are rarely hit. gwatch catches it regardless.
 - Soak: 8 lanes ~2h exposure, all gwatch totals=0. Waiting.
+
+### Session update 78m — roster diversity added
+
+- tools/arcade_fight_mash_chars.py: rotates char-select cursor
+  (UP/DOWN x1-4 alternating) per fight — different roster slots =
+  different anim/EV streams per fight. Running on :5096 (gwatch
+  still armed). Committed ed721abf.
+- Rationale: all prior lanes fought the SAME default character —
+  char-specific anim bugs (EV op>=48 family is anim-stream related)
+  need roster coverage.
