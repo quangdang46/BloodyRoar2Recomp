@@ -4722,32 +4722,32 @@ extern void cpst_8018cfdc(void);
     cpst_8018cfdc();
 }
 static void wrap_8018d150(CPUState *cpu) {
-extern void cpst_8018d150(void);
-    cpst_8018d150();
+extern void cd_read_issue_cps(void);
+    cd_read_issue_cps();
 }
 static void wrap_8018d174(CPUState *cpu) {
-extern void cpst_8018d150(void);
-    cpst_8018d150();
+extern void cd_read_issue_cps(void);
+    cd_read_issue_cps();
 }
 static void wrap_8018d180(CPUState *cpu) {
-extern void cpst_8018d150(void);
-    cpst_8018d150();
+extern void cd_read_issue_cps(void);
+    cd_read_issue_cps();
 }
 static void wrap_8018d188(CPUState *cpu) {
-extern void cpst_8018d150(void);
-    cpst_8018d150();
+extern void cd_read_issue_cps(void);
+    cd_read_issue_cps();
 }
 static void wrap_8018d18c(CPUState *cpu) {
-extern void cpst_8018d150(void);
-    cpst_8018d150();
+extern void cd_read_issue_cps(void);
+    cd_read_issue_cps();
 }
 static void wrap_8018d198(CPUState *cpu) {
-extern void cpst_8018d150(void);
-    cpst_8018d150();
+extern void cd_read_issue_cps(void);
+    cd_read_issue_cps();
 }
 static void wrap_8018d1a0(CPUState *cpu) {
-extern void cpst_8018d150(void);
-    cpst_8018d150();
+extern void cd_read_issue_cps(void);
+    cd_read_issue_cps();
 }
 static void wrap_8018d1bc(CPUState *cpu) {
 extern uint32_t atan2_lut(int x,int y);

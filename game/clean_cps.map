@@ -7658,13 +7658,13 @@
 8018d120 cpst_8018cfdc
 8018d12c cpst_8018cfdc
 8018d130 cpst_8018cfdc
-8018d150 cpst_8018d150
-8018d174 cpst_8018d150
-8018d180 cpst_8018d150
-8018d188 cpst_8018d150
-8018d18c cpst_8018d150
-8018d198 cpst_8018d150
-8018d1a0 cpst_8018d150
+8018d150 cd_read_issue_cps
+8018d174 cd_read_issue_cps
+8018d180 cd_read_issue_cps
+8018d188 cd_read_issue_cps
+8018d18c cd_read_issue_cps
+8018d198 cd_read_issue_cps
+8018d1a0 cd_read_issue_cps
 
 # cd_chan_full_init_cps (game/cd_chan_init.c) — atomic structured port of
 # guest 0x8019A814 cd_chan_full_init (3 blocks): reads CD status halfword

@@ -16882,3 +16882,138 @@ block_801AE9E4:
     cpu->pc = jt_801AEA18; return;  /* CPS: jr $ra */
 }
 
+
+/* ======== cd_read_issue_cps (guest 0x8018D150) ========
+ * Timing-faithful clean CPS port of cpst_8018d150 (br2eu_func_8018D150
+ * cd_read_issue) — verbatim cpst_ transliteration relocated from
+ * game/cd_irq_probe.c: every psx_cyc_* / psx_icache_fetch /
+ * psx_slice_block / psx_check_interrupts_at hook kept; cpu->pc
+ * resume-switch and CPS jal tail-dispatch contract preserved.
+ * Retry-poll loops on cd_mode_flag_set(2,..) and
+ * cd_read_setup_cps(..,128) must keep their CPS yields so IRQs are
+ * serviced between attempts. clean_cps.map routes entry + all 6
+ * continuation addrs here. */
+void cd_read_issue_cps(void)
+{
+  CPUState *cpu = clean_cpu_state();
+  if (!cpu) return;
+
+    /* Address: 0x8018D150, Size: 108 bytes, Blocks: 7 */
+  if (cpu->pc == 0x8018D180u) { cpu->pc = 0; goto b_8018d180; }
+  if (cpu->pc == 0x8018D198u) { cpu->pc = 0; goto b_8018d198; }
+  if (cpu->pc == 0x8018D174u) { cpu->pc = 0; goto b_8018d174; }
+  if (cpu->pc == 0x8018D188u) { cpu->pc = 0; goto b_8018d188; }
+  if (cpu->pc == 0x8018D18Cu) { cpu->pc = 0; goto b_8018d18c; }
+  if (cpu->pc == 0x8018D1A0u) { cpu->pc = 0; goto b_8018d1a0; }
+
+  cpu->pc = 0;
+    if (psx_slice_block(cpu, 0x8018D150u, 9u, 0)) return;
+    psx_icache_fetch(cpu, 0x8018D150u);
+    psx_cyc_step(cpu, 0x20000000u);
+    sp -= 32;  /* 0x8018D150: 0x27BDFFE0 */
+    psx_cyc_step(cpu, 0x20020000u);
+    cpu->write_word(sp + 20, s1);  /* 0x8018D154: 0xAFB10014 */
+    psx_cyc_step(cpu, 0x20011u);
+    s1 = a0;  /* 0x8018D158: 0x00808821 */
+    psx_cyc_step(cpu, 0x20040000u);
+    cpu->write_word(sp + 24, s2);  /* 0x8018D15C: 0xAFB20018 */
+    psx_icache_fetch(cpu, 0x8018D160u);
+    psx_cyc_step(cpu, 0x40021u);
+    s2 = a1;  /* 0x8018D160: 0x00A09021 */
+    psx_cyc_step(cpu, 0x20010000u);
+    cpu->write_word(sp + 16, s0);  /* 0x8018D164: 0xAFB00010 */
+    psx_cyc_step(cpu, 0x10041u);
+    s0 = a2;  /* 0x8018D168: 0x00C08021 */
+    psx_cyc_step(cpu, 0xA0000000u);
+    cpu->write_word(sp + 28, ra);  /* 0x8018D16C: 0xAFBF001C */
+    psx_icache_fetch(cpu, 0x8018D170u);
+    psx_cyc_step(cpu, 0x11u);
+    a0 = 2;  /* 0x8018D170: 0x24040002 */
+    /* fall through to block_8018D174 */
+    goto b_8018d174;
+
+     b_8018d174:
+    if (psx_slice_block(cpu, 0x8018D174u, 3u, 0)) return;
+    psx_icache_fetch(cpu, 0x8018D174u);
+    psx_cyc_step(cpu, 0x20021u);
+    a1 = s1;  /* 0x8018D174: 0x02202821 */
+    psx_cyc_step(cpu, 0x80000000u);
+    ra = 0x8018D180u;  /* jal link before delay slot */
+    /* delay slot (always executes) */
+    psx_cyc_step(cpu, 0x41u);
+    a2 = zero;  /* 0x8018D17C: 0x00003021 */
+    psx_check_interrupts_at(cpu, 0x80195D8Cu);
+    cpu->pc = 0x80195D8Cu; return;  /* CPS jal -> cd_mode_flag_set (0x80195D8C) */
+
+     b_8018d180:
+    if (psx_slice_block(cpu, 0x8018D180u, 2u, 0)) return;
+    psx_icache_fetch(cpu, 0x8018D180u);
+    psx_cyc_step(cpu, 0x5u);
+    int mode_set_ok = (v0 == zero);  /* save branch cond before delay slot */
+    /* delay slot (always executes) */
+    psx_cyc_step(cpu, 0x11u);
+    a0 = 2;  /* 0x8018D184: 0x24040002 */
+    if (mode_set_ok) {
+        psx_check_interrupts_at(cpu, 0x8018D174u);
+        goto b_8018d174;  /* taken */
+    } else {
+        psx_check_interrupts_at(cpu, 0x8018D188u);
+    }
+    goto b_8018d188;
+
+     b_8018d188:
+    if (psx_slice_block(cpu, 0x8018D188u, 1u, 0)) return;
+    psx_icache_fetch(cpu, 0x8018D188u);
+    psx_cyc_step(cpu, 0x10011u);
+    a0 = s0;  /* 0x8018D188: 0x02002021 */
+    /* fall through to block_8018D18C */
+    goto b_8018d18c;
+
+     b_8018d18c:
+    if (psx_slice_block(cpu, 0x8018D18Cu, 3u, 0)) return;
+    psx_icache_fetch(cpu, 0x8018D18Cu);
+    psx_cyc_step(cpu, 0x40021u);
+    a1 = s2;  /* 0x8018D18C: 0x02402821 */
+    psx_icache_fetch(cpu, 0x8018D190u);
+    psx_cyc_step(cpu, 0x80000000u);
+    ra = 0x8018D198u;  /* jal link before delay slot */
+    /* delay slot (always executes) */
+    psx_cyc_step(cpu, 0x41u);
+    a2 = 128;  /* 0x8018D194: 0x24060080 */
+    psx_check_interrupts_at(cpu, 0x80198C90u);
+    cpu->pc = 0x80198C90u; return;  /* CPS jal -> cd_read_setup_cps (0x80198C90) */
+
+     b_8018d198:
+    if (psx_slice_block(cpu, 0x8018D198u, 2u, 0)) return;
+    psx_icache_fetch(cpu, 0x8018D198u);
+    psx_cyc_step(cpu, 0x5u);
+    int setup_ok = (v0 == zero);  /* save branch cond before delay slot */
+    /* delay slot (always executes) */
+    psx_cyc_step(cpu, 0x10011u);
+    a0 = s0;  /* 0x8018D19C: 0x02002021 */
+    if (setup_ok) {
+        psx_check_interrupts_at(cpu, 0x8018D18Cu);
+        goto b_8018d18c;  /* taken */
+    } else {
+        psx_check_interrupts_at(cpu, 0x8018D1A0u);
+    }
+    goto b_8018d1a0;
+
+     b_8018d1a0:
+    if (psx_slice_block(cpu, 0x8018D1A0u, 7u, 0)) return;
+    psx_icache_fetch(cpu, 0x8018D1A0u);
+    psx_cyc_step(cpu, 0x10005u);
+    v0 = s0;  /* 0x8018D1A0: 0x02001021 */
+    ra = psx_cyc_load_word(cpu, sp + 28, 31, 0x20000000u);  /* 0x8018D1A4: 0x8FBF001C */
+    s2 = psx_cyc_load_word(cpu, sp + 24, 18, 0x20000000u);  /* 0x8018D1A8: 0x8FB20018 */
+    s1 = psx_cyc_load_word(cpu, sp + 20, 17, 0x20000000u);  /* 0x8018D1AC: 0x8FB10014 */
+    psx_icache_fetch(cpu, 0x8018D1B0u);
+    s0 = psx_cyc_load_word(cpu, sp + 16, 16, 0x20000000u);  /* 0x8018D1B0: 0x8FB00010 */
+    psx_cyc_step(cpu, 0x80000001u);
+    uint32_t jt_8018D1B4 = ra;  /* latch indirect target before delay slot */
+    /* delay slot (always executes) */
+    psx_cyc_step(cpu, 0x20000000u);
+    sp += 32;  /* 0x8018D1B8: 0x27BD0020 */
+    psx_check_interrupts_at(cpu, jt_8018D1B4);
+    cpu->pc = jt_8018D1B4; return;  /* CPS: jr $ra */
+}
