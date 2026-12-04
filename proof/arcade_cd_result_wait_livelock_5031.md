@@ -206,3 +206,31 @@ would advance the phase cells. :5031 lost that race; :5040/:4801 won it.
 
 Repro attempt: lanes :5041/:5042 launched on HEAD + nav_arcade to try to
 catch a second specimen for diffing.
+
+## UPDATE 7 — wedge re-characterized: +0xb6 (CPU-side phase) never seeded; CD/IRQ ambient exonerated
+
+Deeper live forensics on the frozen :5031 specimen (frame ~320k, still wedged):
+
+### Exonerated (identical on healthy lanes :5040/:5043/:5050)
+- **MSF-0 SetLoc/ReadS pump**: every lane cycles `SetMode→SetLoc(0,0,0)→ReadS→GetStat→GetlocL` with `seek=[0,0,0]`, `read_msf` restarting ~[0,0,0] each cycle, `ring_dropped` ~400-500k, `pending_cmd=0x09 phase=1`, negative-LBA zero-data sectors. This is ambient background streaming, NOT the wedge. (:5050 versus shows real SetLoc params only during actual file loads.)
+- **EvCB table** (`evcb_snapshot`): byte-identical on :5031/:5040/:5050 — all 9 entries status=0x2000, incl. `0xF0000009` CD-event flag with fhandler=0.
+- **Guest CD cells** `0x801BDEE0..0x801BE00F`: identical across lanes; `*0x801BDEE8=0` → `cd_dma_chan_reset` takes the DeliverEvent(0xF0000009) path whenever it runs.
+- **B0/0x17 kernel bottom-half** hot in `bios_svc_trace` on BOTH wedged and healthy lanes — ambient VBLANK/IRQ servicing.
+- `bfrd_set/bfrd_clear` "imbalance" is a counter artifact: set counts every REQUEST-write with bit7, clear only counts inside `clear_sector_buffer()` (per read-stream start) — not paired events.
+
+### The actual wedge cell
+Battle struct @ `0x1f800000` on :5031 (arcade, gs=8 ph=8 frozen):
+- `+0x92 = 0x0104` (phase class **0x100**), `+0x94 = 0x0ade`, `+0x9b = 0` (arcade), `+0x9c = 0`
+- `+0xb4 = 0x0300` (slot-0 phase OK), **`+0xb6 = 0x0000` (slot-1/CPU phase NEVER SEEDED)**
+- vs healthy versus :4801/:5050: `+0xb6 = 0x0300`, `+0x92 = 0x0304`
+
+Frame loop is ALIVE: `DAT_801bdde0` frame counter advances ~97/s, `vsync_wait_n` epc=0x8019A648 is the normal per-frame park point, emu frame counter advances. The game thread is not blocked — the battle logic itself is stuck because the CPU side's phase cell is 0.
+
+### Seed-path analysis (clean tree)
+- `mc_pad_button_handler` (save.c:1718) **zeroes +0xb4..+0xb7 every call**, then `mc_slot_action` re-seeds `+0xb4+2*a1 = 0x100` only on a `0x840` pad edge for that slot — pad-2 edge required for +0xb6. No CPU synth found (generated grep also negative).
+- `battle_state_init` (menu.c:4740) only *preserves* a valid class: `if (select_phase_gate(battle_g,1)==0) +0xb6 = (old&0xf000)|0x300` — gate requires `+0xb6&0xf00 ∈ {100,200,300,400,700}`; **0 fails the gate → stays 0** (chicken-and-egg).
+- `vs_confirm_b` (menu.c ~9650+, dispatch on +0x9c=0 → L_case0 → ph class 0x100 → L_100 counter path) does not write +0xb6 on this path.
+- `side_phase_advance` L_300 writes `+0xb6 |= 0x900` preserving hi-nibble — unreachable at class 0x100 and 0x900 is not a gate-valid class anyway.
+
+### Open question
+On real arcade hardware +0xb6 reaches a valid class with no pad-2 — the seeder is either (a) a generated/unported function not yet identified, or (b) a clean path gated on a condition that diverged on this lane (timing race during select→battle transition). Healthy arcade comparison sample pending on lane :5060 (nav_arcade → fight, then read +0xb6/+0x92 live).
