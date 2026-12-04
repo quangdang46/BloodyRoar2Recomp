@@ -134,3 +134,25 @@ The named-function clean table is effectively complete; remaining work is
 either deep atomic conversion of the *_cps timing-faithful bodies (drop
 per-insn psx_* charging — NOT allowed, timing fidelity is load-bearing)
 or the Bucket-A/B unwrapped functions.
+
+
+## Update — named-function frontier CLOSED (session 69)
+
+Two residuals closed this session:
+
+- `cd_mc_status9_exit_cps` (0x80199AA8, commit 485f6553): the status-9
+  exit tail of cd_mc_state_machine_cps had been swept as unreachable in
+  d7e95fb4, but the path is live — clean_fallback ring showed 2514
+  generated dispatches at this addr during FMV attract soak. 1-block
+  piece ported verbatim into cd_cps_tail.c; fallback counter now 0.
+- `cd_subsys_init_full_cps` (0x8019A09C, commit 1209af35): the last
+  fnmap entry without a clean guest-dispatch wrapper. The earlier
+  semantic port (game/cd.c) delegated to generated MIPS after an
+  inline-B0-BIOS-svc6 regression; the CPS-faithful port drives the
+  6-jal init chain synchronously via ao_jal with all psx_* hooks
+  verbatim. Verified: boot clean, *0x801BCC90=1, CD streaming.
+
+fnmap-vs-clean_table audit: 1932 named functions, 0 unwrapped at guest
+dispatch. clean_table.c now 2755 wrappers. Remaining generated
+execution is only the deliberate §4 IRQ-boundary delegation layer and
+CPS-continuation resume coverage — both load-bearing by design.
