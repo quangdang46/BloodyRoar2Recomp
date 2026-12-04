@@ -431,3 +431,18 @@ gate the stall doc hypothesized.
   motion/anim tick task is missing on stall lanes, ALL downstream FSM
   waits park identically. Next live check: on a stall specimen, dump
   the task list (task_node walk) + t+0x76 over time; compare vs healthy.
+
+## +0x82 gate writer audit (session 78a)
+
+Nonzero-gate producers: pause-open (srec0=1), pause-exit countdown
+(srec0=0xf6 -> +1/frame for ~10 frames, gate held 1 = exit anim),
+state_word_set_ffff (menu.c:7564, battle-end/transition path),
+save.c:1558 init-clear. Steady-state writers: battle_input_dispatch
+L_7a4 sets gate = srec[0]^srec[1] EVERY frame while it runs
+(b[0x92]==4 gate at menu.c:4985/7110) — so a stale nonzero gate
+requires EITHER srec[1] nonzero (cursor/sub-state byte; pause code
+only ever writes it 0, but it's a struct field other code may touch)
+OR dispatch not running at all. stall_dump.py now dumps srec[0..7]
+head bytes — next frozen specimen will distinguish: srec0=1 pause,
+srec0=0xf6 exit-anim, srec0=0+srec1!=0 stale-substate, gate=0xffff
+transition freeze.

@@ -51,10 +51,15 @@ _srec = rd(0x801bef90, 0x10)
 if len(_gate) >= 4:
     gate82 = int.from_bytes(_gate[2:4], 'little')
     srec0 = _srec[0] if _srec else None
-    out['pause_gate'] = {'gate_1f800082': gate82, 'srec_mode': srec0}
+    # gate = srec[0]^srec[1] per battle_input_dispatch L_7a4 — a stale
+    # srec[1] with mode==0 still freezes the sim block. Dump all bytes.
+    srec_hex = _srec[:8].hex() if _srec else None
+    out['pause_gate'] = {'gate_1f800082': gate82, 'srec_mode': srec0,
+                         'srec_head': srec_hex}
     if gate82 != 0 or srec0 == 1:
-        print('!!! PAUSED — +0x82=%04x srec0=%s — send press START to unstick, '
-              'do NOT chase CD/kernel stalls' % (gate82, srec0))
+        print('!!! GATE NONZERO — +0x82=%04x srec=%s — check pause state '
+              '(press START toggles); do NOT chase CD/kernel stalls'
+              % (gate82, srec_hex))
 
 st = rd(0x1f800000, 0x9d)
 out['gs_ph_sub'] = {'gs': st[0] if st else None, 'ph': st[1] if st else None,
