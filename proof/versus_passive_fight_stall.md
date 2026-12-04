@@ -374,3 +374,15 @@ versus "stall" specimen FIRST — the :5031 pause produced an identical
   battle+0x68/0x6c pad words into the side-block ctrl records.
 - `record_state_stepper` (menu.c, called first in sim block) also
   unexonerated.
+
+## Trace progress 2 — fighter_frame is per-fighter sim, not the pad copy
+
+`fighter_frame` (resolve.c:1578, guest 0x801787dc) reads the fighter's
+OWN ctrl+0x6c flag word (gauge/hit-zone logic) — it consumes already-
+merged input, doesn't fetch pad words. The pad->ctrl merge step is still
+unfound. Remaining candidates: `record_state_stepper` (first call in the
++0x82==0 sim block) or a dedicated input-merge inside
+`fighter_script_fsm`/action_enter path. Side-block ctrl records have
+their own +0x68/+0x6c fields — find the writer that mirrors
+battle+0x68/0x6c into them (likely a per-frame copy gated on the same
+sim block or on a versus-vs-arcade mode flag).
