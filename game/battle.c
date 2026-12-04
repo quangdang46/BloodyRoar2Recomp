@@ -12164,6 +12164,13 @@ int task_pool_alloc(int pool,int kind,int size)
     g_tpool_z_p8    = *(uint32_t *)guest_at((uint32_t)(uintptr_t)(cur + 8));
     g_tpool_z_pC    = (uint32_t)*(uint16_t *)guest_at((uint32_t)(uintptr_t)(cur + 0xc));
     g_tpool_z_p1 = pool; g_tpool_z_p2 = kind; g_tpool_z_p3 = size;
+    {
+      extern uint32_t g_tpool_z_gra, g_tpool_z_hdrg;
+      extern uint64_t g_tpool_z_hra;
+      g_tpool_z_gra = br2_gpr(31);
+      g_tpool_z_hra = (uint64_t)(uintptr_t)__builtin_return_address(0);
+      g_tpool_z_hdrg = (uint32_t)(uintptr_t)((pool * 0x3c + kind * 0xc + -0x7fe00d98));
+    }
   }
   need = size + 3U & 0xfffffffc;
   if (0x1f < (int)(*(int *)guest_at((uint32_t)(uintptr_t)((cur + 8) ))- need)) {

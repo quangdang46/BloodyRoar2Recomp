@@ -177,6 +177,10 @@ uint32_t g_tpool_z_pC    = 0;
 int32_t  g_tpool_z_p1    = -1;
 int32_t  g_tpool_z_p2    = -1;
 int32_t  g_tpool_z_p3    = -1;
+uint32_t g_tpool_z_gra   = 0;   /* guest ra at low-accept — names MIPS caller */
+uint64_t g_tpool_z_hra   = 0;   /* host return addr — names clean-C caller */
+uint32_t g_tpool_z_hdrg  = 0;   /* guest addr of the pool header that produced
+                                 * the wild walk (pool*0x3c+kind*0xc-0x7fe00d98) */
 /* task_pool_free bogus-block latch (written by game/battle.c): fires when the
  * block header being freed has implausible kind/pool fields — i.e. the "node"
  * passed in was not a real pool block (bad guest addr / wild free). Such a

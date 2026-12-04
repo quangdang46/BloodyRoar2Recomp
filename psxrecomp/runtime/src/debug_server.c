@@ -12002,7 +12002,9 @@ static void handle_freeze_check(int id, const char *json)
                     g_tpool_fail_size, g_tpool_fail_flag;
     extern int32_t  g_tpool_fail_p1, g_tpool_fail_p2, g_tpool_fail_p3;
     extern uint32_t g_tpool_z_count, g_tpool_z_head0, g_tpool_z_prev,
-                    g_tpool_z_cur, g_tpool_z_p8, g_tpool_z_pC;
+                    g_tpool_z_cur, g_tpool_z_p8, g_tpool_z_pC, g_tpool_z_gra,
+                    g_tpool_z_hdrg;
+    extern uint64_t g_tpool_z_hra;
     extern int32_t  g_tpool_z_p1, g_tpool_z_p2, g_tpool_z_p3;
     extern uint32_t g_tpool_fz_count, g_tpool_fz_node, g_tpool_fz_bh,
                     g_tpool_fz_kind, g_tpool_fz_pool, g_tpool_fz_flag,
@@ -12244,6 +12246,9 @@ static void handle_freeze_check(int id, const char *json)
                     "\"tpool_z_cur\":\"0x%08X\","
                     "\"tpool_z_p8\":\"0x%08X\","
                     "\"tpool_z_pC\":\"0x%08X\","
+                    "\"tpool_z_gra\":\"0x%08X\","
+                    "\"tpool_z_hra\":\"0x%016llX\","
+                    "\"tpool_z_hdrg\":\"0x%08X\","
                     "\"tpool_z_p\":\"%d,%d,%d\","
                     "\"tpool_fz_count\":%u,"
                     "\"tpool_fz_node\":\"0x%08X\","
@@ -12479,6 +12484,7 @@ static void handle_freeze_check(int id, const char *json)
                     g_tpool_z_cur,
                     g_tpool_z_p8,
                     g_tpool_z_pC,
+                    g_tpool_z_gra,(unsigned long long)g_tpool_z_hra,g_tpool_z_hdrg,
                     g_tpool_z_p1, g_tpool_z_p2, g_tpool_z_p3,
                     g_tpool_fz_count,
                     g_tpool_fz_node,
