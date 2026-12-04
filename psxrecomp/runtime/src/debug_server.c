@@ -11913,6 +11913,8 @@ static void handle_freeze_check(int id, const char *json)
     extern int sio_get_mc_abort_count(void);
     extern int sio_get_mc_read_done(void);
     extern int sio_get_tx_writes(void);
+    extern int psx_interp_halted(void);
+    extern const char *g_psx_fatal_reason;
 
     uint64_t total_checks = 0;
     uint32_t dispatch_count = 0;
@@ -12282,6 +12284,8 @@ static void handle_freeze_check(int id, const char *json)
                     "\"cit_dispatch\":%u,"
                     "\"cit_last_op\":\"0x%04X\","
                     "\"cit_last_fn\":\"0x%08X\","
+                    "\"emu_halted\":%u,"
+                    "\"halt_reason\":\"%s\","
                     "\"hist\":[",
                     id,
                     g_debug_current_func_addr,
@@ -12451,7 +12455,9 @@ static void handle_freeze_check(int id, const char *json)
                     g_pbd_calls,g_pbd_phase,g_pbd_ctr,g_pbd_exit,g_pbd_writes,
                     g_bce_calls,g_bce_fz0,g_bce_fzN,g_bce_cls,g_bce_p3,
                     g_cit_gate,g_cit_bail_top,g_cit_slot,g_cit_bail_mid,
-                    g_cit_dispatch,g_cit_last_op,g_cit_last_fn);
+                    g_cit_dispatch,g_cit_last_op,g_cit_last_fn,
+                    psx_interp_halted() | (g_psx_fatal_reason != NULL),
+                    g_psx_fatal_reason ? g_psx_fatal_reason : "");
     for (int i = 0; i < hist_n && pos < sizeof(buf) - 64; i++) {
         pos += snprintf(buf + pos, sizeof(buf) - pos,
                         "%s{\"func\":\"0x%08X\",\"count\":%u}",

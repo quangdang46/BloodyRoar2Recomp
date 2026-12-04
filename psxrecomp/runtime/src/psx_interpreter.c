@@ -662,3 +662,12 @@ uint32_t interp_step(CPUState* cpu, uint32_t count) {
 uint32_t interp_run(CPUState* cpu, uint32_t max_instructions) {
     return interp_step(cpu, max_instructions);
 }
+
+/* Debug-server query: nonzero once the interpreter has halted
+ * (NULL-jump trap or fatal). A halted emu keeps the TCP server and the
+ * host frame counter alive while every guest structure freezes —
+ * stall_dump/freeze_check must surface this or post-mortem state gets
+ * misread as a live game stall. */
+int psx_interp_halted(void) {
+    return s_halted;
+}

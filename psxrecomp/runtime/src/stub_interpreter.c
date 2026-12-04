@@ -27,3 +27,6 @@ void     interp_trace_enable(int on)                   { (void)on; }
 uint64_t interp_trace_count(void)                      { return 0; }
 /* interp trace get: (void)idx; return 0; */
 const InterpTraceEntry* interp_trace_get(uint32_t idx) { (void)idx; return 0; }
+/* interp halted query: native build halts via psx_fatal_halt ->
+ * g_psx_fatal_reason instead; always 0 here. */
+int      psx_interp_halted(void)                       { return 0; }

@@ -42,6 +42,16 @@ def w32(b, o):
 out = {}
 out['frame'] = cmd({"cmd": "frame"})
 
+# EMU HALT — check FIRST. A FAIL-FAST/NULL-jump halt keeps the debug port
+# and frame counter alive while the guest CPU is dead: every structure
+# freezes and mimics any game stall. :5060 and lanes 4762-4771 were all
+# post-mortem reads of halted emus.
+_fc = cmd({"cmd": "freeze_check"})
+if isinstance(_fc, dict) and _fc.get('emu_halted'):
+    print('!!! EMU HALTED — %s — post-mortem state only, do NOT chase '
+          'game stalls' % _fc.get('halt_reason', '?'))
+    out['emu_halted'] = _fc.get('halt_reason')
+
 # PAUSE GATE — check FIRST. A paused game mimics every stall signature
 # (frame loop alive, CD idle, tasks frozen). :5031 was a 25-min "CD
 # stall" that was just the pause menu open. srec = *(u32*)(battle+0x84)
