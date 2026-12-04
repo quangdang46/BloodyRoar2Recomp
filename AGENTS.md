@@ -3187,3 +3187,16 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   ~0x80B from struct at 0x80000100+, (b) CD sector DMA to bad MADR
   (file data = code-looking fragments, matches 9f7d pattern),
   (c) guest_of()=0 + offset path. gwatch entry decides.
+
+### Session update 78j — gwatch widened on :5092
+
+- :5092 re-armed to 0x80000080 len=3968 = phys 0x80-0xFFF (whole
+  rest of low page minus hot 0x00-0x7F workspace). Verified quiet:
+  total=0 after 60s — 0x100-0xFFF is write-silent during gameplay,
+  so any hit is anomalous. :5093-:5097 stay narrow 0x80-0xFF.
+- Corruption bytes NOT in Game.bin (searched full image for
+  7f7f7f2c/08009f7d/ac275a27 patterns) — not verbatim file data;
+  weakens CD-DMA-file-data hypothesis. Bytes look computed/struct.
+- Two crash families may share one wild-write root: EV op>=48
+  wild-jalr (string-ptr dispatch) + :5060 low-RAM exec. Both =
+  dispatch to bad addr from corrupted state.
