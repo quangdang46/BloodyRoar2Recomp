@@ -3200,3 +3200,13 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - Two crash families may share one wild-write root: EV op>=48
   wild-jalr (string-ptr dispatch) + :5060 low-RAM exec. Both =
   dispatch to bad addr from corrupted state.
+
+### Session update 78k — watcher auto-forensics
+
+- /tmp/vector_watch.sh upgraded: on emu_halted=1 it auto-captures
+  freeze_check + decomp_trace(count=64,newest=1) + gwatch_dump into
+  /tmp/vector_watch.log — post-mortem context for BOTH crash families
+  without manual intervention (FAIL-FAST halt keeps debug port alive).
+- EV op>=48 path already has decomp_trace_record(75) instrumentation
+  (resolve.c:3292) — kind-75 records carry pc_g/motion/op/table
+  entry h. On halt, decomp_trace dump names the wild dispatch.
