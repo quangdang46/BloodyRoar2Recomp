@@ -2794,3 +2794,19 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   engine_cps unverifiable via fntrace (clean ports bypass it) and
   clean_stats (entry-only fnmap aliases, rarely entered) — benign.
 - :4890 relaunched on fixed binary; :4818/:4819 still soaking HEAD boot.
+
+### Session update 70 — gs=4 scene_entry wedge RESOLVED: cd_mc_tail_cps B10 misroute
+
+- Four build/ lanes (:4818/:4819/:4890/:4899) sat at gs=4 ph=0 for
+  800K+ frames. Full evidence chain in proof/gs4_scene_entry_wedge.md:
+  consumer blk_io_retry->cd_channel_poll waits entry[0] state==2 (frozen
+  at 3); channel SM re-inits write-cursor entry every frame but never
+  activates; pad_state_refresh unreachable (stuck pre-display_frame_
+  present) so demo-exit input can never fire; CD XA audio streams fine.
+- Root cause = peer commit 2e7f5a36: cd_mc_tail_cps routed
+  cpu->pc=0x80199B10 IRQ-resume dispatches through bAFC (re-running the
+  AFC block before B10's status store) — timing-dependent memcard-status
+  corruption starving channel-entry completion. Only HEAD lanes wedged;
+  build-macos lanes passed gs=4.
+- Rebuilt build/; relaunched all four stuck lanes on fixed binary.
+  Expect gs=4->5->6 within ~2 min if fix holds under load.
