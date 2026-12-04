@@ -3536,3 +3536,22 @@ Post-mortem RAM on :5120 shows the task NODE itself at phys 0x10:
   options-menu node @phys0x10 → 200x0x28 record splatter @0x2c.
   Upstream: freelist head/link = 0 or 0x80000000, OR pool hdr
   zeroed (options_menu_alloc before task_pool_init(2,2)).
+
+### Session update 79g — lanes stabilized, dual traps live
+
+- :5150 debug-server wedge was actually THREE pids on port 5150
+  (kill -9'd dupes + stale); relaunched clean. :5152 was accidentally
+  killed earlier (pid-prefix grep matched 515x) — relaunched too.
+- Now: :5150/:5152 story (nav_mode→story_mash pending), :5151 arcade
+  mash ~50min soak, all gwatch phys 0x1000-0x1FFF armed.
+- /tmp/pool_watch.sh polls 6 pool hdrs (p0k2/p0k3/p1k1/p1k2/p2k1/p2k2)
+  every 30s on 9 lanes — alarms on bogus freelist head
+  (<0x80100000 or 0-with-base). Catches header corruption BEFORE
+  the splatter; gwatch catches the splatter itself.
+- Working theory for upstream: options_menu_alloc (dual_redraw_b/c,
+  menu callbacks) can fire when pool2kind2 hdr is still zeroed BSS
+  (before battle_frame L_case0 init) → hdr[1]=0 → task_pool_alloc
+  returns phys-0 block → node@0x10 → 200x0x28 splatter @0x2c.
+  On HW phys8/phys0c likely fail the free-check; recomp kernel-ws
+  values differ → false accept. Faithfulness divergence in low-mem
+  contents OR missing init-ordering.
