@@ -7666,20 +7666,14 @@
 8018d198 cpst_8018d150
 8018d1a0 cpst_8018d150
 
-# cpst_8019a814 / cpst_8019a8dc — CD channel full-init + shared epilogue.
-# cpst_8019a814 = guest 0x8019A814 cd_chan_full_init (3 blocks): reads CD
-# status halfword, on nonzero tail-branches to 0x8019A8DC epilogue; else
-# writes INTC regs and jal cd_guest_zero32_a(0x8019AD1C) / cd_ctx_save
-# (0x8019AD90), resuming at A874 then chaining into cd_irq_init_seq
-# (0x8019A87C). cpst_8019a8dc = guest 0x8019A8DC shared epilogue piece
-# (1 block): restores ra@sp+20 / s0@sp+16, sp+=24, jr ra — reached from
-# cd_chan_full_init's A830 branch AND cd_irq_init_seq's b8D8 fallthrough
-# (game/cd.c sets cpu->pc=0x8019A8DC). Both are timed --timing
-# transliterations in game/cd_irq_probe.c, block-exact vs the generated
-# twins.
-8019a814 cpst_8019a814
-8019a838 cpst_8019a814
-8019a874 cpst_8019a814
+# cd_chan_full_init_cps (game/cd_chan_init.c) — atomic structured port of
+# guest 0x8019A814 cd_chan_full_init (3 blocks): reads CD status halfword
+# at 0x801BCD18, on nonzero tail-dispatches to 0x8019A8DC epilogue; else
+# writes INTC cells and jal cd_guest_zero32_a(0x8019AD1C) via ao_jal,
+# then CPS-yields jal cd_ctx_save(0x8019AD90) with ra=0x8019A87C chaining
+# into cd_irq_init_seq. IRQ resume PCs A838/A874 intentionally absent —
+# they fall through to generated per-block coverage.
+8019a814 cd_chan_full_init_cps
 8019a8dc cd_chan_epilogue_24
 
 # cpst_80199afc..cpst_801a0c68 — 14 cold CD-band kernel fns (gen_fallback_full
