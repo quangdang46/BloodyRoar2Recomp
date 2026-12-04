@@ -2935,3 +2935,36 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - **Kill zombie lanes before trusting runtime results** — 16 stale lanes
   killed this session (load was ~78). :5031 left running as frozen specimen;
   :5043 launched for long-attract stall repro.
+
+### Session update 77 — :5031 wedge narrowed to spawn-phase script-VM predicate; ambient CD paths exonerated
+
+- **Exonerated via healthy-lane diff** (:5040/:5043/:5050/:5060): the
+  MSF-0 SetLoc/ReadS pump, `pending_cmd=0x09 phase=1`, negative-LBA
+  zero-data sectors, `ring_dropped`~400-500k, EvCB table (incl.
+  `0xF0000009` fhandler=0), guest CD cells `0x801BDEE0+`, B0/0x17 kernel
+  bottom-half heat, and `bfrd_set/clear` imbalance are ALL ambient —
+  identical on healthy lanes. The bfrd counters are not paired events
+  (set=REQUEST writes, clear=clear_sector_buffer calls only).
+- **+0xb6=0 is NORMAL in arcade** — healthy :5060 fight shows identical
+  battle cells (+0x92=0x0104, +0xb4=0x0300, +0xb6=0x0000, +0x9b=0).
+  Slot-1 phase cell is versus machinery only. Dead lead, reverted.
+- **Real discriminator = task pool**: :5031 has ONLY ambient/render tasks
+  (script_stream_tick, scene_node_walk, xform/gte/prim tasks). Healthy
+  :5060 fight additionally has `quad_fx_update`, `confetti_burst_update`,
+  `keyframe_cursor_search`, `chan_cmd_interp_task`(0x80137acc),
+  `prim_emit_tri_tex_ot`. **Fight tasks never spawned on :5031.**
+- **Frame loop alive**: DAT_801bdde0 advances ~97/s; epc=0x8019A648 is the
+  normal vsync_wait_n park point, not a block.
+- **Current theory** (matches downstream_spawn_wedge.md): `battle_frame`
+  case3 → `fighter_spawn_setup` needs `record+0x10==1 && phase==0x700`;
+  the 0x300→0x700 advance + record arm come from the intro/ROUND-FIGHT
+  script-VM task. On :5031 `script_stream_tick` IS in pool1 but the
+  spawn predicate never satisfied — next step is identifying WHICH
+  predicate (asset-ready flag vs script counter vs chan_cmd_interp_task
+  absence — :5031 lacks 0x80137acc which :5060 has live).
+- TCB walk technique (no debug cmd needed): `*0x108`→TCBH elem→`*elem`=TCB;
+  TCB array base `*0x110`, stride 0xC0, saved EPC ~+0x84. Only TCB[0]
+  (kernel/idle) had live context — game thread context lives in the
+  vsync_wait_n park, consistent with live frame loop.
+- proof/arcade_cd_result_wait_livelock_5031.md UPDATE 7+8 committed
+  (4a49c2ad, bdd196e2).
