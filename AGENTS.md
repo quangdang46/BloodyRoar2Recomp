@@ -3645,3 +3645,42 @@ Post-mortem RAM on :5120 shows the task NODE itself at phys 0x10:
   (MIPS caller of task_node_free/task_slot_step — map via jal-site
   function boundaries), hra=host RA (clean C caller or wrap thunk).
 - /tmp/fz_watch.sh polls all 4 story lanes 60s → /tmp/fz_watch.log.
+
+### Session update 80c — crash mechanism decoded to freelist zero-link; caller latches deployed
+
+- Reproduced FAIL-FAST 0xB0 on all 4 story lanes within minutes on HEAD
+  build — NOT fixed; earlier "130 lane-hours clean" was stale-binary soak.
+- Crash signature every time: tpool_z_count=1, prev=0x801D7DDC,
+  cur=0x00000000 → alloc freelist walk accepted phys-0 block → node at
+  phys 0 → svc dispatch to 0xB0.
+- tpool_z_p=-1,-1,-1: task_pool_alloc called with pool=kind=size=-1.
+  node_lazy_attach reads cls/cnt as SIGNED chars at n+0x14/+0x15
+  (0xFF→-1) — but its par gives size=par+0x1c (positive for known
+  callers), so -1 size points at task_node_alloc(kind=-1,cnt=-1,
+  dsize=-0x1d) or a direct guest jal 0x801A4EBC with computed args.
+- tnf_bad fires on peer versus/attract lane :4802 too (tnf=14,
+  arg=0x0C070074, which=1, gra=0xBFC06694) — mode-INDEPENDENT.
+- arg=0x0C070074 IDENTICAL across ASLR'd processes → NOT low32(host
+  ptr) → bogus param is a RAW guest value (internal caller convention)
+  or gpr[4] itself was the data value. Value found live at
+  0x80017186/0x800176CE — BELOW exe text (0x8011E800), streamed-asset/
+  heap region → guest struct field holding data-table bytes read as
+  node pointer (type confusion / wrong offset / freed-reused struct).
+- Unified mechanism: bogus node addr → task_node_free →
+  task_pool_free(guest_of(node)) → coalescing writes guest_of(bh)=0
+  into real freelist +4 links (bh in openbus) → alloc walks off end →
+  phys-0 accept → 0xB0. fz latch only catches implausible kind/pfld;
+  silent path (bogus addr landing in valid RAM) skips it.
+- New latches (build 23:24, commit 883e7db8):
+  * tnf_bad_arg64 (full 64-bit param — host ptr vs raw guest value)
+  * tnf_bad_gsp (guest sp — thread-context check)
+  * tpool_z_gra/hra/hdrg (caller of the wild alloc + wild hdr addr)
+- Guest callers of 0x801A4EBC (task_pool_alloc): 0x8014CDD0,
+  0x801506D0, 0x80172A34, 0x801A4308(task_node_alloc),
+  0x801A4414(node_lazy_attach), 0x801A4518, 0x801A4D58,
+  0x801A4E2C(task_pool_init). z_gra names which on next fire.
+- fnmap.c:3634 registers task_node_free DIRECTLY — task_invoke default
+  case passes guest_at(arg) host ptr → same convention mismatch as
+  wrap_801a48fc IF 0x801a48fc ever appears as a node callback (verified
+  NOT stored in guest RAM on :5158 — path ruled out for now).
+- Lanes :5158-:5160 story-mash on 23:24 build soaking.
