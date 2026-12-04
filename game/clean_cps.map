@@ -7443,6 +7443,7 @@
 80199a70 cd_mc_state_machine_cps
 80199a88 cd_mc_state_machine_cps
 80199aa4 cd_mc_state_machine_cps
+80199aa8 cd_mc_status9_exit_cps
 
 # cd_irq_init_seq (guest 0x8019A87C) — CD IRQ/init sequencing coroutine.
 # Re-wired after bbbd6966 band retirement: the hand port in game/cd.c was

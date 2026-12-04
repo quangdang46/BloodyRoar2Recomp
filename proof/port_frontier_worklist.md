@@ -115,3 +115,22 @@ Suggested order (smallest coherent units first):
 3. Remaining singles in cd_irq_probe.c by block count ascending.
 4. cd_file_load_sm/cd_read_issue pair (32 blk combined).
 5. sprintf_core_engine (121 blk) — last, largest.
+
+
+## Update — cpst_ transliteration backlog RETIRED (session 67+)
+
+All 34 `cpst_*` bodies are gone. `game/cd_irq_probe.c` deleted entirely
+(last body `cpst_801a0c68` -> `cd_hw_chan_tail_cps` in `game/cd_chan_init.c`,
+commit 798b667d). The 15-piece `cd_cps_tail.c` split-chain merged into
+`cd_mc_tail_cps` (commit 56add094, 21 map rows). Peers landed the rest as
+verbatim relocations: cd_read_issue_cps / cd_file_load_sm_cps /
+cd_cmd_sequence_cps / cd_channel_main_init_cps / cd_channel_table_init_cps
+(recon_8019.c) and sprintf_core_engine_cps (new game/recon_8018.c,
+121 blocks, commit f1c79ae8).
+
+Residual generated coverage is unchanged: the ~64 unwrapped IRQ-boundary
+functions (57 CD/hw + 7 non-CD) documented in proof/clean_port_coverage.md.
+The named-function clean table is effectively complete; remaining work is
+either deep atomic conversion of the *_cps timing-faithful bodies (drop
+per-insn psx_* charging — NOT allowed, timing fidelity is load-bearing)
+or the Bucket-A/B unwrapped functions.

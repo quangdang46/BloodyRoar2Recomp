@@ -596,3 +596,27 @@ bD44:
     psx_check_interrupts_at(cpu, 0x801990F0u);
     cpu->pc = 0x801990F0u; return;  /* CPS jal -> cd_dir_entry_finalize */
 }
+
+/* ======== cd_mc_status9_exit_cps (guest 0x80199AA8, 1 block / 2 insns) ========
+ * Clean port of the generated-only split piece br2eu_func_80199AA8 —
+ * the "status-9" exit tail of cd_mc_state_machine_cps: parent block
+ * 0x80199AA4 sets at=0x801C0000 and v0=9, then yields here; this piece
+ * stores v0 to *0x801BCC88 (at-13176) and jumps to the shared epilogue
+ * 0x80199D4C (cd_chan_epilogue_64). Retired cpst_80199aa8 was swept as
+ * unreachable (d7e95fb4) but the status-9 path IS live — clean_fallback
+ * ring showed 2514 generated dispatches at this addr on the FMV soak.
+ * Timing hooks preserved verbatim from the generated twin. */
+void cd_mc_status9_exit_cps(void)
+{
+  CPUState *cpu = clean_cpu_state();
+  if (!cpu) return;
+
+    if (psx_slice_block(cpu, 0x80199AA8u, 2u, 0)) return;
+    psx_icache_fetch(cpu, 0x80199AA8u);
+    psx_cyc_step(cpu, 0x0u);
+    /* delay slot (always executes) */
+    psx_cyc_step(cpu, 0x6u);
+    cpu->write_word(at + -13176, v0);  /* 0x80199AAC: 0xAC22CC88 -> *0x801BCC88 */
+    psx_check_interrupts_at(cpu, 0x80199D4Cu);
+    cpu->pc = 0x80199D4Cu; return;  /* CPS j -> cd_chan_epilogue_64 */
+}
