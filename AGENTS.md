@@ -2882,3 +2882,19 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
 - Lanes: :5004 versus-fight-mash driver active (log /tmp/mash_5004.log,
   FIGHT REACHED + LEFT FIGHT observed). ~19 other lanes still running —
   several predate the fixes and sit at gs=4/6; candidates for cleanup.
+
+### Session update 74 — yield-preserving cd_kobj_init_b_cps VERIFIED live
+
+- Fleet relaunched on 62434a4b (peer's yield-preserving re-land of
+  cd_kobj_init_b_cps after the atomic form wedged attract exit,
+  f200ca7d/b857c80a). All 18 lanes booted gs=4->gs=6 cleanly ~75s.
+- KEY VERIFICATION: attract-exit path exercised live on :4895 — lane
+  entered long demo (ph=240), START-skip (0xFFF7 x3) drove gs=6->gs=8
+  ph=0->ph=8 in-fight. The exact transition that deterministically
+  wedged under the atomic port now completes cleanly — yield form
+  confirmed correct (per-yield dispatcher interleave is load-bearing,
+  same contract class as rest of 0x8019 band).
+- Versus driver + watchdog re-armed on :4801; matches cycling.
+- gen_fallback on fresh lanes = 2 hits only (0x8019A378/A388 boot-time
+  cd_kobj_init_b — expected generated fallback until new port's first
+  post-boot dispatch; recheck on next boot cycle).
