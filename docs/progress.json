@@ -1,13 +1,13 @@
 {
-  "done": 3150,
+  "done": 3134,
   "todo": 0,
-  "total": 3150,
+  "total": 3134,
   "percent": 100.0,
   "groups": [
     {
       "name": "recon_8019",
       "label": "recon_8019",
-      "done": 481,
+      "done": 546,
       "todo": 0
     },
     {
@@ -38,12 +38,6 @@
       "name": "battle",
       "label": "battle",
       "done": 280,
-      "todo": 0
-    },
-    {
-      "name": "cd_irq_probe",
-      "label": "cd_irq_probe",
-      "done": 107,
       "todo": 0
     },
     {
@@ -115,6 +109,12 @@
     {
       "name": "cd_cps_tail",
       "label": "cd_cps_tail",
+      "done": 22,
+      "todo": 0
+    },
+    {
+      "name": "cd_irq_probe",
+      "label": "cd_irq_probe",
       "done": 21,
       "todo": 0
     },
@@ -311,6 +311,12 @@
       "todo": 0
     },
     {
+      "name": "cd_chan_init",
+      "label": "cd_chan_init",
+      "done": 3,
+      "todo": 0
+    },
+    {
       "name": "gfx_gpu_d07",
       "label": "gfx_gpu_d07",
       "done": 3,
@@ -365,6 +371,12 @@
       "todo": 0
     },
     {
+      "name": "recon_8018",
+      "label": "recon_8018",
+      "done": 1,
+      "todo": 0
+    },
+    {
       "name": "scriptop_bra_subops",
       "label": "scriptop_bra_subops",
       "done": 1,
@@ -377,5 +389,5 @@
       "todo": 0
     }
   ],
-  "cps_rows_remaining": 902
+  "cps_rows_remaining": 885
 }
