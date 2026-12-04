@@ -499,3 +499,22 @@ meant for 0x801xxxxx or scratchpad hitting kernel low RAM. The
 NEXT: gwatch 0x80000080-0x80000100 on a fresh lane to catch the
 writer red-handed; check whether the corruption predates the VSync
 timeout (i.e., timeout is unrelated downstream noise).
+
+## Coverage-gap fix: gwatch armed (session 78d)
+
+wtrace/wtrace_all only see writes that flow through
+psx_write_{word,half,byte} — clean-C `*(u32*)guest_at(addr)=v` stores
+are RAW HOST POINTER writes into ram[] and bypass every traced path
+(only the mprotect gwatch pending-window hook notices them). The
+corruption writer is most likely clean-C (all ports write via
+guest_at), so wtrace_arm alone would have missed it.
+
+Armed `gwatch addr=0x80000000 len=256` on :5092 — mprotect page trap
+catches EVERY store to phys 0x00-0xFF (generated, clean-C raw ptr,
+DMA) with host RIP + guest provenance. Verified :5092 vector bytes
+still healthy (identical stub pattern to :5050/:4801). Lane runs
+~2x slower under trap — acceptable.
+
+Extra lanes :5093/:5094 launched for more lottery tickets.
+Watcher /tmp/vector_watch.sh polls gwatch total + emu_halted every
+60s -> /tmp/vector_watch.log.
