@@ -3555,3 +3555,39 @@ Post-mortem RAM on :5120 shows the task NODE itself at phys 0x10:
   On HW phys8/phys0c likely fail the free-check; recomp kernel-ws
   values differ → false accept. Faithfulness divergence in low-mem
   contents OR missing init-ordering.
+
+### Session update 79h — THIRD specimen, mechanism fully decoded
+
+- :5150 AND :5152 both crashed identically ~21:02 (plus :5120 earlier)
+  — story-mode repro is DETERMINISTIC, ~3 hits / 1.5h / 3 lanes.
+- wd_bad_* fields BYTE-IDENTICAL across :5120/:5150 — same alloc
+  sequence every time. wd_bad is task_alloc_wrap_d's dest-ptr latch;
+  p1=0x80000FA4 (=obj+99*0x28), p2=0x80000FCC (=obj+0xfa0),
+  p3=0x80002418 (=obj+99*4+0x2260) all independently solve to
+  **obj=0x8000002C** — options_menu_alloc's payload base.
+- task_node_alloc(2,2,0,0x8015B810,0,0x24bc) → task_pool_alloc(2,2,
+  0x24d8) accepted **cur=0** as a free block (flag@physC==0 &&
+  lw@phys8=0x00080000 >= 0x24d8 signed). Split wrote hdr[1]=0x24e8
+  (=need+0x10), node at phys 0x10, node[4]=0x8000002C.
+- lowram.hex confirms: phys0 block header {prev=0x24e8,next=0x24e8,
+  size=0x24d8,flag=3,pool=2}; nb free-block @phys0x24e8 {prev=0,
+  next=0,size=0x7db18,flag=0} — 0x7db18 = 0x80000-0x10-0x24d8 exact.
+- Pool hdr @0x801FF2F8 post-mortem: hdr[0]=0x801d65ec,
+  hdr[1]=0x24e8(corrupt), hdr[2]=0x802265ec — init DID run, so the
+  freelist itself was corrupted (a +4 link became 0), NOT uninit.
+- :5151 control: pool2kind2 hdr all zeros — that mode never inits it.
+- faithful-code check: generated task_pool_alloc has IDENTICAL
+  cur==0-accept semantics — divergence is upstream (who zeroed the
+  link) or low-mem contents (phys8=0x80000 passing the check).
+
+### Session update 79i — z-latch instrumentation deployed
+
+- commit c5c47da4: task_pool_alloc now latches (tpool_z_*) when the
+  walk ACCEPTS cur<0x80100000: head0=entry hdr[1], prev=block whose
+  +4 link led to the bad cur (-1 if head itself low), p8/pC=accepted
+  block's size/flag fields. bad-link latch widened to count cur==0
+  traversals. freeze_check prints all fields.
+- Rebuilt /tmp/br2-head-build (21:19), relaunched :5153/:5154/:5155
+  story lanes on it + story_mash drivers. :5151 still on old binary.
+- Next specimen's tpool_z_head0/prev names the corrupted link (or
+  proves hdr[1] was 0 → header-zeroing bug instead).
