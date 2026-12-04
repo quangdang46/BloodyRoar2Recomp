@@ -3149,3 +3149,21 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   t+100&0x80, div(t+0xba / t+0x88) buckets 0-5. Parked-at-2 with
   no motion flags = "no action commanded" — consistent with dead
   input upstream, not FSM bug. Needs live specimen to discriminate.
+
+### Session update 78e — gwatch refined: legit kernel workspace flood
+
+- First gwatch arm (0x80000000+256) caught THOUSANDS of legit hits:
+  kernel writes phys 0x00-0x7F every frame (func 0x29CC idle ctx,
+  values look like ptr-table updates at 0x80000040 + byte at 0x0D).
+  Ring capped 32K, dropped=295K — would have evicted the corruption
+  hit. in_range flag exists but page-granular mprotect traps the
+  whole 4KB page regardless.
+- Re-armed NARROW: 0x80000080 len=128 = phys 0x80-0xFF exactly
+  (A0/B0/C0 stubs at 0xA0/0xB0/0xC0 + observed corruption span).
+  gwatch_reset on :5092/:5093/:5094 -> total=0, zero hits in 45s.
+  Any future hit = write to stub region = the bug.
+- Dump fields when it fires: rip (host PC, slide-subtract -> symbol),
+  store_pc+func (guest PC), ra_chain[10] host rets, full guest regs,
+  dma{depth,ch,madr,bcr,init_pc} — distinguishes CPU vs DMA writer.
+- Lanes: :5090/:5092/:5093/:5094 arcade mash, :5091 versus mash —
+  all cycling fights ~15-18min, no stall, no halt.
