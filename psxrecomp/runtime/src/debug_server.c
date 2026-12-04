@@ -12001,6 +12001,9 @@ static void handle_freeze_check(int id, const char *json)
     extern uint32_t g_tpool_fail_count, g_tpool_fail_head, g_tpool_fail_next,
                     g_tpool_fail_size, g_tpool_fail_flag;
     extern int32_t  g_tpool_fail_p1, g_tpool_fail_p2, g_tpool_fail_p3;
+    extern uint32_t g_tpool_z_count, g_tpool_z_head0, g_tpool_z_prev,
+                    g_tpool_z_cur, g_tpool_z_p8, g_tpool_z_pC;
+    extern int32_t  g_tpool_z_p1, g_tpool_z_p2, g_tpool_z_p3;
     extern uint32_t g_wrape_calls, g_wrape_last_ret, g_wrape_p1, g_wrape_p2,
                     g_wrape_p3, g_tramp_calls, g_tramp_last_node,
                     g_tramp_last_cur, g_tramp_last_op;
@@ -12227,6 +12230,13 @@ static void handle_freeze_check(int id, const char *json)
                     "\"tpool_fail_size\":\"0x%08X\","
                     "\"tpool_fail_flag\":\"0x%08X\","
                     "\"tpool_fail_p\":\"%d,%d,%d\","
+                    "\"tpool_z_count\":%u,"
+                    "\"tpool_z_head0\":\"0x%08X\","
+                    "\"tpool_z_prev\":\"0x%08X\","
+                    "\"tpool_z_cur\":\"0x%08X\","
+                    "\"tpool_z_p8\":\"0x%08X\","
+                    "\"tpool_z_pC\":\"0x%08X\","
+                    "\"tpool_z_p\":\"%d,%d,%d\","
                     "\"warpe_calls\":%u,"
                     "\"warpe_last_ret\":\"0x%08X\","
                     "\"warpe_p\":\"0x%08X,0x%08X,0x%08X\","
@@ -12435,6 +12445,13 @@ static void handle_freeze_check(int id, const char *json)
                     g_tpool_fail_size,
                     g_tpool_fail_flag,
                     g_tpool_fail_p1, g_tpool_fail_p2, g_tpool_fail_p3,
+                    g_tpool_z_count,
+                    g_tpool_z_head0,
+                    g_tpool_z_prev,
+                    g_tpool_z_cur,
+                    g_tpool_z_p8,
+                    g_tpool_z_pC,
+                    g_tpool_z_p1, g_tpool_z_p2, g_tpool_z_p3,
                     g_wrape_calls,
                     g_wrape_last_ret,
                     g_wrape_p1, g_wrape_p2, g_wrape_p3,

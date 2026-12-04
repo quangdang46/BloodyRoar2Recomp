@@ -163,6 +163,20 @@ uint32_t g_tpool_fail_flag  = 0;
 int32_t  g_tpool_fail_p1    = -1;
 int32_t  g_tpool_fail_p2    = -1;
 int32_t  g_tpool_fail_p3    = -1;
+/* task_pool_alloc low-accept latch (written by game/battle.c): fires when the
+ * freelist walk ACCEPTS a block below 0x80100000 (incl. cur==0, which the
+ * bad-link latch exempts). Records the entry head, the predecessor block
+ * whose +4 link led here (-1 if the head itself was low), and the accepted
+ * block's size/flag fields — enough to name the corrupted link post-mortem. */
+uint32_t g_tpool_z_count = 0;
+uint32_t g_tpool_z_head0 = 0;
+uint32_t g_tpool_z_prev  = 0;
+uint32_t g_tpool_z_cur   = 0;
+uint32_t g_tpool_z_p8    = 0;
+uint32_t g_tpool_z_pC    = 0;
+int32_t  g_tpool_z_p1    = -1;
+int32_t  g_tpool_z_p2    = -1;
+int32_t  g_tpool_z_p3    = -1;
 /* versus task_alloc_wrap_e / LAB_80137acc script-trampoline latches:
  * prove whether the versus handshake task is ever allocated and whether its
  * channel-script coroutine runs/completes during the gs=8 ph=8 wedge. */

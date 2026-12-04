@@ -12067,6 +12067,11 @@ extern uint32_t g_tpool_fail_count, g_tpool_fail_head, g_tpool_fail_next,
                 g_tpool_fail_size, g_tpool_fail_flag;
 extern int32_t  g_tpool_fail_p1, g_tpool_fail_p2, g_tpool_fail_p3;
 
+/* task_pool_alloc low-accept latch globals — defined in runtime interrupts.c. */
+extern uint32_t g_tpool_z_count, g_tpool_z_head0, g_tpool_z_prev,
+                g_tpool_z_cur, g_tpool_z_p8, g_tpool_z_pC;
+extern int32_t  g_tpool_z_p1, g_tpool_z_p2, g_tpool_z_p3;
+
 /* task_pool_alloc @0x801a4ebc — see task_pool_init. */
 int task_pool_alloc(int pool,int kind,int size)
 {
@@ -12077,15 +12082,19 @@ int task_pool_alloc(int pool,int kind,int size)
   int cur;
   int nb;
   int *hdr;
+  int head0;
+  int walk_prev = -1;
   hdr = (int *)guest_at((uint32_t)(uintptr_t)((pool * 0x3c + kind * 0xc + -0x7fe00d98)));
   blk = hdr[1];
+  head0 = blk;
   flag = *(short *)guest_at((uint32_t)(uintptr_t)((blk + 0xc)));
   cur = blk;
   while ((flag != 0 || (*(int *)guest_at((uint32_t)(uintptr_t)((cur + 8) ))< size))) {
     int prev_blk = cur;
     uint32_t linkv = (uint32_t)*(int *)guest_at((uint32_t)(uintptr_t)((cur + 4)));
     cur = (int)linkv;
-    if ((uint32_t)cur < 0x80100000u && cur != 0) {
+    walk_prev = prev_blk;
+    if ((uint32_t)cur < 0x80100000u) {
       g_tpool_bad_count++;
       g_tpool_bad_prev = (uint32_t)prev_blk;
       g_tpool_bad_cur  = (uint32_t)cur;
@@ -12106,6 +12115,18 @@ int task_pool_alloc(int pool,int kind,int size)
       return 0;
     }
     flag = *(short *)guest_at((uint32_t)(uintptr_t)((cur + 0xc)));
+  }
+  if ((uint32_t)cur < 0x80100000u) {
+    /* freelist walk accepted a block in low RAM / at phys 0 — the
+     * options-menu phys-0 splatter precursor. Latch entry head + the
+     * accepted block's fields BEFORE the split path overwrites them. */
+    g_tpool_z_count++;
+    g_tpool_z_head0 = (uint32_t)head0;
+    g_tpool_z_prev  = (uint32_t)walk_prev;
+    g_tpool_z_cur   = (uint32_t)cur;
+    g_tpool_z_p8    = *(uint32_t *)guest_at((uint32_t)(uintptr_t)(cur + 8));
+    g_tpool_z_pC    = (uint32_t)*(uint16_t *)guest_at((uint32_t)(uintptr_t)(cur + 0xc));
+    g_tpool_z_p1 = pool; g_tpool_z_p2 = kind; g_tpool_z_p3 = size;
   }
   need = size + 3U & 0xfffffffc;
   if (0x1f < (int)(*(int *)guest_at((uint32_t)(uintptr_t)((cur + 8) ))- need)) {
