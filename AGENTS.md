@@ -3289,3 +3289,20 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   ~800K frames, ZERO RAM-vector hits, no halt — scratchpad watch
   alone insufficient; the RAM corruption is the rare missing event.
 - All lanes still soak (watcher auto-forensics armed).
+
+### Session update 78s — soak status ~5.5h, zero recurrence
+
+- 10 lanes all healthy (emu_halted=0), ~5.5h cumulative exposure:
+  7 arcade mash (:5090,:5092-:5096,:5099) + 1 char-rotating (:5096)
+  + 2 versus mash (:5091,:5097) + 1 attract (:5098, restarted drivers
+  on expiry — all mash drivers have 1800s cap, need periodic restart)
+- gwatch totals: RAM-vector region total=0 dropped=0 on all 8 armed
+  lanes; :5090 scratchpad watch total=1642 legit phase-cell writes
+- stall_dump on :5091: gs=8 ph=3 fight active, pause gate clean,
+  fighter transforms live — no versus stall either
+- Coverage gap noted: arcade mash exits to title after EVERY fight
+  (gs!=8||ph!=8 -> stage=title), so stage progression is limited by
+  win-rate of random mashing; attract lane (:5098) covers demo stages
+- Bug may already be fixed by recent commits (mc_tail misroute
+  2e7f5a36, init_b atomic->yielding 62434a4b) — cannot distinguish
+  "fixed" from "not yet reproduced" without a hit
