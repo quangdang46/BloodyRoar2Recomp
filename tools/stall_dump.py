@@ -41,6 +41,21 @@ def w32(b, o):
 
 out = {}
 out['frame'] = cmd({"cmd": "frame"})
+
+# PAUSE GATE — check FIRST. A paused game mimics every stall signature
+# (frame loop alive, CD idle, tasks frozen). :5031 was a 25-min "CD
+# stall" that was just the pause menu open. srec = *(u32*)(battle+0x84)
+# = 0x801BEF90; srec[0]==1 means pause mode active.
+_gate = rd(0x1f800080, 0x10)
+_srec = rd(0x801bef90, 0x10)
+if len(_gate) >= 4:
+    gate82 = int.from_bytes(_gate[2:4], 'little')
+    srec0 = _srec[0] if _srec else None
+    out['pause_gate'] = {'gate_1f800082': gate82, 'srec_mode': srec0}
+    if gate82 != 0 or srec0 == 1:
+        print('!!! PAUSED — +0x82=%04x srec0=%s — send press START to unstick, '
+              'do NOT chase CD/kernel stalls' % (gate82, srec0))
+
 st = rd(0x1f800000, 0x9d)
 out['gs_ph_sub'] = {'gs': st[0] if st else None, 'ph': st[1] if st else None,
                     'sig9b': st[0x9b] if len(st) > 0x9b else None,
