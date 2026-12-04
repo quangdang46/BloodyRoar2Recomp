@@ -2810,3 +2810,22 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   build-macos lanes passed gs=4.
 - Rebuilt build/; relaunched all four stuck lanes on fixed binary.
   Expect gs=4->5->6 within ~2 min if fix holds under load.
+
+### Session update 71 — soak steady-state; stale-process cleanup; versus driver on :4801
+
+- All ~20 lanes healthy on fixed binaries: 8 fights (gs=8 ph=8), 12 attract
+  cycling; gen_fallback=0 everywhere except :4900's 8 intentional
+  IRQ-resume hits. Relaunched lanes (:4818/:4819/:4890/:4899) confirmed
+  past gs=4 wedge, frames advancing ~7-8fps under contention.
+- Versus soak gap closed: only :4801 runs versus (+0x9b=2); launched
+  tools/versus_fight_mash_pb.py 4801 with VERSUS_A4_RESET=1. Verified two
+  full match cycles (LEFT FIGHT t=104s, t=214s) — select->fight->round->
+  rematch->CD-load path exercised live on HEAD. Log /tmp/mash_4801.log;
+  auto-dumps /tmp/wedge_4801.json on N+174 signature.
+- Killed stale infra from dead :4773 session: scan_op27.py (infinite
+  conn-refused poll, ~3min CPU burned), mash_watchdog.sh respawner +
+  wrappers. Watch item: saves/card{1,2}.mcd re-inspected — clean
+  formatted empty cards (0xa0 dir frames, no save entries), no
+  dir-without-data corruption.
+- fntrace caveat re-confirmed: cannot observe clean ports; clean_stats +
+  gen_fallback_full are the verification surface.
