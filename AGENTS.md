@@ -3795,3 +3795,50 @@ Post-mortem RAM on :5120 shows the task NODE itself at phys 0x10:
 - Build /tmp/br2-head-build 00:13 (EU target OK; USA target fails on
   unrelated cmake mod-copy race — irrelevant). 4 lanes :5158-:5161
   relaunched + story_mash; watcher pid 51901 armed.
+
+### Session update 80h — ROOT CAUSE FOUND: CD DMA ch3 streams into task-pool arena
+
+FULL KILL CHAIN (all verified with gwatch forensics on :5161):
+
+1. **frame ~17516**: CD DMA channel 3 writes file/stream data starting at
+   phys 0x1D7DD0 (guest 0x801D7DD0) — INSIDE pool(2,2) arena
+   [0x801D65EC,0x802265EC). gwatch entries: rip=psx_write_word_raw(DMA),
+   store_pc=0xBFC205FC, dma{ch:3,madr:0x1D7DD0,bcr:0x10200}. Data looks
+   like MIPS code words — this is the source of the "bogus node ptrs"
+   (0x0C070074 etc = instruction words in the stream).
+2. **frames ~18257**: mass node churn (record_init_sweep,
+   engine_record_pair_update, task_object_spawn, sprite_rect_set_c)
+   allocates/frees pool blocks over the DMA'd region; task_pool_alloc
+   split rebuilds 0x801D7DDC as free block {prev:801D71EC,next:801D65EC}.
+3. **frame 18294**: task_pool_free (battle.c:12299/12305 = coalesce
+   unlink) propagates a 0 into 0x801D7DDC+4 — reading a next-link that
+   was stomped by the CD DMA. gwatch: old=307e1d80 new=00000000.
+4. **frame ~18353**: task_pool_alloc(2,2,9432) freelist walk follows
+   0x801DAD98→0x801D65EC→0x801D65FC→0x801D71EC→0x801D7DDC→+4=0→cur=0
+   → accepts phys-0 → node at 0x10 → 9.4KB spray → svc 0xB0 →
+   vsync timeout → FAIL-FAST.
+
+KEY DISCRIMINATORS:
+- cd_read_log (all 8766 transfers): ZERO dests in phys 0x1D6000-0x226000
+  → the corrupting DMA bypassed the file-read logger → armed via raw
+  cd_chan_cmd_submit (game's own CD driver, generated code), not the
+  logged file-load path.
+- z_c chain (new latch) gave exact walk: 5 blocks, 0x801D7DDC.next=0.
+- gwatch on the block header caught BOTH the DMA stomp (17516) AND the
+  task_pool_free zeroing write (18294) — full attribution.
+- heap cursors sane (0x800E9078/0x800DC800) — not a cursor-overflow.
+- Per-frame writers to region = event_record_walk/ot_push/
+  sprite_rect_set_c/battle_frame = live node payload — region is
+  legitimately pool-managed AND receives CD streams.
+
+OPEN QUESTION (the actual bug): does the game legitimately stream into
+pool-arena memory (stream-into-node-payload by design → then it's a
+DMA-completion-vs-free TIMING divergence in our port), or is the CD
+dest wrong (port bug in dest computation)? The DMA dest came from
+generated game code — faithful MIPS — so the VALUE is what the game
+computed; divergence must be in WHEN/HOW the buffer was allocated or
+freed relative to DMA drain.
+
+NEXT: latch cd_chan_cmd_submit (or the DMA-arm path) to record every
+ch3 MADR inside pool(2,2) arena + caller ra, to see if the game
+deliberately targets pool memory and from which callsite.
