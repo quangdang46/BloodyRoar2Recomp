@@ -161,3 +161,136 @@ void cd_chan_full_init_cps(void)
     psx_check_interrupts_at(cpu, 0x8019AD90u);
     cpu->pc = 0x8019AD90u; return;  /* CPS jal -> cd_ctx_save */
 }
+
+#define a2   cpu->gpr[6]
+#define a3   cpu->gpr[7]
+
+/* cd_hw_chan_init_cps — clean CPS port of cd_hw_chan_init
+ * (guest 0x801A0BE0, 5 blocks / 136B). Atomic port of cpst_801a0be0:
+ * cpu_critical_enter, then three bios_tramp_b008(0x8019B380) calls that
+ * publish channel table cells (a0=0xF4000001, a1=size, a2=4096,
+ * a3=src 0x801A0B10/0x801A0B24/0x801A0B38) storing each v0 result into
+ * the 0x801FEF70/0x801FEF74 cells; block C58 tail-falls into the
+ * cpst_801a0c68 piece (0x801A0C68) which owns the critical_exit +
+ * epilogue. All psx_* timing calls and resume PCs preserved verbatim. */
+void cd_hw_chan_init_cps(void)
+{
+    CPUState *cpu = clean_cpu_state();
+    if (!cpu) return;
+
+    /* 0x801A0BE0: prologue sp-=24; jal cpu_critical_enter, ra=0x801A0BF0 */
+    if (psx_slice_block(cpu, 0x801A0BE0u, 4u, 0)) return;
+    psx_icache_fetch(cpu, 0x801A0BE0u);
+    psx_cyc_step(cpu, 0x20000000u);
+    sp -= 24;  /* 0x801A0BE0: 0x27BDFFE8 */
+    psx_cyc_step(cpu, 0xA0000000u);
+    cpu->write_word(sp + 20, ra);  /* 0x801A0BE4: 0xAFBF0014 */
+    psx_cyc_step(cpu, 0x80000000u);
+    ra = 0x801A0BF0u;  /* jal link before delay slot */
+    /* delay slot (always executes) */
+    psx_cyc_step(cpu, 0x20010000u);
+    cpu->write_word(sp + 16, s0);  /* 0x801A0BEC: 0xAFB00010 */
+    psx_check_interrupts_at(cpu, 0x8018E300u);
+    (void)ao_jal(0x8018E300u, 0x801A0BF0u);  /* jal cpu_critical_enter */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801A0BF0u);
+
+    /* 0x801A0BF0: chan0 table publish via bios_tramp_b008, link 0x801A0C10 */
+    if (psx_slice_block(cpu, 0x801A0BF0u, 8u, 0)) return;
+    psx_icache_fetch(cpu, 0x801A0BF0u);
+    psx_cyc_step(cpu, 0x10u);
+    a0 = 0xF4000000u;  /* 0x801A0BF0: 0x3C04F400 */
+    psx_cyc_step(cpu, 0x10u);
+    a0 |= 0x0001;  /* 0x801A0BF4: 0x34840001 */
+    psx_cyc_step(cpu, 0x21u);
+    a1 = 4;  /* 0x801A0BF8: 0x24050004 */
+    psx_cyc_step(cpu, 0x41u);
+    a2 = 4096;  /* 0x801A0BFC: 0x24061000 */
+    psx_icache_fetch(cpu, 0x801A0C00u);
+    psx_cyc_step(cpu, 0x80u);
+    a3 = 0x801A0000u;  /* 0x801A0C00: 0x3C07801A */
+    psx_cyc_step(cpu, 0x80u);
+    a3 += 2832;  /* 0x801A0C04: 0x24E70B10 */
+    psx_cyc_step(cpu, 0x80000000u);
+    ra = 0x801A0C10u;  /* jal link before delay slot */
+    /* delay slot (always executes) */
+    psx_cyc_step(cpu, 0x10005u);
+    s0 = v0;  /* 0x801A0C0C: 0x00408021 */
+    psx_check_interrupts_at(cpu, 0x8019B380u);
+    (void)ao_jal(0x8019B380u, 0x801A0C10u);  /* jal bios_tramp_b008 */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801A0C10u);
+
+    /* 0x801A0C10: chan1 publish + sw v0 -> 0x801FEF70, link 0x801A0C34 */
+    if (psx_slice_block(cpu, 0x801A0C10u, 9u, 0)) return;
+    psx_icache_fetch(cpu, 0x801A0C10u);
+    psx_cyc_step(cpu, 0x10u);
+    a0 = 0xF4000000u;  /* 0x801A0C10: 0x3C04F400 */
+    psx_cyc_step(cpu, 0x10u);
+    a0 |= 0x0001;  /* 0x801A0C14: 0x34840001 */
+    psx_cyc_step(cpu, 0x21u);
+    a1 = 0x8000;  /* 0x801A0C18: 0x34058000 */
+    psx_cyc_step(cpu, 0x80u);
+    a3 = 0x801A0000u;  /* 0x801A0C1C: 0x3C07801A */
+    psx_icache_fetch(cpu, 0x801A0C20u);
+    psx_cyc_step(cpu, 0x80u);
+    a3 += 2852;  /* 0x801A0C20: 0x24E70B24 */
+    psx_cyc_step(cpu, 0x2u);
+    at = 0x80200000u;  /* 0x801A0C24: 0x3C018020 */
+    psx_cyc_step(cpu, 0x6u);
+    cpu->write_word(at + -4240, v0);  /* 0x801A0C28: 0xAC22EF70 */
+    psx_cyc_step(cpu, 0x80000000u);
+    ra = 0x801A0C34u;  /* jal link before delay slot */
+    /* delay slot (always executes) */
+    psx_icache_fetch(cpu, 0x801A0C30u);
+    psx_cyc_step(cpu, 0x41u);
+    a2 = 4096;  /* 0x801A0C30: 0x24061000 */
+    psx_check_interrupts_at(cpu, 0x8019B380u);
+    (void)ao_jal(0x8019B380u, 0x801A0C34u);  /* jal bios_tramp_b008 */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801A0C34u);
+
+    /* 0x801A0C34: chan2 publish + sw v0 -> 0x801FEF74, link 0x801A0C58 */
+    if (psx_slice_block(cpu, 0x801A0C34u, 9u, 0)) return;
+    psx_icache_fetch(cpu, 0x801A0C34u);
+    psx_cyc_step(cpu, 0x10u);
+    a0 = 0xF4000000u;  /* 0x801A0C34: 0x3C04F400 */
+    psx_cyc_step(cpu, 0x10u);
+    a0 |= 0x0001;  /* 0x801A0C38: 0x34840001 */
+    psx_cyc_step(cpu, 0x21u);
+    a1 = 256;  /* 0x801A0C3C: 0x24050100 */
+    psx_icache_fetch(cpu, 0x801A0C40u);
+    psx_cyc_step(cpu, 0x80u);
+    a3 = 0x801A0000u;  /* 0x801A0C40: 0x3C07801A */
+    psx_cyc_step(cpu, 0x80u);
+    a3 += 2872;  /* 0x801A0C44: 0x24E70B38 */
+    psx_cyc_step(cpu, 0x2u);
+    at = 0x80200000u;  /* 0x801A0C48: 0x3C018020 */
+    psx_cyc_step(cpu, 0x6u);
+    cpu->write_word(at + -4236, v0);  /* 0x801A0C4C: 0xAC22EF74 */
+    psx_icache_fetch(cpu, 0x801A0C50u);
+    psx_cyc_step(cpu, 0x80000000u);
+    ra = 0x801A0C58u;  /* jal link before delay slot */
+    /* delay slot (always executes) */
+    psx_cyc_step(cpu, 0x41u);
+    a2 = 4096;  /* 0x801A0C54: 0x24061000 */
+    psx_check_interrupts_at(cpu, 0x8019B380u);
+    (void)ao_jal(0x8019B380u, 0x801A0C58u);  /* jal bios_tramp_b008 */
+    if (br2_bail_pending()) return;
+    psx_check_interrupts_at(cpu, 0x801A0C58u);
+
+    /* 0x801A0C58: chan3 publish begins; piece continues at 0x801A0C68
+     * (cpst_801a0c68 owns the rest incl. critical_exit + epilogue). */
+    if (psx_slice_block(cpu, 0x801A0C58u, 4u, 0)) return;
+    psx_icache_fetch(cpu, 0x801A0C58u);
+    psx_cyc_step(cpu, 0x10u);
+    a0 = 0xF4000000u;  /* 0x801A0C58: 0x3C04F400 */
+    psx_cyc_step(cpu, 0x10u);
+    a0 |= 0x0001;  /* 0x801A0C5C: 0x34840001 */
+    psx_icache_fetch(cpu, 0x801A0C60u);
+    psx_cyc_step(cpu, 0x21u);
+    a1 = 8192;  /* 0x801A0C60: 0x24052000 */
+    psx_cyc_step(cpu, 0x80u);
+    a3 = 0x801A0000u;  /* 0x801A0C64: 0x3C07801A */
+    cpu->pc = 0x801A0C68u; return;  /* fallthrough to cpst_801a0c68 piece */
+}

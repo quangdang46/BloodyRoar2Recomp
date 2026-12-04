@@ -7722,11 +7722,7 @@
 8019a058 cpst_8019a00c
 8019a060 cpst_8019a00c
 8019a074 cpst_8019a00c
-801a0be0 cpst_801a0be0
-801a0bf0 cpst_801a0be0
-801a0c10 cpst_801a0be0
-801a0c34 cpst_801a0be0
-801a0c58 cpst_801a0be0
+801a0be0 cd_hw_chan_init_cps
 8019e55c cd_kobj_b57_commit
 8019e56c cd_kobj_b57_commit
 8019e57c cd_kobj_b57_commit
