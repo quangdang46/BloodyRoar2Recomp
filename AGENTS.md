@@ -3388,3 +3388,15 @@ port @0x80126234, proven by CLEAN_EXCLUDE bisect):
   binary age; keep HEAD soak running as regression sentinel.
 - NOTE: guest_watch.c already exists at 263550c0 — old binary has
   gwatch + emu_halted instrumentation.
+
+### Session update 78y — pre-fix lanes LIVE on Dec-3 binary
+
+- /tmp/br2-prefix build needed -DPSX_DEBUG_TOOLS=ON (default OFF under
+  Release at that commit — first launch had emu running but NO debug
+  server; wasted ~10min diagnosing). Rebuilt RelWithDebInfo+DEBUG_TOOLS.
+- 3 lanes :5110-:5112 on Dec-3 binary (263550c0), all fighting with
+  gwatch armed 0x80000080-0xFFF, drivers + watcher + supervisor cover
+  them. If corruption reproduces here but not on HEAD -> bisect today's
+  port commits. Dec-3 binary predates ALL of today's ~40 clean-port
+  commits — widest possible "old code" test.
+- Fleet now 15 lanes: 12 HEAD + 3 pre-fix.
