@@ -96,3 +96,74 @@ valid; versus coverage lives on :5004.
 | :4895 | gs=8 ph=8 | 10 |
 | :4899 | gs=8 ph=8 | 40 |
 | :5031 | arcade freeze | **0** |
+
+## Session-76 deep-dive addendum — the wedge is NOT in cd_result_wait_a
+
+fntrace is blind on this path (clean-table dispatch bypasses psx_dispatch
+instrumentation — 0 hits even for task_pools_tick which runs every frame
+on healthy lanes). clean_trace (512-entry clean-dispatch ring) + sp_ring +
+stack RAM forensics replace it.
+
+### Live dispatch set (56 unique targets over ~5 s ≈ 300 frames)
+
+ONLY: prim_emit_*/GTE batch (render submit), CD deferred-coroutine chain
+(cd_irq_init_seq → cd_intc_dispatch → cd_cb8_run_param → cd_response_pump
+→ cd_response_process), cd_cmd_* byte-protocol machinery
+(dev_cmd_seq/round_dispatch/byte_send, cd_cmd_queue_service/drain/
+rec_scan/state_rx/state_commit/issue_poll/flush_a/flush_b/data_byte/
+rec_clear/qbyte_take/ctx_fn_send), chan_job_pump, gpu reg helpers,
+vsync_wait_n, cd_result_wait_a (~28 calls, all reaching +0x148 result
+check), cd_timer_read, cd_intc_busy_read.
+
+**ZERO game-logic dispatches**: battle_frame, task_pools_tick,
+script_stream_tick, chan_cmd_interp_task, fighter_spawn_setup — none.
+The per-frame L_tail that prior sessions proved drives task_pools_tick
+is not reached: the main game loop is absent, not merely stalled.
+
+### Stack forensics (sp ≈ 0x801BDD30 service stack)
+
+Live return-address chain (innermost→outermost):
+cd_result_wait_a+0x170 ← cd_cmd_issue+0xC8 ← cd_read_step_cb+0x260 ←
+cd_dma_chan_reset+0xAC ← cd_response_pump+0x3C ← cd_cb8_run_param+0x40 ←
+cd_intc_dispatch+0xDC ← cd_irq_init_seq+0x10; sibling frames:
+cd_chan_cb_set / cd_chan_slot_set / cd_chan_full_init /
+cd_state_blk_restore / cd_state_blk_save / cd_dma_chan_reset /
+chan_job_pump. The 0x801AD650-0x801B17B4 sequential values are the
+op_*-handler jump table (data), and 0x80117464/0x80125B48 are data
+pointers (verified: bytes at 0x80117464 disassemble to garbage + zero
+fill — below all generated text).
+
+### State cells
+
+- scratchpad 0x1f8000b4 = 0x0300 — spawn phase pinned, same signature as
+  proof/cd_versus_consumer_stall.md / downstream_spawn_wedge.md
+  (fighter_spawn_setup needs phase==0x700 && record+0x10==1)
+- CD result triple 0x801bcb24-27 = {02 01 00 00} — CB24=2 is the SUCCESS
+  value per cd_result_wait_exit_predicate.md; waits DO complete
+- 0x801bde40 = 0 — the channel doorbell flag still clear
+- chan_job_pump job block *0x801febe0 = NULL (queue empty)
+- cdfn_dump counters ALL frozen (file_load_sm=890 etc.) — no load pending
+- cdrom: commands still issued ~1/frame (Setloc/ReadN/Pause cycling,
+  read_msf non-monotonic = re-reads), pending.cmd=0x09 residue,
+  irq_flag toggling normally, stat=0x22 mode=0xCA
+
+### Interpretation
+
+The CD deferred-coroutine service chain owns the thread: it re-runs its
+per-frame service sequence (IRQ dispatch → response pump → channel/job
+machinery → sync result waits) indefinitely and never yields back to
+the game loop. cd_result_wait_a exits cleanly each call (CB24==2), so
+the livelock is upstream: whatever job/step the chain is serving never
+reaches its completion predicate, so the pump re-issues CD work forever.
+Consistent with the spawn-phase wedge family: the script-VM task that
+advances phase 0x300→0x700 is never scheduled because the thread never
+returns to battle_frame's L_tail.
+
+### Open question (next step)
+
+Identify which job the CD channel machinery is serving: dump the
+cd_cmd_* record queue (0x801be7xx cursor block / rec slots) and the
+cd_read_step_cb continuation to see what completion it awaits. The
+non-monotonic read_msf suggests a read job re-seeking — possibly a
+streaming read whose "sector consumed" doorbell (0x801bde40 / event
+0xF1000008 family) never fires, so each step re-issues from scratch.
