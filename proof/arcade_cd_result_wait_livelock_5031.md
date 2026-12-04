@@ -234,3 +234,21 @@ Frame loop is ALIVE: `DAT_801bdde0` frame counter advances ~97/s, `vsync_wait_n`
 
 ### Open question
 On real arcade hardware +0xb6 reaches a valid class with no pad-2 — the seeder is either (a) a generated/unported function not yet identified, or (b) a clean path gated on a condition that diverged on this lane (timing race during select→battle transition). Healthy arcade comparison sample pending on lane :5060 (nav_arcade → fight, then read +0xb6/+0x92 live).
+
+## UPDATE 8 — CORRECTION: +0xb6=0 is NORMAL for arcade; real discriminator = missing fight tasks
+
+Healthy arcade control sample on lane :5060 (nav_arcade → gs=8 ph=8, phases cycling = live fight):
+
+- Battle cells **identical** to :5031: `+0x92=0x0104`, `+0xb4=0x0300`, **`+0xb6=0x0000`**, `+0x9b=0`, `+0x9c=0`. Arcade mode does NOT use the +0xb6 slot-1 phase cell (that's versus/pad-2 machinery). The +0xb6 lead is dead.
+- Task-pool slot heads (fn @ node+0x08) differ decisively:
+  - **:5060 healthy fight** has fight-active tasks: `quad_fx_update`(0x80141610), `confetti_burst_update`(0x8013d7e4), `keyframe_cursor_search`(0x801a972c), `chan_cmd_interp_task`(0x80137acc), `prim_emit_tri_tex_ot`(0x801a88dc) — plus shared ambient tasks.
+  - **:5031 wedged** has ONLY ambient/render tasks: `script_stream_tick`, `scene_node_walk`, `xform_accum_tick`, `gte_copctrl_reload_task`, `impact_fx_update`, `prim_emit_quad_tex_ot`, `gte_xform_packet`, `prim_group_gc`. **Zero fight-effect/fighter tasks spawned.**
+
+### Refined verdict
+:5031 froze during **battle bring-up / spawn phase**: the battle struct and slot-0 phase reached fight state, but the per-fighter/per-fx task spawn never completed (or spawned tasks exited immediately). This is the same family as `arcade_spawn_phase_starvation.md` / `downstream_spawn_wedge.md` — the spawn chain depends on CD asset-stream completion (fighter models/anim chunks), and the deferred-coroutine/DeliverEvent producer intermittently fails to wake the consumer.
+
+The frame loop, VBLANK IRQ delivery, ambient CD pump, and EvCB state are all healthy — the missing piece is specifically the **spawn-phase progression signal** (whatever flag/callback the battle bring-up waits on after fighter assets stream in).
+
+### Forensics state
+- :5031 kept frozen as specimen; :5060 healthy arcade fight soaking (may itself wedge — would give a second specimen for diff).
+- Next instrument: find the spawn-phase wait — likely a task-slot spawn call gated on a "assets ready" flag written by the CD-stream completion path (`cd_cb7_run`/`cd_dma_chan_reset` DeliverEvent chain or the game's own stream-task counter).
