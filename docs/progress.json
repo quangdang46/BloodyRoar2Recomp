@@ -1,13 +1,13 @@
 {
-  "done": 3132,
+  "done": 3138,
   "todo": 0,
-  "total": 3132,
+  "total": 3138,
   "percent": 100.0,
   "groups": [
     {
       "name": "recon_8019",
       "label": "recon_8019",
-      "done": 547,
+      "done": 552,
       "todo": 0
     },
     {
@@ -37,7 +37,7 @@
     {
       "name": "battle",
       "label": "battle",
-      "done": 280,
+      "done": 281,
       "todo": 0
     },
     {
@@ -383,5 +383,5 @@
       "todo": 0
     }
   ],
-  "cps_rows_remaining": 887
+  "cps_rows_remaining": 892
 }
