@@ -7129,7 +7129,6 @@ LAB_8013a628:
         cv[2] = (short)(t0 >> 7);
         return;
       }
-      task_node_free((int *)(uintptr_t)t1);
     }
     break;
   case 10:
@@ -7225,7 +7224,6 @@ LAB_8013a628:
   default:
     goto switchD_8013a1f8_caseD_10;
   }
-  task_node_free((int *)(uintptr_t)t0);
 switchD_8013a1f8_caseD_10:
   return;
 
@@ -9151,7 +9149,10 @@ void task_node_free(int *node)
   node = (int *)guest_at(node_g);
   {
     uint32_t ng0 = (uint32_t)guest_of(node);
-    if (ng0 == 0) {
+    /* ponytail: containment backstop — real pool nodes always live in
+     * [0x80100000,0x80200000); also reject low-phys bogus addrs (cell=0,
+     * truncated host ptrs) that guest_of maps into RAM mirror. */
+    if (ng0 == 0 || node_g < 0x80100000u) {
       extern uint32_t g_tnf_bad_count, g_tnf_bad_arg, g_tnf_bad_gra, g_tnf_bad_gsp;
       extern uint64_t g_tnf_bad_hra, g_tnf_bad_arg64;
       extern uint32_t g_tnf_bad_cell, g_tnf_bad_which;
@@ -12004,7 +12005,8 @@ void task_slot_step(void)
   node = (int *)guest_at(node_g);
   {
     uint32_t ng0 = (uint32_t)guest_of(node);
-    if (ng0 == 0) {
+    /* ponytail: containment backstop — see task_node_free guard above. */
+    if (ng0 == 0 || node_g < 0x80100000u) {
       extern uint32_t g_tnf_bad_count, g_tnf_bad_arg, g_tnf_bad_gra, g_tnf_bad_gsp;
       extern uint64_t g_tnf_bad_hra, g_tnf_bad_arg64;
       extern uint32_t g_tnf_bad_cell, g_tnf_bad_which;
