@@ -3910,3 +3910,52 @@ deliberately targets pool memory and from which callsite.
   alloc. If tpa_bad fires, tpa_bad_frame + who/a* name the op window;
   gwatch can then be armed around that frame.
 - Build /tmp/br2-head-build 01:18; lanes :5158-:5161 relaunched.
+
+### Session update 81 (br2-recomp-77 + peer a7 — pool-corruption hunt CLOSED to feeder level)
+
+- **Fleet/disc infrastructure rebuilt**: story lanes found dead (fleet killed
+  01:23, watchers orphaned). Disc image `~/Projects/bloody-roar-2/` was DELETED
+  — disc/Game.bin dangling, every lane died "Disc Could Not Be Mounted".
+  Peer a7 decompressed `br2-audit/extracted/Game.cdz` (MAME CDZ zlib) ->
+  `/tmp/br2-disc-restore/Game.bin` 553MB MODE2/2352 (PVD verified). disc/
+  symlink + cue FILE line fixed. Binary must run from build-macos/ directly
+  (cp to /tmp/br2-head-build dies silently — staged mods/state mismatch).
+- **tpool2_audit guard** (committed here): only latch after hdr[0] base set.
+  Pre-init head==0 is legal; unguarded audit flooded false head-invalid
+  (51->170 in 2.5k frames on :5201) and buried the real fire.
+- **Crash deterministically reproduced** (:5201 story, frame 24255):
+  full chain via gwatch(0x801FF2FC) + atos RA chain: options_menu_alloc
+  (menu.c:16061) -> task_node_alloc(2,2,9432) -> task_pool_alloc walks
+  0x801D7DDC.next==0 -> cur=0 -> phys8=0x80000 passes size check ->
+  split writes hdr[1]=0x24E8 -> node @phys0x10 -> 9.4KB splatter ->
+  vsync timeout -> svc 0xB0 FAIL-FAST. Walk chain verified: hdr[1] had
+  been pointed mid-payload (head 0x801DA2C4 size=0x47831B7B garbage).
+- **Zero-writer caught** (second lane, frame 2792, gwatch armed on
+  0x801D7DE0 from boot): task_pool_free battle.c:12406 forward-merge
+  back-link store writes guest_of(bh)==0 because the node being freed
+  has bh=guest_at(pool-0x10) in g_openbus — a BOGUS node. Post-halt RAM:
+  free block 0x801D7DDC {next=0,size=0x2E4} with a LIVE node (cb
+  0x8014B73C) inside its payload at 0x801D7EE8, tick cell pool2/slot0
+  still holding it -> tick frees it a 2nd time, header changed owner.
+  Use-after-free via slot list. tpf_bad latch MISSES it: kind/pfld read
+  through openbus alias pass range checks by chance, and latch never
+  aborted (falls into coalesce).
+- **Allocator exonerated insn-by-insn** (both lanes/audits):
+  task_pool_alloc/free, task_node_alloc, task_node_free (generated
+  0x801A48FC: set+24, jalr dtor from +12, zero +8, unlink, pool_free =
+  clean order), options_menu_alloc loop2 (s0=s1+14 -> -11/-7 = +3/+7).
+  The bug is in FEEDERS producing bogus nodes:
+  - d1: node_lazy_attach battle.c:15449/15452-15463 reads cls/idx SLASH
+    n+0x15/n+0x16 via signed char; generated uses lbu -> byte>=0x80
+    becomes negative pool/kind -> wild hdr index.
+  - d2: task_alloc_setup battle.c:19288/19292 passes
+    (int*)guest_at(node) HOST ptr into task_node_free which reads the
+    param as guest addr -> 32-bit truncate -> garbage guest addr.
+  - + containment guest_of(bh)==0 return in task_pool_free (deliberate
+    deviation, REMOVE once feeders proven clean).
+  Peer a7 owns the 3-point patch; verify = 2 story lanes, guarded
+  tpa_bad_count==0 across 2 crash windows (~50k frames).
+- **LESSON**: gwatch on the exact victim cell FROM BOOT (not after
+  symptoms) is what cracked it — session 80f's total=0 was because the
+  write predated the arm. Also: guest_at() openbus aliasing makes
+  bogus-node fields "readable garbage" that defeats range latches.

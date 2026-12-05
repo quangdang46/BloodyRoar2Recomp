@@ -12148,6 +12148,10 @@ extern uint64_t s_frame_count;
 static void tpool2_audit(uint32_t who, int a0, int a1, int a2)
 {
   int *hdr = (int *)guest_at((uint32_t)(uintptr_t)(2 * 0x3c + 2 * 0xc + -0x7fe00d98));
+  /* Pre-init the header is all-zero (head==0 is LEGAL until task_pool_init
+   * runs) — only audit once base is set, else every early alloc/free
+   * latches a false head-invalid and buries the real corruption fire. */
+  if ((uint32_t)hdr[0] < 0x80100000u || (uint32_t)hdr[0] >= 0x80200000u) return;
   uint32_t head = (uint32_t)hdr[1];
   uint32_t cur  = head;
   int hops = 0;
@@ -12389,6 +12393,15 @@ void task_pool_free(int pool)
         if (_n) { g_tpf_bad_disp = br2_dbg_clean_trace(_n - 1);
                   g_tpf_bad_dispra = br2_dbg_clean_trace_ra(_n - 1); } }
     }
+  }
+  /* ponytail: DELIBERATE DEVIATION (containment, temporary) — if bh fell
+   * into g_openbus (guest_of==0), coalescing below would store guest_of(bh)=0
+   * literal into freelist +4 links, corrupting the pool and later accepting
+   * phys-0 as a free block (tpool_z splatter). Generated code has no such
+   * check and is faithful when fed a real block; this only fires on a bogus
+   * node. REMOVE once the feeder that hands us fake nodes is fixed. */
+  if (guest_of(bh) == 0) {
+    return;
   }
   *(uint16_t *)guest_at((uint32_t)(uintptr_t)((pool + -4) ))= 0;
   phdr = pfld * 0x3c + -0x7fe00da4 + kind * 0xc;
@@ -19281,11 +19294,11 @@ void task_alloc_setup(int pool)
   grp = (int)(intptr_t)prim_group_build(rec,*(int *)guest_at(0x801c43e4),0,1);
   *(int *)guest_at((uint32_t)(uintptr_t)rec) = grp;
   if (grp == 0) {
-    task_node_free((int *)guest_at((uint32_t)(uintptr_t)node));
+    task_node_free((int *)(uintptr_t)node);
     return;
   }
   if (tween_chan_alloc(grp,0) == 0) {
-    task_node_free((int *)guest_at((uint32_t)(uintptr_t)node));
+    task_node_free((int *)(uintptr_t)node);
     node_tree_free(*(int *)guest_at((uint32_t)(uintptr_t)(*(int *)guest_at((uint32_t)(uintptr_t)rec))));
     return;
   }
