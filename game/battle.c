@@ -12170,8 +12170,12 @@ static void tpool2_audit(uint32_t who, int a0, int a1, int a2)
     uint32_t size  = *(uint32_t *)guest_at(cur + 8);
     uint32_t poolf = *(uint16_t *)guest_at(cur + 0xe);
     if (next == head) break;                       /* wrapped: clean */
+    /* poolf of a FREE remainder block is stale garbage by design (split
+     * writes only flag=0 at nb+12, never pool at nb+14 — verified vs
+     * generated 0x801A4F80) — only judge poolf on allocated blocks, whose
+     * header alloc wrote wholesale. */
     if (next < 0x80100000u || next >= 0x80200000u ||
-        (flag != 0 && flag > 8) || poolf > 4) {
+        (flag != 0 && flag > 8) || (flag != 0 && poolf > 4)) {
       g_tpa_bad_count++;
       g_tpa_bad_who = who;
       g_tpa_bad_a0 = (uint32_t)a0; g_tpa_bad_a1 = (uint32_t)a1; g_tpa_bad_a2 = (uint32_t)a2;
@@ -12194,6 +12198,20 @@ latch:
     extern uint32_t br2_dbg_clean_trace(uint32_t i);
     extern uint32_t br2_dbg_clean_trace_ra(uint32_t i);
     g_tpa_bad_frame = s_frame_count;
+    { extern uint32_t g_tpa_bad_hdr1, g_tpa_bad_h0, g_tpa_bad_h1,
+                      g_tpa_bad_h2, g_tpa_bad_h3;
+      /* hdr is in scope? tpool2_audit's hdr local is not visible past the
+       * label — recompute the address (pool2kind2 header). */
+      int *_h = (int *)guest_at((uint32_t)(uintptr_t)(2 * 0x3c + 2 * 0xc + -0x7fe00d98));
+      uint32_t _hd = (uint32_t)_h[1];
+      g_tpa_bad_hdr1 = _hd;
+      if (_hd >= 0x80100000u && _hd < 0x80200000u) {
+        g_tpa_bad_h0 = *(uint32_t *)guest_at(_hd);
+        g_tpa_bad_h1 = *(uint32_t *)guest_at(_hd + 4);
+        g_tpa_bad_h2 = *(uint32_t *)guest_at(_hd + 8);
+        g_tpa_bad_h3 = *(uint32_t *)guest_at(_hd + 12);
+      } else { g_tpa_bad_h0 = g_tpa_bad_h1 = g_tpa_bad_h2 = g_tpa_bad_h3 = 0; }
+    }
     g_tpa_bad_gra = br2_gpr(31);
     g_tpa_bad_hra = (uint32_t)(uintptr_t)__builtin_return_address(0);
     { uint32_t _n = br2_dbg_clean_count();

@@ -12022,6 +12022,8 @@ static void handle_freeze_check(int id, const char *json)
                     g_tpa_bad_next, g_tpa_bad_flag, g_tpa_bad_size,
                     g_tpa_bad_poolf, g_tpa_bad_gra, g_tpa_bad_hra,
                     g_tpa_bad_disp, g_tpa_bad_dispra;
+    extern uint32_t g_tpa_bad_hdr1, g_tpa_bad_h0, g_tpa_bad_h1,
+                    g_tpa_bad_h2, g_tpa_bad_h3;
     extern uint64_t g_tpa_bad_frame;
     extern uint64_t g_tpool_z_hra;
     extern int32_t  g_tpool_z_p1, g_tpool_z_p2, g_tpool_z_p3;
@@ -12313,6 +12315,9 @@ static void handle_freeze_check(int id, const char *json)
                     "\"tpa_bad_hra\":\"0x%08X\","
                     "\"tpa_bad_disp\":\"0x%08X\","
                     "\"tpa_bad_dispra\":\"0x%08X\","
+                    "\"tpa_bad_hdr1\":\"0x%08X\","
+                    "\"tpa_bad_h0\":\"0x%08X\",\"tpa_bad_h1\":\"0x%08X\","
+                    "\"tpa_bad_h2\":\"0x%08X\",\"tpa_bad_h3\":\"0x%08X\","
                     "\"tpool_fz_count\":%u,"
                     "\"tpool_fz_node\":\"0x%08X\","
                     "\"tpool_fz_bh\":\"0x%08X\","
@@ -12591,6 +12596,8 @@ static void handle_freeze_check(int id, const char *json)
                     (unsigned long long)g_tpa_bad_frame,
                     g_tpa_bad_gra, g_tpa_bad_hra, g_tpa_bad_disp,
                     g_tpa_bad_dispra,
+                    g_tpa_bad_hdr1, g_tpa_bad_h0, g_tpa_bad_h1,
+                    g_tpa_bad_h2, g_tpa_bad_h3,
                     g_tpool_fz_count,
                     g_tpool_fz_node,
                     g_tpool_fz_bh,

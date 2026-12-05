@@ -299,6 +299,10 @@ uint32_t g_tpa_bad_cur = 0, g_tpa_bad_next = 0;
 uint32_t g_tpa_bad_flag = 0, g_tpa_bad_size = 0, g_tpa_bad_poolf = 0;
 uint32_t g_tpa_bad_gra = 0, g_tpa_bad_hra = 0;
 uint32_t g_tpa_bad_disp = 0, g_tpa_bad_dispra = 0;
+/* fire-time snapshot: hdr[1] value + first 4 words of the block AT head,
+ * to classify allocated-payload-vs-free-block transient fires. */
+uint32_t g_tpa_bad_hdr1 = 0;
+uint32_t g_tpa_bad_h0 = 0, g_tpa_bad_h1 = 0, g_tpa_bad_h2 = 0, g_tpa_bad_h3 = 0;
 uint64_t g_tpa_bad_frame = 0;
 /* post_battle_dispatch latch: is the round-phase state machine running, and
  * what phase/counter does it see? g_pbd_calls increments per call; g_pbd_phase
